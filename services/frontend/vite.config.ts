@@ -25,7 +25,7 @@ export default defineConfig({
       { extends: true, test: { name: 'unit', setupFiles: ['./src/setupTests.ts'] } },
       {
         extends: true,
-        // No tag may switch a scenario off (docs/decisions/0008-behaviour-contract.md). An empty list would keep the defaults.
+        // No tag may switch a scenario off (docs/decisions/0006-behaviour-contract.md). An empty list would keep the defaults.
         plugins: [quickpickle({ todoTags: '', skipTags: '', failTags: '', softFailTags: '' })],
         test: {
           name: 'features',

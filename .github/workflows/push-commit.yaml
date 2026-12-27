@@ -39,7 +39,7 @@ jobs:
         run: |
           deployed=$(gh run list --workflow push-commit.yaml --branch main --status success --limit 1 --json databaseId --jq 'length > 0')
           echo "deployed=$deployed" | tee -a "$GITHUB_OUTPUT"
-      # Infrastructure is applied on its pull request (docs/decisions/0005-ci.md), which a repository's
+      # Infrastructure is applied on its pull request (docs/decisions/0003-ci.md), which a repository's
       # first deploy never had.
       - name: Authenticate to Google Cloud
         if: steps.commit.outputs.deployed == 'false'
@@ -64,7 +64,7 @@ jobs:
           TF_VAR_github_provider_token: ${{ steps.secrets.outputs.github_provider_token }}
           TF_VAR_cloudflare_api_token: ${{ steps.secrets.outputs.cloudflare_api_token }}
 
-  # Runs the npm packages' own code, so it gets no credentials (docs/decisions/0006-releases-and-deploys.md).
+  # Runs the npm packages' own code, so it gets no credentials (docs/decisions/0004-releases-and-deploys.md).
   frontend-build:
     needs: setup
     runs-on: ubuntu-latest

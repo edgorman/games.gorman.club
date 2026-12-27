@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  # A finding fails its step, but the job isn't a required check (docs/decisions/0005-ci.md).
+  # A finding fails its step, but the job isn't a required check (docs/decisions/0003-ci.md).
   scan:
     runs-on: ubuntu-latest
     steps:

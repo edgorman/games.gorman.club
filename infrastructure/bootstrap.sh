@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command bootstrap of the hosting (docs/decisions/0007-infrastructure.md).
+# One-command bootstrap of the hosting (docs/decisions/0005-infrastructure.md).
 # The settings are in infrastructure/config/root/terraform.tfvars. Run from the repository: ./infrastructure/bootstrap.sh
 set -euo pipefail
 

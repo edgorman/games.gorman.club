@@ -1,4 +1,4 @@
-# 7. Infrastructure
+# 5. Infrastructure
 
 ## Context
 
@@ -13,7 +13,7 @@ The site needs a staging and a production Worker on Cloudflare, with their domai
 - **There is no `infrastructure/env` or per-environment config.** In webapp-template they hold Cloud Run, Firestore indexes and monitoring, so they come with a backend.
 - **Two CI identities, all through Workload Identity Federation** limited to this repository:
   - `github-plan`: viewer and security reviewer, for any workflow.
-  - `github-deploy`: applies and deploys, only from `push-commit`, `push-release`, `promote-release` and `apply-infrastructure` on `main`, matched on `workflow_ref` ([5](0005-ci.md)).
+  - `github-deploy`: applies and deploys, only from `push-commit`, `push-release`, `promote-release` and `apply-infrastructure` on `main`, matched on `workflow_ref` ([3](0003-ci.md)).
     - `apply-infrastructure` runs on a comment, with the pull request's commit checked out. An admin's `/apply` therefore runs that commit's Terraform with `github-deploy` and the stored tokens, so review a pull request's Terraform before applying it.
 - **Secrets.** The GitHub PAT and the Cloudflare API token are passed once at bootstrap, then live in Secret Manager and are read by `github-deploy`. Terraform writes them with write-only arguments, so they never reach the state that `github-plan` reads. Rotating one is `gcloud secrets versions add`. Root writes the rest of what the workflows need as Actions variables, including each environment's URL (`STAGING_URL`, `PRODUCTION_URL`), which the smoke test targets.
   - Every GCP job skips until `WORKLOAD_IDENTITY_PROVIDER` exists, so pull request checks pass before bootstrap.

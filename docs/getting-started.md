@@ -26,7 +26,7 @@ The settings are already in `infrastructure/config/root/terraform.tfvars`. If th
 | GitHub fine-grained token | GitHub, **Personal access tokens** | Secret Manager |
 | Cloudflare API token | Cloudflare, **API tokens** | Secret Manager |
 
-It applies `infrastructure/root` with local state, then moves the state into the bucket it created ([7](decisions/0007-infrastructure.md)). That creates both Workers and their domains, `games.gorman.club` and `staging.games.gorman.club`. Neither name may already have a DNS record.
+It applies `infrastructure/root` with local state, then moves the state into the bucket it created ([5](decisions/0005-infrastructure.md)). That creates both Workers and their domains, `games.gorman.club` and `staging.games.gorman.club`. Neither name may already have a DNS record.
 
 The next merge to `main` deploys staging and runs the smoke test.
 
@@ -42,9 +42,9 @@ Every pull request needs an approval from someone other than its author. Working
 
 ## 3. Ship to production
 
-Merging to `main` keeps staging current and keeps a release PR open. Merging that PR tags a release and promotes the same bundle to production ([6](decisions/0006-releases-and-deploys.md)).
+Merging to `main` keeps staging current and keeps a release PR open. Merging that PR tags a release and promotes the same bundle to production ([4](decisions/0004-releases-and-deploys.md)).
 
-A PR that changes infrastructure holds the `infrastructure / applied` check until an admin comments `/apply` ([5](decisions/0005-ci.md)).
+A PR that changes infrastructure holds the `infrastructure / applied` check until an admin comments `/apply` ([3](decisions/0003-ci.md)).
 
 ## 4. Add a game
 
@@ -57,4 +57,4 @@ The tests fail if a page and `games.json` disagree.
 
 ## 5. Add a backend
 
-Saved data and online multiplayer would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, `infrastructure/env`, and decision records 2 and 3. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js`, the workflows and `infrastructure/root`.
+Saved data and online multiplayer would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, `infrastructure/env`, and its decision records on the API contract and the backend. Give those the next free numbers here. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js`, the workflows and `infrastructure/root`.

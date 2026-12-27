@@ -2,14 +2,12 @@
 
 Rules for coding agents and contributors. The reasons behind them are in [`docs/decisions/`](docs/decisions):
 
-- [1. Repository and toolchain](docs/decisions/0001-repository-and-toolchain.md)
-- [4. The frontend](docs/decisions/0004-frontend.md)
-- [5. Pull request checks](docs/decisions/0005-ci.md)
-- [6. Releases and deploys](docs/decisions/0006-releases-and-deploys.md)
-- [7. Infrastructure](docs/decisions/0007-infrastructure.md)
-- [8. The behaviour contract](docs/decisions/0008-behaviour-contract.md)
-
-The numbers match [webapp-template](https://github.com/edgorman/webapp-template)'s. Its 2 and 3 cover the API and the backend, which this repository doesn't have.
+1. [Repository and toolchain](docs/decisions/0001-repository-and-toolchain.md)
+2. [The frontend](docs/decisions/0002-frontend.md)
+3. [Pull request checks](docs/decisions/0003-ci.md)
+4. [Releases and deploys](docs/decisions/0004-releases-and-deploys.md)
+5. [Infrastructure](docs/decisions/0005-infrastructure.md)
+6. [The behaviour contract](docs/decisions/0006-behaviour-contract.md)
 
 Claude Code loads this file through its `agents-md` plugin, but only while the repository has no `CLAUDE.md`.
 
@@ -39,13 +37,13 @@ In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the to
 
 ## Rules
 
-- Never apply or deploy by hand (`terraform apply`, `wrangler`). The workflows do it, and `.claude/settings.json` denies them. The one exception is `infrastructure/bootstrap.sh` ([7](docs/decisions/0007-infrastructure.md)).
+- Never apply or deploy by hand (`terraform apply`, `wrangler`). The workflows do it, and `.claude/settings.json` denies them. The one exception is `infrastructure/bootstrap.sh` ([5](docs/decisions/0005-infrastructure.md)).
 - Everything in `services/frontend/public` is published. Keep notes, question sources and secrets out of it.
-- Add a game by following [getting started](docs/getting-started.md#4-add-a-game). It stays one self-contained page, and nothing in the hub depends on what is inside it ([4](docs/decisions/0004-frontend.md)).
-- Prefix a game's `localStorage` keys with `games_<game>_`, because all the games share one store ([4](docs/decisions/0004-frontend.md)).
-- Business rules are the scenarios in `services/*/features`. Write a new rule's scenario first and agree it with the user. Never change an existing one to make code pass; a rule the user wants changed needs a `Behaviour-Change:` line in the pull request body ([8](docs/decisions/0008-behaviour-contract.md)).
+- Add a game by following [getting started](docs/getting-started.md#4-add-a-game). It stays one self-contained page, and nothing in the hub depends on what is inside it ([2](docs/decisions/0002-frontend.md)).
+- Prefix a game's `localStorage` keys with `games_<game>_`, because all the games share one store ([2](docs/decisions/0002-frontend.md)).
+- Business rules are the scenarios in `services/*/features`. Write a new rule's scenario first and agree it with the user. Never change an existing one to make code pass; a rule the user wants changed needs a `Behaviour-Change:` line in the pull request body ([6](docs/decisions/0006-behaviour-contract.md)).
 - Update the README's architecture diagram when you add a service.
-- Never rebuild for production; promote the commit's artifact ([6](docs/decisions/0006-releases-and-deploys.md)).
+- Never rebuild for production; promote the commit's artifact ([4](docs/decisions/0004-releases-and-deploys.md)).
 - Keep manifests with their code, never at the repository root ([1](docs/decisions/0001-repository-and-toolchain.md)).
 - Never add a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`. Any one of them makes Claude Code ignore this file.
 - Docs and comments describe the repository as it is, never how it was or what a change did.

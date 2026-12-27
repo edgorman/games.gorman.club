@@ -1,4 +1,4 @@
-# 6. Releases and deploys
+# 4. Releases and deploys
 
 ## Context
 
@@ -15,7 +15,7 @@
   - The deploy jobs install only `wrangler`, from the repository root. Inside `services/frontend`, npm would install every frontend package too.
   - A hostile package could still change the bundle itself. Before staging only the wait on new releases guards against that ([1](0001-repository-and-toolchain.md)), and security updates skip it. Before production there is also the release pull request, which gives time to hear of a bad package but doesn't show one.
 - **Every other merge builds everything.** Building only what changed would need a diff base and artifacts copied from commit to commit, to save a short rebuild.
-- **Infrastructure is applied on the pull request** ([5](0005-ci.md)), except on a repository's first deploy. When no `push-commit.yaml` run has succeeded yet, the run applies root first.
+- **Infrastructure is applied on the pull request** ([3](0003-ci.md)), except on a repository's first deploy. When no `push-commit.yaml` run has succeeded yet, the run applies root first.
 - **release-please cuts releases** from Conventional Commit subjects (types in `AGENTS.md`). It runs with the GitHub PAT, so its pull request triggers the checks.
 - **Merging the release pull request releases it**, through `push-release.yaml` alone, without touching staging. The release commit changes only the changelog and the version manifest, so the bundle the commit before it built, staged and smoke-tested is filed under its SHA. release-please then tags it and `promote-release.yaml` is called.
   - The two workflows split on path filters: `push-release.yaml` runs when the manifest changes, and `push-commit.yaml` ignores a push that changes only the manifest and `CHANGELOG.md`. So don't merge a hand edit of the changelog on its own: the next release would find no staging run for it and stop.

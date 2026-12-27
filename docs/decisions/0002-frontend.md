@@ -1,4 +1,4 @@
-# 4. The frontend
+# 2. The frontend
 
 ## Context
 
@@ -7,7 +7,7 @@ The site is a hub and a set of games. The games are finished, self-contained pag
 ## Decision
 
 - **Hosting.** `services/frontend` builds to static `dist/`, served by a Cloudflare Worker with static assets.
-  - `worker/index.js` runs first on every request except `/assets/*`. It serves `robots.txt` and `sitemap.xml`, and marks every host other than production `noindex` (INDEXING-1, [8](0008-behaviour-contract.md)).
+  - `worker/index.js` runs first on every request except `/assets/*`. It serves `robots.txt` and `sitemap.xml`, and marks every host other than production `noindex` (INDEXING-1, [6](0006-behaviour-contract.md)).
 - **The hub is a React app; a game is a page of its own.** `public/<game>/index.html` is copied into the build unchanged and served at `/<game>/`. The hub links to it with a plain link, outside the router.
   - A game keeps its scripts and styles in its own page, so it can be changed, replaced or removed without touching the hub or another game.
   - Vite's dev server gets a small plugin to serve those folders the way Cloudflare does.

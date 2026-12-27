@@ -1,4 +1,4 @@
-// Not inline in index.html: the CSP forbids inline scripts (docs/decisions/0004-frontend.md).
+// Not inline in index.html: the CSP forbids inline scripts (docs/decisions/0002-frontend.md).
 (function () {
   var theme = 'dark';
   try {

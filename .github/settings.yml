@@ -41,7 +41,7 @@ branches:
   - name: main
     protection:
       # Renovate's own updates are approved by the renovate-approve app, which isn't a code owner, so what
-      # CODEOWNERS lists always waits for a person (docs/decisions/0005-ci.md).
+      # CODEOWNERS lists always waits for a person (docs/decisions/0003-ci.md).
       required_pull_request_reviews:
         required_approving_review_count: 1
         require_code_owner_reviews: true

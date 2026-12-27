@@ -5,7 +5,7 @@ description: This repo's conventions for driving a pull request to green - what 
 
 # Stewarding a PR in this repo
 
-Rules live in the root `AGENTS.md` and their reasoning in `docs/decisions/`; this is only what to do. CI: `0005-ci.md`. Business rules: `0008-behaviour-contract.md`.
+Rules live in the root `AGENTS.md` and their reasoning in `docs/decisions/`; this is only what to do. CI: `0003-ci.md`. Business rules: `0006-behaviour-contract.md`.
 
 ## Before any push
 
@@ -35,7 +35,7 @@ Five checks are required (`.github/settings.yml`): `ci` and `infrastructure` fro
 | `infrastructure` | `moon query affected` failed because a `moon.yml` is invalid (`MOON_BASE=origin/main moon query affected` reproduces it), or `terraform init/plan` with real credentials failed | See below |
 | `infrastructure / applied` | `pending` ("Planned: comment /apply"): the plan has changes nobody has applied. `failure`: the apply failed | The user comments `/apply`; it is not yours to comment. After a failure, fix the cause, push, and tell the user to comment again |
 
-**`scan` is advisory.** It isn't a required check, but it starts from no findings, so a red one is new. Fix what the diff caused, and mention anything else in the PR (`docs/decisions/0005-ci.md`).
+**`scan` is advisory.** It isn't a required check, but it starts from no findings, so a red one is new. Fix what the diff caused, and mention anything else in the PR (`docs/decisions/0003-ci.md`).
 
 **Toolchain errors are not test failures.** `proto-shim: ... Permission denied (os error 13)` is the known toolchain bug that `cache: false` and `moon setup` work around in every job (`docs/decisions/0001-repository-and-toolchain.md`). If it shows up anyway, it failed before any task ran, so one re-run is allowed.
 
@@ -54,7 +54,7 @@ The plan job posts its output as a PR comment. Read it:
 - **Title**: a Conventional Commit (`feat(frontend): ...`, `fix(ci): ...`). PRs are squash-merged with the PR title as the commit subject, and versioning is computed from that subject. Fix a non-conforming title on a PR you opened.
 - **Body**: follow `.github/PULL_REQUEST_TEMPLATE.md` (Summary, `Closes #`, Area checkboxes, Testing).
 - **`strict: true`**: the branch must be up to date with `main`. When it's behind, merge `origin/main` in. Never rebase or force-push; `allow_force_pushes: false` and squash merge keep `main` linear anyway.
-- **Approval**: one is required, plus a code owner's for what `.github/CODEOWNERS` lists. A push dismisses it (`docs/decisions/0005-ci.md`). Never approve or merge: a person does.
+- **Approval**: one is required, plus a code owner's for what `.github/CODEOWNERS` lists. A push dismisses it (`docs/decisions/0003-ci.md`). Never approve or merge: a person does.
 - **`required_conversation_resolution`**: resolve every thread you've addressed, and reply on any you're not changing.
 
 ## Dependency PRs

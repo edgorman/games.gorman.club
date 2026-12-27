@@ -1,4 +1,4 @@
-# 8. The behaviour contract
+# 6. The behaviour contract
 
 ## Context
 
@@ -13,7 +13,7 @@ Business rules left in prose, code and test names can't be reviewed in one place
 - **[QuickPickle](https://github.com/dnotes/quickpickle) runs them**, as a Vitest plugin. The step definitions are in `features/steps.ts`.
 - **Every scenario runs.** An undefined step or a file that doesn't parse fails, and no tag skips a scenario: QuickPickle's `@skip`, `@todo` and similar tags are turned off in `vite.config.ts`, because adding one would get past the check below.
 - **Changing a rule is marked.** The required `behaviour-change` check fails when a pull request edits or removes a line in any `services/*/features`, unless its body has a `Behaviour-Change:` line saying which rule changes and why. Adding lines is free, and so is realigning a table.
-  - It makes a change visible, not impossible: agents open pull requests as the owner and can write the line themselves. They ask first. The folders also need a code owner's approval ([5](0005-ci.md)).
+  - It makes a change visible, not impossible: agents open pull requests as the owner and can write the line themselves. They ask first. The folders also need a code owner's approval ([3](0003-ci.md)).
   - It doesn't notice a line added inside an existing scenario, or a rule broken in code that no scenario covers.
 - **Prose specification frameworks aren't used** (OpenSpec, Spec Kit). Nothing checks their specifications against the code.
 

@@ -1,6 +1,6 @@
 name: 'Apply Infrastructure'
 
-# The gate job only lets an admin or maintainer's /apply through, never on a fork (docs/decisions/0005-ci.md).
+# The gate job only lets an admin or maintainer's /apply through, never on a fork (docs/decisions/0003-ci.md).
 on: # zizmor: ignore[dangerous-triggers]
   issue_comment:
     types:
