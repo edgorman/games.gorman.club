@@ -9,6 +9,7 @@ tasks:
     script: |
       missing=0
       for dir in services/*/ packages/*/; do
+        [ -d "$dir" ] || continue
         dir="${dir%/}"
         if [ ! -f "$dir/moon.yml" ]; then
           echo "::error file=$dir::${dir} has no moon.yml - every services/* and packages/* folder must be a moon project."
