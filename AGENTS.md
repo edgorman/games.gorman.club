@@ -4,7 +4,7 @@ Rules for coding agents and contributors. The layout and how-tos are in the [REA
 
 - Everything under `site/` is public, except `README.md` files. Keep notes, sources and secrets out of it.
 - There is no build step. Each game is one self-contained `site/<game>/index.html`.
-- Use the tokens in `site/shared/tokens.css`. A game overrides only `--field`, `--accent` and their variants.
+- Use the tokens in `site/shared/tokens.css`. A game overrides only `--field`, `--on-field`, `--accent` and their variants.
 - Prefix a game's `localStorage` keys with `games_<game>_`. All the games share one origin, so they share one store.
 - Never deploy by hand. Merging to `main` deploys to production.
 - Run `node scripts/check.mjs` before pushing.

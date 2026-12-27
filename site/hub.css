@@ -19,4 +19,4 @@ a.card:hover{box-shadow:var(--shadow-2)}
 .millionaire{--field:light-dark(#7a1538,#3f0a20);--accent:#ffd23f;--on-accent:#221600}
 .solitaire{--field:light-dark(#1c6b47,#0e3b27);--accent:#74d3ff;--on-accent:#04212f}
 .mastermind-quiz{--field:light-dark(#ad4316,#7a2c0d);--accent:#7fe3d0;--on-accent:#06231d}
-.jigsaw{--field:light-dark(#3546b0,#1b2463);--accent:#ffb3d1;--on-accent:#33071b}
+.jigsaw{--field:light-dark(#ffcb2e,#493600);--on-field:light-dark(#251b04,#fff5d8);--accent:#ff5c9d;--on-accent:#2b0014}

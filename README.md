@@ -14,7 +14,7 @@ Browser games to play alone or around a TV, served as a static site from Cloudfl
 | `site/millionaire` | `/millionaire/` | Who Wants to Be a Slightly Richer-aire? (placeholder) |
 | `site/solitaire` | `/solitaire/` | Ace in the Browser (placeholder) |
 | `site/mastermind-quiz` | `/mastermind-quiz/` | UK Mastermind Quiz (placeholder) |
-| `site/jigsaw` | `/jigsaw/` | Jigsaw (placeholder) |
+| `site/jigsaw` | `/jigsaw/` | Jigsaw Piece Finder (placeholder) |
 | `scripts/check.mjs` | | Checks local links, and that the hub links to every added game |
 | `wrangler.jsonc` | | Cloudflare hosting configuration |
 
