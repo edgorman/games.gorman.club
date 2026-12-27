@@ -24,11 +24,6 @@ variable "cloudflare_api_token" {
   sensitive   = true
 }
 
-variable "cloudflare_zone" {
-  description = "Cloudflare zone the frontend hostname lives in"
-  type        = string
-}
-
 variable "frontend_hostname" {
   description = "Hostname the environment is served at"
   type        = string

@@ -23,7 +23,7 @@ ask_secret() { # ask_secret VAR "Question"
 
 project=$(setting gcp_project_id)
 repository="$(setting github_repository_owner)/$(setting github_repository_name)"
-zone=$(sed -n 's/^cloudflare_zone *= *"\(.*\)"/\1/p' infrastructure/config/prod/terraform.tfvars)
+hostname=$(sed -n 's/^frontend_hostname *= *"\(.*\)"/\1/p' infrastructure/config/prod/terraform.tfvars)
 echo "Bootstrapping $repository into the GCP project $project."
 echo
 
@@ -47,7 +47,7 @@ Two tokens come next. Neither is stored in the repository: Terraform puts them i
 1. A fine-grained GitHub token for $repository with read and write on Variables, Contents, Pull requests,
    Workflows and Issues:
    https://github.com/settings/personal-access-tokens/new
-2. A Cloudflare API token with Workers Scripts edit, plus Zone DNS edit and Workers Routes edit on $zone:
+2. A Cloudflare API token with Workers Scripts edit, plus Zone DNS edit and Workers Routes edit on $hostname's zone:
    https://dash.cloudflare.com/profile/api-tokens
 
 EOF

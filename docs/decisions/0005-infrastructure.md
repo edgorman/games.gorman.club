@@ -9,9 +9,10 @@ The site needs a staging and a production Worker on Cloudflare, with their domai
 - **`infrastructure/root`** holds what exists once, configured by `config/root`:
   - one GCP project with the Terraform state bucket, the frontend bucket and Secret Manager. Nothing a visitor uses runs there;
   - Workload Identity Federation and the Actions variables.
-- **`infrastructure/env`** is applied once per environment (`config/stag`, `config/prod`). It holds the environment's Cloudflare Worker, `games-gorman-club-<env>`, and its domain in the `gorman.club` zone. A backend's Cloud Run service and database would go here too.
+- **`infrastructure/env`** is applied once per environment (`config/stag`, `config/prod`). It holds the environment's Cloudflare Worker, `games-gorman-club-<env>`. A backend's Cloud Run service and database would go here too.
   - Each environment has its own state, under its own prefix in the state bucket.
   - `frontend_hostname` in `config/<env>` is the one place an address is written. The deploys and the smoke test read it from there.
+- **Each deploy attaches the Worker's domain**, in the `gorman.club` zone, with `wrangler deploy --domains`. Terraform can't: Cloudflare refuses a custom domain on a Worker with no deployment (code 100124), and Terraform creates the Worker before anything is deployed to it. The deploy replaces any DNS record already at that address.
 - **Two CI identities, all through Workload Identity Federation** limited to this repository:
   - `github-plan`: viewer and security reviewer, for any workflow.
   - `github-deploy`: applies and deploys, only from `push-commit`, `push-release`, `promote-release` and `apply-infrastructure` on `main`, matched on `workflow_ref` ([3](0003-ci.md)).
@@ -21,7 +22,7 @@ The site needs a staging and a production Worker on Cloudflare, with their domai
 
 ## Consequences
 
-- **Production's domain exists only after the first release pull request is applied** with `/apply` ([3](0003-ci.md)).
+- **Production's Worker exists only after the first release pull request is applied** with `/apply`, and its domain only after that release is deployed ([3](0003-ci.md)).
 - **Bootstrap is one command**, `./infrastructure/bootstrap.sh`, and the only Terraform run by hand ([getting started](../getting-started.md)). It:
   1. Checks `gcloud`, `terraform` and `make`, and the Google sign-in.
   2. Reads the settings from `infrastructure/config/root/terraform.tfvars`, and creates the project and links billing if the project doesn't exist.

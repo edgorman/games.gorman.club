@@ -44,9 +44,16 @@ runs:
         COMMIT: ${{ inputs.commit }}
         SITE_NAME: ${{ inputs.site_name }}
       run: |
+        frontend_hostname() {
+          local file="infrastructure/config/$1/terraform.tfvars" value
+          value=$(sed -n 's/^frontend_hostname *= *"\(.*\)"/\1/p' "$file")
+          test -n "$value" || { echo "::error::$file has no frontend_hostname." >&2; return 1; }
+          echo "$value"
+        }
+        domain=$(frontend_hostname "$ENVIRONMENT")
+        echo "domain=$domain" >> "$GITHUB_OUTPUT"
         # Production's address on every environment, so staging never competes with it in search results.
-        hostname=$(sed -n 's/^frontend_hostname *= *"\(.*\)"/\1/p' infrastructure/config/prod/terraform.tfvars)
-        test -n "$hostname" || { echo '::error::infrastructure/config/prod/terraform.tfvars has no frontend_hostname.'; exit 1; }
+        hostname=$(frontend_hostname prod)
         version=${VERSION:-${COMMIT::7}}
         jq -n \
           --arg version "$version" \
@@ -67,4 +74,4 @@ runs:
         accountId: ${{ inputs.cloudflare_account_id }}
         # renovate: datasource=npm depName=wrangler
         wranglerVersion: '4.176.0'
-        command: deploy --config services/frontend/wrangler.jsonc --name ${{ inputs.app_name }}-${{ inputs.environment }} --assets services/frontend/dist --message ${{ inputs.commit }} --tag ${{ steps.config.outputs.version }}
+        command: deploy --config services/frontend/wrangler.jsonc --name ${{ inputs.app_name }}-${{ inputs.environment }} --assets services/frontend/dist --domains ${{ steps.config.outputs.domain }} --message ${{ inputs.commit }} --tag ${{ steps.config.outputs.version }}
