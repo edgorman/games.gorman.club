@@ -141,6 +141,8 @@ jobs:
       - name: Test staging
         run: |
           hostname=$(sed -n 's/^frontend_hostname *= *"\(.*\)"/\1/p' ../../infrastructure/config/stag/terraform.tfvars)
+          # A new domain has no certificate for its first few minutes.
+          curl --silent --show-error --fail --output /dev/null --retry 30 --retry-delay 10 --retry-all-errors --max-time 10 "https://$hostname"
           SMOKE_BASE_URL="https://$hostname" npx playwright test
 
   release-please:

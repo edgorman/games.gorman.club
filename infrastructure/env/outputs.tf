@@ -1,6 +1,6 @@
 output "frontend_domain" {
-  description = "Custom domain bound to the environment's Cloudflare Worker"
-  value       = cloudflare_workers_custom_domain.frontend.hostname
+  description = "Custom domain the deploys attach to the environment's Cloudflare Worker"
+  value       = var.frontend_hostname
 }
 
 output "frontend_workers_dev_url" {

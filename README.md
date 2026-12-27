@@ -31,7 +31,7 @@ flowchart LR
 | --- | --- |
 | `services/frontend` | Vite/React hub on a Cloudflare Worker, which also serves the games |
 | `services/frontend/public/<game>` | A game: one self-contained page, served at `/<game>/` |
-| `infrastructure` | Terraform for the Workers, their domains and what the deploys need |
+| `infrastructure` | Terraform for the Workers and what the deploys need |
 | `.github` | Workflows and composite actions: PR checks, staging deploy on merge, release PR and promotion to prod |
 | `docs/decisions` | Why things are the way they are |
 

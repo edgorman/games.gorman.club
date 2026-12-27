@@ -44,7 +44,7 @@ Every pull request needs an approval from someone other than its author. Working
 
 Merging to `main` keeps staging current and keeps a release PR open. Merging that PR tags a release and promotes the same bundle to production ([4](decisions/0004-releases-and-deploys.md)).
 
-A PR that changes infrastructure holds the `infrastructure / applied` check until an admin comments `/apply`, which applies root and then staging. The release PR does the same for production, so its infrastructure is applied before the release is tagged ([3](decisions/0003-ci.md)). The first release always needs it, because production's Worker and domain don't exist yet.
+A PR that changes infrastructure holds the `infrastructure / applied` check until an admin comments `/apply`, which applies root and then staging. The release PR does the same for production, so its infrastructure is applied before the release is tagged ([3](decisions/0003-ci.md)). The first release always needs it, because production's Worker doesn't exist yet.
 
 ## 4. Add a game
 
