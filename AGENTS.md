@@ -1,11 +1,65 @@
 # AGENTS.md
 
-Rules for coding agents and contributors. The layout and how-tos are in the [README](README.md).
+Rules for coding agents and contributors. The reasons behind them are in [`docs/decisions/`](docs/decisions):
 
-- Everything under `site/` is public, except `README.md` files. Keep notes, sources and secrets out of it.
-- There is no build step. Each game is one self-contained `site/<game>/index.html`.
-- Use the tokens in `site/shared/tokens.css`. A game overrides only `--field`, `--on-field`, `--accent` and their variants.
-- Prefix a game's `localStorage` keys with `games_<game>_`. All the games share one origin, so they share one store.
-- Never deploy by hand. Merging to `main` deploys to production.
-- Run `node scripts/check.mjs` before pushing.
-- Pull request titles are [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope)?: description`.
+- [1. Repository and toolchain](docs/decisions/0001-repository-and-toolchain.md)
+- [4. The frontend](docs/decisions/0004-frontend.md)
+- [5. Pull request checks](docs/decisions/0005-ci.md)
+- [6. Releases and deploys](docs/decisions/0006-releases-and-deploys.md)
+- [7. Infrastructure](docs/decisions/0007-infrastructure.md)
+- [8. The behaviour contract](docs/decisions/0008-behaviour-contract.md)
+
+The numbers match [webapp-template](https://github.com/edgorman/webapp-template)'s. Its 2 and 3 cover the API and the backend, which this repository doesn't have.
+
+Claude Code loads this file through its `agents-md` plugin, but only while the repository has no `CLAUDE.md`.
+
+## Structure
+
+| Path | What it holds |
+| --- | --- |
+| `services/frontend` | Vite/React hub on a Cloudflare Worker with static assets |
+| `services/frontend/public/<game>` | One self-contained page for each game |
+| `services/frontend/src/games.json` | The list of games the hub, the sitemap and the smoke test read |
+| `services/*/features` | The business rules each service enforces, as scenarios its tests run |
+| `infrastructure` | Terraform: `root` and its `config/root`; `bootstrap.sh` |
+| `.github` | Workflows, composite actions, `settings.yml` (branch protection) |
+| `docs/decisions` | The decision records |
+
+## Commands
+
+```sh
+proto install                                   # pinned toolchain
+moon ci --base origin/main                      # what CI runs on this branch
+moon run :dev                                   # the site on http://localhost:5173
+```
+
+Without `moon`: `npm test && npm run lint && npm run build` in `services/frontend`, `terraform fmt -check -recursive infrastructure`.
+
+In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the toolchain. `infra-root:validate` can't run there (no Terraform registry).
+
+## Rules
+
+- Never apply or deploy by hand (`terraform apply`, `wrangler`). The workflows do it, and `.claude/settings.json` denies them. The one exception is `infrastructure/bootstrap.sh` ([7](docs/decisions/0007-infrastructure.md)).
+- Everything in `services/frontend/public` is published. Keep notes, question sources and secrets out of it.
+- Add a game by following [getting started](docs/getting-started.md#4-add-a-game). It stays one self-contained page, and nothing in the hub depends on what is inside it ([4](docs/decisions/0004-frontend.md)).
+- Prefix a game's `localStorage` keys with `games_<game>_`, because all the games share one store ([4](docs/decisions/0004-frontend.md)).
+- Business rules are the scenarios in `services/*/features`. Write a new rule's scenario first and agree it with the user. Never change an existing one to make code pass; a rule the user wants changed needs a `Behaviour-Change:` line in the pull request body ([8](docs/decisions/0008-behaviour-contract.md)).
+- Update the README's architecture diagram when you add a service.
+- Never rebuild for production; promote the commit's artifact ([6](docs/decisions/0006-releases-and-deploys.md)).
+- Keep manifests with their code, never at the repository root ([1](docs/decisions/0001-repository-and-toolchain.md)).
+- Never add a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`. Any one of them makes Claude Code ignore this file.
+- Docs and comments describe the repository as it is, never how it was or what a change did.
+- Comments state only what the code can't, in a line, and cite a record where one applies. A new decision gets a short record, and a changed decision is edited in its record.
+
+## Pull requests
+
+- Every PR title is a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/) subject, `type(scope)?: description`. `pr-title` enforces it, and the squash-merged subject drives release-please:
+  - `feat` bumps minor.
+  - `fix`, `perf`, `revert`, `build`, `chore`, `ci`, `docs` and `refactor` bump patch.
+  - `style` and `test` don't release on their own.
+  - `!` or a `BREAKING CHANGE:` footer bumps major.
+
+## Claude Code
+
+- `.claude/settings.json` enables the `ponytail`, `code-simplifier`, `feature-dev` and `google-cloud-developer` plugins.
+- `.claude/skills/` has `implement-issue` (an issue to an open PR) and `steward` (a PR to green).

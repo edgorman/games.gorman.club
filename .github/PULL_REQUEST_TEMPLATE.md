@@ -4,6 +4,14 @@
 
 Closes #<!-- optional: issue number this PR closes, e.g. Closes #123 -->
 
+## Area
+
+<!-- Check all that apply; label the PR to match (see .github/settings.yml). -->
+
+- [ ] infrastructure
+- [ ] frontend
+- [ ] ci
+
 ## Testing
 
-<!-- How was this verified? -->
+<!-- How was this verified? e.g. `terraform plan` output, `moon ci`, manual QA. -->

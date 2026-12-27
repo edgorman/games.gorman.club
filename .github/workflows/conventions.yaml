@@ -1,0 +1,51 @@
+name: 'Conventions'
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: conventions-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Conventional Commit title
+        shell: bash
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|build|chore|ci|docs|perf|refactor|revert|style|test)(\([^)]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $re ]]; then
+            echo "::error::PR title '$TITLE' is not a Conventional Commit: type(scope)?!?: description, with type one of feat, fix, build, chore, ci, docs, perf, refactor, revert, style, test."
+            exit 1
+          fi
+
+  behaviour-change:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a marker when an existing rule changes
+        shell: bash
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # -b ignores a realigned table (docs/decisions/0008-behaviour-contract.md).
+          diff=$(git diff -b --unified=0 --merge-base origin/main -- ':(glob)services/*/features/**')
+          changed=$(grep -E '^-.*[^[:space:]]' <<<"$diff" | grep -v '^--- ' || true)
+          if [ -z "$changed" ]; then echo 'No existing rule changes.'; exit 0; fi
+          echo "$diff"
+          if grep -qE '^Behaviour-Change: *[^[:space:]]' <<<"$BODY"; then echo 'Marked as a behaviour change.'; exit 0; fi
+          echo "::error::This pull request changes or removes lines of an existing rule. If the owner agreed to that, say which rule and why on a 'Behaviour-Change:' line in the pull request body."
+          exit 1

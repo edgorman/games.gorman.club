@@ -1,0 +1,60 @@
+# Getting started
+
+## 1. Run it locally
+
+You need [proto](https://moonrepo.dev/proto).
+
+```sh
+proto install       # the pinned Node, Terraform and moon
+moon run :dev       # the site on http://localhost:5173
+```
+
+## 2. Deploy it
+
+You need `gcloud`, `terraform` and `make`, signed in with `gcloud auth login` and `gcloud auth application-default login`. You also need a GCP billing account, and the Cloudflare account that holds `gorman.club`.
+
+From the repository's root:
+
+```sh
+./infrastructure/bootstrap.sh
+```
+
+The settings are already in `infrastructure/config/root/terraform.tfvars`. If the GCP project doesn't exist, the script creates it and links billing. It then asks for two tokens, with a link to create each:
+
+| Token | Where | Kept in |
+| --- | --- | --- |
+| GitHub fine-grained token | GitHub, **Personal access tokens** | Secret Manager |
+| Cloudflare API token | Cloudflare, **API tokens** | Secret Manager |
+
+It applies `infrastructure/root` with local state, then moves the state into the bucket it created ([7](decisions/0007-infrastructure.md)). That creates both Workers and their domains, `games.gorman.club` and `staging.games.gorman.club`. Neither name may already have a DNS record.
+
+The next merge to `main` deploys staging and runs the smoke test.
+
+Then install three GitHub apps, choosing **Only select repositories** and this repository each time:
+
+| App | What it does |
+| --- | --- |
+| [Settings](https://github.com/apps/settings) | Applies `.github/settings.yml`, which protects `main` |
+| [Renovate](https://github.com/apps/renovate) | Opens dependency updates ([1](decisions/0001-repository-and-toolchain.md)) |
+| [Renovate Approve](https://github.com/apps/renovate-approve) | Approves the updates Renovate may merge by itself |
+
+Every pull request needs an approval from someone other than its author. Working alone, merge your own with the admin override.
+
+## 3. Ship to production
+
+Merging to `main` keeps staging current and keeps a release PR open. Merging that PR tags a release and promotes the same bundle to production ([6](decisions/0006-releases-and-deploys.md)).
+
+A PR that changes infrastructure holds the `infrastructure / applied` check until an admin comments `/apply` ([5](decisions/0005-ci.md)).
+
+## 4. Add a game
+
+1. Copy its finished page to `services/frontend/public/<game>/index.html`.
+2. In the page, set `HUB_URL` to `'/'` if it has one, and check that its TV link opens `/<game>/#stage`.
+3. In `services/frontend/src/games.json`, set the game's `live` to `true`. A new game needs an entry there, its colours in `src/index.css`, and a rule in `public/_headers`.
+4. Update the table in the README.
+
+The tests fail if a page and `games.json` disagree.
+
+## 5. Add a backend
+
+Saved data and online multiplayer would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, `infrastructure/env`, and decision records 2 and 3. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js`, the workflows and `infrastructure/root`.

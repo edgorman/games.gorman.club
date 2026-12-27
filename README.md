@@ -1,50 +1,71 @@
 # games.gorman.club
 
-Browser games to play alone or around a TV, served as a static site from Cloudflare. There is no build step and no backend.
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](services/frontend)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](services/frontend)
+[![Terraform](https://img.shields.io/badge/Terraform-1.17-844FBA?logo=terraform&logoColor=white)](infrastructure)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](infrastructure)
+[![moon](https://img.shields.io/badge/moon-2.6-6F53F3)](https://moonrepo.dev)
 
-## Layout
+Browser games to play alone or around a TV, at [games.gorman.club](https://games.gorman.club). The repository follows the layout of [webapp-template](https://github.com/edgorman/webapp-template), without its backend.
 
-`site/` is the web root, so its folders are the site's addresses.
+## Architecture
 
-| Path | Address | What |
-| --- | --- | --- |
-| `site/index.html` | `/` | Hub that links to every game |
-| `site/shared` | `/shared/` | Design tokens and the light and dark toggle |
-| `site/mastermind` | `/mastermind/` | Mind Over Matter-mind (placeholder) |
-| `site/millionaire` | `/millionaire/` | Who Wants to Be a Slightly Richer-aire? (placeholder) |
-| `site/solitaire` | `/solitaire/` | Ace in the Browser (placeholder) |
-| `site/mastermind-quiz` | `/mastermind-quiz/` | UK Mastermind Quiz (placeholder) |
-| `site/jigsaw` | `/jigsaw/` | Jigsaw Piece Finder (placeholder) |
-| `scripts/check.mjs` | | Checks local links, and that the hub links to every added game |
-| `wrangler.jsonc` | | Cloudflare hosting configuration |
-
-`README.md` files under `site/` aren't published (`site/.assetsignore`).
-
-## Running it locally
-
-```sh
-npx wrangler dev         # http://localhost:8787, served the way Cloudflare serves it
-node scripts/check.mjs   # what CI runs on a pull request
+```mermaid
+flowchart LR
+  browser(["Browser"])
+  subgraph cloudflare["Cloudflare"]
+    worker["Worker (services/frontend)<br/>hub, games, sitemap"]
+  end
+  subgraph gcp["GCP project"]
+    storage[("Terraform state, secrets<br/>and built bundles")]
+  end
+  ci["GitHub Actions"]
+  browser -->|"/, /mastermind/, ..."| worker
+  ci -.->|"wrangler deploy"| cloudflare
+  ci -.->|"Workload Identity"| gcp
 ```
 
-## Adding a game
+## What's in here
 
-For now, each game is developed outside this repository as a self-contained page (a Claude artifact) and copied in.
+| Path | What |
+| --- | --- |
+| `services/frontend` | Vite/React hub on a Cloudflare Worker, which also serves the games |
+| `services/frontend/public/<game>` | A game: one self-contained page, served at `/<game>/` |
+| `infrastructure` | Terraform for the Workers, their domains and what the deploys need |
+| `.github` | Workflows and composite actions: PR checks, staging deploy on merge, release PR and promotion to prod |
+| `docs/decisions` | Why things are the way they are |
 
-1. Copy its built page to `site/<game>/index.html` and delete the placeholder `README.md`.
-2. In the page, set `HUB_URL` to `'/'` if it has one, and check that its TV link opens `/<game>/#stage` rather than the artifact.
-3. In `site/index.html`, turn the game's card into a link and remove its "Coming soon".
+Every merge to `main` deploys to [staging.games.gorman.club](https://staging.games.gorman.club), except release-please's release PR: merging that releases to production what staging already ran. Until the hosting is [set up](docs/getting-started.md#2-deploy-it), only the PR checks run.
 
-## Hosting
+## Games
 
-Merging to `main` deploys `site/` to a Cloudflare Worker that serves only static files. The deploy job is skipped until this is set up:
+| Address | Game | Status |
+| --- | --- | --- |
+| `/mastermind/` | Mind Over Matter-mind | Coming soon |
+| `/millionaire/` | Who Wants to Be a Slightly Richer-aire? | Coming soon |
+| `/solitaire/` | Ace in the Browser | Coming soon |
+| `/mastermind-quiz/` | UK Mastermind Quiz | Coming soon |
+| `/jigsaw/` | Jigsaw Piece Finder | Coming soon |
 
-1. Have `gorman.club` as an active zone in your Cloudflare account. If its nameservers are elsewhere, add the domain to Cloudflare and change the nameservers at the registrar.
-2. Make sure `games.gorman.club` has no existing `CNAME` record. The first deploy creates the DNS record and the certificate.
-3. In Cloudflare, create an API token with the **Edit Cloudflare Workers** permissions, scoped to your account and the `gorman.club` zone.
-4. In this repository's **Settings > Secrets and variables > Actions**, add the token as the secret `CLOUDFLARE_API_TOKEN` and your account id as the variable `CLOUDFLARE_ACCOUNT_ID`.
-5. Run the **Deploy** workflow from the **Actions** tab, or merge to `main`.
+Each game is developed outside this repository for now and [copied in](docs/getting-started.md#4-add-a-game) as a finished page.
 
-## Adding a backend later
+## Developing with moon
 
-Saved data and online multiplayer can go in a `server/` folder, as code for the same Worker: set `main` in `wrangler.jsonc` and `run_worker_first` to `["/api/*"]`. The games would then call `/api` on their own origin, with no CORS, and every other address would stay static. Durable Objects suit multiplayer rooms.
+Rules and local setup are in [`AGENTS.md`](AGENTS.md).
+
+[moon](https://moonrepo.dev) runs every task, and [proto](https://moonrepo.dev/proto) pins the toolchain (`.prototools`: Node, npm, Terraform, moon itself).
+
+```sh
+proto install                                   # install the pinned toolchain
+
+moon run :dev                                   # the site locally, on http://localhost:5173
+moon run services/frontend:test                 # one task in one project
+moon run :lint                                  # one task across every project
+moon ci --base origin/main                      # everything your branch affects - what CI runs on a PR
+```
+
+## Contributing and licence
+
+See [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) and the [code of conduct](.github/CODE_OF_CONDUCT.md).
+
+The code in this repository is [MIT-licensed](LICENSE).

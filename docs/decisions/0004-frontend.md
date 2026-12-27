@@ -1,0 +1,26 @@
+# 4. The frontend
+
+## Context
+
+The site is a hub and a set of games. The games are finished, self-contained pages, each made on its own, and more will be added. One build has to serve every environment and be crawlable.
+
+## Decision
+
+- **Hosting.** `services/frontend` builds to static `dist/`, served by a Cloudflare Worker with static assets.
+  - `worker/index.js` runs first on every request except `/assets/*`. It serves `robots.txt` and `sitemap.xml`, and marks every host other than production `noindex` (INDEXING-1, [8](0008-behaviour-contract.md)).
+- **The hub is a React app; a game is a page of its own.** `public/<game>/index.html` is copied into the build unchanged and served at `/<game>/`. The hub links to it with a plain link, outside the router.
+  - A game keeps its scripts and styles in its own page, so it can be changed, replaced or removed without touching the hub or another game.
+  - Vite's dev server gets a small plugin to serve those folders the way Cloudflare does.
+- **`src/games.json` lists the games**, and the hub, the sitemap and the smoke test all read it. A game with `live: false` shows as "Coming soon". A test fails if `live` and the pages in `public/` disagree.
+- **Design tokens** are in `src/tokens.css`. Each game inlines its own copy and overrides only its field and accent colours. The hub repeats those colours on the game's card.
+- **All the games share one origin**, so they share one `localStorage`. Each prefixes its keys with `games_<game>_`; the hub uses `games_hub_`.
+- **Runtime configuration.** The bundle holds nothing environment-specific. `config.json`, written next to it at deploy time, carries `siteUrl` (always production's), `siteName`, `version`, `environment` and `githubRepo`, and `src/lib/config.ts` reads it before the first render.
+- **Security headers.** `public/_headers` sets a Content-Security-Policy with no inline scripts for the hub. That is why the pre-paint theme script is its own file (`public/theme.js`).
+  - A game's scripts are inline, so each game's path replaces that policy with one that allows them. A game can still load nothing from another site but Google Fonts, and can send nothing anywhere else.
+- **Smoke test.** `e2e/*.e2e.ts` is a read-only Playwright smoke test that runs against staging after each deploy. It opens every live game and fails on an error in its console. `npm test` doesn't pick it up.
+
+## Consequences
+
+- Anything that differs per environment goes in `config.json`, not a `VITE_` variable.
+- A script injected into one game could read what the others stored. Nothing sensitive goes in `localStorage`.
+- A backend would be reached through the Worker at `/api`, so the browser would keep calling its own origin.

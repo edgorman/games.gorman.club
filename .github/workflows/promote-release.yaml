@@ -1,0 +1,85 @@
+name: 'Promote Release'
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'The release tag being deployed, e.g. v1.2.3'
+        type: string
+        required: true
+      sha:
+        description: 'The commit the tag points at'
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to deploy, e.g. v1.2.3 - the latest to promote, an earlier one to roll back'
+        type: string
+        required: true
+
+concurrency:
+  group: promote-release-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  target:
+    if: vars.WORKLOAD_IDENTITY_PROVIDER != ''
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: target
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' is not a release tag (vMAJOR.MINOR.PATCH)."; exit 1; }
+          sha="${SHA:-$(git rev-list -n 1 "refs/tags/$TAG")}"
+          test -n "$sha" || { echo "::error::No commit for tag $TAG."; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  services-frontend:
+    needs: target
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+          persist-credentials: false
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - name: Fetch the bundle staging ran
+        env:
+          PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          SHA: ${{ needs.target.outputs.sha }}
+        run: |
+          mkdir -p services/frontend/dist
+          gcloud storage rsync --recursive "gs://$PROJECT-frontend/$SHA" services/frontend/dist
+          test -f services/frontend/dist/index.html || { echo "::error::No bundle at gs://$PROJECT-frontend/$SHA."; exit 1; }
+      - uses: $/.github/actions/frontend-deploy
+        with:
+          environment: prod
+          version: ${{ needs.target.outputs.tag }}
+          commit: ${{ needs.target.outputs.sha }}
+          app_name: ${{ vars.APP_NAME }}
+          gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
+          cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          site_url: ${{ vars.PRODUCTION_URL }}
+          site_name: ${{ vars.SITE_NAME }}

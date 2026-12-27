@@ -1,0 +1,40 @@
+$schema: '../../.moon/cache/schemas/project.json'
+language: 'typescript'
+layer: 'application'
+stack: 'frontend'
+tags: ['typescript']
+
+toolchains:
+  typescript: false
+
+fileGroups:
+  sources: ['src/**/*', 'features/**/*', 'public/**/*', 'worker/**/*', 'e2e/**/*', 'index.html', 'vite.config.ts', 'playwright.config.ts', 'wrangler.jsonc']
+  configs: ['package.json', 'package-lock.json', 'tsconfig*.json', '.oxlintrc.json']
+
+tasks:
+  install:
+    command: 'npm ci'
+    inputs: ['package.json', 'package-lock.json']
+    options:
+      internal: true
+  lint:
+    command: 'npm run lint'
+    deps: ['install']
+    inputs: ['@group(sources)', '@group(configs)']
+  typecheck:
+    command: 'npx tsc -b'
+    deps: ['install']
+    inputs: ['@group(sources)', '@group(configs)']
+  test:
+    command: 'npm test'
+    deps: ['install']
+    inputs: ['@group(sources)', '@group(configs)']
+  build:
+    command: 'npm run build'
+    deps: ['install']
+    inputs: ['@group(sources)', '@group(configs)']
+    outputs: ['dist']
+  dev:
+    command: 'npm run dev'
+    deps: ['install']
+    preset: 'server'
