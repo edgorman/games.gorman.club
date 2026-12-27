@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who Wants to Be a Slightly Richer-aire?</title>
+<meta name="description" content="Climb the quiz ladder, with a host and a TV view.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* the in-page toggle wins over the viewer's theme */
+:root[data-look=light]{color-scheme:light}
+:root[data-look=dark]{color-scheme:dark}
+/* This game's own colours: burgundy field, yellow accent */
+:root{
+  --field:light-dark(#7a1538,#3f0a20); --on-field:#ffffff;
+  --accent:#ffd23f; --on-accent:#221600;
+  --stg-bg:light-dark(#ffffff,#2a0615); --stg-glow:light-dark(#fbe9ee,#5a1231);
+  --stg-ink:light-dark(#4d0b22,#ffffff); --stg-soft:light-dark(#7a4356,#e5bccb);
+  --panel:light-dark(#7a1538,#4f0f2a); --panel-edge:light-dark(#4d0b22,#b9677f);
+  --right:#1f8f5b; --wrong:#c4302f;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0}
+h1,h2,h3,.num{font-family:var(--font-display);font-weight:800;line-height:1.08}
+.num{font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:var(--s-2) var(--s-3);background:var(--bg);border:1px solid var(--muted);border-radius:var(--r-s)}
+label{display:grid;gap:var(--s-1);font-weight:500}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 2px #000}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:var(--s-2) var(--s-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface-2);color:var(--ink);font-weight:700;text-decoration:none;cursor:pointer;transition:transform .14s var(--ease),filter .14s}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+.btn.main{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn.plain{background:transparent}
+.btn.danger{background:var(--bad);color:light-dark(#fff,#2a0000);border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center}
+.muted{color:var(--muted)}
+
+/* Shared header */
+.bar{display:flex;align-items:center;gap:var(--s-2);min-height:52px;padding:var(--s-1) var(--s-4);background:var(--field);color:var(--on-field)}
+.bar strong{flex:1;font-family:var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar .btn{min-width:44px;background:transparent;border-color:transparent;color:inherit;padding:var(--s-2);font-size:14px}
+
+/* Home */
+.home{background:var(--field);color:var(--on-field);min-height:calc(100% - 52px)}
+.hero{max-width:1120px;margin:auto;padding:var(--s-5) max(5vw,16px) var(--s-6);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--s-5);align-items:center}
+.hero h1{font-size:clamp(34px,6vw,64px);text-wrap:balance}
+.hero p{margin-block:var(--s-4);font-size:18px;max-width:46ch}
+.hero .btn{min-height:52px;padding-inline:var(--s-5)}
+.hero .btn:not(.main){background:#ffffff1a;color:inherit;border-color:#ffffff55}
+.hero svg{width:100%;max-height:60vh;display:block}
+.how{background:var(--bg);color:var(--ink)}
+.how>div{max-width:1120px;margin:auto;padding:var(--s-6) max(5vw,16px);display:grid;gap:var(--s-5);grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.how h2{font-size:20px;margin-bottom:var(--s-2)}
+
+/* Stage (TV and solo) */
+.stage{position:relative;height:100%;min-height:100%;background:radial-gradient(ellipse 70% 60% at 42% 30%,var(--stg-glow),var(--stg-bg) 75%);color:var(--stg-ink);display:grid;grid-template-columns:minmax(0,1fr) clamp(190px,21vw,400px);grid-template-rows:minmax(0,1fr);overflow:hidden}
+.stage.solo{height:calc(100% - 52px);min-height:0}
+.floor{display:flex;flex-direction:column;padding:clamp(12px,2.4vh,36px) clamp(12px,2.4vw,48px);gap:clamp(10px,2vh,28px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);font-size:clamp(16px,1.7vw,32px);font-weight:700}
+.lifes{display:flex;gap:clamp(6px,.8vw,16px)}
+.life{display:grid;place-items:center;width:clamp(52px,5.6vw,112px);height:clamp(44px,3.7vw,72px);border-radius:50%;border:3px solid var(--panel-edge);background:var(--panel);color:#fff;font:800 clamp(14px,1.5vw,28px)/1 var(--font-display);position:relative;padding:0}
+.life svg{height:56%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+button.life{cursor:pointer}button.life:disabled{cursor:default}
+.life.used{opacity:.5}
+.life.used::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 46%,#ff8078 46% 54%,transparent 54%);border-radius:50%}
+.arena{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(4px,1vh,14px)}
+.arena>svg{flex:0 1 50vh;min-height:0;max-width:100%}.arena>p,.arena>h1,.arena>span,.arena>ul{flex:none}
+.arena .lead{font-size:clamp(18px,2.2vw,42px);color:var(--stg-soft);font-weight:500}
+.arena .big{font-size:clamp(40px,min(8vw,15vh),170px)}
+.arena h1{font-size:clamp(30px,min(5.4vw,9vh),110px);max-width:16ch;text-wrap:balance}
+.lz{--c:clamp(16px,2.2vw,44px);position:relative;border:0;padding:3px;background:var(--panel-edge);clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% 50%,calc(100% - var(--c)) 100%,var(--c) 100%,0 50%);color:#fff;text-align:left;display:block;width:100%}
+.lz>span{display:flex;align-items:center;gap:.6em;height:100%;background:var(--panel);clip-path:inherit;padding:clamp(8px,1.4vh,24px) calc(var(--c) + 12px);transition:background .2s}
+.ask>span{justify-content:center;text-align:center;min-height:clamp(84px,18vh,240px);font:700 clamp(21px,min(3.1vw,5.6vh),64px)/1.18 var(--font-display);text-wrap:balance}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.5vh,20px) clamp(8px,1.2vw,24px)}
+.opt>span{min-height:clamp(54px,10.5vh,140px);font:700 clamp(18px,min(2.3vw,4.4vh),48px)/1.12 var(--font-body)}
+.opt b{color:var(--accent);font-family:var(--font-display)}
+.opt i{margin-left:auto;font-style:normal}
+button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accent)}
+.opt:focus-visible{outline:0;background:#fff}.opt:focus-visible>span{box-shadow:inset 0 0 0 4px var(--accent)}
+.opt.pick>span,.opt.lock>span{background:var(--accent);color:var(--on-accent)}.opt.pick b,.opt.lock b{color:inherit}
+.opt.right>span{background:var(--right);color:#fff}.opt.right b,.opt.bad b{color:#fff}
+.opt.bad>span{background:var(--wrong);color:#fff}
+.opt.gone{opacity:.28}
+.opt.in{animation:in .35s var(--ease)}
+.opt.right{animation:pulse .5s 3}
+@keyframes in{from{transform:translateX(-24px);opacity:0}}
+@keyframes pulse{50%{filter:brightness(1.35)}}
+.tree{list-style:none;margin:0;padding:clamp(10px,2vh,28px) clamp(10px,1.2vw,24px);background:var(--panel);color:#fff;display:flex;flex-direction:column-reverse;justify-content:space-between;font:700 clamp(15px,min(1.75vw,3.3vh),38px)/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.tree li{display:flex;gap:.7em;padding:.24em .6em;border-radius:var(--r-s);color:#f3cfda}
+.tree li>span:first-child{width:1.5em;text-align:right}
+.tree li>span:last-child{margin-left:auto}
+.tree .safe{color:#fff}.tree .safe>span:last-child{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.18em}
+.tree .now{background:var(--accent);color:var(--on-accent)}
+.tree .done{color:#8fe0b7}
+.strip{display:none}
+.chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,40px);width:min(100%,900px);height:min(34vh,420px);align-items:end}
+.chart>div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font:800 clamp(18px,2.2vw,42px)/1.2 var(--font-display)}
+.chart u{display:block;width:70%;background:var(--accent);border-radius:var(--r-s) var(--r-s) 0 0;min-height:3px;animation:grow 1.4s var(--ease);transform-origin:bottom;text-decoration:none}
+@keyframes grow{from{transform:scaleY(0)}}
+.dial{font-size:clamp(64px,min(13vw,24vh),260px)}
+.dial.few{font-size:clamp(48px,min(7vw,12vh),130px)}
+.dial.low{color:var(--bad)}
+.board{list-style:none;padding:0;font-size:clamp(17px,1.9vw,34px);display:grid;gap:.25em;min-width:min(100%,14em)}
+.board li{display:flex;justify-content:space-between;gap:2em}
+.act{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;justify-content:center;min-height:56px}
+.act p{flex:1 1 260px;font-size:17px}
+.wake{position:absolute;left:39.5%;top:3vh;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);z-index:3}
+.wake.small{left:auto;right:23vw;top:auto;bottom:12px;transform:none;font-size:14px}
+
+/* Host remote */
+.host{max-width:620px;margin:auto;padding:var(--s-3) var(--s-4) 150px;display:grid;gap:var(--s-3)}
+.card{background:var(--surface);border-radius:var(--r-m);padding:var(--s-4);display:grid;gap:var(--s-3)}
+.link{display:flex;align-items:center;gap:var(--s-2);font-weight:500}
+.link::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--bad);flex:none}
+.link.on::before{background:var(--good)}.link span{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2);background:var(--field);color:var(--on-field);border-radius:var(--r-m);padding:var(--s-3) var(--s-4)}
+.stats div{font-size:14px}.stats .num{display:block;font-size:clamp(18px,5.4vw,26px)}
+.host .q{font:700 21px/1.25 var(--font-display)}
+.picks{display:grid;gap:var(--s-2)}
+.picks .btn{justify-content:flex-start;text-align:left;min-height:52px;font-weight:500;background:var(--bg)}
+.picks .btn b{font-family:var(--font-display);width:1.2em}
+.picks .btn small{margin-left:auto;font-size:14px;white-space:nowrap}
+.picks .btn:is(.sel,.ok,.no){opacity:1}
+.picks .btn.sel{background:var(--accent);color:var(--on-accent)}
+.picks .btn.ok{background:var(--right);color:#fff}.picks .btn.no{background:var(--wrong);color:#fff}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2)}
+.three .btn{flex-direction:column;gap:2px;min-height:64px;padding:var(--s-2);line-height:1.2;font-size:15px}
+.three small{font-weight:400;font-size:13px}
+.notes{border:2px dashed var(--line);background:transparent}
+.mini{display:grid;gap:6px}.mini div{display:grid;grid-template-columns:1.4em minmax(0,1fr) 3em;gap:8px;align-items:center}
+.mini u{display:block;height:14px;background:var(--accent);border:1px solid #0004;border-radius:4px;min-width:3px}
+.clock{font-size:44px}
+.deck{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:var(--s-3) var(--s-4) max(var(--s-3),env(safe-area-inset-bottom,0px));z-index:5}
+.deck>div{max-width:588px;margin:auto;display:grid;gap:var(--s-2)}
+.deck .main{min-height:58px;font-size:18px}
+.deck .row .btn{flex:1}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+details[open] summary{margin-bottom:var(--s-3)}
+.step{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;gap:var(--s-2);align-items:center}
+.list{list-style:none;padding:0}.list li{display:flex;justify-content:space-between;gap:var(--s-3);padding:6px 0;border-bottom:1px solid var(--line)}
+
+dialog{border:0;border-radius:var(--r-l);padding:var(--s-5);width:min(560px,calc(100vw - 24px));max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);box-shadow:var(--shadow-2)}
+dialog::backdrop{background:#000a}
+dialog form,dialog .body{display:grid;gap:var(--s-4)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:var(--s-3)}
+kbd{font:700 14px var(--font-body);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-2) var(--s-4);margin:0}dd{margin:0}
+textarea{min-height:130px;font:14px/1.45 ui-monospace,monospace}
+#toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:var(--s-3) var(--s-4);border-radius:var(--r-m);z-index:20;max-width:calc(100vw - 32px);width:max-content}
+
+@media(max-width:760px){
+  .hero{grid-template-columns:1fr;padding-top:var(--s-4)}.hero svg{max-height:34vh}
+  .hero div{order:2}
+  .bar .word{display:none}
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(100%,auto);overflow:auto}.arena{flex:1 0 auto}.arena>svg{height:38vh;flex:none}.wake{left:50%}.wake.small{right:12px}
+  .tree{display:none}.strip{display:flex;justify-content:space-between;gap:var(--s-3);font-weight:700;font-size:15px}
+  .floor{min-height:100%}
+}
+@media(max-width:560px){.opts{grid-template-columns:1fr}.top{flex-wrap:wrap}.opt>span{min-height:52px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" style="height:100%"></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+
+<!-- 1. QUESTION BANK. Plain data. Six questions for each of the 15 steps; swap freely, any number per tier from 1 up. -->
+<script type="application/json" id="question-bank">
+{"title":"General knowledge","questions":[
+{"tier": 1, "category": "Science", "question": "How many legs does a spider have?", "correct": "Eight", "wrong": ["Six", "Ten", "Twelve"], "note": "Spiders are arachnids. Insects have six legs."},
+{"tier": 1, "category": "History", "question": "Which ocean liner sank after hitting an iceberg on its maiden voyage in 1912?", "correct": "Titanic", "wrong": ["Lusitania", "Mauretania", "Queen Mary"], "note": "She sank in the early hours of 15 April 1912."},
+{"tier": 1, "category": "Geography", "question": "Which is the largest ocean on Earth?", "correct": "Pacific", "wrong": ["Atlantic", "Indian", "Arctic"], "note": "It covers roughly a third of the planet's surface."},
+{"tier": 1, "category": "Pop culture", "question": "In \"Finding Nemo\", what kind of fish is Nemo?", "correct": "Clownfish", "wrong": ["Goldfish", "Pufferfish", "Swordfish"], "note": "He lives in a sea anemone, as real clownfish do."},
+{"tier": 1, "category": "Arts", "question": "Mixing blue and yellow paint gives you which colour?", "correct": "Green", "wrong": ["Purple", "Orange", "Pink"], "note": "Blue and yellow are two of the traditional painter's primaries."},
+{"tier": 1, "category": "Sport", "question": "In tennis, what word is used for a score of zero?", "correct": "Love", "wrong": ["Duck", "Nil", "Blank"], "note": "One theory links it to playing \"for love\", meaning for nothing."},
+{"tier": 2, "category": "Science", "question": "Which gas do plants take in from the air for photosynthesis?", "correct": "Carbon dioxide", "wrong": ["Helium", "Hydrogen", "Methane"], "note": "They use it with water and light to make sugars, and release oxygen."},
+{"tier": 2, "category": "History", "question": "Who was the first person to walk on the Moon?", "correct": "Neil Armstrong", "wrong": ["Buzz Aldrin", "Yuri Gagarin", "Michael Collins"], "note": "Armstrong stepped out in July 1969, with Aldrin following shortly after."},
+{"tier": 2, "category": "Geography", "question": "What is the capital of Italy?", "correct": "Rome", "wrong": ["Milan", "Venice", "Naples"], "note": "It has been the capital of the unified country since 1871."},
+{"tier": 2, "category": "Pop culture", "question": "Which band recorded \"Yellow Submarine\"?", "correct": "The Beatles", "wrong": ["The Rolling Stones", "The Beach Boys", "The Monkees"], "note": "Ringo Starr sang lead on the 1966 single."},
+{"tier": 2, "category": "Arts", "question": "Who wrote \"Romeo and Juliet\"?", "correct": "William Shakespeare", "wrong": ["Charles Dickens", "Jane Austen", "Geoffrey Chaucer"], "note": "It was written in the 1590s and is set in Verona."},
+{"tier": 2, "category": "Sport", "question": "How many players does a football (soccer) team have on the pitch at kick-off?", "correct": "11", "wrong": ["9", "10", "13"], "note": "That is ten outfield players and a goalkeeper."},
+{"tier": 3, "category": "Science", "question": "Which planet is known as the Red Planet?", "correct": "Mars", "wrong": ["Venus", "Jupiter", "Mercury"], "note": "Iron oxide, better known as rust, gives it the colour."},
+{"tier": 3, "category": "History", "question": "Which wall was opened in November 1989, a turning point in the end of the Cold War?", "correct": "The Berlin Wall", "wrong": ["Hadrian's Wall", "The Great Wall of China", "The Antonine Wall"], "note": "It had divided the city since August 1961."},
+{"tier": 3, "category": "Geography", "question": "Rio de Janeiro is a city in which country?", "correct": "Brazil", "wrong": ["Argentina", "Portugal", "Chile"], "note": "It was the national capital until Brasília took over in 1960."},
+{"tier": 3, "category": "Pop culture", "question": "What is the name of the cowboy in \"Toy Story\"?", "correct": "Woody", "wrong": ["Buzz", "Rex", "Hamm"], "note": "Tom Hanks provides his voice in the films."},
+{"tier": 3, "category": "Arts", "question": "Who painted the \"Mona Lisa\"?", "correct": "Leonardo da Vinci", "wrong": ["Michelangelo", "Raphael", "Vincent van Gogh"], "note": "The portrait hangs in the Louvre in Paris."},
+{"tier": 3, "category": "Sport", "question": "How many rings are on the Olympic flag?", "correct": "Five", "wrong": ["Four", "Six", "Seven"], "note": "They represent the inhabited continents joined by sport."},
+{"tier": 4, "category": "Science", "question": "What is the chemical symbol for gold?", "correct": "Au", "wrong": ["Ag", "Go", "Gd"], "note": "It comes from the Latin \"aurum\". Ag is silver."},
+{"tier": 4, "category": "History", "question": "Who was the first woman to be Prime Minister of the United Kingdom?", "correct": "Margaret Thatcher", "wrong": ["Theresa May", "Liz Truss", "Barbara Castle"], "note": "She took office in May 1979."},
+{"tier": 4, "category": "Geography", "question": "The Great Barrier Reef lies off the coast of which country?", "correct": "Australia", "wrong": ["Indonesia", "Mexico", "South Africa"], "note": "It runs for more than 2,000 km along the Queensland coast."},
+{"tier": 4, "category": "Pop culture", "question": "Which school does Harry Potter attend?", "correct": "Hogwarts", "wrong": ["Beauxbatons", "Durmstrang", "St Trinian's"], "note": "He is sorted into Gryffindor house."},
+{"tier": 4, "category": "Arts", "question": "The trumpet belongs to which family of instruments?", "correct": "Brass", "wrong": ["Woodwind", "Percussion", "Strings"], "note": "The sound starts with the player's buzzing lips."},
+{"tier": 4, "category": "Sport", "question": "In which sport would you see a slam dunk?", "correct": "Basketball", "wrong": ["Volleyball", "Handball", "Water polo"], "note": "The player pushes the ball down through the hoop from above."},
+{"tier": 5, "category": "Science", "question": "What is the hardest naturally occurring mineral on the Mohs scale?", "correct": "Diamond", "wrong": ["Quartz", "Topaz", "Corundum"], "note": "Diamond scores 10. Corundum, which includes ruby and sapphire, scores 9."},
+{"tier": 5, "category": "History", "question": "In which year did the Second World War end?", "correct": "1945", "wrong": ["1939", "1943", "1948"], "note": "Germany surrendered in May and Japan in September."},
+{"tier": 5, "category": "Geography", "question": "Which river flows through the centre of Paris?", "correct": "Seine", "wrong": ["Rhône", "Loire", "Danube"], "note": "Notre-Dame stands on an island in the middle of it."},
+{"tier": 5, "category": "Pop culture", "question": "Which 1984 film made \"I'll be back\" a catchphrase?", "correct": "The Terminator", "wrong": ["RoboCop", "Predator", "Die Hard"], "note": "Arnold Schwarzenegger says it at a police station front desk."},
+{"tier": 5, "category": "Arts", "question": "How many keys does a standard modern piano have?", "correct": "88", "wrong": ["76", "84", "96"], "note": "Of those, 52 are white and 36 are black."},
+{"tier": 5, "category": "Sport", "question": "How many points is a try worth in rugby union?", "correct": "Five", "wrong": ["Three", "Four", "Seven"], "note": "It rose from four to five in 1992. The conversion adds two."},
+{"tier": 6, "category": "Science", "question": "Which part of a cell is often called its powerhouse?", "correct": "Mitochondrion", "wrong": ["Nucleus", "Ribosome", "Golgi apparatus"], "note": "It produces most of the cell's ATP, its chemical fuel."},
+{"tier": 6, "category": "History", "question": "In which year did the Great Fire of London take place?", "correct": "1666", "wrong": ["1588", "1605", "1707"], "note": "It started in a bakery on Pudding Lane."},
+{"tier": 6, "category": "Geography", "question": "What is the capital of Canada?", "correct": "Ottawa", "wrong": ["Toronto", "Montreal", "Vancouver"], "note": "Queen Victoria chose it in 1857."},
+{"tier": 6, "category": "Pop culture", "question": "Which group won the 1974 Eurovision Song Contest with \"Waterloo\"?", "correct": "ABBA", "wrong": ["Roxette", "Ace of Base", "Brotherhood of Man"], "note": "The contest was held in Brighton that year."},
+{"tier": 6, "category": "Arts", "question": "How many lines does a traditional sonnet have?", "correct": "14", "wrong": ["10", "12", "16"], "note": "Shakespeare's usually end with a rhyming couplet."},
+{"tier": 6, "category": "Sport", "question": "To the nearest kilometre, how long is a marathon?", "correct": "42 km", "wrong": ["38 km", "40 km", "45 km"], "note": "The exact distance is 42.195 km."},
+{"tier": 7, "category": "Science", "question": "Which gas makes up most of the Earth's atmosphere?", "correct": "Nitrogen", "wrong": ["Oxygen", "Argon", "Carbon dioxide"], "note": "Dry air is about 78% nitrogen and 21% oxygen."},
+{"tier": 7, "category": "History", "question": "Which civilisation built Machu Picchu?", "correct": "Inca", "wrong": ["Maya", "Aztec", "Olmec"], "note": "It was built in the 15th century in what is now Peru."},
+{"tier": 7, "category": "Geography", "question": "Which is the smallest country in the world by area?", "correct": "Vatican City", "wrong": ["Monaco", "San Marino", "Liechtenstein"], "note": "It covers less than half a square kilometre."},
+{"tier": 7, "category": "Pop culture", "question": "Which chemistry teacher turns to crime in \"Breaking Bad\"?", "correct": "Walter White", "wrong": ["Jesse Pinkman", "Saul Goodman", "Hank Schrader"], "note": "Bryan Cranston won four Emmys for the role."},
+{"tier": 7, "category": "Arts", "question": "Who wrote \"Frankenstein\"?", "correct": "Mary Shelley", "wrong": ["Bram Stoker", "Emily Brontë", "Edgar Allan Poe"], "note": "It was first published, anonymously, in 1818."},
+{"tier": 7, "category": "Sport", "question": "Which country won the first men's football World Cup, in 1930?", "correct": "Uruguay", "wrong": ["Brazil", "Argentina", "Italy"], "note": "The hosts beat Argentina 4-2 in Montevideo."},
+{"tier": 8, "category": "Science", "question": "Which blood type can usually be given to anyone in an emergency?", "correct": "O negative", "wrong": ["AB positive", "A negative", "B positive"], "note": "O negative red cells lack the A, B and RhD antigens."},
+{"tier": 8, "category": "History", "question": "Who was the first Roman emperor?", "correct": "Augustus", "wrong": ["Julius Caesar", "Nero", "Tiberius"], "note": "He ruled from 27 BC. Julius Caesar was dictator, never emperor."},
+{"tier": 8, "category": "Geography", "question": "Which country was once widely known as Abyssinia?", "correct": "Ethiopia", "wrong": ["Sudan", "Somalia", "Kenya"], "note": "Its capital, Addis Ababa, means \"new flower\"."},
+{"tier": 8, "category": "Pop culture", "question": "What fictional metal is Black Panther's suit made from?", "correct": "Vibranium", "wrong": ["Adamantium", "Mithril", "Unobtainium"], "note": "In Marvel stories it is mined in Wakanda."},
+{"tier": 8, "category": "Arts", "question": "Which Dutch artist painted \"Girl with a Pearl Earring\"?", "correct": "Johannes Vermeer", "wrong": ["Rembrandt", "Frans Hals", "Jan Steen"], "note": "It hangs in the Mauritshuis in The Hague."},
+{"tier": 8, "category": "Sport", "question": "In golf, what is the term for two strokes under par on a hole?", "correct": "Eagle", "wrong": ["Birdie", "Albatross", "Bogey"], "note": "A birdie is one under and an albatross is three under."},
+{"tier": 9, "category": "Science", "question": "How many bones are there in a typical adult human body?", "correct": "206", "wrong": ["186", "226", "246"], "note": "Babies have more, and some fuse together as they grow."},
+{"tier": 9, "category": "History", "question": "Which English king agreed to Magna Carta in 1215?", "correct": "John", "wrong": ["Henry II", "Richard I", "Edward I"], "note": "He sealed it at Runnymede, beside the Thames."},
+{"tier": 9, "category": "Geography", "question": "What is the deepest lake in the world?", "correct": "Lake Baikal", "wrong": ["Lake Tanganyika", "Lake Superior", "Lake Victoria"], "note": "The Siberian lake reaches a depth of about 1,640 m."},
+{"tier": 9, "category": "Pop culture", "question": "Who played the Joker in the 1989 film \"Batman\"?", "correct": "Jack Nicholson", "wrong": ["Heath Ledger", "Cesar Romero", "Jared Leto"], "note": "Tim Burton directed, with Michael Keaton as Batman."},
+{"tier": 9, "category": "Arts", "question": "Who composed \"The Four Seasons\"?", "correct": "Antonio Vivaldi", "wrong": ["Johann Sebastian Bach", "George Frideric Handel", "Arcangelo Corelli"], "note": "The four violin concertos were published in 1725."},
+{"tier": 9, "category": "Sport", "question": "Which city hosted the first modern Olympic Games, in 1896?", "correct": "Athens", "wrong": ["Paris", "London", "Rome"], "note": "Paris hosted next, in 1900."},
+{"tier": 10, "category": "Science", "question": "Who set out the three laws of planetary motion?", "correct": "Johannes Kepler", "wrong": ["Nicolaus Copernicus", "Galileo Galilei", "Tycho Brahe"], "note": "He worked them out from Tycho Brahe's observations."},
+{"tier": 10, "category": "History", "question": "Which 1919 treaty formally ended the war between Germany and the Allies?", "correct": "Versailles", "wrong": ["Trianon", "Utrecht", "Westphalia"], "note": "It was signed in the palace's Hall of Mirrors."},
+{"tier": 10, "category": "Geography", "question": "Which capital city stands on the River Vltava?", "correct": "Prague", "wrong": ["Vienna", "Budapest", "Warsaw"], "note": "The Charles Bridge crosses the river there."},
+{"tier": 10, "category": "Pop culture", "question": "Master Chief is the hero of which video game series?", "correct": "Halo", "wrong": ["Doom", "Gears of War", "Mass Effect"], "note": "The first game launched with the Xbox in 2001."},
+{"tier": 10, "category": "Arts", "question": "Which novel opens \"It was the best of times, it was the worst of times\"?", "correct": "A Tale of Two Cities", "wrong": ["Great Expectations", "Middlemarch", "Vanity Fair"], "note": "Charles Dickens published it in 1859."},
+{"tier": 10, "category": "Sport", "question": "What score is known as a \"maximum\" break in snooker?", "correct": "147", "wrong": ["140", "155", "180"], "note": "It takes 15 reds, 15 blacks and all the colours."},
+{"tier": 11, "category": "Science", "question": "Which element is the most abundant in the Earth's crust by mass?", "correct": "Oxygen", "wrong": ["Silicon", "Aluminium", "Iron"], "note": "It makes up nearly half, mostly locked in minerals."},
+{"tier": 11, "category": "History", "question": "Who was the fourth wife of Henry VIII?", "correct": "Anne of Cleves", "wrong": ["Jane Seymour", "Catherine Howard", "Catherine Parr"], "note": "The marriage was annulled after about six months."},
+{"tier": 11, "category": "Geography", "question": "Which sea is bounded by ocean currents and has no coastline?", "correct": "Sargasso Sea", "wrong": ["Coral Sea", "Tasman Sea", "Barents Sea"], "note": "It lies within the North Atlantic and is named after its seaweed."},
+{"tier": 11, "category": "Pop culture", "question": "What is the name of the spaceship in the 1979 film \"Alien\"?", "correct": "Nostromo", "wrong": ["Sulaco", "Discovery One", "Event Horizon"], "note": "The name comes from a Joseph Conrad novel."},
+{"tier": 11, "category": "Arts", "question": "Who composed the opera \"Tosca\"?", "correct": "Giacomo Puccini", "wrong": ["Giuseppe Verdi", "Gioachino Rossini", "Georges Bizet"], "note": "It premiered in Rome in 1900."},
+{"tier": 11, "category": "Sport", "question": "Whom did Muhammad Ali beat in the 1974 \"Rumble in the Jungle\"?", "correct": "George Foreman", "wrong": ["Joe Frazier", "Sonny Liston", "Ken Norton"], "note": "Ali won by knockout in the eighth round in Kinshasa."},
+{"tier": 12, "category": "Science", "question": "Which planet takes longer to spin once than to orbit the Sun?", "correct": "Venus", "wrong": ["Mercury", "Mars", "Uranus"], "note": "One rotation takes about 243 Earth days and its year about 225."},
+{"tier": 12, "category": "History", "question": "In which year did Constantinople fall to the Ottomans?", "correct": "1453", "wrong": ["1204", "1389", "1492"], "note": "Sultan Mehmed II led the siege."},
+{"tier": 12, "category": "Geography", "question": "Which is the largest landlocked country by area?", "correct": "Kazakhstan", "wrong": ["Mongolia", "Chad", "Bolivia"], "note": "It borders the Caspian Sea, but that has no outlet to the ocean."},
+{"tier": 12, "category": "Pop culture", "question": "Which FBI agent investigates Laura Palmer's murder in \"Twin Peaks\"?", "correct": "Dale Cooper", "wrong": ["Fox Mulder", "Will Graham", "Clarice Starling"], "note": "Kyle MacLachlan played the coffee-loving agent."},
+{"tier": 12, "category": "Arts", "question": "In which city can you see Picasso's \"Guernica\"?", "correct": "Madrid", "wrong": ["Barcelona", "Paris", "Bilbao"], "note": "It is in the Museo Reina Sofía."},
+{"tier": 12, "category": "Sport", "question": "Who ran the first officially timed mile in under four minutes?", "correct": "Roger Bannister", "wrong": ["John Landy", "Chris Chataway", "Sebastian Coe"], "note": "He ran 3:59.4 in Oxford on 6 May 1954."},
+{"tier": 13, "category": "Science", "question": "What is the SI unit of magnetic flux density?", "correct": "Tesla", "wrong": ["Weber", "Henry", "Farad"], "note": "One tesla equals one weber per square metre."},
+{"tier": 13, "category": "History", "question": "Mansa Musa was a 14th-century ruler of which empire?", "correct": "Mali", "wrong": ["Songhai", "Ghana", "Benin"], "note": "His 1324 pilgrimage to Mecca became famous for its gold."},
+{"tier": 13, "category": "Geography", "question": "What is the capital of Burkina Faso?", "correct": "Ouagadougou", "wrong": ["Bamako", "Niamey", "Lomé"], "note": "The others are the capitals of Mali, Niger and Togo."},
+{"tier": 13, "category": "Pop culture", "question": "Which song had the first video ever shown on MTV, in 1981?", "correct": "Video Killed the Radio Star", "wrong": ["Take On Me", "Money for Nothing", "Rio"], "note": "The Buggles had released it in 1979."},
+{"tier": 13, "category": "Arts", "question": "Who wrote \"One Hundred Years of Solitude\"?", "correct": "Gabriel García Márquez", "wrong": ["Isabel Allende", "Jorge Luis Borges", "Mario Vargas Llosa"], "note": "The 1967 novel follows seven generations of the Buendía family."},
+{"tier": 13, "category": "Sport", "question": "At which Olympics did Nadia Comăneci score the first perfect 10 in gymnastics?", "correct": "Montreal 1976", "wrong": ["Munich 1972", "Moscow 1980", "Mexico City 1968"], "note": "The scoreboard could only show it as 1.00."},
+{"tier": 14, "category": "Science", "question": "Which noble gas takes its name from the Greek for \"stranger\"?", "correct": "Xenon", "wrong": ["Krypton", "Neon", "Argon"], "note": "Krypton means hidden, neon means new and argon means lazy."},
+{"tier": 14, "category": "History", "question": "The Peace of Westphalia in 1648 ended which war?", "correct": "Thirty Years' War", "wrong": ["Hundred Years' War", "Seven Years' War", "War of the Spanish Succession"], "note": "It also ended the Eighty Years' War between Spain and the Dutch."},
+{"tier": 14, "category": "Geography", "question": "The volcano Krakatoa lies between which two islands?", "correct": "Java and Sumatra", "wrong": ["Bali and Lombok", "Borneo and Sulawesi", "Java and Bali"], "note": "It sits in the Sunda Strait and erupted hugely in 1883."},
+{"tier": 14, "category": "Pop culture", "question": "In \"Blade Runner\", which test is used to identify replicants?", "correct": "Voight-Kampff", "wrong": ["Turing", "Rorschach", "Kobayashi Maru"], "note": "It measures involuntary responses to emotional questions."},
+{"tier": 14, "category": "Arts", "question": "Which Shakespeare play has the stage direction \"Exit, pursued by a bear\"?", "correct": "The Winter's Tale", "wrong": ["Cymbeline", "The Tempest", "As You Like It"], "note": "The unlucky character is Antigonus, in Act 3."},
+{"tier": 14, "category": "Sport", "question": "Which team won the first men's Cricket World Cup, in 1975?", "correct": "West Indies", "wrong": ["Australia", "England", "India"], "note": "They beat Australia by 17 runs in the final at Lord's."},
+{"tier": 15, "category": "Science", "question": "The Chandrasekhar limit is the maximum mass of a stable what?", "correct": "White dwarf", "wrong": ["Neutron star", "Red giant", "Brown dwarf"], "note": "It is about 1.4 times the mass of the Sun."},
+{"tier": 15, "category": "History", "question": "Who was the last Byzantine emperor?", "correct": "Constantine XI", "wrong": ["Basil II", "Alexios I", "Michael VIII"], "note": "He died defending Constantinople in 1453."},
+{"tier": 15, "category": "Geography", "question": "Which is the only country crossed by both the Equator and the Tropic of Capricorn?", "correct": "Brazil", "wrong": ["Indonesia", "Kenya", "Madagascar"], "note": "The Equator crosses its north and the tropic passes through São Paulo state."},
+{"tier": 15, "category": "Pop culture", "question": "What is Inspector Morse's first name?", "correct": "Endeavour", "wrong": ["Edmund", "Everard", "Ernest"], "note": "It stayed secret for years. His mother was a Quaker and his father admired Captain Cook."},
+{"tier": 15, "category": "Arts", "question": "T. S. Eliot dedicated \"The Waste Land\" to which fellow poet?", "correct": "Ezra Pound", "wrong": ["W. B. Yeats", "Robert Frost", "Wallace Stevens"], "note": "The dedication calls him \"il miglior fabbro\", the better craftsman."},
+{"tier": 15, "category": "Sport", "question": "At which Games did women first compete in the modern Olympics?", "correct": "Paris 1900", "wrong": ["Athens 1896", "London 1908", "Stockholm 1912"], "note": "They took part in events including tennis, golf and croquet."}
+]}
+</script>
+
+<script>
+/* 2. GAME ENGINE. No DOM, storage or network. State in, state out. */
+const Engine = (() => {
+  const STEPS = 15, HAVENS = [4, 9];
+  const LADDERS = {
+    classic: { label: 'Slightly Richer (top prize 1,000,001)', steps: [100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000, 1000001] },
+    pocket: { label: 'Pocket money (top prize 100)', steps: [0.1, 0.2, 0.5, 1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 75, 100] },
+  };
+  const CLOCK = level => level < 5 ? 30 : level < 10 ? 45 : 60;
+  const DEFAULTS = { ladder: 'classic', currency: '£', clock: false, phoneSecs: 30, sound: true, stageLook: 'dark' };
+  const FRIENDS = [
+    [85, "I'm as sure as I ever am. It's {x}."],
+    [70, "I think it's {x}. I'd put real money on it, just not mine."],
+    [50, "It could be {x}. I half remember a documentary."],
+    [35, "Honestly, it's a guess, but I'd say {x}."],
+  ];
+
+  const money = (n, s) => s.currency + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0 });
+  const steps = st => LADDERS[st.settings.ladder].steps;
+  const banked = st => st.level ? steps(st)[st.level - 1] : 0;
+  const safe = st => { const h = HAVENS.filter(i => i < st.level).pop(); return h === undefined ? 0 : steps(st)[h]; };
+
+  function checkBank(b) {
+    if (!b || !Array.isArray(b.questions)) return 'The set needs a "questions" list.';
+    const have = new Set();
+    for (const [i, q] of b.questions.entries()) {
+      const at = 'Question ' + (i + 1);
+      if (!q || typeof q !== 'object') return at + ' is not an object.';
+      if (!Number.isInteger(q.tier) || q.tier < 1 || q.tier > STEPS) return at + ' needs a "tier" from 1 to 15.';
+      for (const k of ['category', 'question', 'correct']) if (typeof q[k] !== 'string' || !q[k].trim()) return `${at} needs text in "${k}".`;
+      if (!Array.isArray(q.wrong) || q.wrong.length !== 3 || q.wrong.some(w => typeof w !== 'string' || !w.trim())) return at + ' needs exactly three "wrong" answers.';
+      if (new Set([q.correct, ...q.wrong]).size !== 4) return at + ' has two answers that are the same.';
+      if (q.note !== undefined && typeof q.note !== 'string') return at + ' has a "note" that is not text.';
+      have.add(q.tier);
+    }
+    for (let t = 1; t <= STEPS; t++) if (!have.has(t)) return `There is no question for tier ${t}. Each tier from 1 to 15 needs at least one.`;
+    return null;
+  }
+
+  const blank = settings => ({
+    v: 1, phase: 'lobby', name: '', level: 0, streak: 0, q: null, shown: 0, selected: null, gone: [],
+    used: { fifty: false, audience: false, phone: false }, panel: null, clock: null, call: null, clockWaiting: false,
+    result: null, scores: [], recent: [], settings: { ...DEFAULTS, ...settings },
+  });
+
+  function create({ bank, state, rng = Math.random, now = Date.now, instantAnswers = false }) {
+    let st = state && state.v === 1 ? { ...blank(), ...state, settings: { ...DEFAULTS, ...state.settings } } : blank();
+    let past = [];
+    const subs = new Set();
+    const pick = a => a[Math.floor(rng() * a.length)];
+    const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+    /* Fresh question at this step: skips recently used ones and avoids repeating the last category. */
+    function draw(s) {
+      const tier = bank.questions.filter(q => q.tier === s.level + 1);
+      const last = s.q && s.q.category, seen = new Set(s.recent);
+      const fresh = tier.filter(q => !seen.has(q.question));
+      let pool = fresh.length ? fresh : tier.filter(q => !s.q || q.question !== s.q.question);
+      if (!pool.length) pool = tier;
+      const varied = pool.filter(q => q.category !== last);
+      const q = pick(varied.length ? varied : pool), options = shuffle([q.correct, ...q.wrong]);
+      if (!fresh.length) s.recent = s.recent.filter(t => !tier.some(x => x.question === t));
+      s.recent = [...s.recent, q.question].slice(-600);
+      s.q = { category: q.category, text: q.question, options, answer: options.indexOf(q.correct), note: q.note || '' };
+      s.shown = instantAnswers ? 4 : 0; s.selected = null; s.gone = []; s.panel = null; s.call = null; s.clock = null; s.clockWaiting = false;
+    }
+    const left = t => !t ? 0 : t.endsAt ? Math.max(0, t.endsAt - now()) : t.left;
+    const run = secs => ({ endsAt: now() + secs * 1000, left: secs * 1000, total: secs });
+    const pause = t => t && t.endsAt ? { ...t, left: left(t), endsAt: null } : t;
+    const resume = t => t && !t.endsAt && t.left > 0 ? { ...t, endsAt: now() + t.left } : t;
+    const startClock = s => { if (s.settings.clock && s.shown === 4 && !s.clock) s.clock = run(CLOCK(s.level)); };
+    const live = s => s.phase === 'question' && s.shown === 4;
+    const holdClock = s => { if (s.clock && s.clock.endsAt) { s.clock = pause(s.clock); s.clockWaiting = true; } };
+    const freeClock = s => { if (s.clockWaiting) s.clock = resume(s.clock); s.clockWaiting = false; };
+    function finish(s, type, amount) {
+      s.phase = 'over'; s.panel = s.call = s.clock = null; s.clockWaiting = false;
+      s.result = { type, amount, answerShown: type === 'lost' || type === 'won' };
+      s.scores = [...s.scores, { name: s.name, amount, text: money(amount, s.settings) }].sort((a, b) => b.amount - a.amount).slice(0, 20);
+    }
+    const open = s => [0, 1, 2, 3].filter(i => !s.gone.includes(i));
+
+    /* Each handler returns false when the action is not allowed right now. */
+    const H = {
+      NEW(s, a) {
+        Object.assign(s, { ...blank(s.settings), scores: s.scores, recent: s.recent, name: (a.name || '').trim().slice(0, 40) || 'Contestant', phase: 'ladder' });
+      },
+      SHOW_QUESTION(s) { if (s.phase !== 'ladder') return false; draw(s); s.phase = 'question'; startClock(s); },
+      SHOW_ANSWER(s) { if (s.phase !== 'question' || s.shown > 3) return false; s.shown++; startClock(s); },
+      SHOW_ALL(s) { if (s.phase !== 'question' || s.shown > 3) return false; s.shown = 4; startClock(s); },
+      SELECT(s, a) { if (!live(s) || s.gone.includes(a.i)) return false; s.selected = s.selected === a.i ? null : a.i; },
+      LOCK(s) { if (!live(s) || s.selected === null) return false; s.phase = 'locked'; s.panel = s.call = s.clock = null; s.clockWaiting = false; },
+      REVEAL(s) {
+        if (s.phase !== 'locked') return false;
+        s.phase = 'revealed'; s.streak = s.selected === s.q.answer ? s.streak + 1 : 0;
+      },
+      NEXT(s) {
+        if (s.phase !== 'revealed') return false;
+        if (s.selected !== s.q.answer) finish(s, 'lost', safe(s));
+        else if (s.level === STEPS - 1) finish(s, 'won', steps(s)[STEPS - 1]);
+        else { s.level++; s.phase = 'ladder'; }
+      },
+      WALK(s) { if (!['ladder', 'question'].includes(s.phase)) return false; const had = s.phase === 'question'; finish(s, 'walked', banked(s)); if (!had) s.q = null; },
+      TIMEOUT(s) { if (s.phase !== 'question') return false; finish(s, 'timeout', banked(s)); },
+      SHOW_CORRECT(s) { if (s.phase !== 'over' || !s.q) return false; s.result.answerShown = true; },
+      FIFTY(s) {
+        if (!live(s) || s.used.fifty) return false;
+        const wrong = shuffle([0, 1, 2, 3].filter(i => i !== s.q.answer));
+        s.gone = wrong.slice(0, 2); s.used.fifty = true; s.panel = null; s.call = null; freeClock(s);
+        if (s.gone.includes(s.selected)) s.selected = null;
+      },
+      AUDIENCE(s) {
+        if (!live(s) || s.used.audience) return false;
+        const o = open(s); let right = 0.88 - 0.036 * s.level + (rng() - 0.5) * 0.2;
+        if (o.length === 2) right += (1 - right) * 0.35;
+        const w = {}; let sum = 0;
+        for (const i of o) if (i !== s.q.answer) sum += w[i] = 0.15 + rng();
+        const votes = [0, 0, 0, 0]; let rest = 100;
+        for (const i of o) if (i !== s.q.answer) rest -= votes[i] = Math.round((1 - right) * 100 * w[i] / sum);
+        votes[s.q.answer] = rest;
+        s.used.audience = true; s.call = null; holdClock(s); s.panel = { type: 'audience', votes };
+      },
+      PHONE(s) {
+        if (!live(s) || s.used.phone) return false;
+        s.used.phone = true; holdClock(s); s.panel = { type: 'phone', friend: null };
+        const t = s.settings.phoneSecs; s.call = { endsAt: null, left: t * 1000, total: t };
+      },
+      FRIEND(s) {
+        if (!s.panel || s.panel.type !== 'phone' || s.panel.friend) return false;
+        const o = open(s), knows = rng() < 0.95 - 0.03 * s.level;
+        const i = knows ? s.q.answer : pick(o.filter(x => x !== s.q.answer));
+        const f = Math.min(3, Math.floor(s.level / 5 + rng() * 2));
+        s.panel.friend = { i, sure: FRIENDS[f][0], line: FRIENDS[f][1].replace('{x}', () => s.q.options[i]) };
+      },
+      CLOSE_PANEL(s) { if (!s.panel) return false; s.panel = s.call = null; freeClock(s); },
+      TIMER(s, a) {
+        const k = a.which; if (a.op === 'start' && !s[k] && k === 'clock' && live(s)) { s.clock = run(CLOCK(s.level)); return; }
+        if (!s[k]) return false;
+        if (a.op === 'toggle') s[k] = s[k].endsAt ? pause(s[k]) : resume(s[k]);
+        if (a.op === 'add') { const t = left(s[k]) + a.secs * 1000; s[k] = { ...s[k], left: t, endsAt: s[k].endsAt ? now() + t : null, total: Math.max(s[k].total, t / 1000) }; }
+        if (a.op === 'stop') s[k] = null;
+        if (k === 'clock') s.clockWaiting = false;
+      },
+      EXPIRE(s, a) { const t = s[a.which]; if (!t || !t.endsAt || left(t) > 0) return false; s[a.which] = { ...t, left: 0, endsAt: null }; },
+      SWAP(s) { if (s.phase !== 'question') return false; const u = s.shown; draw(s); s.shown = u === 4 ? 4 : 0; startClock(s); },
+      LEVEL(s, a) { const l = s.level + a.by; if (s.phase !== 'ladder' || l < 0 || l >= STEPS) return false; s.level = l; },
+      STREAK(s, a) { const n = s.streak + a.by; if (n < 0) return false; s.streak = n; },
+      RESTORE(s, a) { if (!s.used[a.key]) return false; s.used[a.key] = false; },
+      LOBBY(s) { Object.assign(s, { ...blank(s.settings), scores: s.scores, recent: s.recent }); },
+      CLEAR_SCORES(s) { s.scores = []; },
+      SETTINGS(s, a) { s.settings = { ...s.settings, ...a.patch }; },
+    };
+    const NO_UNDO = ['SETTINGS', 'TIMER', 'EXPIRE'];
+    const tell = () => subs.forEach(f => f(st));
+    return {
+      get state() { return st; },
+      dispatch(type, a = {}) {
+        const s = JSON.parse(JSON.stringify(st));
+        if (H[type](s, a) === false) return false;
+        if (!NO_UNDO.includes(type)) past = [...past, st].slice(-60);
+        st = s; tell(); return true;
+      },
+      undo() {
+        if (!past.length) return false;
+        const settings = st.settings, s = past.pop();
+        st = { ...s, settings, clock: pause(s.clock), call: pause(s.call) }; tell(); return true;
+      },
+      get canUndo() { return past.length > 0; },
+      subscribe(f) { subs.add(f); return () => subs.delete(f); },
+      setBank(b) { bank = b; },
+    };
+  }
+
+  /* The ONLY thing the TV ever receives. The right answer, the host's pick and the
+     notes are left out until the host reveals them, so the stage cannot leak them. */
+  function stageView(s) {
+    const open = s.phase === 'revealed' || (s.phase === 'over' && s.result.answerShown);
+    const fixed = s.phase === 'locked' || s.phase === 'revealed';
+    return {
+      phase: s.phase, name: s.name, level: s.level, streak: s.streak, used: s.used, gone: s.gone, clock: s.clock, call: s.call,
+      q: s.q && s.phase !== 'ladder' && s.phase !== 'lobby' ? { category: s.q.category, text: s.q.text, options: s.q.options.map((o, i) => i < s.shown ? o : null) } : null,
+      panel: s.panel, locked: fixed ? s.selected : null, answer: open && s.q ? s.q.answer : null,
+      result: s.result, scores: s.scores.slice(0, 5),
+      ladder: steps(s).map(n => money(n, s.settings)), havens: HAVENS,
+      banked: money(banked(s), s.settings), safe: money(safe(s), s.settings),
+      won: s.result ? money(s.result.amount, s.settings) : null,
+      sound: s.settings.sound, look: s.settings.stageLook,
+    };
+  }
+  return { create, stageView, checkBank, LADDERS, HAVENS, STEPS, money };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+</script>
+
+<script>
+/* 3. SYNC ADAPTER. The game only calls createSync(). A transport is any object with
+   send(message), onMessage(callback) and close(), so changing how windows talk never touches the game. */
+const Sync = (() => {
+  /* Same browser, two windows. */
+  function localTransport(room) {
+    const key = 'games_millionaire_bus_' + room; let cb = () => {};
+    if ('BroadcastChannel' in window) {
+      const ch = new BroadcastChannel(key);
+      ch.onmessage = e => cb(e.data);
+      return { send: m => ch.postMessage(m), onMessage: f => { cb = f; }, close: () => ch.close() };
+    }
+    const hear = e => { if (e.key === key && e.newValue) cb(JSON.parse(e.newValue).m); };
+    addEventListener('storage', hear);
+    return { send: m => { try { localStorage.setItem(key, JSON.stringify({ m, n: Math.random() })); } catch {} }, onMessage: f => { cb = f; }, close: () => removeEventListener('storage', hear) };
+  }
+  /* Any device. Needs a small relay that passes each message to the others in the same room.
+     The relay should accept "state" only from the host of that room. */
+  function socketTransport(url, room) {
+    let ws, cb = () => {}, done = false, wait = 500;
+    const go = () => {
+      ws = new WebSocket(url + '?room=' + encodeURIComponent(room));
+      ws.onopen = () => { wait = 500; cb({ type: 'open' }); };
+      ws.onmessage = e => { try { cb(JSON.parse(e.data)); } catch {} };
+      ws.onclose = () => { if (!done) { setTimeout(go, wait); wait = Math.min(wait * 2, 8000); } };
+    };
+    go();
+    return { send: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, onMessage: f => { cb = f; }, close: () => { done = true; ws.close(); } };
+  }
+  /* Host sends: state, ping. Stage sends: hello, here, bye. */
+  function createSync({ role, transport, getState, onState, onPeer }) {
+    let seen = 0, on = false, off = 0;
+    const post = (type, data) => transport.send({ type, data, at: Date.now() });
+    const mark = v => { if (v) seen = Date.now(); if (v !== on) { on = v; onPeer && onPeer(v); } };
+    transport.onMessage(m => {
+      if (m.type === 'open') return role === 'host' ? post('state', getState()) : post('hello');
+      if (role === 'host') {
+        if (m.type === 'hello') { mark(true); post('state', getState()); }
+        if (m.type === 'here') mark(true);
+        if (m.type === 'bye') mark(false);
+      } else if (m.type === 'state' || m.type === 'ping') {
+        off = Date.now() - m.at; mark(true); post('here');
+        if (m.type === 'state') onState(m.data);
+      }
+    });
+    const beat = setInterval(() => { if (role === 'host') { post('ping'); if (Date.now() - seen > 8000) mark(false); } else if (!on) post('hello'); }, 2000);
+    const bye = () => { if (role === 'stage') post('bye'); };
+    addEventListener('pagehide', bye);
+    if (role === 'host') { post('state', getState()); post('ping'); } else post('hello');
+    return { push: () => post('state', getState()), clockOffset: () => off, close() { bye(); clearInterval(beat); removeEventListener('pagehide', bye); transport.close(); } };
+  }
+  return { createSync, localTransport, socketTransport };
+})();
+</script>
+
+<script>
+/* 4. APP: settings for hosting, sound, views and keys. */
+{
+  const HUB_URL = '/';
+  const SYNC_URL = null;     // set to 'wss://your-relay' to play across devices
+  const ROOM = 'main';       // replace with a room code when SYNC_URL is set
+  const KEY = 'games_millionaire_';
+
+  const $ = (s, r = document) => r.querySelector(s), app = $('#app'), dlg = $('#dlg');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const store = {
+    get(k, d = null) { try { const v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(KEY + k); } catch {} },
+  };
+  const LET = 'ABCD', builtIn = JSON.parse($('#question-bank').textContent);
+  let bank = store.get('bank'); if (Engine.checkBank(bank)) bank = builtIn;
+  const stageHref = '#stage';
+  const transport = () => SYNC_URL ? Sync.socketTransport(SYNC_URL, ROOM) : Sync.localTransport(ROOM);
+
+  let toastT; const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3200); };
+
+  /* ---- light and dark ---- */
+  const sys = matchMedia('(prefers-color-scheme:light)');
+  let look = store.get('look');
+  const root = document.documentElement;
+  const systemLook = () => root.dataset.theme || (sys.matches ? 'light' : 'dark');
+  const applyLook = d => { root.dataset.look = look || d || systemLook(); };
+  const flipLook = () => { look = root.dataset.look === 'dark' ? 'light' : 'dark'; if (route !== 'stage') store.set('look', look); applyLook(); };
+
+  /* ---- sound, all synthesised ---- */
+  const Snd = {
+    ctx: null, on: true,
+    wake() { try { this.ctx ||= new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume(); } catch {} },
+    note(f, at, len, vol = .12, type = 'triangle', to) {
+      const c = this.ctx; if (!c || c.state !== 'running' || !this.on) return;
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+      o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + len + .05);
+    },
+    play(n) {
+      const N = (...a) => this.note(...a);
+      ({
+        question() { N(110, 0, 1.2, .16, 'sawtooth', 55); N(330, 0, .5); N(494, .16, .7); },
+        answer() { N(523, 0, .16, .1); },
+        lock() { N(98, 0, 2.4, .2, 'sawtooth', 92); N(147, 0, 2.4, .1, 'sawtooth', 139); N(392, 0, .3); },
+        right() { [523, 659, 784, 1047].forEach((f, i) => N(f, i * .11, .5, .14)); },
+        wrong() { N(220, 0, .5, .16, 'sawtooth', 110); N(156, .3, 1.1, .16, 'sawtooth', 65); },
+        fifty() { N(880, 0, .12); N(440, .13, .3); },
+        audience() { for (let i = 0; i < 8; i++) N(300 + i * 45, i * .13, .12, .08); },
+        phone() { for (const d of [0, .5]) { N(440, d, .34, .07, 'sine'); N(480, d, .34, .07, 'sine'); } },
+        tick() { N(1200, 0, .05, .06, 'square'); },
+        up() { N(330, 0, .3, .14, 'square'); N(330, .36, .6, .14, 'square'); },
+        win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => N(f, i * .16, .6, .14)); },
+        walk() { [392, 523, 659].forEach((f, i) => N(f, i * .16, .5, .11)); },
+      })[n]();
+    },
+    diff(a, b) {
+      this.on = b.sound; if (!a) return;
+      if (b.phase !== a.phase) {
+        if (b.phase === 'question') this.play('question');
+        if (b.phase === 'locked') this.play('lock');
+        if (b.phase === 'revealed') this.play(b.locked === b.answer ? 'right' : 'wrong');
+        if (b.phase === 'over') this.play(b.result.type === 'won' ? 'win' : 'walk');
+      } else if (b.q && a.q && b.q.options.filter(Boolean).length > a.q.options.filter(Boolean).length) this.play('answer');
+      if (b.gone.length > a.gone.length) this.play('fifty');
+      if (b.panel && (!a.panel || a.panel.type !== b.panel.type)) this.play(b.panel.type);
+    },
+  };
+  addEventListener('pointerdown', () => Snd.wake()); addEventListener('keydown', () => Snd.wake());
+
+  /* ---- drawing ---- */
+  const coins = n => {
+    let c = '';
+    for (let i = 0; i < n; i++) {
+      const y = 330 - i * 14, x = 200 + [0, 4, -3, 2, -5][i % 5];
+      c += `<path d="M${x - 62} ${y - 14}v14a62 15 0 0 0 124 0v-14z" fill="#b87a00"/><path d="M${x - 62} ${y - 14}v14a62 15 0 0 0 40 14v-14z" fill="#e0a010"/><ellipse cx="${x}" cy="${y - 14}" rx="62" ry="15" fill="#ffd23f"/><ellipse cx="${x}" cy="${y - 14}" rx="46" ry="10" fill="none" stroke="#c98d08" stroke-width="2.5"/>`;
+    }
+    return `<svg viewBox="0 0 400 420" role="img" aria-label="A spotlit plinth holding ${n} coin${n === 1 ? '' : 's'}"><defs><linearGradient id="bm" x2="0" y2="1"><stop stop-color="#ffd23f" stop-opacity=".75"/><stop offset="1" stop-color="#ffd23f" stop-opacity=".1"/></linearGradient></defs><path d="M172 0h56l152 340a180 34 0 0 1-360 0z" fill="url(#bm)"/><path d="M70 338v82h260v-82z" fill="#5f0f2c"/><path d="M70 338v82h84v-66z" fill="#8a1c44"/><ellipse cx="200" cy="338" rx="130" ry="28" fill="#b02f5c"/><ellipse cx="206" cy="342" rx="78" ry="16" fill="#6e1434"/>${c}</svg>`;
+  };
+  const ICON = {
+    audience: '<svg viewBox="0 0 32 24"><circle cx="16" cy="7" r="4"/><path d="M8 22c0-6 3-9 8-9s8 3 8 9"/><circle cx="5" cy="9" r="2.6"/><circle cx="27" cy="9" r="2.6"/><path d="M1 20c0-4 1-6 4-6M31 20c0-4-1-6-4-6"/></svg>',
+    phone: '<svg viewBox="0 0 24 24"><path d="M5 2h4l2 6-3 2c1 3 3 5 6 6l2-3 6 2v4c0 2-1 3-3 3C10 22 2 14 2 5c0-2 1-3 3-3z"/></svg>',
+  };
+  Object.assign(ICON, {
+    on: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>',
+    off: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/></svg>',
+    sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>',
+    moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>',
+    help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.4-1.300 1-1.300 1.900M12 17v.1"/></svg>',
+  });
+  const LIFE = { fifty: ['50:50', '50:50'], audience: ['Ask the Audience', ICON.audience], phone: ['Phone a Friend', ICON.phone] };
+  const bars = v => `<div class="chart" role="img" aria-label="Audience votes: ${v.map((n, i) => LET[i] + ' ' + n + '%').join(', ')}">${v.map((n, i) => `<div><span>${n}%</span><u style="height:${n * .75}%"></u><span>${LET[i]}</span></div>`).join('')}</div>`;
+
+  let offset = () => 0;
+  const secs = t => !t ? 0 : Math.ceil((t.endsAt ? Math.max(0, t.endsAt + offset() - Date.now()) : t.left) / 1000);
+  const dial = (which, t, cls) => `<span class="num ${cls}" data-t="${which}">${secs(t)}</span>`;
+
+  /* Replace markup only when it changed, and keep focus. */
+  const put = (el, html) => {
+    if (el._h === html) return; el._h = html;
+    const id = document.activeElement && el.contains(document.activeElement) && document.activeElement.id;
+    el.innerHTML = html; if (id) { const f = document.getElementById(id); if (f) f.focus({ preventScroll: true }); }
+  };
+  const bar = () => `<header class="bar"><button class="btn" id="hub" data-do="hub" aria-label="All games">‹ <span class="word">All games</span></button><strong>Slightly Richer-aire</strong>
+    ${route === 'home' ? '' : '<button class="btn" id="bhome" data-do="home">Menu</button>'}
+    <button class="btn" id="bsound" data-do="sound" aria-label="Sound" aria-pressed="${soundOn()}" title="Sound ${soundOn() ? 'on' : 'off'} (M)">${soundOn() ? ICON.on : ICON.off}</button>
+    <button class="btn" id="blook" data-do="look" aria-label="Switch to ${root.dataset.look === 'dark' ? 'light' : 'dark'} mode" title="Light or dark (L)">${root.dataset.look === 'dark' ? ICON.sun : ICON.moon}</button>
+    <button class="btn" id="bhelp" data-do="help" aria-label="Help and keyboard shortcuts" title="Help (?)">${ICON.help}</button></header>`;
+
+  /* ---- stage: used by the TV window and by solo play ---- */
+  const STAGE = '<div class="floor"><div class="top"></div><div class="strip"></div><div class="arena"></div><div class="askbox"></div><div class="act" hidden></div></div><ol class="tree" aria-label="Money tree"></ol>';
+  let shownBefore = 0;
+  function drawStage(el, v, solo) {
+    const at = s => $(s, el), on = v.phase, mid = ['question', 'locked', 'revealed'].includes(on);
+    const life = Object.keys(LIFE).map(k => {
+      const c = `life${v.used[k] ? ' used' : ''}`, l = LIFE[k][0] + (v.used[k] ? ', used' : '');
+      return solo ? `<button class="${c}" id="l${k}" data-do="${k}" aria-label="${l}" ${v.used[k] || on !== 'question' ? 'disabled' : ''}>${LIFE[k][1]}</button>` : `<span class="${c}" role="img" aria-label="${l}">${LIFE[k][1]}</span>`;
+    }).join('');
+    put(at('.top'), on === 'lobby' ? '' : `<span>${esc(v.name)}${v.streak > 1 ? ` · ${v.streak} in a row` : ''}</span>${on === 'over' ? '' : `<span class="lifes">${life}</span>`}`);
+    put(at('.strip'), on === 'lobby' || on === 'over' ? '' : `<span>Question ${v.level + 1} of 15</span><span>Banked ${v.banked}</span><span>Safe ${v.safe}</span>`);
+    let a = '';
+    if (on === 'lobby') a = `${coins(3)}<h1>Who Wants to Be a Slightly Richer-aire?</h1>${v.scores.length ? `<ul class="board">${v.scores.map(s => `<li><span>${esc(s.name)}</span><span class="num">${esc(s.text)}</span></li>`).join('')}</ul>` : '<p class="lead">The next contestant is on the way</p>'}`;
+    else if (on === 'ladder') a = `${coins(v.level)}<p class="lead">Question ${v.level + 1} is for</p><p class="num big">${v.ladder[v.level]}</p>`;
+    else if (on === 'over') {
+      const r = v.result.type, head = (solo ? { won: 'are officially slightly richer', walked: 'walk away with', lost: 'go home with', timeout: 'ran out of time and keep' }
+        : { won: 'is officially slightly richer', walked: 'walks away with', lost: 'goes home with', timeout: 'ran out of time and keeps' })[r];
+      a = `${coins(r === 'won' ? 15 : r === 'lost' ? v.havens.filter(h => h < v.level).length * 5 : v.level)}<p class="lead">${esc(v.name)} ${head}</p><p class="num big">${v.won}</p>${v.answer !== null ? `<p class="lead">The answer was ${esc(v.q.options[v.answer] ?? '')}</p>` : ''}`;
+    } else if (v.panel && v.panel.type === 'audience') a = bars(v.panel.votes);
+    else if (v.panel) {
+      const f = v.panel.friend;
+      a = `<p class="lead">Phoning a friend</p>${solo && f ? '' : dial('call', v.call, f ? 'dial few' : 'dial')}${f ? `<p class="lead" style="color:inherit">“${esc(f.line)}”</p><p class="lead">${f.sure}% sure</p>` : ''}`;
+    } else if (on === 'revealed') a = v.locked === v.answer ? `<p class="lead">Correct. ${esc(v.name)} ${solo ? 'have' : 'has'}</p><p class="num big">${v.ladder[v.level]}</p>` : `<p class="lead">Not this time. ${esc(v.name)} ${solo ? 'leave' : 'leaves'} with</p><p class="num big">${v.safe}</p>`;
+    else if (v.clock) a = `<p class="lead">For ${v.ladder[v.level]}</p>${dial('clock', v.clock, 'dial')}`;
+    else a = `<p class="lead">${esc(v.q.category)}, for</p><p class="num big">${v.ladder[v.level]}</p>`;
+    put(at('.arena'), a);
+    let q = '';
+    if (mid) {
+      const vis = v.q.options.filter(o => o !== null).length;
+      q = `<div class="lz ask"><span>${esc(v.q.text)}</span></div><div class="opts" style="margin-top:clamp(8px,1.8vh,24px)">` + v.q.options.map((o, i) => {
+        const gone = v.gone.includes(i); let c = 'lz opt', m = '';
+        if (gone) c += ' gone';
+        if (i === v.answer) { c += ' right'; m = '<i aria-label="correct">✓</i>'; } else if (i === v.locked) { c += v.answer === null ? ' lock' : ' bad'; if (v.answer !== null) m = '<i aria-label="wrong">✕</i>'; } else if (solo && i === v.pick) c += ' pick';
+        if (o !== null && i >= shownBefore) c += ' in';
+        const body = `<span>${o === null || gone ? '' : `<b>${LET[i]}</b> <em style="font-style:normal">${esc(o)}</em>${m}`}</span>`;
+        return solo ? `<button class="${c}" id="o${i}" data-do="pick" data-i="${i}" ${gone || on !== 'question' ? 'disabled' : ''} aria-pressed="${i === v.pick}">${body}</button>` : `<div class="${c}">${body}</div>`;
+      }).join('') + '</div>';
+      shownBefore = vis;
+    } else shownBefore = 0;
+    put(at('.askbox'), q);
+    put(at('.tree'), v.ladder.map((m, i) => `<li class="${v.havens.includes(i) || i === 14 ? 'safe ' : ''}${on !== 'lobby' && i === v.level && on !== 'over' ? 'now' : on !== 'lobby' && i < v.level ? 'done' : ''}"><span>${i + 1}</span><span>${m}</span></li>`).join(''));
+  }
+
+  /* ---- routes ---- */
+  let route = 'home', eng = null, sync = null, view = null, tvOn = false, peek = false, walkAsk = false, revealT = null, stageAwake = false, lastTick = {};
+  const soundOn = () => eng ? eng.state.settings.sound : store.get('sound', true);
+  const NAMES = ['host', 'stage', 'solo'];
+  const go = r => { if (location.hash.slice(1) === r) open(); else location.hash = r; };
+  function close() { if (sync) sync.close(); clearTimeout(revealT); revealT = null; sync = eng = view = null; tvOn = peek = walkAsk = false; offset = () => 0; shownBefore = 0; if (dlg.open) dlg.close(); }
+  function open() {
+    close(); const h = location.hash.slice(1); route = NAMES.includes(h) ? h : 'home'; app._h = null;
+    look = route === 'stage' ? null : store.get('look');
+    ({ home: openHome, host: openHost, stage: openStage, solo: openSolo })[route]();
+  }
+
+  function openHome() {
+    applyLook();
+    put(app, bar() + `<main class="home"><div class="hero"><div><h1>Who Wants to Be a Slightly Richer-aire?</h1>
+      <p>Fifteen questions, three lifelines and a top prize of £1,000,001. Put the stage on the TV and run the show from the host remote, or take the hot seat yourself.</p>
+      <div class="row"><button class="btn main" id="h1" data-do="go" data-to="host">Host a game</button><button class="btn" id="h2" data-do="go" data-to="solo">Play solo</button><a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a></div></div>${coins(4)}</div>
+      <section class="how"><div><div><h2>Set up the TV</h2><p>Open the stage window, drag it to the TV or cast that tab, then click it once for sound and full screen.</p></div>
+      <div><h2>Run the show</h2><p>Keep the host remote open in the same browser. Nothing reaches the TV until you send it, and the answer stays hidden until you reveal it.</p></div>
+      <div><h2>Use your own questions</h2><p>${bank === builtIn ? `The built-in set has ${builtIn.questions.length} questions in six subjects.` : `Playing with your own set of ${bank.questions.length} questions.`}</p><button class="btn" id="hbank" data-do="bank" style="margin-top:12px">Question sets</button></div></div></section></main>`);
+  }
+  function engine(key, instant) {
+    eng = Engine.create({ bank, state: store.get(key), instantAnswers: instant });
+    eng.dispatch('SETTINGS', { patch: { sound: store.get('sound', true) } });
+    eng.subscribe(s => { store.set(key, s); });
+  }
+
+  /* TV window */
+  function openStage() {
+    applyLook('dark');
+    app.innerHTML = `<main class="stage">${STAGE}<button class="btn wake" id="wake" data-do="wake">Turn on sound and full screen</button></main>`;
+    const el = $('.stage'), idle = Engine.stageView(Engine.create({ bank }).state);
+    drawStage(el, idle, false);
+    sync = Sync.createSync({ role: 'stage', transport: transport(), onState: v => {
+      const p = view; view = v; applyLook(v.look); Snd.diff(p, v); drawStage(el, v, false); wakeBtn();
+    } });
+    offset = () => sync.clockOffset(); wakeBtn();
+  }
+  function wakeBtn() { const b = $('#wake'); if (!b) return; b.hidden = stageAwake; b.classList.toggle('small', !!view && view.phase !== 'lobby'); }
+  function fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else try { const p = root.requestFullscreen && root.requestFullscreen(); if (p) p.catch(() => {}); } catch {} }
+
+  /* Solo */
+  function openSolo() {
+    applyLook('dark'); engine('solo', true);
+    app.innerHTML = `<div id="b"></div><main class="stage solo">${STAGE}</main>`;
+    let prev = null;
+    const paint = s => {
+      const v = Engine.stageView(s); v.pick = s.phase === 'question' ? s.selected : null; put($('#b'), bar()); drawStage($('.stage'), v, true); Snd.diff(prev, v); prev = v;
+      const act = $('.act'); act.hidden = false; let h;
+      const b = (d, t, m) => `<button class="btn ${m || ''}" id="s${d}" data-do="${d}">${t}</button>`;
+      if (s.phase === 'lobby') h = b('new', 'Take the hot seat', 'main') + b('settings', 'Settings');
+      else if (s.phase === 'ladder') h = b('next', 'Show question', 'main') + (s.level ? walkBtn(s) : '') + b('settings', 'Settings');
+      else if (s.phase === 'question') h = s.selected !== null ? `<p>Is ${LET[s.selected]} your final answer?</p>` + b('next', 'Final answer', 'main') : s.panel ? b('closepanel', 'Back to the question', 'main') : '<p>Pick an answer, use a lifeline, or walk away.</p>' + walkBtn(s);
+      else if (s.phase === 'locked') h = '<p role="status" style="text-align:center">Locked in…</p>';
+      else if (s.phase === 'revealed') h = `<p role="status">${s.selected === s.q.answer ? 'Correct.' : `It was ${esc(s.q.options[s.q.answer])}.`} ${esc(s.q.note)}</p>` + b('next', s.selected === s.q.answer && s.level < 14 ? 'Next' : 'See the result', 'main');
+      else h = b('new', 'Play again', 'main') + (s.q && !s.result.answerShown ? b('correct', 'Show the right answer') : '') + b('settings', 'Settings');
+      put(act, h);
+      if (s.phase === 'locked' && !revealT) revealT = setTimeout(() => { revealT = null; if (route === 'solo') eng.dispatch('REVEAL'); }, 1900);
+    };
+    eng.subscribe(paint); paint(eng.state);
+  }
+  const walkBtn = s => `<button class="btn ${walkAsk ? 'danger' : ''}" id="walk" data-do="walk">${walkAsk ? 'Tap again to walk' : `Walk away with ${Engine.stageView(s).banked}`}</button>`;
+
+  /* Host remote */
+  const primary = s => ({
+    lobby: ['new', 'Start with a contestant'], ladder: ['next', `Show question ${s.level + 1} on TV`], locked: ['next', 'Reveal the answer'], over: ['new', 'Next contestant'],
+    question: s.shown < 4 ? ['next', s.shown ? `Show answer ${LET[s.shown]}` : 'Show answer A'] : s.selected === null ? ['next', 'Tap their answer above'] : ['next', `Lock in ${LET[s.selected]} as final`],
+    revealed: ['next', !s.q || s.selected !== s.q.answer ? 'Show final winnings' : s.level === 14 ? 'Celebrate' : 'Back to the money tree'],
+  })[s.phase];
+  function openHost() {
+    applyLook(); engine('host', false);
+    app.innerHTML = '<div id="b"></div><main class="host" id="m"></main><div class="deck" id="d"></div>';
+    sync = Sync.createSync({ role: 'host', transport: transport(), getState: () => Engine.stageView(eng.state), onPeer: v => { tvOn = v; paintHost(); } });
+    let prev = Engine.stageView(eng.state);
+    eng.subscribe(s => { if (s.phase !== 'question') peek = false; sync.push(); const v = Engine.stageView(s); if (!tvOn) Snd.diff(prev, v); prev = v; paintHost(); });
+    paintHost();
+  }
+  function paintHost() {
+    if (route !== 'host' || !eng) return;
+    const s = eng.state, v = Engine.stageView(s), live = s.phase === 'question' && s.shown === 4, mid = s.q && ['question', 'locked', 'revealed'].includes(s.phase);
+    const btn = (id, d, t, extra = '', cls = '') => `<button class="btn ${cls}" id="${id}" data-do="${d}" ${extra}>${t}</button>`;
+    let h = `<div class="link ${tvOn ? 'on' : ''}"><span>${tvOn ? 'TV stage connected' : 'No TV stage yet'}</span>${tvOn ? '' : `<a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a>`}</div>`;
+    if (s.phase === 'lobby') h += `<div class="card"><h2>Ready when you are</h2><p>Open the stage window on your TV, then start with a contestant. The TV shows only what you send it.</p>${btn('set', 'settings', 'Game settings')}</div>`;
+    else h += `<div class="stats"><div>Question ${s.level + 1}<span class="num">${v.ladder[s.level]}</span></div><div>Banked<span class="num">${s.phase === 'over' ? v.won : v.banked}</span></div><div>Streak<span class="num">${s.streak}</span></div></div>`;
+    if (s.phase === 'ladder') h += `<div class="card"><h2>${esc(s.name)} is in the chair</h2><p>The TV is showing the money tree. A wrong answer now leaves them with ${v.safe}.</p></div>`;
+    if (s.phase === 'over') h += `<div class="card"><h2>${esc(s.name)} takes home ${v.won}</h2>${s.q ? `<p>${esc(s.q.text)}</p><p>${esc(s.q.options[s.q.answer])}. ${esc(s.q.note)}</p>${s.result.answerShown ? '' : btn('sc', 'correct', 'Show the right answer on TV')}` : ''}</div>`;
+    if (mid) {
+      h += `<div class="card"><p class="muted">${esc(s.q.category)}, difficulty ${s.level + 1} of 15</p><p class="q">${esc(s.q.text)}</p><div class="picks">` + s.q.options.map((o, i) => {
+        const gone = s.gone.includes(i), done = s.phase === 'revealed', c = done && i === s.q.answer ? 'ok' : done && i === s.selected ? 'no' : i === s.selected ? 'sel' : '';
+        return btn('p' + i, 'pick', `<b>${LET[i]}</b><span>${esc(o)}</span>${gone ? '<small>Removed</small>' : i >= s.shown ? '<small>Not on TV</small>' : ''}`, `data-i="${i}" ${gone || !live ? 'disabled' : ''} aria-pressed="${i === s.selected}"`, c);
+      }).join('') + '</div></div>';
+      if (s.panel && s.panel.type === 'audience') h += `<div class="card"><h2>Audience vote</h2><div class="mini">${s.panel.votes.map((n, i) => `<div><b>${LET[i]}</b><u style="width:${n}%"></u><span>${n}%</span></div>`).join('')}</div>${btn('cp', 'closepanel', 'Take the chart off the TV')}</div>`;
+      else if (s.panel) h += `<div class="card"><h2>Phone a Friend</h2><p>${s.panel.friend ? `The simulated friend says ${LET[s.panel.friend.i]}, ${s.panel.friend.sure}% sure. It is on the TV, and friends can be wrong.` : 'Ring a real friend and start the timer, or let the game play one.'}</p><div class="row">${dial('call', s.call, 'clock')}${s.call && s.call.left > 0 ? btn('ct', 'calltoggle', s.call.endsAt ? 'Pause' : 'Start timer', '', 'main') : ''}${btn('ca', 'calladd', '+10 s')}${s.panel.friend ? '' : btn('fr', 'friend', 'Simulate a friend')}${btn('cp', 'closepanel', 'End call')}</div></div>`;
+      else h += `<div class="three">${[['fifty', 'Removes two'], ['audience', 'Simulated vote'], ['phone', s.settings.phoneSecs + ' s timer']].map(([k, d]) => btn('l' + k, k, `${LIFE[k][0]}<small>${s.used[k] ? 'Used' : d}</small>`, !live || s.used[k] ? 'disabled' : '')).join('')}</div>`;
+      if (live && !s.panel) h += `<div class="card"><div class="row"><span style="flex:1">Question clock</span>${s.clock ? dial('clock', s.clock, 'clock') + (s.clock.left > 0 ? btn('kt', 'clocktoggle', s.clock.endsAt ? 'Pause' : 'Resume') : '') + btn('ka', 'clockadd', '+10 s') + btn('ks', 'clockstop', 'Remove') : btn('kg', 'clockstart', 'Start')}</div></div>`;
+      const tell = peek || s.phase === 'revealed';
+      h += `<div class="card notes"><div class="row"><h3 style="flex:1">Host notes</h3>${s.phase === 'revealed' ? '' : btn('pk', 'peek', peek ? 'Hide' : 'Peek at answer', `aria-expanded="${peek}"`)}</div><p>${tell ? `<b>${LET[s.q.answer]}: ${esc(s.q.options[s.q.answer])}</b><br>${esc(s.q.note)}` : 'The answer and the story behind it are hidden, so nobody can read them over your shoulder.'}</p></div>`;
+    }
+    h += `<details class="card" id="more" ${more ? 'open' : ''}><summary id="ms">Score and game controls</summary><div style="display:grid;gap:12px">
+      <div class="step"><span>Money tree step: ${s.level + 1}${s.phase === 'ladder' ? '' : '<br><small class="muted">Change it between questions</small>'}</span>${btn('ld', 'lvl', '−', `data-by="-1" aria-label="Down one step" ${s.phase !== 'ladder' || !s.level ? 'disabled' : ''}`)}${btn('lu', 'lvl', '+', `data-by="1" aria-label="Up one step" ${s.phase !== 'ladder' || s.level > 13 ? 'disabled' : ''}`)}</div>
+      <div class="step"><span>Streak: ${s.streak}</span>${btn('sd', 'stk', '−', `data-by="-1" aria-label="Streak down" ${s.streak ? '' : 'disabled'}`)}${btn('su', 'stk', '+', 'data-by="1" aria-label="Streak up"')}</div>
+      <div class="row">${s.phase === 'question' ? btn('sw', 'swap', 'Swap this question') : ''}${Object.keys(LIFE).filter(k => s.used[k]).map(k => btn('r' + k, 'restore', 'Give back ' + LIFE[k][0], `data-k="${k}"`)).join('')}${btn('st', 'settings', 'Settings')}${btn('qb', 'bank', 'Question sets')}${s.phase !== 'lobby' ? btn('lb', 'lobby', 'Title screen on TV') : ''}</div>
+      <div><h3>Winnings</h3>${s.scores.length ? `<ul class="list">${s.scores.map(x => `<li><span>${esc(x.name)}</span><span class="num">${esc(x.text)}</span></li>`).join('')}</ul>${btn('cs', 'clearscores', 'Clear winnings', 'style="margin-top:12px"')}` : '<p class="muted">Contestants appear here when their game ends.</p>'}</div></div></details>`;
+    put($('#b'), bar()); put($('#m'), h);
+    const p = primary(s), wait = live && s.selected === null;
+    put($('#d'), `<div>${btn('go', p[0], p[1], wait ? 'disabled' : '', 'main')}<div class="row">${btn('un', 'undo', 'Undo', eng.canUndo ? '' : 'disabled')}${s.phase === 'question' && s.shown < 4 ? btn('al', 'all', 'Show all four') : ''}${['ladder', 'question'].includes(s.phase) ? walkBtn(s) : ''}</div></div>`);
+  }
+  let more = false;
+  document.addEventListener('toggle', e => { if (e.target.id === 'more') more = e.target.open; }, true);
+
+  /* ---- dialogs ---- */
+  const title = t => `<h2 id="dlgT">${t}</h2>`;
+  const show = h => { dlg.innerHTML = h; if (!dlg.open) dlg.showModal(); };
+  const draft = { get: k => store.get('draft', {})[k] || '', set(k, v) { store.set('draft', { ...store.get('draft', {}), [k]: v }); } };
+  const D = {
+    name() { show(`<form id="fname">${title('Who is in the chair?')}<label>Contestant name<input id="nm" maxlength="40" autocomplete="off" value="${esc(draft.get('nm'))}"></label><div class="row"><button class="btn main">Start</button><button type="button" class="btn" data-do="shut">Cancel</button></div></form>`); $('#nm').focus(); },
+    settings() {
+      const s = eng.state.settings, busy = !['lobby', 'over'].includes(eng.state.phase), opt = (v, t, c) => `<option value="${v}" ${String(v) === String(c) ? 'selected' : ''}>${t}</option>`;
+      show(`<form id="fset">${title('Settings')}<div class="two">
+        <label>Prize ladder<select id="sl" ${busy ? 'disabled' : ''}>${Object.entries(Engine.LADDERS).map(([k, l]) => opt(k, l.label, s.ladder)).join('')}</select></label>
+        <label>Currency<select id="sc" ${busy ? 'disabled' : ''}>${['£', '$', '€'].map(c => opt(c, c, s.currency)).join('')}</select></label>
+        <label>Question clock<select id="sk">${opt(false, 'Off', s.clock)}${opt(true, '30, 45 then 60 seconds', s.clock)}</select></label>
+        ${route === 'host' ? `<label>Phone a Friend timer<select id="sp">${[20, 30, 45, 60].map(n => opt(n, n + ' seconds', s.phoneSecs)).join('')}</select></label>
+        <label>TV look<select id="so">${opt('dark', 'Dark', s.stageLook)}${opt('light', 'Light', s.stageLook)}</select></label>` : ''}</div>
+        ${busy ? '<p class="muted">The ladder and currency can change between games.</p>' : ''}<div class="row"><button class="btn main">Save</button><button type="button" class="btn" data-do="shut">Cancel</button></div></form>`);
+    },
+    bank() {
+      show(`<div class="body">${title('Question sets')}<p>${bank === builtIn ? 'Using the built-in set' : 'Using your own set'} (${bank.questions.length} questions). Copy it as a starting point, edit it, then load it here. Tiers run from 1, easiest, to 15.</p>
+        <label>Paste a set as JSON<textarea id="bk" spellcheck="false" placeholder='{"title":"Family quiz","questions":[{"tier":1,"category":"History","question":"…","correct":"…","wrong":["…","…","…"],"note":"…"}]}'>${esc(draft.get('bk'))}</textarea></label>
+        <label>Or choose a .json file<input type="file" id="bf" accept=".json,application/json"></label><p id="bm" role="alert"></p>
+        <div class="row"><button class="btn main" data-do="loadbank">Load set</button><button class="btn" data-do="copybank">Copy current set</button>${bank === builtIn ? '' : '<button class="btn" data-do="resetbank">Use built-in set</button>'}<button class="btn" data-do="shut">Close</button></div></div>`);
+    },
+    help() {
+      const k = (a, b) => `<dt>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${b}</dd>`;
+      show(`<div class="body">${title('Rules and shortcuts')}<p>Answer 15 questions to reach the top prize. Pass question 5 or 10 and that prize is safe, even after a wrong answer. Walk away at any time with what is banked.</p>
+        <dl>${k('Space', 'Next step: show, lock in, reveal')}${k('A B C D', 'Pick an answer (or 1 to 4)')}${k('5 6 7', '50:50, Ask the Audience, Phone a Friend')}${k('W', 'Walk away (press twice)')}${k('T', 'Host: start or pause the timer')}${k('P', 'Host: peek at the answer')}${k('U', 'Host: undo')}${k('F', 'Full screen')}${k('M', 'Sound on or off')}${k('L', 'Light or dark')}${k('?', 'This help')}</dl><p>The host remote and the stage must be open in the same browser on the same device.</p><div class="row"><button class="btn main" data-do="shut">Close</button></div></div>`);
+    },
+  };
+  function loadBank(text) {
+    let b; try { b = JSON.parse(text); } catch { $('#bm').textContent = 'That is not valid JSON. Check for a missing comma or quote mark.'; return; }
+    const err = Engine.checkBank(b); if (err) { $('#bm').textContent = err; return; }
+    useBank(b); store.set('bank', b); draft.set('bk', ''); toast(`Loaded ${b.questions.length} questions. They start with the next question.`);
+  }
+  function useBank(b) { bank = b; if (eng) eng.setBank(b); dlg.close(); if (route === 'home') { app._h = null; openHome(); } }
+
+  /* ---- every button and key goes through here ---- */
+  const step = () => {
+    const s = eng.state;
+    if (s.phase === 'lobby' || s.phase === 'over') return DO.new();
+    if (s.phase === 'ladder') return eng.dispatch('SHOW_QUESTION');
+    if (s.phase === 'question') return s.shown < 4 ? eng.dispatch('SHOW_ANSWER') : eng.dispatch('LOCK');
+    if (s.phase === 'locked') return route === 'host' && eng.dispatch('REVEAL');
+    return eng.dispatch('NEXT');
+  };
+  const D1 = (t, f = () => ({})) => e => eng.dispatch(t, f(e));
+  const tm = (which, op, s) => () => eng.dispatch('TIMER', { which, op, secs: s });
+  const DO = {
+    hub() { location.href = HUB_URL; },
+    home() { go(''); if (location.hash) location.hash = ''; }, go: e => go(e.dataset.to), look() { flipLook(); repaint(); }, help: () => D.help(), settings: () => D.settings(), bank: () => D.bank(), shut: () => dlg.close(),
+    sound() { const on = !soundOn(); store.set('sound', on); if (eng) eng.dispatch('SETTINGS', { patch: { sound: on } }); else { app._h = null; if (route === 'home') openHome(); } },
+    new() { if (route === 'solo') eng.dispatch('NEW', { name: 'You' }); else D.name(); },
+    next: step, all: D1('SHOW_ALL'), pick: D1('SELECT', e => ({ i: +e.dataset.i })), fifty: D1('FIFTY'), audience: D1('AUDIENCE'),
+    phone() { if (eng.dispatch('PHONE') && route === 'solo') eng.dispatch('FRIEND'); },
+    friend: D1('FRIEND'), closepanel: D1('CLOSE_PANEL'), correct: D1('SHOW_CORRECT'), swap: D1('SWAP'), lobby: D1('LOBBY'), clearscores: D1('CLEAR_SCORES'),
+    lvl: D1('LEVEL', e => ({ by: +e.dataset.by })), stk: D1('STREAK', e => ({ by: +e.dataset.by })), restore: D1('RESTORE', e => ({ key: e.dataset.k })),
+    calltoggle: tm('call', 'toggle'), calladd: tm('call', 'add', 10), clocktoggle: tm('clock', 'toggle'), clockadd: tm('clock', 'add', 10), clockstop: tm('clock', 'stop'), clockstart: tm('clock', 'start'),
+    undo: () => eng.undo(), peek() { peek = !peek; paintHost(); },
+    walk() { if (walkAsk) { walkAsk = false; eng.dispatch('WALK'); } else { walkAsk = true; repaint(); setTimeout(() => { if (walkAsk) { walkAsk = false; repaint(); } }, 3000); } },
+    wake() { Snd.wake(); stageAwake = true; fullscreen(); wakeBtn(); },
+    loadbank: () => loadBank($('#bk').value), resetbank() { store.del('bank'); useBank(builtIn); toast('Back to the built-in set.'); },
+    copybank() { const t = JSON.stringify(bank, null, 1); const no = () => { $('#bk').value = t; $('#bk').select(); $('#bm').textContent = 'Copying was blocked, so the set is in the box above. Copy it from there.'; }; try { navigator.clipboard.writeText(t).then(() => toast('Question set copied.'), no); } catch { no(); } },
+  };
+  function repaint() {
+    if (route === 'home') { app._h = null; openHome(); } else if (route === 'host') paintHost(); else if (route === 'solo') eng.dispatch('SETTINGS', { patch: {} });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b); });
+  dlg.addEventListener('submit', e => {
+    e.preventDefault();
+    if (e.target.id === 'fname') { const n = $('#nm').value; draft.set('nm', ''); dlg.close(); eng.dispatch('NEW', { name: n }); }
+    if (e.target.id === 'fset') {
+      const p = { ladder: $('#sl').value, currency: $('#sc').value, clock: $('#sk').value === 'true' };
+      if (route === 'host') { p.phoneSecs = +$('#sp').value; p.stageLook = $('#so').value; }
+      dlg.close(); eng.dispatch('SETTINGS', { patch: p });
+    }
+  });
+  dlg.addEventListener('input', e => { if (e.target.id === 'nm' || e.target.id === 'bk') draft.set(e.target.id, e.target.value); });
+  dlg.addEventListener('change', e => { if (e.target.id === 'bf' && e.target.files[0]) e.target.files[0].text().then(loadBank); });
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || dlg.open || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f') return fullscreen();
+    if (k === 'l') return DO.look();
+    if (k === '?' && route !== 'stage') return DO.help();
+    if (route === 'stage') { if (k === ' ' || k === 'enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!stageAwake) DO.wake(); } } return; }
+    if (k === 'm') return DO.sound();
+    if (!eng) return;
+    if ((k === ' ' || k === 'enter') && !e.target.closest('button,a,summary')) { e.preventDefault(); return step(); }
+    const i = 'abcd'.indexOf(k) >= 0 ? 'abcd'.indexOf(k) : '1234'.indexOf(k);
+    if (i >= 0) return eng.dispatch('SELECT', { i });
+    if (k === '5') return DO.fifty(); if (k === '6') return DO.audience(); if (k === '7') return DO.phone();
+    if (k === 'w' && ['ladder', 'question'].includes(eng.state.phase)) return DO.walk();
+    if (route === 'host') {
+      if (k === 'u') return DO.undo();
+      if (k === 'p' && ['question', 'locked'].includes(eng.state.phase)) return DO.peek();
+      if (k === 't') return eng.state.call ? DO.calltoggle() : eng.state.clock ? DO.clocktoggle() : DO.clockstart();
+    }
+  });
+
+  /* ---- timers: repaint the digits, tick, expire ---- */
+  setInterval(() => {
+    const s = route === 'stage' ? view : eng && eng.state; if (!s) return;
+    for (const w of ['clock', 'call']) {
+      const t = s[w]; if (!t) { lastTick[w] = null; continue; }
+      const n = secs(t);
+      document.querySelectorAll(`[data-t=${w}]`).forEach(e => { e.textContent = n; e.classList.toggle('low', n <= 5); });
+      const speak = route !== 'host' || !tvOn;
+      if (t.endsAt && n !== lastTick[w]) { if (speak && n <= 5 && n > 0) Snd.play('tick'); }
+      if (n === 0 && lastTick[w] > 0 && speak) Snd.play('up');
+      lastTick[w] = n;
+      if (eng && t.endsAt && n === 0) { if (route === 'solo' && w === 'clock') eng.dispatch('TIMEOUT'); else eng.dispatch('EXPIRE', { which: w }); }
+    }
+  }, 200);
+
+  addEventListener('hashchange', open);
+  new MutationObserver(() => { if (!look && route !== 'stage' && route !== 'solo') { applyLook(); repaint(); } }).observe(root, { attributeFilter: ['data-theme'] });
+  open();
+}
+</script>
+</body>
+</html>

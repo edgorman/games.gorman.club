@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en" data-look="dark">
+<head>
+<meta charset="utf-8">
+<title>UK Mastermind Quiz</title>
+<meta name="description" content="A specialist subject, then general knowledge.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* the in-page toggle wins over the viewer's theme */
+:root[data-look=light]{color-scheme:light}
+:root[data-look=dark]{color-scheme:dark}
+
+/* ---- UK Mastermind Quiz: its own two colours, then the page ---- */
+:root{--field:light-dark(#ad4316,#7a2c0d);--field-deep:light-dark(#7f2d0c,#431705);--accent:#7fe3d0;--on-accent:#06231d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.num{font-family:var(--font-display);font-weight:800;line-height:1.08;text-wrap:balance}
+h2{font-size:22px}
+.num{font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:0 var(--s-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;touch-action:manipulation}
+button:hover,.btn:hover{background:var(--surface-2)}
+button:disabled{opacity:.4;cursor:default}
+.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.go:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
+.yes{background:#1d7f4e;border-color:#1d7f4e;color:#fff}.yes:hover{background:#18693f}
+.no{background:#bb2f45;border-color:#bb2f45;color:#fff}.no:hover{background:#9c2438}
+:focus-visible{outline:3px solid light-dark(#0b7a68,var(--accent));outline-offset:2px}
+.field :focus-visible{outline-color:#fff}
+kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface);color:var(--ink)}
+.muted{color:var(--muted)}
+input[type=text],textarea,select{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center}
+.stack{display:grid;gap:var(--s-3);align-content:start}
+header.bar{display:flex;align-items:center;gap:4px;height:56px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+header.bar button,header.bar .btn{background:none;border-color:transparent;padding:0 10px}
+header.bar b{padding-left:8px;font:800 17px/1 var(--font-display);white-space:nowrap}
+header.bar .sp{flex:1}
+header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chair{display:block;overflow:visible;width:100%;height:100%}
+
+/* start screen */
+#home{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.intro{padding:clamp(24px,4vw,56px) clamp(16px,4vw,56px);display:grid;gap:var(--s-5);align-content:center}
+.intro h1{font-size:clamp(34px,4.6vw,52px);letter-spacing:-.02em}
+.intro>p{max-width:46ch;font-size:17px}
+.field{background:var(--field);color:#fff}
+.poster{position:relative;overflow:hidden;min-height:300px;background:linear-gradient(var(--field-deep),var(--field) 78%,var(--field-deep) 78%)}
+.poster .chair{position:absolute;inset:0}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.picks button{justify-content:flex-start;text-align:left;min-height:48px;line-height:1.2}
+.picks button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.host-it{border-top:1px solid var(--line);padding-top:var(--s-5)}
+.fine{font-size:14px;color:var(--muted)}
+
+/* solo */
+#solo{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+#soloMain{display:grid;padding:clamp(16px,4vw,48px)}
+.box{width:min(860px,100%);margin:auto;display:grid;gap:var(--s-5)}
+.strap{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);font-weight:700}
+.strap .num{font-size:clamp(40px,8vw,64px)}
+.box h1{font-size:clamp(34px,6vw,52px)}
+.box .qu{font-size:clamp(25px,4.6vw,42px);line-height:1.15;min-height:3.5em}
+.track{height:8px;border-radius:9px;background:#0005;overflow:hidden}.track i{display:block;height:100%;background:#fff}
+.box form{display:flex;flex-wrap:wrap;gap:8px}
+.box input[type=text]{flex:1 1 240px;min-height:56px;font-size:20px;border-color:#fff}
+.box form button{min-height:56px;flex:0 1 auto}
+.field button:not(.go){background:#0003;border-color:#fff6;color:#fff}.field button:not(.go):hover{background:#0005}
+.say{min-height:1.5em;font-size:18px;font-weight:700}
+.figs{display:flex;flex-wrap:wrap;gap:var(--s-4) var(--s-6)}.figs div{font-weight:500}.figs .num{display:block;font-size:56px}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid #fff4}
+.log b{display:block}.log .btns{display:flex;align-items:center;gap:10px;font-weight:700}
+
+/* host remote */
+#host{max-width:1120px;margin:auto;padding-bottom:40px}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--s-5);padding:var(--s-4)}
+.link{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:700}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--bad);flex:none}.dot.on{background:var(--good)}
+.person{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--s-3)}
+.opts label,.check{font-weight:700}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;height:22px;accent-color:#138a75}
+.clock{display:flex;align-items:center;gap:var(--s-4);background:var(--field);color:#fff;border-radius:var(--r-l);padding:var(--s-3) var(--s-5)}
+.clock .num{font-size:52px;min-width:2.6ch}.clock span{flex:1}
+.q{font:700 24px/1.25 var(--font-display)}
+.secret{background:var(--surface);border-radius:var(--r-m);padding:var(--s-3) var(--s-4)}
+.secret .a{font:800 28px/1.15 var(--font-display)}
+.judge{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.judge button{min-height:72px;font-size:19px;flex-wrap:wrap}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.score.on b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:var(--accent)}
+.score .num{font-size:28px;min-width:2ch;text-align:right}.score small{display:block;font-size:14px;color:var(--muted)}
+.score button{width:44px;padding:0;font-size:20px}
+#host .log li{border-color:var(--line)}
+.warn{background:var(--accent);color:var(--on-accent);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:700}
+
+/* TV: always a 16:9 frame, as large as the window allows, with black bars around it.
+   Every size is a multiple of --u (1% of the frame's width), so it only ever scales. */
+#stage{--u:min(1vw,100vh/56.25);--u:min(1vw,100dvh/56.25);position:fixed;inset:0;margin:auto;width:calc(var(--u)*100);height:calc(var(--u)*56.25);box-shadow:0 0 0 100vmax #000;-webkit-text-size-adjust:100%;text-size-adjust:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--bg);overflow:hidden;font-size:calc(var(--u)*2.2);line-height:1.3}
+#stage.idle{cursor:none}
+#rim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#rim rect{fill:none;stroke:light-dark(var(--field),var(--accent));stroke-width:calc(var(--u)*2.2)}
+#stMain{display:grid;min-height:0}
+.ask{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*2.6);padding:calc(var(--u)*4) calc(var(--u)*8)}
+.ask h2{font-size:calc(var(--u)*5.8);max-width:24ch}.ask h2.long{font-size:calc(var(--u)*4.8);max-width:29ch}
+.ask .ans{align-self:flex-start;background:var(--accent);color:var(--on-accent);border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*1) calc(var(--u)*2.2);font:800 calc(var(--u)*4.6)/1.1 var(--font-display)}
+.ask .prev{min-height:1.3em;font-size:calc(var(--u)*2.7);font-weight:700;color:var(--muted)}
+.strip{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:calc(var(--u)*4);align-items:center;background:var(--field);color:#fff;padding:calc(var(--u)*1.6) calc(var(--u)*5) calc(var(--u)*2.8)}
+.strip b{display:block;font:800 calc(var(--u)*3.8)/1.1 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .num{font-size:calc(var(--u)*8);line-height:.95}.strip div{text-align:left}.strip .n{text-align:right}
+.hero{position:relative;display:grid;grid-template-columns:1.15fr 1fr;align-items:center;color:#fff;background:linear-gradient(var(--field-deep),var(--field) 78%,var(--field-deep) 78%);overflow:hidden}
+.hero .txt{display:grid;gap:calc(var(--u)*2);padding-left:calc(var(--u)*7);z-index:1}
+.hero h2{font-size:calc(var(--u)*8);overflow-wrap:anywhere}.hero h2.long{font-size:calc(var(--u)*5.6)}
+.hero p{font-size:calc(var(--u)*3.4);font-weight:500;line-height:1.25}
+.hero .art{position:absolute;right:0;top:0;bottom:0;width:52%}
+.board{background:var(--field);color:#fff;display:grid;align-content:center;gap:calc(var(--u)*.3);padding:calc(var(--u)*2) calc(var(--u)*8)}
+.board h2{font-size:calc(var(--u)*5);margin-bottom:calc(var(--u)*1.6)}
+.board .r{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,calc(var(--u)*13)) calc(var(--u)*9);align-items:center;border-top:max(1px,calc(var(--u)*.15)) solid #fff4;padding:calc(var(--u)*.8) 0;font-weight:700;font-size:calc(var(--u)*2.6)}
+.board .r>*{text-align:right}.board .r>:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .r.h{border:0;font-size:calc(var(--u)*1.9);font-weight:500}.board .num{font-size:calc(var(--u)*4.4)}
+.miss{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.4) calc(var(--u)*4);font-size:calc(var(--u)*1.9)}.miss b{display:block;font:800 calc(var(--u)*2.6)/1.15 var(--font-display)}
+.ask.full{gap:calc(var(--u)*1.4);padding-block:calc(var(--u)*2.4)}.ask.full h2{font-size:calc(var(--u)*4);max-width:none}
+.full .miss{grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1) calc(var(--u)*3);font-size:calc(var(--u)*1.5)}.full .miss b{font-size:calc(var(--u)*2.1)}
+.miss span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#stageBtn{position:fixed;left:50%;top:28px;translate:-50% 0;z-index:3;box-shadow:var(--shadow-2)}
+#stage.idle~#stageBtn{opacity:0}
+
+dialog{border:0;border-radius:var(--r-l);padding:0;background:var(--bg);color:var(--ink);width:min(640px,calc(100vw - 32px));max-height:86vh;box-shadow:var(--shadow-2)}
+dialog::backdrop{background:#000a}
+dialog .in{padding:var(--s-5);display:grid;gap:var(--s-4)}
+dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
+dialog h2{font-size:26px}dialog h3{font-size:18px}
+.keysheet{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;max-width:calc(100vw - 32px)}
+@media(min-width:1100px){.picks{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:800px){.cols,.split{grid-template-columns:minmax(0,1fr)}.poster{order:-1;min-height:min(44vh,340px)}}
+@media(max-width:480px){.person{grid-template-columns:minmax(0,1fr) auto}.person select{grid-column:1/-1;order:3}header.bar button{padding:0 8px}.sm-hide{display:none!important}.judge button kbd{display:none}.q{font-size:21px}}
+</style>
+</head>
+<body>
+<div id="home" hidden>
+  <header class="bar"><a class="btn hub" hidden>All games</a><b>UK Mastermind Quiz</b><span class="sp"></span>
+    <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
+  <main class="split">
+    <section class="intro">
+      <h1>Take the black chair</h1>
+      <p>Two minutes on your specialist subject, then two and a half on general knowledge. Pass if you must, but the clock keeps running.</p>
+      <div class="stack"><h2>Choose your specialist subject</h2><div id="picks" class="picks" role="group" aria-label="Specialist subject"></div>
+        <div class="row"><button class="go" data-do="soloNew">Play solo</button><button data-do="soloResume" id="resume" hidden>Resume last game</button></div>
+        <p id="best" class="fine"></p></div>
+      <div class="host-it stack"><h2>Host a quiz night</h2>
+        <p>Up to six contestants. The questions go on the TV and the answers stay on your remote.</p>
+        <div class="row"><button class="go" data-do="nav" data-v="host">Start hosting</button><button data-do="open" data-v="bank">Question sets</button></div></div>
+      <p class="fine">A fan-made game. Not connected with the BBC or the makers of the TV programme.</p>
+    </section>
+    <section class="poster" id="poster" aria-hidden="true"></section>
+  </main>
+</div>
+
+<div id="solo" hidden>
+  <header class="bar"><button data-do="nav" data-v="">Back</button><b class="sm-hide">UK Mastermind Quiz</b><span class="sp"></span>
+    <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
+  <main id="soloMain" class="field"></main>
+</div>
+
+<div id="host" hidden>
+  <div id="rival" class="warn" hidden>Another window is now the host remote. <button data-do="claim">Take control here</button></div>
+  <header class="bar"><button data-do="nav" data-v="">Back</button><b class="sm-hide">Host remote</b><span class="sp"></span>
+    <button data-do="undo" id="undo">Undo</button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
+  <main class="cols">
+    <div class="stack"><div id="hostClock" class="clock" hidden><b class="num" id="hostNum"></b><span id="hostWho"></span><button data-do="act" data-v='{"type":"toggle"}' id="hostToggle"></button></div>
+      <div id="hostMain" class="stack"></div></div>
+    <div class="stack"><div id="hostLink" class="link"></div><div id="hostSide" class="stack"></div></div>
+  </main>
+</div>
+
+<div id="stage" hidden><svg id="rim" aria-hidden="true"><rect width="100%" height="100%" pathLength="1"/></svg><div id="stMain"></div><div id="stStrip"></div></div>
+<button id="stageBtn" class="go" data-do="full" hidden>Full screen with sound</button>
+
+<dialog id="help"><div class="in">
+  <h2>How to play</h2>
+  <ul><li>Each contestant answers on a specialist subject, then on general knowledge. A correct answer scores one point.</li>
+    <li>A pass costs no points, but passes decide a tie: the fewest wins. Passed answers are read out at the end of the round.</li>
+    <li>A question that has started when time runs out can still be answered.</li>
+    <li>In general knowledge the lowest scorer goes first.</li>
+    <li>Playing solo, type an answer and press <kbd>Enter</kbd>. Enter on an empty box passes. Small spelling slips are allowed, and you can correct the marking after the round.</li></ul>
+  <h3>Hosting on a TV</h3>
+  <ul><li>Open the TV view, drag that window to the TV or cast the tab, then press <kbd>F</kbd> for full screen and sound.</li>
+    <li>Keep the host remote on your own screen. Both windows must be in the same browser on the same device.</li></ul>
+  <h3>Shortcuts</h3>
+  <div class="keysheet">
+    <span><kbd>C</kbd> <kbd>X</kbd> <kbd>P</kbd></span><span>Host: correct, wrong, pass</span>
+    <span><kbd>R</kbd> <kbd>N</kbd> <kbd>U</kbd></span><span>Host: reveal the answer, continue, undo</span>
+    <span><kbd>Space</kbd></span><span>Host: start, pause or restart the clock</span>
+    <span><kbd>Esc</kbd></span><span>Solo: pause, which also hides the question</span>
+    <span><kbd>M</kbd> <kbd>L</kbd> <kbd>?</kbd></span><span>Sound, light or dark, this help (when you are not typing)</span>
+  </div>
+  <div><button class="go" data-do="close">Close</button></div>
+</div></dialog>
+
+<dialog id="bank"><div class="in">
+  <h2>Question sets</h2>
+  <p id="bankInfo" class="muted"></p>
+  <p>To use your own questions, copy the current set, edit it, then paste it here or choose a .json file. Loading a set ends any game in progress.</p>
+  <label for="bankText">Question set as JSON</label>
+  <textarea id="bankText" rows="7" spellcheck="false"></textarea>
+  <input type="file" id="bankFile" accept=".json,application/json" aria-label="Choose a JSON file">
+  <p id="bankMsg" role="status"></p>
+  <div class="row"><button class="go" data-do="bankLoad">Use these questions</button><button data-do="bankCopy">Copy current set</button><button data-do="bankReset">Restore built-in</button><button data-do="close">Close</button></div>
+</div></dialog>
+<div id="toast" role="status" hidden></div>
+<!-- QUESTIONS: swap this JSON, or paste a set in the Question sets dialog. d = difficulty 1 to 3, q = question, a = answer, accept = other answers to allow -->
+<script type="application/json" id="content-bank">
+{"name":"Built-in questions","general":{"id":"gk","title":"General knowledge","about":"A bit of everything","questions":[
+{"d":1,"q":"What is the capital of Australia?","a":"Canberra"},
+{"d":1,"q":"How many sides does a hexagon have?","a":"6"},
+{"d":1,"q":"Which gas do plants absorb from the air to make food?","a":"Carbon dioxide","accept":["CO2"]},
+{"d":1,"q":"Which ocean lies between Europe and North America?","a":"Atlantic Ocean","accept":["Atlantic"]},
+{"d":1,"q":"In which country is the Leaning Tower of Pisa?","a":"Italy"},
+{"d":1,"q":"What is the chemical symbol for gold?","a":"Au"},
+{"d":1,"q":"Who wrote Oliver Twist?","a":"Charles Dickens","accept":["Dickens"]},
+{"d":1,"q":"How many players does each football team start with on the pitch?","a":"11"},
+{"d":1,"q":"What is the largest mammal?","a":"Blue whale"},
+{"d":1,"q":"Which planet shares its name with the Roman god of war?","a":"Mars"},
+{"d":1,"q":"What is the capital of Scotland?","a":"Edinburgh"},
+{"d":1,"q":"In which sport might you score a slam dunk?","a":"Basketball"},
+{"d":1,"q":"What is the freezing point of water in degrees Celsius?","a":"0","accept":["nought","nil"]},
+{"d":1,"q":"Which fruit is dried to make a raisin?","a":"Grape","accept":["Grapes"]},
+{"d":1,"q":"Which nursery rhyme character sat on a wall?","a":"Humpty Dumpty"},
+{"d":1,"q":"What colour do you get by mixing blue and yellow paint?","a":"Green"},
+{"d":1,"q":"Who painted the Mona Lisa?","a":"Leonardo da Vinci","accept":["da Vinci","Leonardo"]},
+{"d":1,"q":"Which animal is the emblem of the World Wildlife Fund, WWF?","a":"Giant panda","accept":["Panda"]},
+{"d":1,"q":"What is the main ingredient of guacamole?","a":"Avocado","accept":["Avocados"]},
+{"d":1,"q":"How many strings does a standard violin have?","a":"4"},
+{"d":1,"q":"Which river runs through central London?","a":"Thames","accept":["River Thames"]},
+{"d":1,"q":"What do you call a baby kangaroo?","a":"Joey"},
+{"d":1,"q":"In which city is the Colosseum?","a":"Rome"},
+{"d":1,"q":"What is the longest bone in the human body?","a":"Femur","accept":["Thigh bone","Thighbone"]},
+{"d":1,"q":"Which chess piece can only move diagonally?","a":"Bishop"},
+{"d":1,"q":"What is the currency of Japan?","a":"Yen"},
+{"d":1,"q":"Who was the first person to walk on the Moon?","a":"Neil Armstrong","accept":["Armstrong"]},
+{"d":1,"q":"On which date is St George's Day?","a":"23 April","accept":["April 23","23rd April","23rd of April","April 23rd"]},
+{"d":1,"q":"Which metal is liquid at room temperature and used in old thermometers?","a":"Mercury"},
+{"d":1,"q":"How many degrees are there in a right angle?","a":"90"},
+{"d":1,"q":"What is the name of the toy cowboy in Toy Story?","a":"Woody"},
+{"d":1,"q":"Which pop group had a hit with Dancing Queen?","a":"ABBA"},
+{"d":1,"q":"In which country would you find the city of Marrakesh?","a":"Morocco"},
+{"d":1,"q":"What is a group of lions called?","a":"Pride"},
+{"d":1,"q":"Which vegetable is traditionally carved at Halloween?","a":"Pumpkin"},
+{"d":1,"q":"What is the square root of 81?","a":"9"},
+{"d":1,"q":"Which English county is known for its pasties?","a":"Cornwall"},
+{"d":1,"q":"Which bird is a symbol of peace?","a":"Dove"},
+{"d":1,"q":"How many years are there in a century?","a":"100"},
+{"d":1,"q":"Which detective lived at 221B Baker Street?","a":"Sherlock Holmes","accept":["Holmes","Sherlock"]},
+{"d":1,"q":"What is the capital of Spain?","a":"Madrid"},
+{"d":1,"q":"Which spirit is the base of a mojito?","a":"Rum","accept":["White rum"]},
+{"d":2,"q":"What is the capital of Canada?","a":"Ottawa"},
+{"d":2,"q":"Which element has the atomic number 1?","a":"Hydrogen"},
+{"d":2,"q":"Who wrote Pride and Prejudice?","a":"Jane Austen","accept":["Austen"]},
+{"d":2,"q":"In what year did the Titanic sink?","a":"1912"},
+{"d":2,"q":"Which composer wrote The Four Seasons?","a":"Antonio Vivaldi","accept":["Vivaldi"]},
+{"d":2,"q":"What is the highest mountain in Africa?","a":"Kilimanjaro","accept":["Mount Kilimanjaro"]},
+{"d":2,"q":"Who wrote Nineteen Eighty-Four?","a":"George Orwell","accept":["Orwell"]},
+{"d":2,"q":"In which city are the headquarters of the United Nations?","a":"New York","accept":["New York City"]},
+{"d":2,"q":"What does a philatelist collect?","a":"Stamps","accept":["Postage stamps"]},
+{"d":2,"q":"Which country gave the Statue of Liberty to the United States?","a":"France"},
+{"d":2,"q":"What is the smallest country in the world by area?","a":"Vatican City","accept":["The Vatican","Vatican"]},
+{"d":2,"q":"Which vitamin do we make when sunlight reaches our skin?","a":"Vitamin D","accept":["D"]},
+{"d":2,"q":"In Greek mythology, who had snakes for hair?","a":"Medusa"},
+{"d":2,"q":"Which artist painted The Starry Night?","a":"Vincent van Gogh","accept":["van Gogh"]},
+{"d":2,"q":"What is the hardest natural substance?","a":"Diamond"},
+{"d":2,"q":"Which English king died at the Battle of Hastings?","a":"Harold","accept":["Harold II","Harold Godwinson"]},
+{"d":2,"q":"In which year did the Berlin Wall fall?","a":"1989"},
+{"d":2,"q":"Which scientist wrote On the Origin of Species?","a":"Charles Darwin","accept":["Darwin"]},
+{"d":2,"q":"What is the national flower of Wales?","a":"Daffodil"},
+{"d":2,"q":"How many black keys are there on a full-size piano?","a":"36"},
+{"d":2,"q":"Which Shakespeare play features Shylock?","a":"The Merchant of Venice"},
+{"d":2,"q":"Which country is home to the airline KLM?","a":"Netherlands","accept":["Holland"]},
+{"d":2,"q":"What is the largest desert in Africa?","a":"Sahara","accept":["Sahara Desert"]},
+{"d":2,"q":"In computing, what does CPU stand for?","a":"Central processing unit"},
+{"d":2,"q":"Who composed the opera The Magic Flute?","a":"Wolfgang Amadeus Mozart","accept":["Mozart"]},
+{"d":2,"q":"Which sea separates Italy from Croatia?","a":"Adriatic","accept":["Adriatic Sea"]},
+{"d":2,"q":"Which Scottish poet wrote Auld Lang Syne?","a":"Robert Burns","accept":["Burns","Robbie Burns","Rabbie Burns"]},
+{"d":2,"q":"What is the capital of New Zealand?","a":"Wellington"},
+{"d":2,"q":"In golf, what is the term for one shot under par on a hole?","a":"Birdie"},
+{"d":2,"q":"Which nut is used to make marzipan?","a":"Almond","accept":["Almonds"]},
+{"d":2,"q":"Who directed Jaws?","a":"Steven Spielberg","accept":["Spielberg"]},
+{"d":2,"q":"Which organ of the body produces insulin?","a":"Pancreas"},
+{"d":2,"q":"Which British prime minister was known as the Iron Lady?","a":"Margaret Thatcher","accept":["Thatcher"]},
+{"d":2,"q":"In which Italian city would you find the Rialto Bridge?","a":"Venice"},
+{"d":2,"q":"What is the term for a word that reads the same forwards and backwards?","a":"Palindrome"},
+{"d":2,"q":"Which bird lays the largest egg?","a":"Ostrich"},
+{"d":2,"q":"What is the main ingredient of hummus?","a":"Chickpeas","accept":["Chickpea"]},
+{"d":2,"q":"Which prison island lies in San Francisco Bay?","a":"Alcatraz"},
+{"d":2,"q":"Who wrote The Lion, the Witch and the Wardrobe?","a":"C. S. Lewis","accept":["CS Lewis","Lewis","Clive Staples Lewis"]},
+{"d":2,"q":"Which month is named after Julius Caesar?","a":"July"},
+{"d":2,"q":"What is the largest island in the world?","a":"Greenland"},
+{"d":2,"q":"Which children's author wrote Matilda?","a":"Roald Dahl","accept":["Dahl"]},
+{"d":2,"q":"Which river flows through Paris?","a":"Seine","accept":["River Seine"]},
+{"d":2,"q":"In which country did the sport of judo originate?","a":"Japan"},
+{"d":2,"q":"Which sign of the zodiac is represented by scales?","a":"Libra"},
+{"d":2,"q":"What is the name for a triangle with two equal sides?","a":"Isosceles"},
+{"d":2,"q":"In which English city is the National Railway Museum?","a":"York"},
+{"d":2,"q":"Which gas makes up most of the Earth's atmosphere?","a":"Nitrogen"},
+{"d":2,"q":"What was the first name of the detective Poirot?","a":"Hercule"},
+{"d":3,"q":"What is the capital of Mongolia?","a":"Ulaanbaatar","accept":["Ulan Bator"]},
+{"d":3,"q":"Which element has the chemical symbol W?","a":"Tungsten","accept":["Wolfram"]},
+{"d":3,"q":"Who wrote Middlemarch?","a":"George Eliot","accept":["Eliot","Mary Ann Evans"]},
+{"d":3,"q":"In which year was the Great Fire of London?","a":"1666"},
+{"d":3,"q":"Which physicist gave his name to the SI unit of frequency?","a":"Heinrich Hertz","accept":["Hertz"]},
+{"d":3,"q":"What is the deepest lake in the world?","a":"Lake Baikal","accept":["Baikal"]},
+{"d":3,"q":"Who was the first woman to win a Nobel Prize?","a":"Marie Curie","accept":["Curie"]},
+{"d":3,"q":"Which Spanish architect designed the Sagrada Familia?","a":"Antoni Gaudi","accept":["Gaudi","Antonio Gaudi"]},
+{"d":3,"q":"What is the only even prime number?","a":"2"},
+{"d":3,"q":"In which country is the ancient city of Petra?","a":"Jordan"},
+{"d":3,"q":"Which composer wrote the Enigma Variations?","a":"Edward Elgar","accept":["Elgar"]},
+{"d":3,"q":"Which treaty formally ended war between Germany and the Allies in 1919?","a":"Treaty of Versailles","accept":["Versailles"]},
+{"d":3,"q":"What is the fear of spiders called?","a":"Arachnophobia"},
+{"d":3,"q":"Which novel opens with the words \"Call me Ishmael\"?","a":"Moby-Dick","accept":["Moby Dick"]},
+{"d":3,"q":"What is the smallest bone in the human body?","a":"Stapes","accept":["Stirrup","Stirrup bone"]},
+{"d":3,"q":"Which Dutch artist painted Girl with a Pearl Earring?","a":"Johannes Vermeer","accept":["Vermeer"]},
+{"d":3,"q":"Which African country was formerly called Abyssinia?","a":"Ethiopia"},
+{"d":3,"q":"In music, what term means gradually getting louder?","a":"Crescendo"},
+{"d":3,"q":"What is the collective noun for a group of crows?","a":"Murder"},
+{"d":3,"q":"Which Roman wall ran across Scotland, north of Hadrian's Wall?","a":"Antonine Wall","accept":["Antonine"]},
+{"d":3,"q":"Who painted The Hay Wain?","a":"John Constable","accept":["Constable"]},
+{"d":3,"q":"Which strait separates Asia from North America?","a":"Bering Strait","accept":["Bering"]},
+{"d":3,"q":"What is the most abundant metal in the Earth's crust?","a":"Aluminium","accept":["Aluminum"]},
+{"d":3,"q":"Which British engineer designed the SS Great Britain?","a":"Isambard Kingdom Brunel","accept":["Brunel"]},
+{"d":3,"q":"In which city was Mozart born?","a":"Salzburg"},
+{"d":3,"q":"What kind of animal is a natterjack?","a":"Toad"},
+{"d":3,"q":"Which poet wrote The Waste Land?","a":"T. S. Eliot","accept":["TS Eliot","Eliot"]},
+{"d":3,"q":"Which country has the most natural lakes?","a":"Canada"},
+{"d":3,"q":"What is the study of fungi called?","a":"Mycology"},
+{"d":3,"q":"Which English physician first described the circulation of the blood in full, in 1628?","a":"William Harvey","accept":["Harvey"]},
+{"d":3,"q":"In which novel does the character Heathcliff appear?","a":"Wuthering Heights"}
+]},
+"specialist":[
+{"id":"solar","title":"The Solar System","about":"Planets, moons and probes","questions":[
+{"d":1,"q":"Which planet is closest to the Sun?","a":"Mercury"},
+{"d":1,"q":"Which is the largest planet?","a":"Jupiter"},
+{"d":1,"q":"Which planet is known as the Red Planet?","a":"Mars"},
+{"d":1,"q":"How many planets orbit the Sun?","a":"8"},
+{"d":1,"q":"Which planet has the brightest and most extensive rings?","a":"Saturn"},
+{"d":1,"q":"What force keeps the planets in orbit around the Sun?","a":"Gravity","accept":["Gravitation"]},
+{"d":2,"q":"Which is the hottest planet?","a":"Venus"},
+{"d":2,"q":"Which planet is tilted so far that it seems to roll around the Sun on its side?","a":"Uranus"},
+{"d":2,"q":"What is the tallest volcano in the Solar System?","a":"Olympus Mons"},
+{"d":2,"q":"What is the largest moon of Saturn?","a":"Titan"},
+{"d":2,"q":"Which body was reclassified as a dwarf planet in 2006?","a":"Pluto"},
+{"d":2,"q":"What lies between the orbits of Mars and Jupiter?","a":"Asteroid belt","accept":["Asteroids","Main belt"]},
+{"d":2,"q":"Who discovered Uranus in 1781?","a":"William Herschel","accept":["Herschel"]},
+{"d":3,"q":"What is the largest moon in the Solar System?","a":"Ganymede"},
+{"d":3,"q":"What is the larger of the two moons of Mars?","a":"Phobos"},
+{"d":3,"q":"Which moon of Jupiter is the most volcanically active body known?","a":"Io"},
+{"d":3,"q":"What is Neptune's largest moon?","a":"Triton"},
+{"d":3,"q":"What is the largest object in the asteroid belt?","a":"Ceres"},
+{"d":3,"q":"Which NASA probe flew past Pluto in 2015?","a":"New Horizons"},
+{"d":3,"q":"Which spacecraft orbited Saturn from 2004 to 2017?","a":"Cassini","accept":["Cassini-Huygens"]},
+{"d":3,"q":"Which icy region beyond Neptune contains Pluto?","a":"Kuiper belt","accept":["Kuiper"]}
+]},
+{"id":"tudors","title":"The Tudors","about":"England from 1485 to 1603","questions":[
+{"d":1,"q":"How many wives did Henry VIII have?","a":"6"},
+{"d":1,"q":"Which Tudor monarch was known as the Virgin Queen?","a":"Elizabeth I","accept":["Elizabeth","Elizabeth the First"]},
+{"d":1,"q":"Who was Henry VIII's first wife?","a":"Catherine of Aragon","accept":["Katherine of Aragon"]},
+{"d":1,"q":"Which wife of Henry VIII was the mother of Elizabeth I?","a":"Anne Boleyn","accept":["Boleyn"]},
+{"d":1,"q":"Which Spanish fleet was defeated in 1588?","a":"Spanish Armada","accept":["Armada"]},
+{"d":1,"q":"Which warship of Henry VIII sank in 1545 and was raised in 1982?","a":"Mary Rose"},
+{"d":2,"q":"At which 1485 battle did Henry Tudor win the crown?","a":"Bosworth","accept":["Bosworth Field","Battle of Bosworth"]},
+{"d":2,"q":"Who was the first Tudor king?","a":"Henry VII","accept":["Henry the Seventh","Henry 7"]},
+{"d":2,"q":"Which king did Henry Tudor defeat to take the throne?","a":"Richard III","accept":["Richard the Third"]},
+{"d":2,"q":"Which wife of Henry VIII died shortly after giving birth to his son?","a":"Jane Seymour","accept":["Seymour"]},
+{"d":2,"q":"Which queen was known as the Nine Days' Queen?","a":"Lady Jane Grey","accept":["Jane Grey"]},
+{"d":2,"q":"What nickname was given to Mary I because of her persecution of Protestants?","a":"Bloody Mary"},
+{"d":2,"q":"Who was Henry VIII's sixth and last wife?","a":"Catherine Parr","accept":["Katherine Parr","Parr"]},
+{"d":2,"q":"Which sailor captained the Golden Hind around the world?","a":"Francis Drake","accept":["Drake","Sir Francis Drake"]},
+{"d":3,"q":"Which cardinal built Hampton Court Palace before giving it to the king?","a":"Thomas Wolsey","accept":["Wolsey","Cardinal Wolsey"]},
+{"d":3,"q":"Which Lord Chancellor and author of Utopia was executed in 1535?","a":"Thomas More","accept":["More","Sir Thomas More"]},
+{"d":3,"q":"In which castle was Mary, Queen of Scots executed?","a":"Fotheringhay","accept":["Fotheringhay Castle"]},
+{"d":3,"q":"Which German-born artist painted the best-known portraits of Henry VIII?","a":"Hans Holbein","accept":["Holbein","Hans Holbein the Younger"]},
+{"d":3,"q":"Which 1536 northern uprising opposed the closing of the monasteries?","a":"Pilgrimage of Grace"},
+{"d":3,"q":"Which 1520 meeting between Henry VIII and Francis I was named after a rich fabric?","a":"Field of the Cloth of Gold","accept":["Field of Cloth of Gold"]},
+{"d":3,"q":"Who was Elizabeth I's spymaster?","a":"Francis Walsingham","accept":["Walsingham","Sir Francis Walsingham"]}
+]},
+{"id":"potter","title":"The Harry Potter novels","about":"All seven books","questions":[
+{"d":1,"q":"Which Hogwarts house is Harry sorted into?","a":"Gryffindor"},
+{"d":1,"q":"What kind of animal is Hedwig?","a":"Owl","accept":["Snowy owl"]},
+{"d":1,"q":"What are non-magical people called?","a":"Muggles","accept":["Muggle"]},
+{"d":1,"q":"From which London station does the Hogwarts Express leave?","a":"King's Cross","accept":["Kings Cross"]},
+{"d":1,"q":"Who is the headmaster of Hogwarts when Harry arrives?","a":"Albus Dumbledore","accept":["Dumbledore"]},
+{"d":1,"q":"What are the first names of Ron's twin brothers?","a":"Fred and George","accept":["George and Fred"]},
+{"d":2,"q":"On which street do the Dursleys live?","a":"Privet Drive"},
+{"d":2,"q":"What position does Harry play in Quidditch?","a":"Seeker"},
+{"d":2,"q":"What is the name of Hagrid's three-headed dog?","a":"Fluffy"},
+{"d":2,"q":"What is Voldemort's real name?","a":"Tom Riddle","accept":["Tom Marvolo Riddle","Riddle"]},
+{"d":2,"q":"What is the wizarding prison called?","a":"Azkaban"},
+{"d":2,"q":"What is the name of the Malfoys' house-elf who is freed by Harry?","a":"Dobby"},
+{"d":2,"q":"Which spell disarms an opponent?","a":"Expelliarmus"},
+{"d":2,"q":"What is the name of the goblin-run wizarding bank?","a":"Gringotts"},
+{"d":3,"q":"What are the objects in which Voldemort hides parts of his soul called?","a":"Horcruxes","accept":["Horcrux"]},
+{"d":3,"q":"What do Hermione's parents do for a living?","a":"Dentists","accept":["Dentist"]},
+{"d":3,"q":"What animal is Harry's Patronus?","a":"Stag"},
+{"d":3,"q":"Who is the Half-Blood Prince?","a":"Severus Snape","accept":["Snape"]},
+{"d":3,"q":"What is the name of Dumbledore's phoenix?","a":"Fawkes"},
+{"d":3,"q":"What is the name of the Weasleys' home?","a":"The Burrow"},
+{"d":3,"q":"Which potion brings its drinker good luck?","a":"Felix Felicis","accept":["Liquid luck"]}
+]},
+{"id":"beatles","title":"The Beatles","about":"The band and its records","questions":[
+{"d":1,"q":"In which English city were the Beatles formed?","a":"Liverpool"},
+{"d":1,"q":"Who was the Beatles' drummer from 1962?","a":"Ringo Starr","accept":["Ringo","Starr","Richard Starkey"]},
+{"d":1,"q":"Which Beatle's middle name was Winston?","a":"John Lennon","accept":["Lennon"]},
+{"d":1,"q":"Which Beatle wrote Here Comes the Sun?","a":"George Harrison","accept":["Harrison"]},
+{"d":1,"q":"Which Beatles album cover shows the band on a zebra crossing?","a":"Abbey Road"},
+{"d":1,"q":"What colour was the submarine in the 1966 hit?","a":"Yellow"},
+{"d":2,"q":"What was the Beatles' first UK single, released in 1962?","a":"Love Me Do"},
+{"d":2,"q":"Which Liverpool club did the band play almost 300 times?","a":"The Cavern","accept":["Cavern Club"]},
+{"d":2,"q":"Who produced most of the Beatles' records?","a":"George Martin","accept":["Martin","Sir George Martin"]},
+{"d":2,"q":"Who was the Beatles' manager until his death in 1967?","a":"Brian Epstein","accept":["Epstein"]},
+{"d":2,"q":"Which drummer did Ringo Starr replace?","a":"Pete Best","accept":["Best"]},
+{"d":2,"q":"What was the Beatles' first feature film?","a":"A Hard Day's Night","accept":["Hard Day's Night"]},
+{"d":2,"q":"In which German city did the Beatles play long club residencies?","a":"Hamburg"},
+{"d":2,"q":"Which 1967 album features A Day in the Life?","a":"Sgt. Pepper's Lonely Hearts Club Band","accept":["Sgt Pepper","Sgt Peppers","Sergeant Pepper","Sergeant Peppers"]},
+{"d":3,"q":"What was the last studio album the Beatles released?","a":"Let It Be"},
+{"d":3,"q":"Who was the Beatles' original bass player?","a":"Stuart Sutcliffe","accept":["Sutcliffe","Stu Sutcliffe"]},
+{"d":3,"q":"Which American host introduced the Beatles on US television in February 1964?","a":"Ed Sullivan","accept":["Sullivan"]},
+{"d":3,"q":"Which song had the working title Scrambled Eggs?","a":"Yesterday"},
+{"d":3,"q":"What skiffle group founded by John Lennon grew into the Beatles?","a":"The Quarrymen","accept":["Quarry Men"]},
+{"d":3,"q":"Which guitarist played the solo on While My Guitar Gently Weeps?","a":"Eric Clapton","accept":["Clapton"]},
+{"d":3,"q":"In which year did the Beatles play their rooftop concert in Savile Row?","a":"1969"}
+]},
+{"id":"sitcoms","title":"British sitcoms","about":"Classic television comedy","questions":[
+{"d":1,"q":"In Only Fools and Horses, what is Del Boy's surname?","a":"Trotter"},
+{"d":1,"q":"In which seaside town is Fawlty Towers set?","a":"Torquay"},
+{"d":1,"q":"Which sitcom features Captain Mainwaring?","a":"Dad's Army"},
+{"d":1,"q":"In The Office, which boss is played by Ricky Gervais?","a":"David Brent","accept":["Brent"]},
+{"d":1,"q":"In Gavin and Stacey, which Welsh town is Stacey from?","a":"Barry","accept":["Barry Island"]},
+{"d":1,"q":"What is the name of Edmund Blackadder's grubby servant?","a":"Baldrick"},
+{"d":2,"q":"In Fawlty Towers, from which city does the waiter Manuel come?","a":"Barcelona"},
+{"d":2,"q":"In which prison is Porridge set?","a":"Slade","accept":["HMP Slade","Slade Prison"]},
+{"d":2,"q":"What is the surname of Victor in One Foot in the Grave?","a":"Meldrew"},
+{"d":2,"q":"In Father Ted, on which island do the priests live?","a":"Craggy Island"},
+{"d":2,"q":"In Red Dwarf, which character evolved from Lister's pet?","a":"The Cat","accept":["Cat"]},
+{"d":2,"q":"In which sitcom did Dawn French play Geraldine Granger?","a":"The Vicar of Dibley"},
+{"d":2,"q":"What is the first name of Mark's flatmate in Peep Show?","a":"Jeremy","accept":["Jez"]},
+{"d":2,"q":"In Keeping Up Appearances, how does Hyacinth insist her surname is pronounced?","a":"Bouquet"},
+{"d":2,"q":"In Yes Minister, what is the first name of the civil servant played by Nigel Hawthorne?","a":"Humphrey","accept":["Sir Humphrey"]},
+{"d":3,"q":"Who plays Margo Leadbetter in The Good Life?","a":"Penelope Keith","accept":["Keith"]},
+{"d":3,"q":"What is the name of the pub in Only Fools and Horses?","a":"The Nag's Head","accept":["Nags Head"]},
+{"d":3,"q":"In Dad's Army, in which fictional seaside town is the platoon based?","a":"Walmington-on-Sea","accept":["Walmington"]},
+{"d":3,"q":"In Open All Hours, what is the surname of the shopkeeper Albert?","a":"Arkwright"},
+{"d":3,"q":"In Are You Being Served?, what is the name of the department store?","a":"Grace Brothers"},
+{"d":3,"q":"In Blackadder Goes Forth, what is the rank of the title character?","a":"Captain"},
+{"d":3,"q":"What is the name of the holiday camp in Hi-de-Hi!?","a":"Maplins"}
+]},
+{"id":"bond","title":"James Bond films","about":"The official series","questions":[
+{"d":1,"q":"What is James Bond's code number?","a":"007","accept":["7","double o seven"]},
+{"d":1,"q":"Who played Bond in the first film of the series?","a":"Sean Connery","accept":["Connery"]},
+{"d":1,"q":"Which British secret service does Bond work for?","a":"MI6","accept":["SIS","Secret Intelligence Service"]},
+{"d":1,"q":"How does Bond like his vodka martini?","a":"Shaken, not stirred","accept":["Shaken"]},
+{"d":1,"q":"Which actor made his Bond debut in Casino Royale in 2006?","a":"Daniel Craig","accept":["Craig"]},
+{"d":1,"q":"Which make of car is the DB5?","a":"Aston Martin"},
+{"d":2,"q":"What was the first film in the series, released in 1962?","a":"Dr. No","accept":["Dr No","Doctor No"]},
+{"d":2,"q":"Who sang the theme to Goldfinger?","a":"Shirley Bassey","accept":["Bassey","Dame Shirley Bassey"]},
+{"d":2,"q":"Which villain is known for stroking a white cat?","a":"Ernst Stavro Blofeld","accept":["Blofeld"]},
+{"d":2,"q":"Which actor played Bond only once, in On Her Majesty's Secret Service?","a":"George Lazenby","accept":["Lazenby"]},
+{"d":2,"q":"Which tall henchman has metal teeth?","a":"Jaws"},
+{"d":2,"q":"Which singer won an Oscar for Skyfall?","a":"Adele"},
+{"d":2,"q":"What is the surname of M's secretary?","a":"Moneypenny"},
+{"d":2,"q":"Which villain is played by Christopher Lee in The Man with the Golden Gun?","a":"Francisco Scaramanga","accept":["Scaramanga"]},
+{"d":3,"q":"Which henchman throws a steel-rimmed bowler hat?","a":"Oddjob"},
+{"d":3,"q":"Who played Q in 17 of the films?","a":"Desmond Llewelyn","accept":["Llewelyn","Llewellyn"]},
+{"d":3,"q":"Which film features a car that turns into a submarine?","a":"The Spy Who Loved Me"},
+{"d":3,"q":"Who directed Skyfall?","a":"Sam Mendes","accept":["Mendes"]},
+{"d":3,"q":"Which organisation is led by Blofeld?","a":"SPECTRE"},
+{"d":3,"q":"Who composed the scores for Goldfinger and You Only Live Twice?","a":"John Barry","accept":["Barry"]},
+{"d":3,"q":"In which film did Timothy Dalton first play Bond?","a":"The Living Daylights"}
+]},
+{"id":"worldcup","title":"The FIFA World Cup","about":"Men's tournaments up to 2022","questions":[
+{"d":1,"q":"Which country won the World Cup in 1966?","a":"England"},
+{"d":1,"q":"Which country won the 2022 World Cup?","a":"Argentina"},
+{"d":1,"q":"In which country was the 2014 World Cup held?","a":"Brazil"},
+{"d":1,"q":"Who captained England to victory in 1966?","a":"Bobby Moore","accept":["Moore"]},
+{"d":1,"q":"Who scored the Hand of God goal in 1986?","a":"Diego Maradona","accept":["Maradona"]},
+{"d":1,"q":"In which country was the 2022 World Cup held?","a":"Qatar"},
+{"d":2,"q":"Which country won the first World Cup in 1930?","a":"Uruguay"},
+{"d":2,"q":"Who scored a hat-trick in the 1966 final?","a":"Geoff Hurst","accept":["Hurst","Sir Geoff Hurst"]},
+{"d":2,"q":"Which French player was sent off in the 2006 final?","a":"Zinedine Zidane","accept":["Zidane"]},
+{"d":2,"q":"Which country won its first World Cup in 2010?","a":"Spain"},
+{"d":2,"q":"Which England player won the Golden Boot in 1986?","a":"Gary Lineker","accept":["Lineker"]},
+{"d":2,"q":"What was the name of the dog that found the stolen trophy in 1966?","a":"Pickles"},
+{"d":2,"q":"In 2014, which team beat Brazil 7-1 in the semi-final?","a":"Germany"},
+{"d":2,"q":"Which French teenager scored in the 2018 final?","a":"Kylian Mbappe","accept":["Mbappe"]},
+{"d":2,"q":"What was the name of the noisy plastic horn heard at the 2010 finals?","a":"Vuvuzela"},
+{"d":3,"q":"After which FIFA president was the original trophy named?","a":"Jules Rimet","accept":["Rimet"]},
+{"d":3,"q":"Who scored a record 13 goals at the 1958 finals?","a":"Just Fontaine","accept":["Fontaine"]},
+{"d":3,"q":"Who holds the men's record of 16 World Cup finals goals up to 2022?","a":"Miroslav Klose","accept":["Klose"]},
+{"d":3,"q":"Which country finished runners-up in 1974, 1978 and 2010?","a":"Netherlands","accept":["Holland"]},
+{"d":3,"q":"Which Italian striker won the Golden Boot in 1982?","a":"Paolo Rossi","accept":["Rossi"]},
+{"d":3,"q":"Which stadium hosted the 1950 decider and the 2014 final?","a":"Maracana","accept":["Estadio do Maracana"]}
+]},
+{"id":"shakespeare","title":"William Shakespeare","about":"The plays and the playwright","questions":[
+{"d":1,"q":"In which town was Shakespeare born?","a":"Stratford-upon-Avon","accept":["Stratford"]},
+{"d":1,"q":"Which play features the lovers from the Montague and Capulet families?","a":"Romeo and Juliet"},
+{"d":1,"q":"Who says \"To be, or not to be\"?","a":"Hamlet"},
+{"d":1,"q":"Which London theatre is most closely linked with Shakespeare?","a":"The Globe","accept":["Globe Theatre"]},
+{"d":1,"q":"In which country is Hamlet set?","a":"Denmark"},
+{"d":1,"q":"How many witches appear together at the start of Macbeth?","a":"3"},
+{"d":2,"q":"What was the first name of Shakespeare's wife?","a":"Anne"},
+{"d":2,"q":"In which play does Puck appear?","a":"A Midsummer Night's Dream","accept":["Midsummer Night's Dream"]},
+{"d":2,"q":"Which king has three daughters named Goneril, Regan and Cordelia?","a":"King Lear","accept":["Lear"]},
+{"d":2,"q":"Which play is nicknamed the Scottish play?","a":"Macbeth"},
+{"d":2,"q":"Who is the villain in Othello?","a":"Iago"},
+{"d":2,"q":"Who is the magician in The Tempest?","a":"Prospero"},
+{"d":2,"q":"In which city is Romeo and Juliet mainly set?","a":"Verona"},
+{"d":2,"q":"Which character is turned into a donkey-headed man in A Midsummer Night's Dream?","a":"Bottom","accept":["Nick Bottom"]},
+{"d":2,"q":"On which date in March is Julius Caesar told to beware?","a":"The Ides","accept":["Ides of March","15th","15"]},
+{"d":3,"q":"Which play contains the stage direction \"Exit, pursued by a bear\"?","a":"The Winter's Tale"},
+{"d":3,"q":"Which king does Macbeth murder?","a":"Duncan"},
+{"d":3,"q":"In which play do Beatrice and Benedick fall in love?","a":"Much Ado About Nothing"},
+{"d":3,"q":"Which knight is a drinking companion of Prince Hal?","a":"John Falstaff","accept":["Falstaff","Sir John Falstaff"]},
+{"d":3,"q":"Which twins are separated by a shipwreck in Twelfth Night?","a":"Viola and Sebastian","accept":["Sebastian and Viola"]},
+{"d":3,"q":"What is the name of Shakespeare's only son?","a":"Hamnet"}
+]},
+{"id":"london","title":"London","about":"Landmarks, history and transport","questions":[
+{"d":1,"q":"What is the nickname of the great bell at the Palace of Westminster?","a":"Big Ben"},
+{"d":1,"q":"Which royal palace is the monarch's official London home?","a":"Buckingham Palace"},
+{"d":1,"q":"In which square does Nelson's Column stand?","a":"Trafalgar Square","accept":["Trafalgar"]},
+{"d":1,"q":"Which big wheel stands on the South Bank?","a":"London Eye","accept":["Millennium Wheel"]},
+{"d":1,"q":"What nickname is given to the London Underground?","a":"The Tube","accept":["Tube"]},
+{"d":1,"q":"Which birds are said to protect the Tower of London?","a":"Ravens","accept":["Raven"]},
+{"d":2,"q":"Who designed the present St Paul's Cathedral?","a":"Christopher Wren","accept":["Wren","Sir Christopher Wren"]},
+{"d":2,"q":"In which street did the Great Fire of London begin?","a":"Pudding Lane"},
+{"d":2,"q":"Which Underground line is coloured yellow on the map?","a":"Circle","accept":["Circle line"]},
+{"d":2,"q":"Which street is home to the Prime Minister?","a":"Downing Street"},
+{"d":2,"q":"Which London park contains the Serpentine lake?","a":"Hyde Park"},
+{"d":2,"q":"What is London's tallest building?","a":"The Shard","accept":["Shard"]},
+{"d":2,"q":"Which area of London is home to the Royal Observatory and the prime meridian?","a":"Greenwich"},
+{"d":2,"q":"Which museum in Bloomsbury holds the Rosetta Stone?","a":"British Museum"},
+{"d":2,"q":"What is the traditional title of the Tower of London's guards?","a":"Yeoman Warders","accept":["Yeoman Warder","Beefeaters","Beefeater"]},
+{"d":3,"q":"Who designed the diagrammatic Tube map in the early 1930s?","a":"Harry Beck","accept":["Beck"]},
+{"d":3,"q":"Which was the first Underground line, opened in 1863?","a":"Metropolitan","accept":["Metropolitan line"]},
+{"d":3,"q":"In which cemetery is Karl Marx buried?","a":"Highgate","accept":["Highgate Cemetery"]},
+{"d":3,"q":"Which Roman name was given to the settlement that became London?","a":"Londinium"},
+{"d":3,"q":"What is the only Underground line that meets every other Tube line?","a":"Jubilee","accept":["Jubilee line"]},
+{"d":3,"q":"Which railway station is named after a battle of 1815?","a":"Waterloo"}
+]},
+{"id":"myths","title":"Greek mythology","about":"Gods, heroes and monsters","questions":[
+{"d":1,"q":"Who was king of the gods?","a":"Zeus"},
+{"d":1,"q":"On which mountain did the gods live?","a":"Olympus","accept":["Mount Olympus"]},
+{"d":1,"q":"Who was god of the sea?","a":"Poseidon"},
+{"d":1,"q":"What creature was half man, half bull?","a":"Minotaur"},
+{"d":1,"q":"Which part of Achilles was vulnerable?","a":"Heel","accept":["His heel"]},
+{"d":1,"q":"What did the Greeks leave outside Troy as a trick?","a":"Wooden horse","accept":["Horse","Trojan horse"]},
+{"d":2,"q":"Who flew too close to the Sun?","a":"Icarus"},
+{"d":2,"q":"Who opened a jar that released evils into the world?","a":"Pandora"},
+{"d":2,"q":"How many labours did Heracles perform?","a":"12"},
+{"d":2,"q":"Who was goddess of love?","a":"Aphrodite"},
+{"d":2,"q":"Which hero killed Medusa?","a":"Perseus"},
+{"d":2,"q":"What was the name of the three-headed dog that guarded the underworld?","a":"Cerberus"},
+{"d":2,"q":"Who stole fire from the gods to give to humans?","a":"Prometheus"},
+{"d":2,"q":"Which Titan was condemned to hold up the sky?","a":"Atlas"},
+{"d":2,"q":"What was Jason searching for with the Argonauts?","a":"Golden Fleece"},
+{"d":3,"q":"Who ferried the dead across the river to the underworld?","a":"Charon"},
+{"d":3,"q":"Who fell in love with his own reflection?","a":"Narcissus"},
+{"d":3,"q":"Who was the faithful wife of Odysseus?","a":"Penelope"},
+{"d":3,"q":"Which winged horse sprang from Medusa's blood?","a":"Pegasus"},
+{"d":3,"q":"Who was made to roll a boulder uphill for ever?","a":"Sisyphus"},
+{"d":3,"q":"Who gave Theseus the thread that led him out of the labyrinth?","a":"Ariadne"}
+]},
+{"id":"body","title":"The human body","about":"Bones, organs and blood","questions":[
+{"d":1,"q":"Which organ pumps blood around the body?","a":"Heart"},
+{"d":1,"q":"What is the largest organ of the body?","a":"Skin"},
+{"d":1,"q":"How many lungs do most people have?","a":"2"},
+{"d":1,"q":"Which joint is halfway along the arm?","a":"Elbow"},
+{"d":1,"q":"What is the coloured part of the eye called?","a":"Iris"},
+{"d":1,"q":"What do we call the bones that make up the spine?","a":"Vertebrae","accept":["Vertebra"]},
+{"d":2,"q":"How many bones are there in a typical adult body?","a":"206"},
+{"d":2,"q":"Which organs filter the blood to produce urine?","a":"Kidneys","accept":["Kidney"]},
+{"d":2,"q":"What is the common name for the patella?","a":"Kneecap","accept":["Knee cap"]},
+{"d":2,"q":"Which protein in red blood cells carries oxygen?","a":"Haemoglobin","accept":["Hemoglobin"]},
+{"d":2,"q":"What is the outer covering of a tooth called?","a":"Enamel"},
+{"d":2,"q":"Which muscle below the lungs drives breathing?","a":"Diaphragm"},
+{"d":2,"q":"What is the common name for the clavicle?","a":"Collarbone","accept":["Collar bone"]},
+{"d":2,"q":"How many chambers does the heart have?","a":"4"},
+{"d":2,"q":"What is the largest artery in the body?","a":"Aorta"},
+{"d":3,"q":"Which part of the brain controls balance and coordination?","a":"Cerebellum"},
+{"d":3,"q":"What is the largest internal organ?","a":"Liver"},
+{"d":3,"q":"Which blood group is known as the universal donor for red cells?","a":"O negative","accept":["O-","O neg"]},
+{"d":3,"q":"What tissue connects muscle to bone?","a":"Tendon","accept":["Tendons"]},
+{"d":3,"q":"Which gland in the neck controls metabolism?","a":"Thyroid"},
+{"d":3,"q":"What is the first section of the small intestine called?","a":"Duodenum"}
+]},
+{"id":"ww2","title":"The Second World War","about":"Britain and the world, 1939 to 1945","questions":[
+{"d":1,"q":"In which year did the Second World War begin in Europe?","a":"1939"},
+{"d":1,"q":"Who was British prime minister for most of the war?","a":"Winston Churchill","accept":["Churchill","Sir Winston Churchill"]},
+{"d":1,"q":"The invasion of which country led Britain to declare war?","a":"Poland"},
+{"d":1,"q":"What name was given to the German bombing of British cities?","a":"The Blitz","accept":["Blitz"]},
+{"d":1,"q":"Which US naval base did Japan attack in December 1941?","a":"Pearl Harbor","accept":["Pearl Harbour"]},
+{"d":1,"q":"By what name is 6 June 1944 known?","a":"D-Day","accept":["D Day"]},
+{"d":2,"q":"From which French port were Allied troops evacuated in 1940?","a":"Dunkirk"},
+{"d":2,"q":"At which Buckinghamshire estate did codebreakers work?","a":"Bletchley Park","accept":["Bletchley"]},
+{"d":2,"q":"What was the name of the German cipher machine?","a":"Enigma"},
+{"d":2,"q":"Which aircraft was designed by R. J. Mitchell?","a":"Spitfire","accept":["Supermarine Spitfire"]},
+{"d":2,"q":"In which French region did the D-Day landings take place?","a":"Normandy"},
+{"d":2,"q":"On which Japanese city was the first atomic bomb dropped?","a":"Hiroshima"},
+{"d":2,"q":"What does VE stand for in VE Day?","a":"Victory in Europe"},
+{"d":2,"q":"Which German field marshal was known as the Desert Fox?","a":"Erwin Rommel","accept":["Rommel"]},
+{"d":2,"q":"Which squadron carried out the Dambusters raid?","a":"617","accept":["617 Squadron"]},
+{"d":3,"q":"What was the code name for the German invasion of the Soviet Union?","a":"Barbarossa","accept":["Operation Barbarossa"]},
+{"d":3,"q":"Who invented the bouncing bomb?","a":"Barnes Wallis","accept":["Wallis","Sir Barnes Wallis"]},
+{"d":3,"q":"Which part of the British Isles was occupied by Germany?","a":"Channel Islands"},
+{"d":3,"q":"What was the code name for the Allied invasion of Normandy?","a":"Overlord","accept":["Operation Overlord"]},
+{"d":3,"q":"Which Mediterranean island was awarded the George Cross?","a":"Malta"},
+{"d":3,"q":"Who was the British commander at the second Battle of El Alamein?","a":"Bernard Montgomery","accept":["Montgomery","Monty"]}
+]}
+]}
+</script>
+<script>
+/* ENGINE. Rules only: no page, clock or storage access.
+   reduce(state, action, now) returns a new state, or the same one if the action
+   does not apply. publicView(state, now) is what a TV may see: an answer is in it
+   only once the host has revealed it, marked it wrong or ended the round. */
+const Quiz = (() => {
+  const MIX = [1, 1, 2, 1, 2, 3, 2, 1, 3, 2]; // difficulty order, so every contestant gets a similar round
+  const copy = x => JSON.parse(JSON.stringify(x));
+
+  function validateBank(b) {
+    const errs = [], check = (s, min) => {
+      if (!s || typeof s.id !== 'string' || typeof s.title !== 'string' || !Array.isArray(s.questions)) return errs.push('Every set needs an id, a title and a questions list.');
+      if (s.questions.length < min) errs.push(`"${s.title}" needs at least ${min} questions.`);
+      const bad = s.questions.findIndex(q => !q || typeof q.q !== 'string' || typeof q.a !== 'string' || (q.accept && !Array.isArray(q.accept)));
+      if (bad >= 0) errs.push(`Question ${bad + 1} in "${s.title}" needs text in q and a.`);
+    };
+    if (!b || typeof b !== 'object') return ['This is not a question set.'];
+    check(b.general, 20);
+    if (!Array.isArray(b.specialist) || !b.specialist.length) errs.push('Add at least one specialist subject.');
+    else { b.specialist.forEach(s => check(s, 10)); if (new Set(b.specialist.map(s => s && s.id)).size < b.specialist.length) errs.push('Two subjects share the same id.'); }
+    return errs;
+  }
+
+  /* ---- typed answers ---- */
+  const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+  const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '').replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(w => WORDS.includes(w) ? String(WORDS.indexOf(w)) : w).filter((w, i, all) => !(all.length > 1 && i === 0 && /^(the|a|an)$/.test(w))).join(' ');
+  function distance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { let prev = row[0]; row[0] = i; for (let j = 1; j <= b.length; j++) { const t = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
+    return row[b.length];
+  }
+  function isCorrect(typed, q) {
+    const t = norm(typed); if (!t) return false;
+    return [q.a, ...(q.accept || [])].map(norm).some(a => {
+      if (t === a || t.replace(/ /g, '') === a.replace(/ /g, '')) return true;
+      if ((' ' + t + ' ').includes(' ' + a + ' ') && a.length > 2 && t.split(' ').length <= a.split(' ').length + 2) return true;
+      if (/\d/.test(a) || t[0] !== a[0] || a.length < 6) return false; // small slips only, never in numbers
+      const end = a.split(' ').pop(); // "Vitamin C" is not "Vitamin D", nor Henry VII Henry VIII
+      if ((end.length < 4 || /^[ivx]+$/.test(end)) && t.split(' ').pop() !== end) return false;
+      return distance(t, a) <= (a.length >= 10 ? 2 : 1);
+    });
+  }
+
+  function createEngine(bank, rnd = Math.random) {
+    const setFor = id => id === 'gk' ? bank.general : bank.specialist.find(s => s.id === id);
+    const question = key => { const [id, n] = key.split(':'); return setFor(id).questions[n]; };
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    function deal(id, used) { // least-asked first, then the difficulty mix
+      const qs = setFor(id).questions, by = { 1: [], 2: [], 3: [] };
+      shuffle(qs.map((_, i) => i)).forEach(i => by[qs[i].d === 1 || qs[i].d === 3 ? qs[i].d : 2].push(id + ':' + i));
+      for (const d in by) by[d].sort((a, b) => (used[a] || 0) - (used[b] || 0));
+      const out = [];
+      while (out.length < Math.min(qs.length, 45)) { const d = MIX[out.length % MIX.length]; out.push((by[d].length ? by[d] : by[2].length ? by[2] : by[1].length ? by[1] : by[3]).shift()); }
+      return out;
+    }
+    const count = (p, r) => p[r] ? p[r].log.filter(x => x.r === 'right').length : 0;
+    const passes = (p, r) => p[r] ? p[r].log.filter(x => x.r === 'pass').length : 0;
+    const total = p => count(p, 'sp') + count(p, 'gk') + p.adj;
+    const allPasses = p => passes(p, 'sp') + passes(p, 'gk');
+    const ranked = s => [...s.players].sort((a, b) => total(b) - total(a) || allPasses(a) - allPasses(b));
+    const left = (s, now) => !s.clock ? 0 : s.clock.ends ? Math.max(0, s.clock.ends - now) : s.clock.left;
+    const player = s => s.players.find(p => p.id === s.turn?.id);
+    const current = s => s.phase === 'playing' ? player(s)[s.turn.round].deck[s.turn.i] : null;
+
+    function create(o = {}) {
+      const s = { phase: 'setup', players: [], nextId: 1, cfg: { sp: 120, gk: 150, showQ: true, ...o.cfg }, turn: null, clock: null, used: o.used || {}, fx: { n: 0, name: '' } };
+      (o.names || []).forEach(n => addPlayer(s, n)); return s;
+    }
+    function addPlayer(s, name) {
+      const free = bank.specialist.find(x => !s.players.some(p => p.subject === x.id)) || bank.specialist[0];
+      s.players.push({ id: s.nextId, name: name || 'Contestant ' + s.nextId, subject: free.id, sp: null, gk: null, adj: 0 }); s.nextId++;
+    }
+    function toTurn(s) { // specialist in list order, then general knowledge from the lowest score up
+      let p = s.players.find(p => !p.sp), round = 'sp';
+      if (!p) { round = 'gk'; p = ranked(s).reverse().find(p => !p.gk); }
+      if (!p) { s.phase = 'final'; s.turn = null; s.clock = null; fx(s, 'win'); return; }
+      s.turn = { id: p.id, round, i: 0, over: false, shown: false, last: null };
+      s.clock = { left: s.cfg[round] * 1000, ends: null }; s.phase = 'ready'; fx(s, 'intro');
+    }
+    const fx = (s, name) => { s.fx = { n: s.fx.n + 1, name }; };
+    function endRound(s, now) { s.clock = { left: left(s, now), ends: null }; s.phase = 'roundEnd'; fx(s, 'end'); }
+    const ask = s => { const k = current(s); if (k) s.used[k] = (s.used[k] || 0) + 1; };
+
+    function reduce(prev, a, now) {
+      const s = copy(prev), p = player(s), T = s.turn;
+      switch (a.type) {
+        case 'add': if (s.phase !== 'setup' || s.players.length >= 6) return prev; addPlayer(s, a.name); return s;
+        case 'remove': if (s.phase !== 'setup' || s.players.length < 2) return prev; s.players = s.players.filter(p => p.id !== a.id); return s;
+        case 'rename': s.players.find(p => p.id === a.id).name = String(a.name).slice(0, 24); return s;
+        case 'subject': if (s.phase !== 'setup') return prev; s.players.find(p => p.id === a.id).subject = a.subject; return s;
+        case 'config': s.cfg[a.key] = a.value; return s;
+        case 'begin': if (s.phase !== 'setup') return prev; s.players.forEach(p => p.name = p.name.trim() || 'Contestant ' + p.id); toTurn(s); return s;
+        case 'start':
+          if (s.phase !== 'ready') return prev;
+          p[T.round] = { deck: deal(T.round === 'gk' ? 'gk' : p.subject, s.used), log: [] };
+          s.phase = 'playing'; s.clock.ends = now + s.clock.left; ask(s); fx(s, 'start'); return s;
+        case 'toggle':
+          if (s.phase !== 'playing' || T.over) return prev;
+          s.clock = s.clock.ends ? { left: left(s, now), ends: null } : { left: s.clock.left, ends: now + s.clock.left }; return s;
+        case 'expire': // "I've started, so I'll finish": the question in play may still be answered
+          if (s.phase !== 'playing' || T.over || left(s, now) > 0) return prev;
+          T.over = true; s.clock = { left: 0, ends: null }; fx(s, 'time'); return s;
+        case 'judge': {
+          if (s.phase !== 'playing') return prev;
+          const k = current(s), r = p[T.round];
+          r.log.push({ k, r: a.result, ...(a.typed ? { typed: a.typed } : {}) });
+          T.last = { k, r: a.result }; T.shown = false; T.i++; fx(s, a.result);
+          if (T.over || left(s, now) <= 0 || T.i >= r.deck.length) endRound(s, now); else ask(s);
+          return s;
+        }
+        case 'reveal': if (s.phase !== 'playing' || T.shown) return prev; T.shown = true; fx(s, 'reveal'); return s;
+        case 'finish': if (s.phase !== 'playing') return prev; endRound(s, now); return s;
+        case 'overrule': { const l = p?.[T.round]?.log[a.i]; if (s.phase !== 'roundEnd' || !l || l.r === 'pass') return prev; l.r = l.r === 'right' ? 'wrong' : 'right'; return s; }
+        case 'adjust': s.players.find(p => p.id === a.id).adj += a.by; return s;
+        case 'next':
+          if (s.phase === 'roundEnd') { if (s.players.length > 1 && s.players.some(p => !p.gk)) { s.phase = 'scores'; s.clock = null; fx(s, 'reveal'); } else toTurn(s); return s; }
+          if (s.phase === 'scores') { toTurn(s); return s; }
+      }
+      return prev;
+    }
+
+    function publicView(s, now) {
+      const p = player(s), T = s.turn, r = T && p[T.round], log = r?.log || [], k = current(s), qa = k => { const q = question(k); return { q: q.q, a: q.a }; };
+      const rows = ranked(s).map(p => ({ name: p.name, subject: setFor(p.subject).title, sp: p.sp && count(p, 'sp'), gk: p.gk && count(p, 'gk'), total: total(p), passes: allPasses(p) }));
+      const top = rows[0], view = { phase: s.phase, table: rows, fx: s.fx, left: left(s, now), running: !!s.clock?.ends };
+      if (s.phase === 'final') view.winners = rows.filter(x => x.total === top.total && x.passes === top.passes).map(x => x.name);
+      if (T) Object.assign(view, {
+        name: p.name, round: T.round, subject: T.round === 'gk' ? 'General knowledge' : setFor(p.subject).title, length: s.cfg[T.round] * 1000,
+        score: count(p, T.round), passes: passes(p, T.round), before: T.round === 'gk' ? count(p, 'sp') + p.adj : null, over: T.over, asked: T.i + 1,
+        question: k && s.cfg.showQ ? question(k).q : null, answer: k && T.shown ? question(k).a : null,
+        last: T.last && { r: T.last.r, a: T.last.r === 'pass' ? null : question(T.last.k).a },
+        missed: s.phase === 'roundEnd' ? log.filter(x => x.r === 'pass').map(x => qa(x.k)) : []
+      });
+      return view;
+    }
+    return { create, reduce, publicView, question, current, player, left, count, passes, total, allPasses, ranked, setFor };
+  }
+  return { validateBank, createEngine, isCorrect };
+})();
+</script><script>
+/* SYNC ADAPTER. The game only ever calls send(), onMessage() and close().
+   To go multi-device, write another transport with the same three members
+   (for example one that wraps a WebSocket and joins `room`) and return it from
+   createTransport(). Messages are plain JSON:
+     host  -> stage  {t:'view', view}    full public view, safe to replay or drop
+     host  -> stage  {t:'ping'}          stage answers {t:'here'}
+     host  -> host   {t:'claim', id}     newest remote wins
+     stage -> host   {t:'hello'} {t:'here', sound} {t:'bye'}
+   Clock values are sent as time left, never as a wall-clock time, so two
+   devices with different clocks still agree.
+   On a server, let only the host's connection send 'view' and 'claim'. */
+const PREFIX = 'games_mastermind_quiz_';
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(PREFIX + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(PREFIX + k); } catch {} }
+};
+function broadcastTransport(room) {
+  const ch = new BroadcastChannel(PREFIX + room), fns = [];
+  ch.onmessage = e => fns.forEach(f => f(e.data));
+  return { send: m => ch.postMessage(m), onMessage: f => fns.push(f), close: () => ch.close() };
+}
+function storageTransport(room) { // for browsers without BroadcastChannel
+  const key = 'wire_' + room, fns = [];
+  const hear = e => { if (e.key === PREFIX + key && e.newValue) fns.forEach(f => f(JSON.parse(e.newValue).m)); };
+  addEventListener('storage', hear);
+  return { send: m => store.set(key, { m, k: Math.random() }), onMessage: f => fns.push(f), close: () => removeEventListener('storage', hear) };
+}
+function createTransport(room = 'living-room') {
+  try { if ('BroadcastChannel' in self) return broadcastTransport(room); } catch {}
+  return storageTransport(room);
+}
+
+/* SOUND. Synthesised, so there are no audio files to ship. */
+const sound = {
+  on: store.get('sound', true), ctx: null,
+  wake() { try { this.ctx ||= new (self.AudioContext || self.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); } catch {} },
+  // each note: [frequency, start, length, wave, volume]
+  tunes: {
+    intro: [[73, 0, .9, 'triangle', .4], [110, 0, .9, 'sine', .25], [73, .7, .9, 'triangle', .4], [116, .7, .9, 'sine', .25], [65, 1.4, 1.8, 'triangle', .45], [98, 1.4, 1.8, 'sine', .25]],
+    start: [[440, 0, .12, 'sine', .2], [660, .12, .25, 'sine', .2]],
+    right: [[660, 0, .1, 'triangle', .2], [880, .08, .18, 'triangle', .2]], wrong: [[196, 0, .28, 'sawtooth', .09]], pass: [[330, 0, .14, 'sine', .2]],
+    reveal: [[330, 0, .1, 'triangle', .2], [494, .1, .3, 'triangle', .2]], tick: [[900, 0, .03, 'sine', .12]],
+    time: [[620, 0, .13, 'square', .1], [620, .2, .13, 'square', .1], [620, .4, .13, 'square', .1], [620, .6, .4, 'square', .1]],
+    end: [[294, 0, .2, 'triangle', .2], [220, .2, .5, 'triangle', .2]],
+    win: [[392, 0, .16, 'triangle', .25], [523, .15, .16, 'triangle', .25], [659, .3, .16, 'triangle', .25], [784, .45, .7, 'triangle', .28]]
+  },
+  play(name) {
+    if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
+    for (const [f, at, len, wave, vol] of this.tunes[name] || []) {
+      const t = this.ctx.currentTime + at, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = wave; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + len + .02);
+    }
+  }
+};
+</script><script>
+/* VIEWS. Reads engine state, draws it, turns taps and keys into engine actions. */
+{
+const HUB_URL = '/';
+const stageHref = '#stage';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const act = (o, label, cls = '', extra = '') => `<button class="${cls}" data-do="act" data-v='${esc(JSON.stringify(o))}' ${extra}>${label}</button>`;
+const mmss = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : w.endsWith('s') ? 'es' : 's');
+const mins = s => s % 60 ? (s > 60 ? Math.floor(s / 60) + ' min ' : '') + s % 60 + ' s' : plural(s / 60, 'minute');
+let toastT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3500); };
+const drawn = new WeakMap(), draw = (el, html) => { if (drawn.get(el) === html) return false; const id = el.contains(document.activeElement) && document.activeElement.id; el.innerHTML = html; drawn.set(el, html); if (id && $(id)) $(id).focus({ preventScroll: true }); return true; };
+
+/* ---- the chair: light falls from above ---- */
+// k keeps gradient ids apart: one inside a hidden screen would not paint
+const chair = k => `<svg class="chair" viewBox="0 0 600 700" preserveAspectRatio="xMidYMax meet"><defs>
+<linearGradient id="cBeam${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe9d2" stop-opacity=".6"/><stop offset="1" stop-color="#ffd9b0" stop-opacity=".12"/></linearGradient>
+<linearGradient id="cBack${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4b403b"/><stop offset=".22" stop-color="#241d1a"/><stop offset="1" stop-color="#0e0b0a"/></linearGradient>
+<linearGradient id="cSeat${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5d504a"/><stop offset=".4" stop-color="#2a221f"/><stop offset="1" stop-color="#0d0a09"/></linearGradient>
+<linearGradient id="cMetal${k}"><stop stop-color="#6d625c"/><stop offset=".4" stop-color="#fff3e6"/><stop offset="1" stop-color="#574d48"/></linearGradient></defs>
+<path d="M236-300H364L590 622H10Z" fill="url(#cBeam${k})"/><ellipse cx="300" cy="622" rx="290" ry="50" fill="#ffd9b0" opacity=".42"/><ellipse cx="300" cy="630" rx="180" ry="25" fill="#2a0d02" opacity=".6"/>
+<path d="M288 500h24v82h-24z" fill="url(#cMetal${k})"/><g stroke="url(#cMetal${k})" stroke-width="13" stroke-linecap="round" fill="none"><path d="M300 580 182 622"/><path d="M300 580 418 622"/><path d="M300 580 238 640"/><path d="M300 580 362 640"/></g><path d="M300 574v62" stroke="#d9ccc0" stroke-width="13" stroke-linecap="round"/>
+<g fill="#0d0a09"><circle cx="180" cy="628" r="10"/><circle cx="420" cy="628" r="10"/><circle cx="236" cy="646" r="10"/><circle cx="364" cy="646" r="10"/><circle cx="300" cy="644" r="10"/></g>
+<path d="M196 190C194 140 226 116 300 116s106 24 104 74l14 236H182Z" fill="url(#cBack${k})"/><path d="M204 182c2-38 34-56 96-56s94 18 96 56" fill="none" stroke="#a08f85" stroke-width="3" opacity=".8"/>
+<g fill="none" stroke="#080605" stroke-width="5"><path d="M196 206q104 20 208 0"/><path d="M192 262q108 20 216 0"/><path d="M188 318q112 20 224 0"/><path d="M185 374q115 20 230 0"/></g>
+<g fill="none" stroke="#75665e" stroke-width="2" opacity=".75"><path d="M197 212q103 20 206 0"/><path d="M193 268q107 20 214 0"/><path d="M189 324q111 20 222 0"/><path d="M186 380q114 20 228 0"/></g>
+<path d="M148 352v128h40M452 352v128h-40" fill="none" stroke="url(#cMetal${k})" stroke-width="12" stroke-linejoin="round"/><path d="M148 354v124M452 354v124" stroke="#e8dacd" stroke-width="9"/>
+<rect x="120" y="328" width="66" height="34" rx="16" fill="url(#cSeat${k})"/><rect x="414" y="328" width="66" height="34" rx="16" fill="url(#cSeat${k})"/>
+<rect x="164" y="412" width="272" height="68" rx="27" fill="url(#cSeat${k})"/><path d="M188 420h224" stroke="#a08f85" stroke-width="3" stroke-linecap="round" opacity=".7"/><rect x="180" y="474" width="240" height="30" rx="12" fill="#0c0908"/></svg>`;
+$('poster').innerHTML = chair('Home');
+
+/* ---- questions ---- */
+const builtIn = JSON.parse($('content-bank').textContent);
+let bank = store.get('bank', null); if (!bank || Quiz.validateBank(bank).length) bank = builtIn;
+let E = Quiz.createEngine(bank), used = store.get('used', {});
+let pick = store.get('pick', ''); if (!bank.specialist.some(s => s.id === pick)) pick = bank.specialist[0].id;
+let route = '', wire = null, rival = false, lastSeen = 0, tvSound = false, armed = false;
+const me = Math.random().toString(36).slice(2);
+
+/* ---- one controller each for solo and hosted games: state, undo, saving ---- */
+function controller(key, onChange) {
+  const c = {
+    s: null, hist: [],
+    load() { // a reload never costs time: a running clock comes back paused
+      let s = store.get(key, null); try { if (s) E.publicView(s, Date.now()); } catch { s = null; }
+      if (s?.clock?.ends) s.clock = { left: Math.max(0, s.clock.ends - (store.get(key + '_at', 0) || Date.now())), ends: null };
+      c.s = s; c.hist = []; return s;
+    },
+    save() { store.set(key, c.s); store.set(key + '_at', Date.now()); if (c.s) { used = c.s.used; store.set('used', used); } },
+    set(s) { c.s = s; c.hist = []; c.save(); onChange(); },
+    do(a) {
+      const before = c.s, next = E.reduce(before, a, Date.now()); if (next === before) return;
+      if (!['toggle', 'expire', 'rename', 'config', 'add', 'remove', 'subject'].includes(a.type)) c.hist = [...c.hist.slice(-39), before];
+      c.s = next; c.save(); if (next.fx.n !== before.fx.n) play(next.fx.name); onChange(a);
+    },
+    undo() { // points and questions go back; time already spent does not
+      const old = c.hist.pop(); if (!old) return;
+      const same = old.phase === 'playing' && c.s.turn && old.turn.id === c.s.turn.id && old.turn.round === c.s.turn.round;
+      const now = Date.now(), s = JSON.parse(JSON.stringify(old));
+      if (same) { s.clock = { ...c.s.clock }; if (c.s.turn.over || !E.left(s, now)) { s.turn.over = true; s.clock = { left: 0, ends: null }; } }
+      else if (s.clock?.ends) s.clock = { left: E.left(s, now), ends: null };
+      s.fx = c.s.fx; c.s = s; c.save(); onChange(); toast('Undone');
+    }
+  };
+  return c;
+}
+const solo = controller('solo', a => drawSolo(a)), host = controller('host', a => { if (a?.type !== 'rename') { armed = false; drawHost(); } sendView(); });
+const active = () => route === 'solo' ? solo : route === 'host' ? host : null;
+const play = name => { if (route === 'host' && tvOn() && tvSound) return; sound.play(name); }; // the TV plays it instead
+
+/* ---- start screen ---- */
+function drawHome() {
+  draw($('picks'), bank.specialist.map(s => `<button id="pick-${esc(s.id)}" data-do="pick" data-v="${esc(s.id)}" aria-pressed="${s.id === pick}">${esc(s.title)}</button>`).join(''));
+  const saved = store.get('solo', null); $('resume').hidden = !saved || saved.phase === 'final';
+  const b = store.get('best', null); $('best').textContent = b ? `Your best so far: ${b.total}, with ${plural(b.passes, 'pass')}. Subject: ${b.subject}.` : `${bank.specialist.length} subjects and ${bank.general.questions.length} general knowledge questions.`;
+}
+
+/* ---- solo ---- */
+const soloLine = v => !v.last ? 'Type your answer. Enter on an empty box passes.' : v.last.r === 'right' ? 'Correct: ' + v.last.a : v.last.r === 'pass' ? 'Passed. You will see the answer after the round.' : 'No. The answer was ' + v.last.a;
+function drawSolo(a) {
+  const s = solo.s; if (!s) return go('');
+  const now = Date.now(), v = E.publicView(s, now), p = s.players[0], paused = v.phase === 'playing' && !v.running && !v.over;
+  let html = '';
+  if (v.phase === 'ready') html = `<p>${v.round === 'sp' ? 'Your specialist subject' : 'Round two'}</p><h1>${esc(v.subject)}</h1><p>${mins(s.cfg[v.round])} on the clock.${v.before != null ? ` You have ${plural(v.before, 'point')} so far.` : ' A pass costs nothing but time.'}</p><div><button class="go" id="soloGo" data-do="act" data-v='{"type":"start"}'>Start the clock</button></div>`;
+  if (v.phase === 'playing') html = `<div class="strap"><span>${esc(v.subject)}<br>${plural(v.score, 'point')}, ${plural(v.passes, 'pass')}</span><b class="num" id="soloNum"></b></div><div class="track"><i id="soloBar"></i></div>` +
+    (paused ? `<h1 class="qu">Paused</h1><div class="row"><button class="go" id="soloGo" data-do="act" data-v='{"type":"toggle"}'>Carry on</button><button data-do="act" data-v='{"type":"finish"}'>End the round</button></div>`
+      : `<h1 class="qu" aria-live="polite">${esc(E.question(E.current(s)).q)}</h1><form id="soloForm"><input type="text" id="soloText" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go">Answer</button><button type="button" data-do="soloPass">Pass</button>${v.over ? '' : '<button type="button" data-do="act" data-v=\'{"type":"toggle"}\'>Pause</button>'}</form>`) +
+    `<p class="say" role="status">${v.over ? 'Time is up, but you can finish this question.' : paused ? '' : esc(soloLine(v))}</p>`;
+  if (v.phase === 'roundEnd' || v.phase === 'final') {
+    const fin = v.phase === 'final', t = v.table[0], log = fin ? [] : p[v.round].log;
+    html = fin ? `<h1>You scored ${t.total}</h1><div class="figs"><div><b class="num">${t.sp}</b>${esc(t.subject)}</div><div><b class="num">${t.gk}</b>General knowledge</div><div><b class="num">${t.passes}</b>${t.passes === 1 ? 'Pass' : 'Passes'}</div></div><div class="row"><button class="go" data-do="soloNew">Play again</button><button data-do="nav" data-v="">Choose another subject</button></div>`
+      : `<h1>${esc(v.subject)}: ${plural(v.score, 'point')}</h1><div class="row"><button class="go" id="soloGo" data-do="act" data-v='{"type":"next"}'>${v.round === 'sp' ? 'On to general knowledge' : 'See your result'}</button></div>` +
+      (log.length ? `<ul class="log">${log.map((l, i) => { const q = E.question(l.k); return `<li><span>${esc(q.q)}<b>${esc(q.a)}</b>${l.typed ? `You said: ${esc(l.typed)}` : ''}</span><span class="btns">${{ right: 'Correct', wrong: 'Wrong', pass: 'Pass' }[l.r]}${l.r === 'pass' ? '' : act({ type: 'overrule', i }, l.r === 'right' ? 'Take off' : 'Count it')}</span></li>`; }).join('')}</ul>` : '<p>No questions answered this time.</p>');
+    if (fin) { const b = store.get('best', null); if (!b || t.total > b.total || t.total === b.total && t.passes < b.passes) store.set('best', { total: t.total, passes: t.passes, subject: t.subject }); }
+  }
+  // a new question must rebuild even if its markup matches, so the box is empty
+  if (a?.type === 'judge') drawn.delete($('soloMain'));
+  const kept = $('soloText')?.value, changed = draw($('soloMain'), `<div class="box">${html}</div>`);
+  if (changed) { const f = $('soloText'); if (f) { if (a?.type === 'expire' && kept) f.value = kept; f.focus(); } else if (a?.type !== 'overrule') { scrollTo(0, 0); $('soloGo')?.focus({ preventScroll: true }); } }
+  tickSolo();
+}
+function tickSolo() { const n = $('soloNum'); if (!n) return; const l = E.left(solo.s, Date.now()); n.textContent = mmss(l); $('soloBar').style.width = l / solo.s.cfg[solo.s.turn.round] / 10 + '%'; }
+function soloAnswer(pass) {
+  if (route !== 'solo' || solo.s?.phase !== 'playing' || !$('soloText')) return;
+  const typed = $('soloText').value.trim();
+  solo.do(pass || !typed ? { type: 'judge', result: 'pass' } : { type: 'judge', result: Quiz.isCorrect(typed, E.question(E.current(solo.s))) ? 'right' : 'wrong', typed });
+}
+const newSolo = () => { sound.wake(); const s = E.create({ names: ['You'], used }); s.players[0].subject = pick; solo.set(E.reduce(s, { type: 'begin' }, Date.now())); play('intro'); go('solo'); };
+
+/* ---- host remote ---- */
+const tvOn = () => Date.now() - lastSeen < 5000;
+const freshHost = names => E.create({ names, used, cfg: store.get('cfg', {}) });
+function drawHost() {
+  const s = host.s; if (!s || route !== 'host') return;
+  const now = Date.now(), v = E.publicView(s, now), T = s.turn, k = E.current(s), q = k && E.question(k);
+  $('undo').disabled = !host.hist.length;
+  $('hostClock').hidden = !['ready', 'playing'].includes(v.phase);
+  if (T) { draw($('hostWho'), `<b>${esc(v.name)}</b><br>${esc(v.subject)}`); $('hostToggle').hidden = v.phase !== 'playing' || v.over; $('hostToggle').textContent = v.running ? 'Pause' : 'Restart'; }
+  let h = '';
+  if (v.phase === 'setup') {
+    const lens = [60, 90, 120, 150, 180], sel = (key, label) => `<label>${label}<select id="cfg-${key}" data-cfg="${key}">${lens.map(x => `<option value="${x}" ${x === s.cfg[key] ? 'selected' : ''}>${mins(x)}</option>`).join('')}</select></label>`;
+    const taken = s.players.map(p => p.subject), clash = new Set(taken).size < taken.length;
+    h = `<h2>Contestants</h2>${s.players.map(p => `<div class="person"><input type="text" id="name-${p.id}" data-name="${p.id}" maxlength="24" value="${esc(p.name)}" aria-label="Name"><select id="subj-${p.id}" data-subj="${p.id}" aria-label="Specialist subject">${bank.specialist.map(x => `<option value="${esc(x.id)}" ${x.id === p.subject ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>${act({ type: 'remove', id: p.id }, 'Remove', '', s.players.length < 2 ? 'disabled' : '')}</div>`).join('')}
+      <div>${act({ type: 'add' }, 'Add a contestant', '', s.players.length > 5 ? 'disabled' : '')}</div>${clash ? '<p class="muted">Two contestants share a subject. The second will get repeated questions once the set runs out.</p>' : ''}
+      <h2>Rounds</h2><div class="opts">${sel('sp', 'Specialist subject')}${sel('gk', 'General knowledge')}</div>
+      <label class="check"><input type="checkbox" id="showQ" ${s.cfg.showQ ? 'checked' : ''}>Show each question on the TV</label>
+      <div class="row">${act({ type: 'begin' }, 'Begin the quiz', 'go')}<button data-do="open" data-v="bank">Question sets</button></div>`;
+  }
+  if (v.phase === 'ready') h = `<h2>${esc(v.name)}, please take the chair</h2><p>${v.round === 'sp' ? 'Specialist subject: ' + esc(v.subject) + '.' : `General knowledge. ${esc(v.name)} has ${plural(v.before, 'point')} so far.`} The clock starts with the first question.</p><div>${act({ type: 'start' }, 'Start the clock <kbd>Space</kbd>', 'go')}</div>`;
+  if (v.phase === 'playing') { const nk = E.player(s)[T.round].deck[T.i + 1];
+    h = `${v.over ? '<p class="warn">Time is up. Finish this question.</p>' : ''}<p class="q">${esc(q.q)}</p><div class="secret"><span class="muted">Answer, only on this screen</span><div class="a">${esc(q.a)}</div>${q.accept ? `<span>Also accept: ${esc(q.accept.join(', '))}</span>` : ''}</div>
+      <div class="judge">${act({ type: 'judge', result: 'right' }, 'Correct <kbd>C</kbd>', 'yes')}${act({ type: 'judge', result: 'wrong' }, 'Wrong <kbd>X</kbd>', 'no')}${act({ type: 'judge', result: 'pass' }, 'Pass <kbd>P</kbd>')}</div>
+      <div class="row">${act({ type: 'reveal' }, v.answer ? 'Answer is on the TV' : 'Reveal on the TV <kbd>R</kbd>', '', v.answer ? 'disabled' : '')}${act({ type: 'finish' }, 'End the round')}</div>${nk && !v.over ? `<p class="muted">Next: ${esc(E.question(nk).q)}</p>` : ''}`; }
+  if (v.phase === 'roundEnd') { const log = E.player(s)[T.round].log;
+    h = `<h2>${esc(v.name)}: ${plural(v.score, 'point')}, ${plural(v.passes, 'pass')}</h2>${v.missed.length ? '<p>Read out the answers to the passes. They are on the TV now.</p>' : ''}<div>${act({ type: 'next' }, 'Continue <kbd>N</kbd>', 'go')}</div>
+      <ul class="log">${log.map((l, i) => { const q = E.question(l.k); return `<li><span>${esc(q.q)}<b>${esc(q.a)}</b></span><span class="btns">${{ right: 'Correct', wrong: 'Wrong', pass: 'Pass' }[l.r]}${l.r === 'pass' ? '' : act({ type: 'overrule', i }, 'Change')}</span></li>`; }).join('')}</ul>`; }
+  if (v.phase === 'scores') h = `<h2>The scores are on the TV</h2><div>${act({ type: 'next' }, 'Call the next contestant <kbd>N</kbd>', 'go')}</div>`;
+  if (v.phase === 'final') h = `<h2>${v.winners.length > 1 ? 'A tie: ' + esc(v.winners.join(' and ')) : esc(v.winners[0]) + ' wins'}</h2><div><button class="go" data-do="again">New quiz, same contestants</button></div>`;
+  draw($('hostMain'), h);
+  draw($('hostSide'), v.phase === 'setup' ? '<p class="muted">Keep this window to yourself, because it shows the answers. Open the TV view, then drag it to the big screen.</p>'
+    : `<h2>Scores</h2><div>${E.ranked(s).map(p => `<div class="score ${T && p.id === T.id ? 'on' : ''}"><span><b>${esc(p.name)}</b><small>${esc(E.setFor(p.subject).title)}, ${plural(E.allPasses(p), 'pass')}</small></span><span class="num">${E.total(p)}</span>${act({ type: 'adjust', id: p.id, by: -1 }, '−', '', `aria-label="Take a point from ${esc(p.name)}"`)}${act({ type: 'adjust', id: p.id, by: 1 }, '+', '', `aria-label="Give a point to ${esc(p.name)}"`)}</div>`).join('')}</div>
+      <label class="check"><input type="checkbox" id="showQ" ${s.cfg.showQ ? 'checked' : ''}>Show each question on the TV</label>${v.phase === 'final' ? '' : `<div><button data-do="abandon">${armed ? 'Tap again to end this quiz' : 'End this quiz'}</button></div>`}`);
+  tickHost();
+}
+function tickHost() { const s = host.s; if (!s) return; if (s.clock) $('hostNum').textContent = mmss(E.left(s, Date.now())); draw($('hostLink'), `<i class="dot ${tvOn() ? 'on' : ''}"></i>${tvOn() ? 'TV connected' : 'TV not open'}<a class="btn" href="${esc(stageHref)}" target="_blank" rel="opener">Open TV view</a>`); }
+const sendView = () => { if (wire && route === 'host' && !rival && host.s) wire.send({ t: 'view', view: E.publicView(host.s, Date.now()) }); };
+
+/* ---- TV: knows only the public view it is sent ---- */
+let view = null, viewAt = 0, lastFx = null, lastTick = 0;
+const viewLeft = () => !view ? 0 : Math.max(0, view.left - (view.running ? Date.now() - viewAt : 0));
+const hero = (title, lines) => `<div class="hero"><div class="art">${chair('Tv')}</div><div class="txt"><h2 class="${title.length > 14 ? 'long' : ''}">${esc(title)}</h2>${lines.map(x => `<p>${esc(x)}</p>`).join('')}</div></div>`;
+function drawStage() {
+  const v = view; let main, strip = '';
+  if (!v) main = hero('UK Mastermind Quiz', ['Waiting for the host remote']);
+  else if (v.phase === 'setup') main = hero('UK Mastermind Quiz', v.table.length > 1 ? [plural(v.table.length, 'contestant') + ', one black chair'] : ['Tonight in the black chair', v.table[0].name]);
+  else if (v.phase === 'ready') main = hero(v.name, [v.subject, mins(v.length / 1000) + (v.before != null ? `, starting on ${plural(v.before, 'point')}` : '')]);
+  else if (v.phase === 'playing') {
+    main = `<div class="ask">${v.question ? `<h2 class="${v.question.length > 75 ? 'long' : ''}">${esc(v.question)}</h2>` : `<h2>Question ${v.asked}</h2>`}${v.answer ? `<div class="ans">${esc(v.answer)}</div>` : ''}<p class="prev">${v.over ? 'Time is up. Last answer.' : !v.running ? 'Clock paused' : v.last ? esc(v.last.r === 'pass' ? 'Pass' : v.last.r === 'right' ? 'Correct: ' + v.last.a : 'The answer was ' + v.last.a) : ''}</p></div>`;
+  } else if (v.phase === 'roundEnd') main = `<div class="ask ${v.missed.length > 4 ? 'full' : ''}"><h2>${esc(v.name)} scores ${v.score}</h2>${v.missed.length ? `<div class="miss">${v.missed.slice(0, 12).map(x => `<div><span>${esc(x.q)}</span><b>${esc(x.a)}</b></div>`).join('')}</div>` : `<p class="prev">${v.passes ? '' : 'No passes'}</p>`}</div>`;
+  else {
+    const t = v.winners;
+    main = `<div class="board"><h2>${!t ? 'The scores' : t.length > 2 ? `A ${t.length}-way tie` : t.length > 1 ? esc(t.join(' and ')) + ' tie' : esc(t[0]) + ' wins'}</h2><div class="r h"><span>Contestant</span><span>Specialist</span><span>General</span><span>Passes</span><span>Total</span></div>${v.table.map(r => `<div class="r"><span>${esc(r.name)}</span><span>${r.sp ?? ''}</span><span>${r.gk ?? ''}</span><span>${r.passes}</span><b class="num">${r.total}</b></div>`).join('')}</div>`;
+  }
+  if (v && ['playing', 'roundEnd'].includes(v.phase)) strip = `<div class="strip"><div><b>${esc(v.name)}</b>${esc(v.subject)}, ${plural(v.passes, 'pass')}</div><div class="n"><span class="num" id="stNum"></span></div><div class="n">Score<b class="num">${v.score + (v.before || 0)}</b></div></div>`;
+  draw($('stMain'), main); draw($('stStrip'), strip); tickStage();
+}
+function tickStage() {
+  const on = view?.phase === 'playing', l = viewLeft(), rect = $('rim').firstElementChild;
+  $('rim').style.display = on && l > 0 ? '' : 'none';
+  if (on) { rect.style.strokeDasharray = `${l / view.length} 2`; const s = Math.ceil(l / 1000); if (view.running && s <= 5 && s > 0 && s !== lastTick) sound.play('tick'); lastTick = s; }
+  if ($('stNum')) $('stNum').textContent = view.phase === 'playing' ? mmss(l) : '';
+}
+
+/* ---- wiring between the two windows ---- */
+const audible = () => sound.on && sound.ctx?.state === 'running';
+const here = t => wire?.send({ t, sound: audible() });
+function onWire(m) {
+  if (!m) return;
+  if (route === 'stage' && m.t === 'view') { view = m.view; viewAt = Date.now(); if (lastFx != null && m.view.fx.n !== lastFx) sound.play(m.view.fx.name); lastFx = m.view.fx.n; drawStage(); }
+  if (route === 'stage' && m.t === 'ping') here('here');
+  if (route !== 'host') return;
+  if (m.t === 'claim' && m.id !== me) { rival = true; $('rival').hidden = false; }
+  if (m.t === 'hello' || m.t === 'here') { const was = tvOn(); lastSeen = Date.now(); tvSound = m.sound; if (m.t === 'hello' || !was) sendView(); tickHost(); }
+  if (m.t === 'bye') { lastSeen = 0; tickHost(); }
+}
+const claim = () => { rival = false; $('rival').hidden = true; if (!host.load()) host.set(freshHost(['Contestant 1', 'Contestant 2'])); wire.send({ t: 'claim', id: me }); wire.send({ t: 'ping' }); drawHost(); sendView(); };
+
+/* ---- routes ---- */
+const go = r => { if (location.hash.slice(1) === r) show(); else location.hash = r; };
+function show() {
+  const to = location.hash.slice(1), next = ['solo', 'host', 'stage'].includes(to) ? to : '';
+  if (route === 'stage' && next !== 'stage') here('bye');
+  if (route === 'solo' && next !== 'solo' && solo.s?.clock?.ends) solo.do({ type: 'toggle' });
+  if (route === 'host' && next !== 'host' && !rival && host.s?.clock?.ends) host.do({ type: 'toggle' });
+  route = next;
+  for (const id of ['home', 'solo', 'host', 'stage']) $(id).hidden = id !== (route || 'home');
+  $('stageBtn').hidden = route !== 'stage';
+  if ((route === 'host' || route === 'stage') && !wire) { wire = createTransport(); wire.onMessage(onWire); }
+  if (route === '') drawHome();
+  if (route === 'solo') { if (!solo.s) solo.load(); drawSolo(); }
+  if (route === 'host') claim();
+  if (route === 'stage') { drawStage(); here('hello'); }
+}
+addEventListener('hashchange', show);
+addEventListener('pagehide', () => { if (route === 'stage') here('bye'); active()?.s && !rival && active().save(); });
+
+setInterval(() => {
+  if (route === 'solo') tickSolo(); if (route === 'host') tickHost(); if (route === 'stage') tickStage();
+  const c = active(); if (c?.s?.phase === 'playing' && c.s.clock.ends && !(route === 'host' && rival) && !E.left(c.s, Date.now())) c.do({ type: 'expire' });
+}, 100);
+setInterval(() => { if (route === 'host' && !rival) wire.send({ t: 'ping' }); const c = active(); if (c?.s?.clock?.ends && !(route === 'host' && rival)) store.set((route) + '_at', Date.now()); }, 1500);
+
+/* ---- sound and look ---- */
+const ICON = { son: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>', soff: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5m0-5-5 5"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>' };
+let look = store.get('look', 'dark');
+function chrome() {
+  document.documentElement.dataset.look = look;
+  const set = (d, i, label) => document.querySelectorAll(`[data-do=${d}]`).forEach(b => { b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg>`; b.setAttribute('aria-label', label); b.title = label; });
+  set('sound', sound.on ? 'son' : 'soff', sound.on ? 'Turn sound off (M)' : 'Turn sound on (M)'); set('look', look === 'dark' ? 'light' : 'dark', look === 'dark' ? 'Light mode (L)' : 'Dark mode (L)');
+}
+addEventListener('storage', e => { if (e.key === PREFIX + 'look') look = store.get('look', 'dark'); if (e.key === PREFIX + 'sound') sound.on = store.get('sound', true); chrome(); });
+
+/* ---- question sets ---- */
+function useBank(b, custom) {
+  bank = b; E = Quiz.createEngine(b); custom ? store.set('bank', b) : store.del('bank');
+  used = {}; for (const k of ['used', 'solo', 'host']) store.del(k);
+  solo.s = null; host.s = null; solo.hist = []; host.hist = []; pick = b.specialist[0].id; $('bank').close(); toast('Questions loaded'); show();
+}
+const bankInfo = () => { $('bankInfo').textContent = `Now using: ${bank.name || 'your questions'}, with ${bank.specialist.length} specialist subjects and ${bank.general.questions.length} general knowledge questions.`; $('bankMsg').textContent = ''; };
+$('bankFile').onchange = async e => { const f = e.target.files[0]; if (f) $('bankText').value = await f.text(); e.target.value = ''; };
+
+/* ---- taps, typing and keys ---- */
+const DO = {
+  nav: go, act: v => { if (!(route === 'host' && rival)) active()?.do(JSON.parse(v)); }, undo: () => !rival && host.undo(), claim,
+  pick: v => { pick = v; store.set('pick', v); drawHome(); }, soloNew: newSolo, soloResume: () => go('solo'), soloPass: () => soloAnswer(true),
+  again: () => host.set(freshHost(host.s.players.map(p => p.name))),
+  abandon: () => { if (armed) return host.set(freshHost(host.s.players.map(p => p.name))); armed = true; drawHost(); setTimeout(() => { armed = false; drawHost(); }, 4000); },
+  sound: () => { sound.on = !sound.on; store.set('sound', sound.on); chrome(); sound.play('right'); if (route === 'stage') here('here'); },
+  look: () => { look = look === 'dark' ? 'light' : 'dark'; store.set('look', look); chrome(); },
+  open: v => { if (route === 'solo' && solo.s?.clock?.ends) solo.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); $(v).showModal(); }, close: () => document.querySelector('dialog[open]')?.close(),
+  full: () => { $('stageBtn').hidden = true; setTimeout(() => here('here'), 200); document.documentElement.requestFullscreen?.().catch(() => {}); },
+  bankLoad: () => { let b; try { b = JSON.parse($('bankText').value); } catch { return $('bankMsg').textContent = 'That is not valid JSON. Check for a missing comma or quote.'; } const e = Quiz.validateBank(b); if (e.length) return $('bankMsg').textContent = e.slice(0, 3).join(' '); useBank(b, true); },
+  bankReset: () => useBank(builtIn, false),
+  bankCopy: () => { const t = JSON.stringify(bank, null, 1); $('bankText').value = t; navigator.clipboard?.writeText(t).then(() => $('bankMsg').textContent = 'Copied.', () => $('bankMsg').textContent = 'The set is in the box. Select it to copy.'); }
+};
+addEventListener('pointerdown', () => sound.wake(), true); addEventListener('keydown', () => sound.wake(), true);
+addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b.dataset.v ?? ''); });
+addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'soloForm') soloAnswer(false); });
+addEventListener('input', e => { if (e.target.dataset.name) { host.do({ type: 'rename', id: +e.target.dataset.name, name: e.target.value }); } });
+addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.subj) host.do({ type: 'subject', id: +t.dataset.subj, subject: t.value });
+  if (t.dataset.cfg) host.do({ type: 'config', key: t.dataset.cfg, value: +t.value });
+  if (t.id === 'showQ') host.do({ type: 'config', key: 'showQ', value: t.checked });
+  if (t.dataset.cfg || t.id === 'showQ') store.set('cfg', host.s.cfg);
+});
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (document.querySelector('dialog[open]')) return;
+  const k = e.key.toLowerCase();
+  if (route === 'solo' && k === 'escape') return solo.do({ type: 'toggle' });
+  if (/^(input|textarea|select)$/i.test(e.target.tagName) && e.target.type !== 'checkbox') return;
+  if (k === 'm') return DO.sound(); if (k === 'l') return DO.look(); if (k === '?') { e.preventDefault(); return DO.open('help'); }
+  if (route === 'stage' && k === 'f') return DO.full();
+  if (route !== 'host' || rival) return;
+  const p = host.s.phase, map = { c: { type: 'judge', result: 'right' }, x: { type: 'judge', result: 'wrong' }, p: { type: 'judge', result: 'pass' }, r: { type: 'reveal' }, n: { type: 'next' } };
+  if (k === ' ' && (p === 'ready' || p === 'playing')) { e.preventDefault(); if (e.target.closest?.('button')) e.target.blur(); host.do({ type: p === 'ready' ? 'start' : 'toggle' }); }
+  else if (k === 'u') host.undo(); else if (map[k]) host.do(map[k]);
+});
+addEventListener('keyup', e => { if (e.key === ' ' && route === 'host' && ['ready', 'playing'].includes(host.s?.phase) && e.target.tagName === 'BUTTON' && !document.querySelector('dialog[open]')) e.preventDefault(); });
+let idleT; addEventListener('pointermove', () => { $('stage').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => $('stage').classList.add('idle'), 3000); });
+
+if (HUB_URL) document.querySelectorAll('.hub').forEach(a => { a.href = HUB_URL; a.hidden = false; });
+chrome(); show();
+}
+</script></body></html>
