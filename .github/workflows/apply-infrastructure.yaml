@@ -24,6 +24,7 @@ jobs:
       statuses: write
     outputs:
       sha: ${{ steps.gate.outputs.sha }}
+      target: ${{ steps.gate.outputs.target }}
     steps:
       - id: gate
         name: Check the commenter and that this commit's plan is waiting
@@ -52,12 +53,14 @@ jobs:
           sha=$(jq -r .head.sha <<<"$pr")
           description=$(gh api "repos/$REPO/commits/$sha/statuses" --jq '[.[] | select(.context == "infrastructure / applied")][0].description // ""')
           [ "$description" = 'Planned: comment /apply' ] || fail "no plan is waiting on $sha (status: ${description:-none})."
+          case "$(jq -r .head.ref <<<"$pr")" in release-please--*) target=prod ;; *) target=stag ;; esac
           gh api "repos/$REPO/statuses/$sha" -f state=pending -f context='infrastructure / applied' -f description=Applying -f target_url="$RUN_URL"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
 
   apply:
     needs: gate
-    if: needs.gate.outputs.sha != ''
+    if: needs.gate.outputs.target != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -79,12 +82,20 @@ jobs:
             github_provider_token: projects/${{ vars.GCP_PROJECT_ID }}/secrets/github_provider_token/versions/latest
             cloudflare_api_token: projects/${{ vars.GCP_PROJECT_ID }}/secrets/cloudflare_api_token/versions/latest
       - name: Apply root
+        if: needs.gate.outputs.target == 'stag'
         uses: $/.github/actions/terraform-apply
         with:
           terraform_directory: 'infrastructure/root'
           config_directory: 'infrastructure/config/root'
         env:
           TF_VAR_github_provider_token: ${{ steps.secrets.outputs.github_provider_token }}
+          TF_VAR_cloudflare_api_token: ${{ steps.secrets.outputs.cloudflare_api_token }}
+      - name: Apply ${{ needs.gate.outputs.target }}
+        uses: $/.github/actions/terraform-apply
+        with:
+          terraform_directory: 'infrastructure/env'
+          config_directory: 'infrastructure/config/${{ needs.gate.outputs.target }}'
+        env:
           TF_VAR_cloudflare_api_token: ${{ steps.secrets.outputs.cloudflare_api_token }}
 
   result:

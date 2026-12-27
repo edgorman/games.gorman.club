@@ -22,9 +22,6 @@ inputs:
   cloudflare_account_id:
     description: 'The Cloudflare account id. Not a secret.'
     required: true
-  site_url:
-    description: 'Production''s URL on every environment, so staging never competes with it in search results'
-    required: true
   site_name:
     description: 'Display name of the site'
     required: true
@@ -45,14 +42,16 @@ runs:
         ENVIRONMENT: ${{ inputs.environment }}
         VERSION: ${{ inputs.version }}
         COMMIT: ${{ inputs.commit }}
-        SITE_URL: ${{ inputs.site_url }}
         SITE_NAME: ${{ inputs.site_name }}
       run: |
+        # Production's address on every environment, so staging never competes with it in search results.
+        hostname=$(sed -n 's/^frontend_hostname *= *"\(.*\)"/\1/p' infrastructure/config/prod/terraform.tfvars)
+        test -n "$hostname" || { echo '::error::infrastructure/config/prod/terraform.tfvars has no frontend_hostname.'; exit 1; }
         version=${VERSION:-${COMMIT::7}}
         jq -n \
           --arg version "$version" \
           --arg environment "$([ "$ENVIRONMENT" = prod ] && echo production || echo staging)" \
-          --arg siteUrl "$SITE_URL" \
+          --arg siteUrl "https://$hostname" \
           --arg siteName "$SITE_NAME" \
           --arg githubRepo "$GITHUB_REPOSITORY" \
           '{version: $version, environment: $environment, siteUrl: $siteUrl, siteName: $siteName, githubRepo: $githubRepo} | with_entries(select(.value != ""))' \

@@ -14,17 +14,6 @@ variable "app_name" {
   type        = string
 }
 
-variable "environments" {
-  description = "Environment names, each with a Worker"
-  type        = list(string)
-  default     = ["stag", "prod"]
-
-  validation {
-    condition     = contains(var.environments, "prod")
-    error_message = "environments must include prod."
-  }
-}
-
 variable "github_provider_token" {
   description = "GitHub token for the github provider"
   type        = string
@@ -47,7 +36,7 @@ variable "cloudflare_account_id" {
 }
 
 variable "cloudflare_api_token" {
-  description = "Cloudflare API token for the cloudflare provider and deploys"
+  description = "Cloudflare API token, kept in Secret Manager for the env stacks and deploys"
   type        = string
   sensitive   = true
 }
@@ -55,18 +44,6 @@ variable "cloudflare_api_token" {
 variable "site_name" {
   description = "Display name of the site"
   type        = string
-}
-
-variable "cloudflare_zone" {
-  description = "Cloudflare zone the frontend hostnames live in"
-  type        = string
-  default     = ""
-}
-
-variable "frontend_hostnames" {
-  description = "Frontend hostname of each environment"
-  type        = map(string)
-  default     = {}
 }
 
 variable "frontend_retention_days" {

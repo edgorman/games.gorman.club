@@ -16,16 +16,6 @@ output "github_service_accounts" {
   }
 }
 
-output "frontend_workers_dev_urls" {
-  description = "workers.dev address of each environment's Cloudflare Worker"
-  value       = { for k, v in cloudflare_worker.frontend : k => v.subdomain.url }
-}
-
-output "frontend_domains" {
-  description = "Custom domain bound to each environment's Cloudflare Worker, if any"
-  value       = { for k, v in cloudflare_workers_custom_domain.frontend : k => v.hostname }
-}
-
 output "frontend_bucket" {
   description = "Name of the frontend static-build bucket"
   value       = google_storage_bucket.frontend.name

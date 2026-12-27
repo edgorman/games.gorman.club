@@ -10,10 +10,6 @@ terraform {
       source  = "integrations/github"
       version = "6.13.0"
     }
-    cloudflare = {
-      source  = "cloudflare/cloudflare"
-      version = "5.30.0"
-    }
   }
 
   backend "gcs" {
@@ -29,8 +25,4 @@ provider "google" {
 provider "github" {
   owner = var.github_repository_owner
   token = var.github_provider_token
-}
-
-provider "cloudflare" {
-  api_token = var.cloudflare_api_token
 }

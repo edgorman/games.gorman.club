@@ -36,6 +36,7 @@ runs:
       env:
         BACKEND_CONFIG: ${{ github.workspace }}/${{ inputs.config_directory }}/terraform.tfbackend
       run: |
+        # stag and prod are planned in turn from the same directory, so nothing may carry over.
         rm -f backend_override.tf
         # Init writes the state's lock and an empty state when the state doesn't exist yet, which the
         # read-only plan identity can't do. A stack with no state is planned from an empty local one.
@@ -91,11 +92,15 @@ runs:
         TERRAFORM_DIRECTORY: ${{ inputs.terraform_directory }}
         CHANGES: ${{ steps.plan.outputs.changes }}
         FRESH: ${{ steps.init.outputs.fresh }}
+        HEAD_REF: ${{ github.head_ref }}
         ACTOR: ${{ github.actor }}
         EVENT_NAME: ${{ github.event_name }}
         WORKFLOW: ${{ github.workflow }}
       run: |
         environment="$(basename "$CONFIG_DIRECTORY")"
+        # Prod is applied on the release pull request only ([3](docs/decisions/0003-ci.md)).
+        preview=false
+        if [ "$environment" = prod ] && [[ "$HEAD_REF" != release-please--* ]]; then preview=true; fi
         {
           echo "### Terraform Plan for \`$environment\` Environment"
           echo
@@ -103,7 +108,11 @@ runs:
             echo '> This stack has no state yet, so the plan starts from nothing.'
             echo
           fi
-          if [ "$CHANGES" = true ]; then
+          if [ "$CHANGES" = true ] && [ "$preview" = true ]; then
+            echo '> [!NOTE]'
+            echo '> **Preview only.** Prod is applied on the release pull request, so `/apply` here does not apply this plan.'
+            echo
+          elif [ "$CHANGES" = true ]; then
             echo '> [!IMPORTANT]'
             echo '> **This plan has not been applied yet.** The `infrastructure / applied` check blocks merging until it is.'
             echo '> An admin or maintainer applies it by commenting exactly `/apply` on this pull request.'

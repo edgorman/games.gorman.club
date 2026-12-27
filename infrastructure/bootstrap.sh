@@ -23,7 +23,7 @@ ask_secret() { # ask_secret VAR "Question"
 
 project=$(setting gcp_project_id)
 repository="$(setting github_repository_owner)/$(setting github_repository_name)"
-zone=$(setting cloudflare_zone)
+zone=$(sed -n 's/^cloudflare_zone *= *"\(.*\)"/\1/p' infrastructure/config/prod/terraform.tfvars)
 echo "Bootstrapping $repository into the GCP project $project."
 echo
 

@@ -81,5 +81,4 @@ jobs:
           app_name: ${{ vars.APP_NAME }}
           gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
           cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          site_url: ${{ vars.PRODUCTION_URL }}
           site_name: ${{ vars.SITE_NAME }}

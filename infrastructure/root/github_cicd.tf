@@ -103,8 +103,6 @@ locals {
     GCP_PROJECT_ID             = var.gcp_project_id
     APP_NAME                   = var.app_name
     SITE_NAME                  = var.site_name
-    STAGING_URL                = "https://${local.frontend_hosts["stag"]}"
-    PRODUCTION_URL             = "https://${local.frontend_hosts["prod"]}"
   }
 }
 

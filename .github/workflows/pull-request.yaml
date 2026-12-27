@@ -40,6 +40,7 @@ jobs:
       pull-requests: write
       statuses: write
     env:
+      RELEASE: ${{ startsWith(github.head_ref, 'release-please--') }}
       TF_VAR_github_provider_token: ''
       TF_VAR_cloudflare_api_token: plan-only-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
     steps:
@@ -52,7 +53,7 @@ jobs:
           auto-install: false
           cache: false
       - id: affected
-        name: Find whether root needs a plan
+        name: Find the stacks to plan
         if: vars.WORKLOAD_IDENTITY_PROVIDER != ''
         shell: bash
         env:
@@ -61,21 +62,39 @@ jobs:
           MOON_TOOLCHAIN_FORCE_GLOBALS: 'true'
           MOON_SKIP_SETUP_TOOLCHAIN: 'true'
         run: |
-          root=$(moon query affected | jq '(.tasks // {}) | has("deploy-root:plan")')
-          echo "root=$root" | tee -a "$GITHUB_OUTPUT"
+          stacks=$(moon query affected | jq -c '[(.tasks // {}) | keys[] | capture("^deploy-(?<stack>.+):plan$").stack]')
+          if [ "$RELEASE" = true ]; then stacks=$(jq -c '. + ["prod"] | unique' <<<"$stacks"); fi
+          echo "Planning $stacks"
+          echo "stacks=$stacks" >> "$GITHUB_OUTPUT"
       - name: Authenticate to Google Cloud
-        if: vars.WORKLOAD_IDENTITY_PROVIDER != '' && steps.affected.outputs.root == 'true'
+        if: vars.WORKLOAD_IDENTITY_PROVIDER != '' && steps.affected.outputs.stacks != '[]'
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
           workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.PLAN_SERVICE_ACCOUNT }}
       - id: root
         name: Plan root
-        if: steps.affected.outputs.root == 'true'
+        if: contains(fromJSON(steps.affected.outputs.stacks || '[]'), 'root')
         uses: $/.github/actions/terraform-plan
         with:
           terraform_directory: 'infrastructure/root'
           config_directory: 'infrastructure/config/root'
+          github_token: ${{ github.token }}
+      - id: stag
+        name: Plan stag
+        if: contains(fromJSON(steps.affected.outputs.stacks || '[]'), 'stag')
+        uses: $/.github/actions/terraform-plan
+        with:
+          terraform_directory: 'infrastructure/env'
+          config_directory: 'infrastructure/config/stag'
+          github_token: ${{ github.token }}
+      - id: prod
+        name: Plan prod
+        if: contains(fromJSON(steps.affected.outputs.stacks || '[]'), 'prod')
+        uses: $/.github/actions/terraform-plan
+        with:
+          terraform_directory: 'infrastructure/env'
+          config_directory: 'infrastructure/config/prod'
           github_token: ${{ github.token }}
       - name: Report whether the infrastructure changes are applied
         shell: bash
@@ -84,10 +103,13 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.pull_request.head.sha }}
           ROOT: ${{ steps.root.outputs.changes }}
+          STAG: ${{ steps.stag.outputs.changes }}
+          PROD: ${{ steps.prod.outputs.changes }}
         run: |
           latest=$(gh api "repos/$REPO/commits/$SHA/statuses" --jq '[.[] | select(.context == "infrastructure / applied")][0].description // ""')
           [ "$latest" = Applying ] && exit 0
-          if [ "$ROOT" = true ]; then
+          if [ "$RELEASE" = true ]; then pending=$PROD; elif [ "$ROOT" = true ] || [ "$STAG" = true ]; then pending=true; fi
+          if [ "${pending:-}" = true ]; then
             state=pending description='Planned: comment /apply'
           else
             state=success description='No infrastructure changes'

@@ -63,6 +63,14 @@ jobs:
         env:
           TF_VAR_github_provider_token: ${{ steps.secrets.outputs.github_provider_token }}
           TF_VAR_cloudflare_api_token: ${{ steps.secrets.outputs.cloudflare_api_token }}
+      - name: Apply stag
+        if: steps.commit.outputs.deployed == 'false'
+        uses: $/.github/actions/terraform-apply
+        with:
+          terraform_directory: 'infrastructure/env'
+          config_directory: 'infrastructure/config/stag'
+        env:
+          TF_VAR_cloudflare_api_token: ${{ steps.secrets.outputs.cloudflare_api_token }}
 
   # Runs the npm packages' own code, so it gets no credentials (docs/decisions/0004-releases-and-deploys.md).
   frontend-build:
@@ -114,7 +122,6 @@ jobs:
           app_name: ${{ vars.APP_NAME }}
           gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
           cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          site_url: ${{ vars.PRODUCTION_URL }}
           site_name: ${{ vars.SITE_NAME }}
 
   smoke:
@@ -131,9 +138,10 @@ jobs:
       - uses: $/.github/actions/frontend-node
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
-        env:
-          SMOKE_BASE_URL: ${{ vars.STAGING_URL }}
+      - name: Test staging
+        run: |
+          hostname=$(sed -n 's/^frontend_hostname *= *"\(.*\)"/\1/p' ../../infrastructure/config/stag/terraform.tfvars)
+          SMOKE_BASE_URL="https://$hostname" npx playwright test
 
   release-please:
     needs: smoke

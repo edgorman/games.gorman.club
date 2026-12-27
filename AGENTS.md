@@ -19,7 +19,7 @@ Claude Code loads this file through its `agents-md` plugin, but only while the r
 | `services/frontend/public/<game>` | One self-contained page for each game |
 | `services/frontend/src/games.json` | The list of games the hub, the sitemap and the smoke test read |
 | `services/*/features` | The business rules each service enforces, as scenarios its tests run |
-| `infrastructure` | Terraform: `root` and its `config/root`; `bootstrap.sh` |
+| `infrastructure` | Terraform: `root` once, `env` once per environment, `config/` for each (`root`, `stag`, `prod`); `bootstrap.sh` |
 | `.github` | Workflows, composite actions, `settings.yml` (branch protection) |
 | `docs/decisions` | The decision records |
 
@@ -33,7 +33,7 @@ moon run :dev                                   # the site on http://localhost:5
 
 Without `moon`: `npm test && npm run lint && npm run build` in `services/frontend`, `terraform fmt -check -recursive infrastructure`.
 
-In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the toolchain. `infra-root:validate` can't run there (no Terraform registry).
+In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the toolchain. `infra-*:validate` can't run there (no Terraform registry).
 
 ## Rules
 

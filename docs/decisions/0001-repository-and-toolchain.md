@@ -6,9 +6,9 @@ One repository holds a React hub, the games, Terraform and CI. It has to build t
 
 ## Decision
 
-- **Manifests live with their code.** `services/frontend/package.json` and the Terraform root under `infrastructure/`. The root holds only `.moon/`, `.prototools` and release-please's `CHANGELOG.md`.
+- **Manifests live with their code.** `services/frontend/package.json` and the Terraform roots under `infrastructure/`. The root holds only `.moon/`, `.prototools` and release-please's `CHANGELOG.md`.
 - **moon v2 runs every task.**
-  - Projects are `services/*` and `packages/*` by folder, plus `root`, `infra-root` and `deploy-root`.
+  - Projects are `services/*` and `packages/*` by folder, plus `root`, `infra-root`, `infra-env` and `deploy-{root,stag,prod}`.
   - `dependsOn` is declared by hand. A project is affected only when its own files change, so a task that must react to another project lists it in `inputs`.
   - There is no sandbox and no remote cache.
   - `.prototools` is an input of every task, so a Node bump rebuilds and retests everything.

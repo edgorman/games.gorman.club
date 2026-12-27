@@ -19,16 +19,16 @@ From the repository's root:
 ./infrastructure/bootstrap.sh
 ```
 
-The settings are already in `infrastructure/config/root/terraform.tfvars`. If the GCP project doesn't exist, the script creates it and links billing. It then asks for two tokens, with a link to create each:
+The settings are already in `infrastructure/config`. If the GCP project doesn't exist, the script creates it and links billing. It then asks for two tokens, with a link to create each:
 
 | Token | Where | Kept in |
 | --- | --- | --- |
 | GitHub fine-grained token | GitHub, **Personal access tokens** | Secret Manager |
 | Cloudflare API token | Cloudflare, **API tokens** | Secret Manager |
 
-It applies `infrastructure/root` with local state, then moves the state into the bucket it created ([5](decisions/0005-infrastructure.md)). That creates both Workers and their domains, `games.gorman.club` and `staging.games.gorman.club`. Neither name may already have a DNS record.
+It applies `infrastructure/root` with local state, then moves the state into the bucket it created ([5](decisions/0005-infrastructure.md)).
 
-The next merge to `main` deploys staging and runs the smoke test.
+The next merge to `main` creates staging's Worker and `staging.games.gorman.club`, deploys to it and runs the smoke test. Production's come with the first release. Neither name may already have a DNS record.
 
 Then install three GitHub apps, choosing **Only select repositories** and this repository each time:
 
@@ -44,7 +44,7 @@ Every pull request needs an approval from someone other than its author. Working
 
 Merging to `main` keeps staging current and keeps a release PR open. Merging that PR tags a release and promotes the same bundle to production ([4](decisions/0004-releases-and-deploys.md)).
 
-A PR that changes infrastructure holds the `infrastructure / applied` check until an admin comments `/apply` ([3](decisions/0003-ci.md)).
+A PR that changes infrastructure holds the `infrastructure / applied` check until an admin comments `/apply`, which applies root and then staging. The release PR does the same for production, so its infrastructure is applied before the release is tagged ([3](decisions/0003-ci.md)). The first release always needs it, because production's Worker and domain don't exist yet.
 
 ## 4. Add a game
 
@@ -57,4 +57,4 @@ The tests fail if a page and `games.json` disagree.
 
 ## 5. Add a backend
 
-Saved data and online multiplayer would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, `infrastructure/env`, and its decision records on the API contract and the backend. Give those the next free numbers here. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js`, the workflows and `infrastructure/root`.
+Saved data and online multiplayer would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, more of `infrastructure/env`, and its decision records on the API contract and the backend. Give those the next free numbers here. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js`, the workflows and `infrastructure/root`.

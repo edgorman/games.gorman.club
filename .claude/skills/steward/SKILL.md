@@ -47,7 +47,7 @@ The plan job posts its output as a PR comment. Read it:
 - `fmt`/`validate` errors: fix them.
 - Plan errors (permissions, API not enabled, provider errors, state): stop and comment on the PR with the error. These need the user.
 - **Never** run `terraform apply`, `wrangler` or anything else that mutates an environment. `.claude/settings.json` denies them anyway.
-- A PR with infrastructure changes waits on `infrastructure / applied`. Say in the PR body that the user must comment `/apply`.
+- A PR with infrastructure changes waits on `infrastructure / applied`. Say in the PR body that the user must comment `/apply`; on the release PR it applies prod.
 
 ## Branch and merge rules
 
