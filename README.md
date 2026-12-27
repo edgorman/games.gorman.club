@@ -1,3 +1,71 @@
 # games.gorman.club
 
-Browser games hosted at games.gorman.club.
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](services/frontend)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](services/frontend)
+[![Terraform](https://img.shields.io/badge/Terraform-1.17-844FBA?logo=terraform&logoColor=white)](infrastructure)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](infrastructure)
+[![moon](https://img.shields.io/badge/moon-2.6-6F53F3)](https://moonrepo.dev)
+
+Browser games to play alone or around a TV, at [games.gorman.club](https://games.gorman.club). The repository follows the layout of [webapp-template](https://github.com/edgorman/webapp-template), without its backend.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  browser(["Browser"])
+  subgraph cloudflare["Cloudflare"]
+    worker["Worker (services/frontend)<br/>hub, games, sitemap"]
+  end
+  subgraph gcp["GCP project"]
+    storage[("Terraform state, secrets<br/>and built bundles")]
+  end
+  ci["GitHub Actions"]
+  browser -->|"/, /mastermind/, ..."| worker
+  ci -.->|"wrangler deploy"| cloudflare
+  ci -.->|"Workload Identity"| gcp
+```
+
+## What's in here
+
+| Path | What |
+| --- | --- |
+| `services/frontend` | Vite/React hub on a Cloudflare Worker, which also serves the games |
+| `services/frontend/public/<game>` | A game: one self-contained page, served at `/<game>/` |
+| `infrastructure` | Terraform for the Workers, their domains and what the deploys need |
+| `.github` | Workflows and composite actions: PR checks, staging deploy on merge, release PR and promotion to prod |
+| `docs/decisions` | Why things are the way they are |
+
+Every merge to `main` deploys to [staging.games.gorman.club](https://staging.games.gorman.club), except release-please's release PR: merging that releases to production what staging already ran. Until the hosting is [set up](docs/getting-started.md#2-deploy-it), only the PR checks run.
+
+## Games
+
+| Address | Game | Status |
+| --- | --- | --- |
+| `/mastermind/` | Mind Over Matter-mind | Coming soon |
+| `/millionaire/` | Who Wants to Be a Slightly Richer-aire? | Coming soon |
+| `/solitaire/` | Ace in the Browser | Coming soon |
+| `/mastermind-quiz/` | UK Mastermind Quiz | Coming soon |
+| `/jigsaw/` | Jigsaw Piece Finder | Coming soon |
+
+Each game is developed outside this repository for now and [copied in](docs/getting-started.md#4-add-a-game) as a finished page.
+
+## Developing with moon
+
+Rules and local setup are in [`AGENTS.md`](AGENTS.md).
+
+[moon](https://moonrepo.dev) runs every task, and [proto](https://moonrepo.dev/proto) pins the toolchain (`.prototools`: Node, npm, Terraform, moon itself).
+
+```sh
+proto install                                   # install the pinned toolchain
+
+moon run :dev                                   # the site locally, on http://localhost:5173
+moon run services/frontend:test                 # one task in one project
+moon run :lint                                  # one task across every project
+moon ci --base origin/main                      # everything your branch affects - what CI runs on a PR
+```
+
+## Contributing and licence
+
+See [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) and the [code of conduct](.github/CODE_OF_CONDUCT.md).
+
+The code in this repository is [MIT-licensed](LICENSE).

@@ -1,0 +1,169 @@
+name: 'Push Commit'
+
+on:
+  push:
+    branches:
+      - main
+    # A release commit changes only these, and push-release.yaml takes it.
+    paths-ignore:
+      - .github/.release-please-manifest.json
+      - CHANGELOG.md
+
+concurrency:
+  group: push-commit-root-main
+  cancel-in-progress: false
+  # Every commit deploys in turn; by default a newer run replaces a waiting one, even a release's.
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    if: vars.WORKLOAD_IDENTITY_PROVIDER != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: commit
+        name: Look for an earlier deploy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          deployed=$(gh run list --workflow push-commit.yaml --branch main --status success --limit 1 --json databaseId --jq 'length > 0')
+          echo "deployed=$deployed" | tee -a "$GITHUB_OUTPUT"
+      # Infrastructure is applied on its pull request (docs/decisions/0003-ci.md), which a repository's
+      # first deploy never had.
+      - name: Authenticate to Google Cloud
+        if: steps.commit.outputs.deployed == 'false'
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - id: secrets
+        if: steps.commit.outputs.deployed == 'false'
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+        with:
+          secrets: |-
+            github_provider_token: projects/${{ vars.GCP_PROJECT_ID }}/secrets/github_provider_token/versions/latest
+            cloudflare_api_token: projects/${{ vars.GCP_PROJECT_ID }}/secrets/cloudflare_api_token/versions/latest
+      - name: Apply root
+        if: steps.commit.outputs.deployed == 'false'
+        uses: $/.github/actions/terraform-apply
+        with:
+          terraform_directory: 'infrastructure/root'
+          config_directory: 'infrastructure/config/root'
+        env:
+          TF_VAR_github_provider_token: ${{ steps.secrets.outputs.github_provider_token }}
+          TF_VAR_cloudflare_api_token: ${{ steps.secrets.outputs.cloudflare_api_token }}
+      - name: Apply stag
+        if: steps.commit.outputs.deployed == 'false'
+        uses: $/.github/actions/terraform-apply
+        with:
+          terraform_directory: 'infrastructure/env'
+          config_directory: 'infrastructure/config/stag'
+        env:
+          TF_VAR_cloudflare_api_token: ${{ steps.secrets.outputs.cloudflare_api_token }}
+
+  # Runs the npm packages' own code, so it gets no credentials (docs/decisions/0004-releases-and-deploys.md).
+  frontend-build:
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/frontend-node
+      - name: Build
+        working-directory: services/frontend
+        run: npm ci && npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend
+          path: services/frontend/dist
+          if-no-files-found: error
+          include-hidden-files: true
+          # Lets the whole run be re-run.
+          overwrite: true
+
+  services-frontend:
+    needs: frontend-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: services/frontend/dist
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - name: Publish the bundle for promotion
+        env:
+          PROJECT: ${{ vars.GCP_PROJECT_ID }}
+        run: gcloud storage rsync --recursive services/frontend/dist "gs://$PROJECT-frontend/$GITHUB_SHA"
+      - uses: $/.github/actions/frontend-deploy
+        with:
+          environment: stag
+          app_name: ${{ vars.APP_NAME }}
+          gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
+          cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          site_name: ${{ vars.SITE_NAME }}
+
+  smoke:
+    needs: services-frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/frontend-node
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Test staging
+        run: |
+          hostname=$(sed -n 's/^frontend_hostname *= *"\(.*\)"/\1/p' ../../infrastructure/config/stag/terraform.tfvars)
+          SMOKE_BASE_URL="https://$hostname" npx playwright test
+
+  release-please:
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - id: secrets
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+        with:
+          secrets: |-
+            release_please_token: projects/${{ vars.GCP_PROJECT_ID }}/secrets/github_provider_token/versions/latest
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ steps.secrets.outputs.release_please_token }}
+          # Tagging is push-release.yaml's, on the release commit.
+          skip-github-release: true
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json

@@ -1,0 +1,2 @@
+bucket = "games-gorman-club-terraform-state"
+prefix = "stag"

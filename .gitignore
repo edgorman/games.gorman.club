@@ -1,4 +1,4 @@
-.wrangler/
-node_modules/
-.DS_Store
+.moon/cache
+
 .claude/settings.local.json
+

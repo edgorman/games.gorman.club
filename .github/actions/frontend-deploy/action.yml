@@ -1,0 +1,70 @@
+name: 'Frontend Deploy'
+description: 'Deploys the built frontend in services/frontend/dist, with its Worker, to one environment on Cloudflare Workers'
+
+inputs:
+  environment:
+    description: 'stag or prod'
+    required: true
+  version:
+    description: 'Release tag shown in the app. Omit on staging, which runs a commit and shows its short SHA.'
+    required: false
+    default: ''
+  commit:
+    description: 'Commit SHA being deployed, recorded as the Worker version''s message'
+    required: false
+    default: ${{ github.sha }}
+  app_name:
+    description: 'The Worker is named <app_name>-<environment>'
+    required: true
+  gcp_project_id:
+    description: 'GCP project of Secret Manager'
+    required: true
+  cloudflare_account_id:
+    description: 'The Cloudflare account id. Not a secret.'
+    required: true
+  site_name:
+    description: 'Display name of the site'
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - id: secrets
+      uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+      with:
+        secrets: |-
+          cloudflare_api_token: projects/${{ inputs.gcp_project_id }}/secrets/cloudflare_api_token/versions/latest
+
+    - id: config
+      name: Write Config
+      shell: bash
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+        VERSION: ${{ inputs.version }}
+        COMMIT: ${{ inputs.commit }}
+        SITE_NAME: ${{ inputs.site_name }}
+      run: |
+        # Production's address on every environment, so staging never competes with it in search results.
+        hostname=$(sed -n 's/^frontend_hostname *= *"\(.*\)"/\1/p' infrastructure/config/prod/terraform.tfvars)
+        test -n "$hostname" || { echo '::error::infrastructure/config/prod/terraform.tfvars has no frontend_hostname.'; exit 1; }
+        version=${VERSION:-${COMMIT::7}}
+        jq -n \
+          --arg version "$version" \
+          --arg environment "$([ "$ENVIRONMENT" = prod ] && echo production || echo staging)" \
+          --arg siteUrl "https://$hostname" \
+          --arg siteName "$SITE_NAME" \
+          --arg githubRepo "$GITHUB_REPOSITORY" \
+          '{version: $version, environment: $environment, siteUrl: $siteUrl, siteName: $siteName, githubRepo: $githubRepo} | with_entries(select(.value != ""))' \
+          > services/frontend/dist/config.json
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Deploy to Cloudflare Workers
+      # Runs from the repository root: in services/frontend, installing wrangler would also install every
+      # frontend package and run its install scripts beside the credentials.
+      uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+      with:
+        apiToken: ${{ steps.secrets.outputs.cloudflare_api_token }}
+        accountId: ${{ inputs.cloudflare_account_id }}
+        # renovate: datasource=npm depName=wrangler
+        wranglerVersion: '4.176.0'
+        command: deploy --config services/frontend/wrangler.jsonc --name ${{ inputs.app_name }}-${{ inputs.environment }} --assets services/frontend/dist --message ${{ inputs.commit }} --tag ${{ steps.config.outputs.version }}

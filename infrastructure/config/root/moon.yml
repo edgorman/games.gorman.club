@@ -1,0 +1,15 @@
+$schema: '../../../.moon/cache/schemas/project.json'
+dependsOn: ['infra-root']
+tags: ['deployment']
+
+tasks:
+  plan:
+    command: 'noop'
+    inputs:
+      - 'terraform.tfbackend'
+      - 'terraform.tfvars'
+      - 'project://infra-root'
+      - '/.github/actions/terraform-plan/**/*'
+      - '/.github/workflows/pull-request.yaml'
+    options:
+      cache: false

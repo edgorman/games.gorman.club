@@ -1,0 +1,5 @@
+# What can change production, its credentials, or a business rule. Everything else needs any one approval
+# (docs/decisions/0003-ci.md).
+/.github/ @edgorman
+/infrastructure/ @edgorman
+/services/*/features/ @edgorman
