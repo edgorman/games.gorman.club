@@ -41,11 +41,11 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 
 | Address | Game | Status |
 | --- | --- | --- |
-| `/mastermind/` | Mind Over Matter-mind | Coming soon |
-| `/millionaire/` | Who Wants to Be a Slightly Richer-aire? | Coming soon |
-| `/solitaire/` | Ace in the Browser | Coming soon |
-| `/mastermind-quiz/` | UK Mastermind Quiz | Coming soon |
-| `/jigsaw/` | Jigsaw Piece Finder | Coming soon |
+| `/mastermind/` | Mind Over Matter-mind | Live |
+| `/millionaire/` | Who Wants to Be a Slightly Richer-aire? | Live |
+| `/solitaire/` | Ace in the Browser | Live |
+| `/mastermind-quiz/` | UK Mastermind Quiz | Live |
+| `/jigsaw/` | Jigsaw Piece Finder | Live |
 
 Each game is developed outside this repository for now and [copied in](docs/getting-started.md#4-add-a-game) as a finished page.
 

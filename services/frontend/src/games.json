@@ -3,30 +3,30 @@
     "slug": "mastermind",
     "title": "Mind Over Matter-mind",
     "description": "Crack the hidden colour code.",
-    "live": false
+    "live": true
   },
   {
     "slug": "millionaire",
     "title": "Who Wants to Be a Slightly Richer-aire?",
     "description": "Climb the quiz ladder, with a host and a TV view.",
-    "live": false
+    "live": true
   },
   {
     "slug": "solitaire",
     "title": "Ace in the Browser",
     "description": "Classic card games for one.",
-    "live": false
+    "live": true
   },
   {
     "slug": "mastermind-quiz",
     "title": "UK Mastermind Quiz",
     "description": "A specialist subject, then general knowledge.",
-    "live": false
+    "live": true
   },
   {
     "slug": "jigsaw",
     "title": "Jigsaw Piece Finder",
     "description": "Find where a real jigsaw piece goes, using your camera.",
-    "live": false
+    "live": true
   }
 ]
