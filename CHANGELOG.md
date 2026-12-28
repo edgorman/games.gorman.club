@@ -1,0 +1,42 @@
+# Changelog
+
+## 1.0.0 (2026-12-28)
+
+
+### Features
+
+* **frontend:** add an icon to every game card ([#20](https://github.com/edgorman/games.gorman.club/issues/20)) ([c0d2a0c](https://github.com/edgorman/games.gorman.club/commit/c0d2a0c4c439a1f26242f014716fbe89154214c2))
+* **frontend:** add Block and Roll, a falling blocks game ([#17](https://github.com/edgorman/games.gorman.club/issues/17)) ([02e278b](https://github.com/edgorman/games.gorman.club/commit/02e278b8f9b4549920c5f0cee98416afd7e6c2f3))
+* **frontend:** add Daily Golf, a daily 3D golf game ([#25](https://github.com/edgorman/games.gorman.club/issues/25)) ([a8b3d2c](https://github.com/edgorman/games.gorman.club/commit/a8b3d2cca28c5debd9e098a8393678c3b30bc709))
+* **frontend:** add Letter Rip, a daily word game ([#12](https://github.com/edgorman/games.gorman.club/issues/12)) ([2c5e957](https://github.com/edgorman/games.gorman.club/commit/2c5e9577412f859c58f1258b6df3d092a2e9a41a))
+* **frontend:** add search, sorting and favourites to the hub ([#10](https://github.com/edgorman/games.gorman.club/issues/10)) ([9feb0ba](https://github.com/edgorman/games.gorman.club/commit/9feb0baeaf250e0a734c76d58784900a1ba3683d))
+* **frontend:** add Snake It Off, a snake game ([#22](https://github.com/edgorman/games.gorman.club/issues/22)) ([c6674fe](https://github.com/edgorman/games.gorman.club/commit/c6674fe6d2e6f107f1c31bf50843fcfbe29e8913))
+* **frontend:** add Sort It Out, a word grouping game ([#23](https://github.com/edgorman/games.gorman.club/issues/23)) ([66c4f4a](https://github.com/edgorman/games.gorman.club/commit/66c4f4af5ed20b493a19caae6f5632c74dbc5e88))
+* **frontend:** add stats and result sharing to four games ([#19](https://github.com/edgorman/games.gorman.club/issues/19)) ([3fd7c6f](https://github.com/edgorman/games.gorman.club/commit/3fd7c6f6cc38844505c03c9874c549bd6204f310))
+* **frontend:** add stats and sharing to the crossword ([#18](https://github.com/edgorman/games.gorman.club/issues/18)) ([1f7fba3](https://github.com/edgorman/games.gorman.club/commit/1f7fba340ddc8f3a29814aed49d468e82e61b5e0))
+* **frontend:** add Sudoku, with daily and random puzzles ([#15](https://github.com/edgorman/games.gorman.club/issues/15)) ([9f6e5f9](https://github.com/edgorman/games.gorman.club/commit/9f6e5f95b988058e1dbe3cd45e5999ae8aa07c0f))
+* **frontend:** add the daily crossword ([#11](https://github.com/edgorman/games.gorman.club/issues/11)) ([1aed0ad](https://github.com/edgorman/games.gorman.club/commit/1aed0ad834089dab894a499119467dc6b1cc3fba))
+* **frontend:** add the first five games ([#2](https://github.com/edgorman/games.gorman.club/issues/2)) ([40ec221](https://github.com/edgorman/games.gorman.club/commit/40ec221dd57026c1bc7e803c72057e221559508c))
+* **frontend:** make the games' controls, help and touch targets match ([#24](https://github.com/edgorman/games.gorman.club/issues/24)) ([a98808f](https://github.com/edgorman/games.gorman.club/commit/a98808f12be5b9dfb58ea169530fdbd7af6770ae))
+* **frontend:** share Letter Rip results and show average guesses ([#13](https://github.com/edgorman/games.gorman.club/issues/13)) ([86df64f](https://github.com/edgorman/games.gorman.club/commit/86df64f6f8148f2b0cc6e23da7a35b30007921b8))
+* **frontend:** share one theme, use back chevrons and keep only Klondike ([#8](https://github.com/edgorman/games.gorman.club/issues/8)) ([9a93d30](https://github.com/edgorman/games.gorman.club/commit/9a93d304cf70f02dbe8d357ecb6568eb140430bd))
+* set up the games site on webapp-template's layout ([#1](https://github.com/edgorman/games.gorman.club/issues/1)) ([93b681e](https://github.com/edgorman/games.gorman.club/commit/93b681ed753cd403a2137c892147a5c66601099c))
+
+
+### Bug Fixes
+
+* **frontend:** align the game headers and name their dialogs ([#16](https://github.com/edgorman/games.gorman.club/issues/16)) ([8f2c3a3](https://github.com/edgorman/games.gorman.club/commit/8f2c3a300abf5b4c3d26a46dbb695e2b094fb81d))
+* **frontend:** rename the site to Gorman Club Games ([#14](https://github.com/edgorman/games.gorman.club/issues/14)) ([df51d1f](https://github.com/edgorman/games.gorman.club/commit/df51d1ff7e629bbb7de0ca9288ec52e00be3671b))
+* **frontend:** title every game with the site name and recolour the crossword ([#21](https://github.com/edgorman/games.gorman.club/issues/21)) ([748096e](https://github.com/edgorman/games.gorman.club/commit/748096e46e21cc300a5b534d985375823500082f))
+* **infra:** attach the domain when deploying, not in Terraform ([#4](https://github.com/edgorman/games.gorman.club/issues/4)) ([85e3b1f](https://github.com/edgorman/games.gorman.club/commit/85e3b1f929079cf41add55766aa7b788a805bb3e))
+
+
+### Build System
+
+* **deps:** update dependency moonrepo/proto to v0.65.2 ([#6](https://github.com/edgorman/games.gorman.club/issues/6)) ([d84c47e](https://github.com/edgorman/games.gorman.club/commit/d84c47edc240e83f378bec9609820e1efa6f8dce))
+* **deps:** update dependency uuid to v14 ([#7](https://github.com/edgorman/games.gorman.club/issues/7)) ([06b73dd](https://github.com/edgorman/games.gorman.club/commit/06b73ddcf80eab9782baf0e9cd53e94e51e200cc))
+
+
+### Miscellaneous Chores
+
+* initial commit ([d4a47dd](https://github.com/edgorman/games.gorman.club/commit/d4a47dd3d9ef243ca3a48adec660d43847fbe95e))
