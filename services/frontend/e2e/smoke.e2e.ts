@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
+const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire']
 
 test('the hub lists every game', async ({ page }) => {
   await page.goto('/')
@@ -20,7 +21,7 @@ for (const game of games.filter((g) => g.live)) {
     await expect(page).toHaveURL(new RegExp(`/${game.slug}/`))
     await expect(page).toHaveTitle(/./)
     if (!NO_MENU.includes(game.slug)) {
-      await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeDisabled()
+      await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
       await page.getByRole('button', { name: 'Daily', exact: true }).click()
       await expect(page).toHaveURL(/#daily$/)
       await page.reload()
@@ -80,6 +81,57 @@ test('a room carries the host and a player to the big screen', async ({ page, br
   await page.getByRole('button', { name: 'End the game for everyone' }).click()
   await expect(screen.getByRole('status')).toHaveText('The game has ended.')
   await expect(player.getByRole('status')).toHaveText('The game has ended.')
+})
+
+test('two golfers who press Multiplayer play the same round', async ({ page, browser }) => {
+  const other = await (await browser.newContext()).newPage()
+  for (const golfer of [page, other]) {
+    await golfer.goto('/golf/')
+    await golfer.getByRole('button', { name: 'Multiplayer', exact: true }).click()
+    await expect(golfer.locator('#board')).toContainText('Hole')
+  }
+  const names = async (golfer: typeof page) => (await golfer.locator('#board tbody th').allInnerTexts()).map((name) => name.replace(/\s*\(you\)/, '')).sort()
+  await expect.poll(async () => (await names(page)).length).toBeGreaterThan(1)
+  await expect.poll(() => names(other)).toEqual(await names(page))
+})
+
+// One test, because staging allows few rooms at once.
+test('friends play a quiz together, with a big screen', async ({ page, browser }) => {
+  const [friend, screen] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
+  const quizzes = [
+    { path: '/mastermind-quiz/', stage: '#stage', begun: (device: typeof page) => device.locator('#soloText') },
+    { path: '/millionaire/', stage: '.stage', begun: (device: typeof page) => device.locator('#o0') },
+  ]
+  for (const { path, stage, begun } of quizzes) {
+    for (const device of [page, friend, screen]) {
+      await device.goto(path)
+      await device.getByRole('button', { name: 'Multiplayer', exact: true }).click()
+    }
+    await page.getByLabel('Your name').fill('Ann')
+    await page.getByRole('button', { name: 'Start a room' }).click()
+    await expect(page).toHaveURL(/#multiplayer\/[A-Z]{4}$/)
+    const code = new URL(page.url()).hash.slice(-4)
+    await friend.getByLabel('Your name').fill('Bob')
+    await friend.getByLabel('Code', { exact: true }).fill(code)
+    await friend.getByRole('button', { name: 'Join', exact: true }).click()
+    await screen.getByLabel('Code', { exact: true }).fill(code)
+    await screen.getByRole('button', { name: 'Use this device as the big screen' }).click()
+    await expect(screen.locator(stage)).toContainText('Bob')
+    await expect(friend.getByRole('button', { name: 'Start the game' })).toBeHidden()
+    await page.getByRole('button', { name: 'Start the game' }).click()
+    for (const device of [page, friend]) await expect(begun(device)).toBeVisible({ timeout: 10_000 })
+    await friend.reload()
+    await expect(begun(friend)).toBeVisible()
+    await page.goto(path)
+    await page.getByRole('button', { name: 'Multiplayer', exact: true }).click()
+    await page.getByRole('button', { name: `Go back to room ${code}` }).click()
+    await expect(begun(page)).toBeVisible()
+    await page.evaluate(([game, room]) => {
+      const { Room } = window as unknown as { Room: { join(o: object): { leave(): void } } }
+      const host = Room.join({ game, code: room, role: 'host', on: (m: { t: string }) => { if (m.t === 'welcome') host.leave() } })
+    }, [path.slice(1, -1), code])
+    await expect(friend.getByText('The game has ended.')).toBeVisible()
+  }
 })
 
 test('/robots.txt and /sitemap.xml answer', async ({ request }) => {

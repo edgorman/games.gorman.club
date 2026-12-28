@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { Then, When } from 'quickpickle'
+import { Given, Then, When } from 'quickpickle'
 // @ts-expect-error -- plain JS with no declarations
 import worker from '../worker/index.js'
 
@@ -34,14 +34,14 @@ Then(/^they get (the page|the hub)$/, (world, page: string) => {
   expect(world.served).toBe(page === 'the hub' ? '/' : '/room-demo/')
 })
 
-When('a game that has opened to its menu', (world) => {
+When(/^a game (with multiplayer )?that has opened to its menu$/, (world, multiplayer?: string) => {
   world.played = 'the menu'
   history.replaceState(null, '', '/')
   document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
   window.eval(readFileSync('public/menu.js', 'utf8'))
   window.eval('Menu').page({
-    view: () => ({ title: 'Title', text: 'Text', daily: 'Daily', solo: 'Solo' }),
-    play: (mode: string) => { world.played = mode === 'daily' ? 'the daily game' : 'a solo game' },
+    view: () => ({ title: 'Title', text: 'Text', daily: 'Daily', solo: 'Solo', ...(multiplayer && { multiplayer: 'With others' }) }),
+    play: (mode: string) => { world.played = { daily: 'the daily game', solo: 'a solo game', multiplayer: 'a game with others' }[mode] },
   })
 })
 
@@ -51,7 +51,43 @@ When(/^someone chooses (Daily|Solo|Multiplayer)$/, (_, mode: string) => {
   button.click()
 })
 
-Then(/^they get (the daily game|a solo game|the menu)$/, (world, result: string) => {
+Then(/^they get (the daily game|a solo game|a game with others|the menu)$/, (world, result: string) => {
   expect(world.played).toBe(result)
   expect(document.documentElement.classList.contains('at-menu')).toBe(result === 'the menu')
+})
+
+Given('a room with a host and a friend', (world) => {
+  window.eval(readFileSync('public/party.js', 'utf8'))
+  document.body.innerHTML = '<main></main>'
+  world.enter = (role: 'host' | 'player' | 'stage', id: string) => {
+    const nothing = () => {}
+    let hear: (message: object) => void = nothing
+    Object.assign(window, {
+      Room: {
+        has: (_game: string, as: string) => as === role,
+        join: (options: { on: typeof hear }) => { hear = options.on; return { show: nothing, mine: nothing, say: nothing, leave: nothing, close: nothing } },
+      },
+    })
+    const party = window.eval('Party')(document.querySelector('main'), { slug: 'example', title: 'Example', screen: nothing, show: nothing })
+    party.open(role === 'stage' ? '#screen/BCDF' : '#multiplayer/BCDF')
+    hear({ t: 'welcome', id, state: { host: { name: 'Ann', data: null }, game: null }, players: { p1: { name: 'Bob', data: null } }, here: { host: true, stages: 1, players: ['p1'] } })
+    world.party = party
+  }
+})
+
+When(/^the (host|friend) looks at the waiting room$/, (world, who: string) => {
+  world.enter(who === 'host' ? 'host' : 'player', who === 'host' ? 'host' : 'p1')
+})
+
+When('a big screen joins', (world) => {
+  world.enter('stage', 's1')
+})
+
+Then(/^starting the game is (offered|not offered)$/, (_, offered: string) => {
+  expect(document.body.textContent).toContain('2 players')
+  expect(document.querySelectorAll('#pt-go')).toHaveLength(offered === 'offered' ? 1 : 0)
+})
+
+Then("it isn't one of the players", (world) => {
+  expect(world.party.players.map((player: { name: string }) => player.name)).toEqual(['Ann', 'Bob'])
 })

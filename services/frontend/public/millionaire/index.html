@@ -151,8 +151,8 @@ button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accen
 .tree.folk li>span{margin:0;width:auto;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .tree.folk small{font:500 .8em/1.3 var(--font-body)}
 @media(max-width:760px){.stage .tree.folk{display:flex}
-  .live .floor{gap:8px;padding-bottom:0}.live .arena{flex:0 0 auto}.live .dial{font-size:44px}.live .arena .big{font-size:40px}.live .chart{height:96px;font-size:16px;line-height:1.1}.live .lead{font-size:17px}
-  .live .ask>span{min-height:76px;font-size:20px}.live .opts{gap:6px}.live .opt>span{min-height:48px}
+  .live .floor{gap:8px;padding-bottom:0}.live .arena{flex:0 0 auto}.live .dial{font-size:44px}.live .arena .big{font-size:40px}.live .chart{height:78px;font-size:16px;line-height:1.1}.live .lead{font-size:17px}
+  .live .ask>span{min-height:62px;font-size:20px}.live .opts{gap:6px}.live .opt>span{min-height:46px;padding-block:4px}
   .live .act{position:sticky;bottom:0;margin:auto -12px 0;padding:8px 12px;background:var(--stg-bg);z-index:2}.live .act p{flex-basis:140px;font-size:16px}}
 .wake.aside{right:12px}
 
@@ -823,7 +823,7 @@ const Sync = (() => {
   const names = l => l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} others` : l.join(' and ');
 
   function openRoom() {
-    applyLook(); Snd.on = soundOn(); lastRoom = '';
+    applyLook(); Snd.on = soundOn(); lastRoom = ''; roomEl.hidden = false;
     app.innerHTML = `<div id="b"></div><main class="stage solo live" hidden>${STAGE}</main>`; app.append(roomEl); put($('#b'), bar());
     party.open(location.hash);
   }
@@ -919,7 +919,7 @@ const Sync = (() => {
     put(at('.top'), `<span>${cash(step)}</span><span class="lifes">${['fifty', 'audience'].map(k => { const off = used.includes(k) || !!h[k]; return `<button class="life${off ? ' used' : ''}" id="l${k}" data-do="${k}" aria-label="${LIFE[k][0]}${off ? ', used' : ''}" ${off || !can || k === 'audience' && !others ? 'disabled' : ''}>${LIFE[k][1]}</button>`; }).join('')}</span>`);
     put(at('.strip'), `<span>Question ${g.n + 1} of 15</span><span>Safe ${cash(safeStep(step))}</span>`);
     const place = 1 + all.filter(x => x.step > step).length;
-    put(at('.arena'), votes ? `<p class="lead"><b data-g></b> seconds left. What the others have locked in:</p>${bars(votes, '')}`
+    put(at('.arena'), votes ? `<p class="lead"><b data-g></b> s left. Others have locked:</p>${bars(votes, '')}`
       : asking ? `<p class="lead">Question ${g.n + 1}, for ${cash(Math.min(15, step + 1))}</p>${timer}`
         : `<p class="lead">${right ? 'Correct. You have' : mine === null ? 'No answer. You drop to' : 'Not this time. You drop to'}</p><p class="num big">${cash(step)}</p><p class="lead">${all.length > 1 ? (place === 1 ? 'You are in the lead' : `${esc(all[0].name)} leads with ${cash(all[0].step)}`) : ''}</p>`);
     put(at('.askbox'), askHtml({ q: g.q, gone, phase: can ? 'question' : 'locked', answer: asking ? null : g.answer, locked: mine, pick: h.sel }, true));
