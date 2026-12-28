@@ -52,5 +52,11 @@
     "title": "Block and Roll",
     "description": "Stack the falling blocks, clear the lines, keep up.",
     "live": true
+  },
+  {
+    "slug": "snake",
+    "title": "Snake It Off",
+    "description": "Eat, grow, and keep out of your own way.",
+    "live": true
   }
 ]

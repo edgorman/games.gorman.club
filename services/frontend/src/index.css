@@ -252,6 +252,11 @@ a.game-card:hover {
   --accent: #ff5470;
   --on-accent: #2b0009;
 }
+.game-snake {
+  --field: light-dark(#656f17, #343a10);
+  --accent: #c9a2ff;
+  --on-accent: #1d0b3a;
+}
 
 .site-footer {
   display: flex;
