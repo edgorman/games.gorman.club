@@ -89,8 +89,8 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 #looseList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 #looseList li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #looseList canvas{width:56px;height:56px}
-#looseList b{flex:1 1 58px}
-#looseList button{padding:0 10px;min-width:78px}
+#looseList b{flex:1 1 calc(100% - 64px)}
+#looseList button,#looseList .btn{flex:1 1 78px;padding:0 10px}
 #two:focus{outline:0}
 .btn:has(input:disabled){opacity:.5}.btn input:disabled{cursor:default}
 .small{color:var(--field-soft);font-size:15px;max-width:64ch}
@@ -213,7 +213,7 @@ kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5p
     <div class="move"><div class="shots" id="shots" hidden><figure><canvas id="shotPiece" role="img" aria-label="Your piece, turned the right way up"></canvas><figcaption>Your piece</figcaption></figure><figure><canvas id="shotPic" role="img" aria-label="The same place in the picture"></canvas><figcaption>The picture</figcaption></figure></div><div><h2 id="head"></h2><p id="turn"></p></div></div>
     <p id="note"></p>
     <progress id="bar" max="1" value="0" aria-label="Search progress" hidden></progress>
-    <div class="acts" id="acts"><button type="button" id="no" hidden></button><button type="button" class="main" id="yes" hidden></button></div>
+    <div class="acts" id="acts"><button type="button" id="alt" hidden></button><button type="button" id="no" hidden></button><button type="button" class="main" id="yes" hidden></button></div>
   </div>
   <div class="pane"><canvas id="picCv" tabindex="0" role="img" aria-label="The finished picture. Tap a spot to find its piece."></canvas><p class="tag" id="picTag">Finished picture: tap a spot</p>
     <div class="zoom"><button type="button" data-z="pic,in" aria-label="Zoom in on the picture">+</button><button type="button" data-z="pic,out" aria-label="Zoom out on the picture">−</button><button type="button" data-z="pic,all" aria-label="Show the whole picture"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
@@ -222,8 +222,8 @@ kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5p
 <dialog id="help" aria-labelledby="helpT"><div class="in">
   <h2 id="helpT" tabindex="-1" autofocus>How it works</h2>
   <ul><li>Photograph the picture on the box, then your loose pieces, face up with gaps between them.</li>
-    <li>Press Photos to add more photos of pieces, up to six.</li>
-    <li>Tap a piece to see where it goes, or tap the picture to find the piece for that spot.</li>
+    <li>Press Photos to add more photos of pieces, up to six, or to retake one after the pieces have moved.</li>
+    <li>Tap a piece to see where it goes, or tap the picture to find the piece for that spot. Or press Show me easy ones and the finder picks for you.</li>
     <li>The arrow on the pink ring shows which side goes up.</li>
     <li>Press It fits when you place a piece. It makes the finder better at matching your photos.</li>
     <li>Everything stays on this device, so you can carry on later.</li></ul>
@@ -611,12 +611,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const far = (x, y, u, v) => Math.hypot(x - u, y - v);
 const nap = ms => new Promise(ok => setTimeout(ok, ms));
 const middle = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
-const fresh = () => ({ done: [], anchors: [] });
+const SURE = .85;                   // the share of the evidence that makes a match strong
+const fresh = () => ({ done: [], anchors: [], no: [] });   // no: pairs of piece and place the player turned down
 
 const MOST = 6;                     // photos of loose pieces: more would not fit in a phone's memory
 /* box and each photo's rec are the saved photos with their settings; pic and phos are the same, opened and ready to draw. pho is the one on show */
 let box = null, pic = null, phos = [], pho = null, queue = [], total = 0, trouble = '', adj = null, game = fresh();
-let view = { mode: 'idle' }, want = null, busy = false, hint = '';
+let view = { mode: 'idle' }, want = null, busy = false, hint = '', ahead = null;
 
 /* ---------- sound, look and help: the same in every game ---------- */
 const pref = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(PREFIX + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch { /* not remembered, still works */ } } };
@@ -738,7 +739,7 @@ async function loadLoose(rec, cv) {                         // bring a photo of 
   await crew.ask(0, { op: 'raw', d, w, h }, [d]);
   const r = await crew.ask(0, { op: 'prepare', f: Math.min(1, U / unit, Math.sqrt((rec.cap ? 4e6 : 8e6) / (w * h))) });
   await crew.all(() => ({ op: 'photo', photo: rec.id, d: r.d, w: r.w, h: r.h, unit: unit * r.w / w }));
-  pho = { id: rec.id, rec, cv, w, h, unit, f: r.w / w, seen: rec.seen.map(([x, y]) => [x * w, y * h]) };
+  pho = { id: rec.id, rec, cv, w, h, unit, f: r.w / w, seen: rec.seen.map(([x, y]) => [x * w, y * h]), next: 0, hits: new Map() };
   const i = phos.findIndex(p => p.id === rec.id);
   if (i < 0) phos.push(pho); else phos[i] = pho;
   fit(pho);
@@ -962,33 +963,41 @@ async function usePicture(a) {
   working(true, 'Straightening the picture');
   const same = !!(box && pic && box.id === a.rec.id), old = pic;
   await loadPicture({ ...a.rec, pieces: n, corners: a.c.map(([x, y]) => [x / w, y / h]) }, a.cv);
-  if (same) for (const d of game.done) { d.px *= pic.w / old.w; d.py *= pic.h / old.h; } else game = fresh();
-  game.anchors = []; for (const p of phos) { p.taught = false; fit(p); }
+  if (same) for (const d of [...game.done, ...game.no]) { d.px *= pic.w / old.w; d.py *= pic.h / old.h; } else game = fresh();
+  game.anchors = []; for (const p of phos) { p.taught = false; p.next = 0; p.hits.clear(); fit(p); }
   store.set('box', box);
 }
 async function usePieces(a) {
   working(true, 'Getting the pieces ready');
   const w = a.cv.width, h = a.cv.height, trust = a.found && Math.abs(a.unit / a.found - 1) < .3;
-  await loadLoose({ ...a.rec, unit: a.unit / w, seen: trust ? a.seen.map(([x, y]) => [x / w, y / h]) : [] }, a.cv);
+  const { swap, ...rec } = a.rec, old = phos.find(p => p.id === swap);
+  await loadLoose({ ...rec, unit: a.unit / w, seen: trust ? a.seen.map(([x, y]) => [x / w, y / h]) : [] }, a.cv);
   game.anchors = game.anchors.filter(v => v.photo !== pho.id); fit(pho);
+  if (old) {                                                // a retaken photo steps into the old one's place, and what was placed stays on the picture
+    phos = phos.filter(p => p !== pho); phos[phos.indexOf(old)] = pho;
+    for (const d of game.done) d.at = d.at.filter(s => s.photo !== old.id);
+    game.anchors = game.anchors.filter(v => v.photo !== old.id); game.no = game.no.filter(v => v.photo !== old.id);
+    store.drop('photo:' + old.id);
+    await crew.all(() => ({ op: 'forget', photo: old.id })).catch(() => {});
+  }
   saveLoose(pho.rec);
 }
 function saveLoose(rec) { if (rec) store.set('photo:' + rec.id, rec); store.set('photos', phos.map(p => p.id)); }
 async function idFor(buf) {                                 // the same file always gets the same id, so a photo added again gets its ticks back
   try { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)), v => v.toString(16).padStart(2, '0')).join('').slice(0, 24); } catch { return `${Date.now()}-${Math.random()}`; }
 }
-async function takeLoose(files) {
+async function takeLoose(files, old) {                      // old: the photo this one replaces, if any
   if (!files.length) return;
   hub(files.length > 1 ? 'Opening your photos' : 'Opening your photo');
   const recs = [];
   let twice = 0, over = 0;
   trouble = '';
   for (const file of files) {
-    if (phos.length + recs.length >= MOST) { over++; continue; }
+    if (!old && phos.length + recs.length >= MOST) { over++; continue; }
     try {
       const buf = await file.arrayBuffer(), id = await idFor(buf);
       if ([...phos, ...recs].some(p => p.id === id)) twice++;
-      else recs.push({ id, buf, type: file.type, cap: phos.length + recs.length > 1 ? 6e6 : 0 });   // from the third on, photos are kept smaller to fit in memory
+      else recs.push({ id, buf, type: file.type, cap: old ? old.rec.cap : phos.length + recs.length > 1 ? 6e6 : 0, ...old && { swap: old.id } });   // from the third on, photos are kept smaller to fit in memory
     } catch { trouble = 'A photo didn\'t open. Try another, or save it as a JPEG first. '; }
   }
   if (twice) trouble += twice > 1 ? 'Some of those photos were already here. ' : 'You\'ve already added that photo. ';
@@ -1045,18 +1054,21 @@ function listLoose() {
   const full = phos.length >= MOST;
   $('looseList').hidden = !phos.length; $('looseCam').disabled = $('loosePick').disabled = full;
   $('looseList').replaceChildren(...phos.map((p, i) => {
-    const li = document.createElement('li'), cv = document.createElement('canvas'), name = document.createElement('b'), fix = document.createElement('button'), off = document.createElement('button');
+    const li = document.createElement('li'), cv = document.createElement('canvas'), name = document.createElement('b'), fix = document.createElement('button'), off = document.createElement('button'), redo = document.createElement('label'), pick = document.createElement('input');
     name.textContent = `Photo ${i + 1}`; cv.setAttribute('aria-hidden', 'true');
     fix.type = off.type = 'button'; fix.textContent = 'Adjust'; off.textContent = 'Remove';
-    name.id = `loose${i}`; for (const b of [fix, off]) b.setAttribute('aria-describedby', name.id);
+    name.id = `loose${i}`; for (const b of [fix, off, pick]) b.setAttribute('aria-describedby', name.id);
     fix.onclick = () => { total = 0; openSize({ ...p.rec }, p.cv); };
     twoTaps(off, 'Sure?', () => removeLoose(p));
-    li.append(cv, name, fix, off);
+    redo.className = 'btn'; pick.type = 'file'; pick.accept = 'image/*'; redo.append('Retake', pick);
+    pick.onchange = () => takeLoose([...pick.files], p);
+    li.append(cv, name, redo, fix, off);
     return li;
   }));
   phos.forEach((p, i) => thumb($('looseList').children[i].firstChild, p.cv));
 }
 function hub(t = '') {
+  want = null; view = { mode: 'idle' };
   turnTo('start');
   $('msg').textContent = t; $('msg').hidden = !t; $('lede').hidden = !!pic;
   $('boxThumb').hidden = $('boxFix').hidden = !pic; if (pic) thumb($('boxThumb'), pic.cv);
@@ -1080,11 +1092,12 @@ async function sweep(kind, P, x, y) {
 }
 function rank(all, q) {                                     // best distinct guesses, each with its share of the evidence
   const where = q.kind === 'where', out = [];
+  const ruled = h => game.no.some(v => v.photo === h.P.id && far(v.x * h.P.w, v.y * h.P.h, h.cx, h.cy) < h.P.unit * .46 && far(v.px, v.py, h.px, h.py) < U * .46);
   const same = (a, b) => where ? far(a.px, a.py, b.px, b.py) < U * .46 : a.P === b.P && far(a.cx, a.cy, b.cx, b.cy) < a.P.unit * .46;
   const worth = h => h.S - 15 * Math.max(0, (where ? far(h.cx, h.cy, q.x, q.y) / h.P.unit : far(h.px, h.py, q.x, q.y) / U) - .35) ** 2;   // a neighbour of the tapped spot counts for less
   for (const h of all.map(v => ({ ...v, T: worth(v) })).sort((a, b) => b.T - a.T)) {
     const d = game.done.find(v => { const s = spotIn(v, h.P); return where ? far(v.px, v.py, h.px, h.py) < U * .46 : s && far(...s, h.cx, h.cy) < h.P.unit * .46; });
-    if (d && (!where || spotIn(d, h.P)) || out.some(o => same(o, h))) continue;
+    if (d && (!where || spotIn(d, h.P)) || ruled(h) || out.some(o => same(o, h))) continue;
     if (d) h.d = d;                                         // filled by a piece seen only in other photos, so this may be the same piece again
     out.push(h);
     if (out.length === 40) break;
@@ -1150,19 +1163,22 @@ function fit(P) {                                           // learn one photo's
   }
   cal.c = Math.min(1, .25 + use.length / 10); cal.s0 = clamp(middle(use.map(a => a.s)), .72, 1.4); cal.ds = .1;
 }
+function forget(h) { game.anchors = game.anchors.filter(a => a.photo !== h.P.id || a.x === undefined || far(a.x * h.P.w, a.y * h.P.h, h.cx, h.cy) > h.P.unit * .46); }
 function anchor(h) {
-  game.anchors.push({ r: h.r, q: h.q, s: h.s, photo: h.P.id });
+  forget(h);
+  game.anchors.push({ x: h.cx / h.P.w, y: h.cy / h.P.h, r: h.r, q: h.q, s: h.s, photo: h.P.id });
   const mine = game.anchors.filter(a => a.photo === h.P.id);
   if (mine.length > 40) game.anchors.splice(game.anchors.indexOf(mine[0]), 1);
   fit(h.P); store.set('game', game);
 }
+const spots = P => P.list ??= crew.ask(0, { op: 'spots', photo: P.id, list: P.seen.map(([x, y]) => [x * P.f, y * P.f]) }).catch(e => { P.list = null; throw e; });   // its separate pieces, the most detailed first
 async function learnAll() { for (const p of phos.slice()) await learn(p); }
 async function learn(P) {                                   // while nobody is searching, try the clearest pieces to learn the colours
   const known = () => game.anchors.filter(a => a.photo === P.id).length;
   if (P.taught || P.seen.length < 8 || known() >= 8) return;
   const G = pic; P.taught = true;
   try {
-    const list = await crew.ask(0, { op: 'spots', photo: P.id, list: P.seen.map(([x, y]) => [x * P.f, y * P.f]) });
+    const list = await spots(P);
     let tried = 0;
     for (const s of list.slice(0, 24)) {
       while (busy) await nap(200);
@@ -1171,10 +1187,55 @@ async function learn(P) {                                   // while nobody is s
       if (!phos.includes(P) || pic !== G) return;
       const g = rank(all, { kind: 'where', x: s.x / P.f, y: s.y / P.f });
       tried++;
+      if (g.length && g[0].p >= SURE) P.hits.set(s, g[0]);
       if (g.length && g[0].p > .95 && g[0].z > .75) anchor(g[0]);
       if (tried === 16 && known() < 2) { hint = `None of the first 16 pieces${phos.length > 1 ? ` in photo ${phos.indexOf(P) + 1}` : ''} matched well. Under Photos, check the picture\'s corners and the number of pieces, or take a closer photo.`; if (view.mode === 'idle') render(); }
     }
   } catch { /* searching still works without this */ }
+}
+
+/* ---------- easy ones: the finder picks the pieces ---------- */
+const open = h => phos.includes(h.P) && !h.d && !game.done.some(d => { const s = spotIn(d, h.P); return far(d.px, d.py, h.px, h.py) < U * .46 || s && far(...s, h.cx, h.cy) < h.P.unit * .46; });
+async function hunt() {                                     // the next strong match; nothing if it was interrupted, end if there are no more
+  const G = pic;
+  for (const P of phos.slice()) {
+    const list = P.seen.length ? await spots(P) : [];
+    while (P.next < list.length) {
+      while (busy) await nap(200);
+      if (!view.easy || pic !== G || !phos.includes(P)) return {};
+      const s = list[P.next++], x = s.x / P.f, y = s.y / P.f;
+      if (view.mode === 'scout') render();
+      if (game.done.some(d => { const o = spotIn(d, P); return o && far(...o, x, y) < P.unit * .46; })) continue;
+      let h = P.hits.get(s);
+      P.hits.delete(s);
+      if (!h) {
+        const all = await sweep('where', P, s.x, s.y);
+        if (pic !== G || !phos.includes(P)) return {};
+        h = rank(all, { kind: 'where', x, y })[0];
+      }
+      if (h && h.p >= SURE && open(h)) return { h };
+    }
+  }
+  for (const P of phos) P.next = 0;
+  return { end: true };
+}
+async function easy() {
+  const v = view = { mode: 'scout', easy: true };
+  want = null; render();
+  while (view === v) {
+    const r = await (ahead ??= hunt().catch(() => ({ fail: true })));
+    if (view !== v) return;                                 // what it found waits for the next time
+    ahead = null;
+    if (r.fail) view = { mode: 'error' };
+    else if (r.end) view = { mode: 'spent' };
+    else if (r.h && open(r.h)) {
+      const h = r.h;
+      view = { mode: 'guess', easy: true, q: { kind: 'where', P: h.P, x: h.cx, y: h.cy }, g: [h], i: 0 };
+      showPhoto(h.P); phoPane.show(h.cx, h.cy, h.P.unit * 8); aim(); sound.play('found');
+      ahead = hunt().catch(() => ({ fail: true }));         // look for the one after while this one is being placed
+    }
+    render();
+  }
 }
 
 /* ---------- the finder ---------- */
@@ -1189,23 +1250,27 @@ function aim() {                                            // ring the guess in
   if (view.q.kind === 'where') picPane.show(h.px, h.py, U * 9); else { showPhoto(h.P); phoPane.show(h.cx, h.cy, h.P.unit * 8); }
 }
 function put(id, t) { const e = $(id); if (e.textContent !== t) e.textContent = t; }
-function card({ head, turn = '', note = '', yes = '', no = '', bar = -1, pair = null }) {
+function card({ head, turn = '', note = '', yes = '', no = '', alt = '', bar = -1, pair = null }) {
   put('head', head); put('turn', turn); put('note', note); $('note').hidden = !note;
-  for (const [id, t] of [['yes', yes], ['no', no]]) { put(id, t); $(id).hidden = !t; }
+  for (const [id, t] of [['yes', yes], ['no', no], ['alt', alt]]) { put(id, t); $(id).hidden = !t; }
   $('acts').hidden = !yes && !no; $('bar').hidden = bar < 0; if (bar >= 0) $('bar').value = bar;
   $('shots').hidden = !pair; if (pair) shots(pair);
 }
 function render() {
   const v = view, h = v.g && v.g[v.i], where = v.q && v.q.kind === 'where', n = game.done.length;
-  if (v.mode === 'busy') card({ head: where ? 'Looking for its place' : 'Looking for that piece', bar: v.at || 0, note: v.at > .3 ? 'Not certain yet, so taking a wider look.' : 'This can take a few seconds.' });
-  else if (v.mode === 'guess' && h.d) card({ head: 'This one looks placed already', turn: turnText(h.a), note: 'You filled that place with a piece from another photo. If this is the same piece, mark it here too.', yes: 'Same piece', no: v.g.length > 1 ? `Next guess (${v.i + 1} of ${v.g.length})` : '', pair: h });
-  else if (v.mode === 'guess') card({ head: h.p >= .85 ? where ? 'Strong match' : 'Found it' : h.p >= .45 ? where ? 'Likely match' : 'Probably this one' : 'Just a guess', turn: turnText(h.a), note: 'Do the two pictures agree? The arrow on the ring shows which side goes up.', yes: 'It fits', no: v.g.length > 1 ? `Next guess (${v.i + 1} of ${v.g.length})` : '', pair: h });
-  else if (v.mode === 'weak') card({ head: where ? 'No good match' : 'Can\'t see that piece', note: where ? 'It may be too plain, partly covered or upside down. Try tapping the middle of a piece with more detail.' : `It may be covered, too plain, or not in ${phos.length > 1 ? 'any of your photos' : 'this photo'}. Try tapping the middle of a more detailed spot.`, no: v.g.length ? 'Show the best guess' : '' });
+  const no = 'Not this one', alt = v.easy ? 'Skip' : v.i ? 'Undo' : '', more = !phos.some(p => p.seen.length) ? '' : v.easy ? 'Next easy one' : 'Show me easy ones';
+  if (v.mode === 'scout') card({ head: 'Looking for easy ones', bar: phos.reduce((s, p) => s + p.next, 0) / phos.reduce((s, p) => s + p.seen.length, 0) || 0, note: 'Checking your clearest pieces first.', no: 'Stop' });
+  else if (v.mode === 'busy') card({ head: where ? 'Looking for its place' : 'Looking for that piece', bar: v.at || 0, note: v.at > .3 ? 'Not certain yet, so taking a wider look.' : 'This can take a few seconds.' });
+  else if (v.mode === 'guess' && h.d) card({ head: 'This one looks placed already', turn: turnText(h.a), note: 'You filled that place with a piece from another photo. If this is the same piece, mark it here too.', yes: 'Same piece', no, alt, pair: h });
+  else if (v.mode === 'guess') card({ head: h.p >= .85 ? where ? 'Strong match' : 'Found it' : h.p >= .45 ? where ? 'Likely match' : 'Probably this one' : 'Just a guess', turn: turnText(h.a), note: 'Do the two pictures agree? The arrow on the ring shows which side goes up.', yes: 'It fits', no, alt, pair: h });
+  else if (v.mode === 'weak') card({ head: where ? 'No good match' : 'Can\'t see that piece', note: where ? 'It may be too plain, partly covered or upside down. Try tapping the middle of a piece with more detail.' : `It may be covered, too plain, or not in ${phos.length > 1 ? 'any of your photos' : 'this photo'}. Try tapping the middle of a more detailed spot.`, no: v.g.length ? 'Show the best guess' : '', yes: more });
+  else if (v.mode === 'out') card({ head: v.g.length > 1 ? 'No more guesses' : 'Ruled out', note: 'The finder won\'t suggest that again.', no: 'Undo', yes: more });
+  else if (v.mode === 'spent') card({ head: 'No more easy ones', note: 'Tap a piece or a spot instead. Each piece you place teaches the finder, so it may spot more later.', yes: more && 'Look again' });
   else if (v.mode === 'near') card({ head: v.piece ? 'Now tap the piece' : 'Now tap the spot', note: 'Aim for its middle. Pinch to zoom in or out.' });
-  else if (v.mode === 'placed') card({ head: 'Marked as placed', note: 'Tap another piece or spot to carry on.', no: 'Undo' });
+  else if (v.mode === 'placed') card({ head: 'Marked as placed', note: 'Tap another piece or spot to carry on.', no: 'Undo', yes: more });
   else if (v.mode === 'taken') card({ head: 'Already placed', note: 'You marked this one as in place.', no: 'Take it back out' });
   else if (v.mode === 'error') card({ head: 'That search failed', note: 'Tap again. If it keeps failing, reload the page: your puzzle is saved on this device.' });
-  else card({ head: 'Tap a piece, or a spot', note: hint || 'Tap a loose piece to see where it goes. Tap the picture to find the piece for that spot. The first tap zooms in.' });
+  else card({ head: 'Tap a piece, or a spot', note: hint || 'Tap a loose piece to see where it goes. Tap the picture to find the piece for that spot. The first tap zooms in.', yes: more });
   put('picTag', n ? `Finished picture: ${n.toLocaleString('en')} placed` : 'Finished picture: tap a spot');
   phoPane.draw(); picPane.draw();
 }
@@ -1229,13 +1294,20 @@ const picPane = new Pane($('picCv'), { max: 5, src: () => pic && pic.cv, paint: 
 
 /* ---------- buttons ---------- */
 $('yes').onclick = () => {
-  if (view.mode !== 'guess') return;
+  if (view.mode !== 'guess') { easy(); return; }
   const h = view.g[view.i], s = { photo: h.P.id, x: h.cx / h.P.w, y: h.cy / h.P.h }, d = h.d || { px: h.px, py: h.py, at: [] };
   d.at.push(s); if (!h.d) game.done.push(d);
-  anchor(h); view = { mode: 'placed', d, s, again: !!h.d }; sound.play('place'); render();
+  anchor(h); view = { mode: 'placed', d, s, again: !!h.d, easy: view.easy }; sound.play('place'); render();
 };
 $('no').onclick = () => {
-  if (view.mode === 'guess') { view.i = (view.i + 1) % view.g.length; aim(); }
+  if (view.mode === 'guess') {
+    const h = view.g[view.i++];
+    game.no.push({ photo: h.P.id, x: h.cx / h.P.w, y: h.cy / h.P.h, px: h.px, py: h.py });
+    forget(h); fit(h.P); store.set('game', game);           // a wrong match must not teach the colours
+    if (view.i < view.g.length) aim(); else view.mode = 'out';
+  }
+  else if (view.mode === 'out') { takeBack(); return; }
+  else if (view.mode === 'scout') view = { mode: 'idle' };
   else if (view.mode === 'weak') { view.mode = 'guess'; aim(); }
   else if (view.d) {
     if (view.again) view.d.at = view.d.at.filter(s => s !== view.s);   // undo only this mark: the piece was placed before it
@@ -1244,6 +1316,8 @@ $('no').onclick = () => {
   }
   render();
 };
+function takeBack() { game.no.pop(); store.set('game', game); view.i--; view.mode = 'guess'; aim(); render(); }
+$('alt').onclick = () => { if (view.easy) easy(); else takeBack(); };
 $('photos').onclick = () => hub();
 $('back').onclick = () => openFinder();
 $('adjBack').onclick = () => { adj = null; store.drop('draft'); if (queue.length || total > 1) nextLoose(!!pho); else { total = 0; hub(trouble.trim()); trouble = ''; } };
@@ -1290,6 +1364,7 @@ async function openLoose() {                                // returns how many 
 function upToDate(g) {                                      // a game saved with a single photo, in today's form
   const p = phos[0];
   return {
+    no: g.no || [],
     anchors: g.anchors.map(a => a.photo === undefined ? { ...a, photo: p && p.id } : a),
     done: g.done.map(d => d.at ? d : { px: d.px, py: d.py, at: p && d.photo === p.id ? [{ photo: p.id, x: d.cx / p.w, y: d.cy / p.h }] : [] })
   };
