@@ -46,5 +46,11 @@
     "title": "Sudoku",
     "description": "A new easy, medium and hard puzzle every day, plus random ones.",
     "live": true
+  },
+  {
+    "slug": "tetris",
+    "title": "Block and Roll",
+    "description": "Stack the falling blocks, clear the lines, keep up.",
+    "live": true
   }
 ]

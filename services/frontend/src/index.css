@@ -233,6 +233,11 @@ a.game-card:hover {
   --accent: #ffa64d;
   --on-accent: #2a1300;
 }
+.game-tetris {
+  --field: light-dark(#4a515f, #2b303a);
+  --accent: #ff5470;
+  --on-accent: #2b0009;
+}
 
 .site-footer {
   display: flex;
