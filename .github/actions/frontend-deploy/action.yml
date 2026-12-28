@@ -74,7 +74,7 @@ runs:
         apiToken: ${{ steps.secrets.outputs.cloudflare_api_token }}
         accountId: ${{ inputs.cloudflare_account_id }}
         # renovate: datasource=npm depName=wrangler
-        wranglerVersion: '4.176.0'
+        wranglerVersion: '4.176.1'
         command: deploy --config services/realtime/wrangler.jsonc --name ${{ inputs.app_name }}-realtime-${{ inputs.environment }} --var ENVIRONMENT:${{ inputs.environment }} --message ${{ inputs.commit }} --tag ${{ steps.config.outputs.version }}
 
     - name: Name this environment's relay
@@ -91,5 +91,5 @@ runs:
         apiToken: ${{ steps.secrets.outputs.cloudflare_api_token }}
         accountId: ${{ inputs.cloudflare_account_id }}
         # renovate: datasource=npm depName=wrangler
-        wranglerVersion: '4.176.0'
+        wranglerVersion: '4.176.1'
         command: deploy --config services/frontend/wrangler.jsonc --name ${{ inputs.app_name }}-${{ inputs.environment }} --assets services/frontend/dist --domains ${{ steps.config.outputs.domain }} --message ${{ inputs.commit }} --tag ${{ steps.config.outputs.version }}
