@@ -12,6 +12,8 @@ const OPEN = 1
  *                 {t:'say', data} to the host. {t:'leave'}. {t:'end'} host only.
  * Room to device: {t:'welcome', id, key, state, players, here}, {t:'state', data}, {t:'mine', id, data},
  *                 {t:'say', id, data}, {t:'here', here}, {t:'bye', reason} last of all: don't come back.
+ *                 A player who leaves is a 'mine' with no data.
+ * A random round has no host and no stages: everyone in it is a player.
  */
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -23,11 +25,13 @@ export class Room extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
   }
 
+  /** `host` is the host's key, or null for a random round. */
   async open(code, game, host) {
     await this.clear()
     const now = Date.now()
     this.kv.put('room', { code, game, opened: now, host, players: [] })
     this.kv.put('used', now)
+    if (host === null) this.kv.put('empty', now)
     await this.ctx.storage.setAlarm(this.due())
   }
 
@@ -47,6 +51,7 @@ export class Room extends DurableObject {
     for (const socket of before) close(socket, 'replaced')
     this.kv.put('room', room)
     if (instead) this.kv.delete(`mine:${instead}`)
+    this.kv.delete('empty')
     this.used()
 
     const { 0: client, 1: server } = new WebSocketPair()
@@ -60,11 +65,13 @@ export class Room extends DurableObject {
 
   /** Finds who is joining, by the private key they were given, or adds them to `room`, `instead` of a player who has gone. */
   member(room, role, key) {
+    if (room.host === null && role !== 'player') return { refused: 'bad-message' }
     if (role === 'stage') return { id: `stage-${crypto.randomUUID()}` }
     if (role === 'host') return key === room.host ? { id: 'host', key } : { refused: 'host-taken' }
     if (role !== 'player') return { refused: 'bad-message' }
     const known = room.players.find((player) => player.key === key)
     if (known) return known
+    if (!this.space(room)) return { refused: 'full' }
     const player = { id: crypto.randomUUID().slice(0, 8), key: crypto.randomUUID() }
     let instead
     if (room.players.length >= this.limits.devices) {
@@ -75,6 +82,17 @@ export class Room extends DurableObject {
     }
     room.players.push(player)
     return { ...player, instead }
+  }
+
+  /** A random round keeps the place of a player whose phone is locked, so a newcomer never takes it. */
+  space(room) {
+    return room.host !== null || (room.players.length < this.limits.devices && Date.now() - room.opened < this.limits.newcomersFor)
+  }
+
+  /** How many are playing this random round now, or -1 if it can't take another. */
+  playing() {
+    const room = this.kv.get('room')
+    return room && this.space(room) ? this.here().players.length : -1
   }
 
   async webSocketMessage(socket, raw) {
@@ -111,11 +129,19 @@ export class Room extends DurableObject {
   }
 
   webSocketClose(socket) {
-    this.tellHere(socket)
+    return this.gone(socket)
   }
 
   webSocketError(socket) {
+    return this.gone(socket)
+  }
+
+  /** Nobody ends a random round, so it closes soon after its last player has gone. */
+  async gone(socket) {
     this.tellHere(socket)
+    if (this.kv.get('room')?.host !== null || this.sockets().length || this.kv.get('empty')) return
+    this.kv.put('empty', Date.now())
+    await this.ctx.storage.setAlarm(this.due())
   }
 
   leave(socket, id) {
@@ -123,8 +149,9 @@ export class Room extends DurableObject {
     room.players = room.players.filter((player) => player.id !== id)
     this.kv.put('room', room)
     this.kv.delete(`mine:${id}`)
+    this.tell({ t: 'mine', id, data: null }, socket)
     close(socket, 'left')
-    this.tellHere(socket)
+    return this.gone(socket)
   }
 
   async alarm() {
@@ -134,7 +161,8 @@ export class Room extends DurableObject {
   }
 
   due() {
-    return Math.min(this.kv.get('used') + this.limits.unusedFor, this.kv.get('room').opened + this.limits.openFor)
+    const empty = this.kv.get('empty')
+    return Math.min(this.kv.get('used') + this.limits.unusedFor, this.kv.get('room').opened + this.limits.openFor, empty ? empty + this.limits.emptyFor : Infinity)
   }
 
   /** Saved about once a minute, not on every message, because the free plan counts writes. */

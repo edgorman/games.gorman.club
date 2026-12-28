@@ -22,7 +22,7 @@ html.at-menu main{display:none!important}
 .gm .gm-mode>[data-menu-mode=daily],.gm .gm-in .go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .gm .gm-mode>[data-menu-mode=daily]:hover,.gm .gm-in .go:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
 .gm .gm-in button:disabled{opacity:.45;cursor:not-allowed;border-style:dashed;background:none}
-.gm [data-menu-mode=resume]{margin-top:var(--s-2)}
+.gm [data-menu-mode=resume],.gm [data-menu-mode=another]{margin-top:var(--s-2)}
 .gm-more{display:grid;gap:var(--s-3);border-top:1px solid var(--line);padding-top:var(--s-5)}
 .gm .gm-in :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .gm-art{position:relative;display:grid;place-items:center;min-height:300px;overflow:hidden;background:var(--field)}

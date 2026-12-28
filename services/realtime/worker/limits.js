@@ -9,6 +9,9 @@ const LIMITS = {
   messageBytes: 16 * 1024,
   unusedFor: HOUR,
   openFor: 6 * HOUR,
+  // Random rounds only.
+  newcomersFor: 10 * MINUTE,
+  emptyFor: 2 * MINUTE,
 }
 
 // Both environments share one free allowance, so staging gets few rooms, but testing opens them often.
