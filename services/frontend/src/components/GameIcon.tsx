@@ -129,7 +129,7 @@ const ICONS: Record<string, ReactNode> = {
       <ellipse cx="32" cy="50" rx="29" ry="11" fill="var(--accent)" />
       <ellipse cx="37" cy="48" rx="8" ry="3" fill="var(--on-accent)" />
       <path d="M37 48V5" fill="none" stroke="#fff" strokeWidth="3.500" strokeLinecap="round" />
-      <path d="M37 5 12 14l25 10z" fill="var(--on-accent)" stroke="#fff" strokeWidth="2.500" strokeLinejoin="round" />
+      <path d="M37 5 12 14l25 10z" fill="#e0322b" stroke="#fff" strokeWidth="2.500" strokeLinejoin="round" />
       <circle cx="17" cy="48" r="6" fill="#fff" stroke="var(--on-accent)" strokeWidth="1.500" />
     </>
   ),
