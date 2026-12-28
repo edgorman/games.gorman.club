@@ -37,7 +37,7 @@ describe('worker', () => {
     const response = await get('https://example.com/sitemap.xml')
     expect(response.headers.get('Content-Type')).toContain('application/xml')
     const listed = [...(await response.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(([, loc]) => loc)
-    const live = games.filter((game) => game.live).map((game) => `https://example.com/${game.slug}/`)
+    const live = games.filter((game) => game.live && !game.stagingOnly).map((game) => `https://example.com/${game.slug}/`)
     expect(listed).toEqual(['https://example.com/', ...live])
   })
 

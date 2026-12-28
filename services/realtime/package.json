@@ -1,0 +1,21 @@
+{
+  "name": "realtime",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.js",
+    "lint": "oxlint",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "miniflare": "^5.20261217.1",
+    "oxlint": "^1.92.0",
+    "quickpickle": "^1.12.0",
+    "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "uuid": "^14.0.0"
+  }
+}

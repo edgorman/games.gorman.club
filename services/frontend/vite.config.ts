@@ -17,6 +17,8 @@ const gamePages: Plugin = {
 }
 
 export default defineConfig({
+  // The relay that `moon run :dev` also starts (services/realtime/dev.js).
+  server: { proxy: { '/api/rooms': { target: 'http://localhost:8787', ws: true } } },
   plugins: [react(), gamePages],
   test: {
     environment: 'jsdom',

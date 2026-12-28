@@ -1,0 +1,206 @@
+import { After, Given, Then, When } from 'quickpickle'
+import { expect, vi } from 'vitest'
+import { limits } from '../worker/limits.js'
+import { start } from '../local.js'
+
+const SITE = 'https://games.example'
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const until = (check) => vi.waitFor(check, { timeout: 4000, interval: 20 })
+
+/** What a page would know: the messages it got, and why it was disconnected. */
+class Device {
+  constructor(socket) {
+    Object.assign(this, { socket, got: [], closed: null, all: {} })
+    socket.accept()
+    socket.addEventListener('message', ({ data }) => {
+      const message = JSON.parse(data)
+      this.got.push(message)
+      if (message.t === 'welcome') Object.assign(this, { id: message.id, key: message.key, shows: message.state, all: message.players })
+      if (message.t === 'state') this.shows = message.data
+      if (message.t === 'mine') this.all[message.id] = message.data
+      if (message.t === 'bye') this.closed = message.reason
+    })
+  }
+  send(t, data) {
+    this.socket.send(JSON.stringify({ t, data }))
+  }
+}
+
+const relay = (world) => (world.relay ??= start({ bindings: { LIMITS: world.limits ?? {}, ENVIRONMENT: world.environment ?? 'prod' } }))
+
+async function openRoom(world, address = '192.0.2.1', headers = {}) {
+  const init = { method: 'POST', body: JSON.stringify({ game: 'demo' }), headers: { 'CF-Connecting-IP': address, ...headers } }
+  const response = await relay(world).dispatchFetch(`${SITE}/api/rooms`, init)
+  return { status: response.status, ...(await response.json()) }
+}
+
+async function join(world, code, role, { key = '', game = 'demo' } = {}) {
+  const response = await relay(world).dispatchFetch(`${SITE}/api/rooms/${code}?game=${game}&role=${role}&key=${key}`, { headers: { Upgrade: 'websocket' } })
+  const device = new Device(response.webSocket)
+  await until(() => expect(device.id ?? device.closed).toBeTruthy())
+  world.last = device
+  return device
+}
+
+After(async (world) => {
+  await world.relay?.dispose()
+})
+
+Given('a room {word} with a host and a stage', async (world, name) => {
+  const { code } = await openRoom(world)
+  const stage = await join(world, code, 'stage')
+  const host = await join(world, code, 'host')
+  world[name] = { code, stage, host, devices: [stage, host] }
+})
+
+Given('a room {word} with players Ann and Bob', async (world, name) => {
+  const { code } = await openRoom(world)
+  world.Ann = await join(world, code, 'player')
+  world.Bob = await join(world, code, 'player')
+  world[name] = { code, devices: [world.Ann, world.Bob] }
+})
+
+Given('production has as many rooms open as it can', async (world) => {
+  const opened = []
+  for (let i = 0; i < limits({}).rooms; i++) opened.push(await openRoom(world, `192.0.2.${i}`))
+  const { code } = opened[0]
+  const stage = await join(world, code, 'stage')
+  const host = await join(world, code, 'host')
+  world.A = { code, host, devices: [stage, host] }
+  expect((await openRoom(world, '198.51.100.1')).error).toBe('busy')
+})
+
+Given('rooms close after 1 second without use', (world) => {
+  world.limits = { unusedFor: 1000 }
+})
+
+Given('rooms close 2 seconds after opening', (world) => {
+  world.limits = { openFor: 2000, unusedFor: 1000 }
+})
+
+When('the host of room {word} shows {string}', async (world, name, text) => {
+  world[name].host.send('state', text)
+  await until(() => expect(world[name].stage.shows).toBe(text))
+})
+
+When('a stage enters {}', async (world, what) => {
+  const codes = { 'a code no room has': world.A.code === 'ZZZZ' ? 'XXXX' : 'ZZZZ', 'something that is not a code': 'hello1' }
+  await join(world, codes[what] ?? world.A.code, 'stage', { game: what.endsWith('another game') ? 'other' : 'demo' })
+})
+
+When('a {word} in room {word} tries to show {string}', async (world, role, name, text) => {
+  const device = await join(world, world[name].code, role)
+  device.send('state', text)
+})
+
+When('a second host enters room {word}\'s code', (world, name) => join(world, world[name].code, 'host'))
+
+When('another stage enters room {word}\'s code', (world, name) => join(world, world[name].code, 'stage'))
+
+When(/^(Ann|Bob) moves to "(.*)"$/, async (world, name, place) => {
+  world[name].send('mine', place)
+  const others = world.A.devices.filter((device) => device !== world[name])
+  await until(() => others.forEach((device) => expect(device.all[world[name].id]).toBe(place)))
+})
+
+When('the room has gone to sleep', async (world) => {
+  // What the runtime does by itself after ten quiet seconds.
+  await relay(world).unsafeEvictDurableObject('relay', 'Room', { name: world.A.code, webSockets: 'hibernate' })
+})
+
+When('the host of room {word} drops out and returns', async (world, name) => {
+  const { host, code } = world[name]
+  host.socket.close()
+  world.before = host
+  world[name].host = await join(world, code, 'host', { key: host.key })
+})
+
+When('Ann drops out and returns', async (world) => {
+  const before = world.Ann
+  before.socket.close()
+  world.Ann = await join(world, world.A.code, 'player', { key: before.key })
+  expect(world.Ann.id).toBe(before.id)
+  world.A.devices = [world.Ann, world.Bob]
+})
+
+When(/^(production|staging|one home|one room|one device) tries (\d+) (.*)$/, async (world, who, many, what) => {
+  if (who === 'staging') world.environment = 'stag'
+  world.results = []
+  const note = (reason) => world.results.push(reason ?? 'allowed')
+  if (what === 'open rooms') for (let i = 0; i < many; i++) note((await openRoom(world, `192.0.2.${i}`)).error)
+  if (what === 'new rooms in an hour') for (let i = 0; i < many; i++) note((await openRoom(world, `2001:db8:1:2::${i + 1}`)).error)
+  if (what === 'devices') {
+    const { code } = await openRoom(world)
+    for (let i = 0; i < many; i++) note((await join(world, code, 'stage')).closed)
+  }
+  if (what === 'messages in a second') {
+    const { code } = await openRoom(world)
+    const host = await join(world, code, 'host')
+    const stage = await join(world, code, 'stage')
+    for (let i = 0; i < many; i++) host.send('state', i)
+    await until(() => expect(host.closed).toBeTruthy())
+    world.results = [...stage.got.filter(({ t }) => t === 'state').map(() => 'allowed'), host.closed]
+  }
+})
+
+When('the host of room {word} shows 17 KB of text', (world, name) => {
+  world.last = world[name].host
+  world.last.send('state', 'x'.repeat(17 * 1024))
+})
+
+When('the host of one ends it', (world) => {
+  world.A.host.send('end')
+})
+
+When('{int} seconds pass', (_world, seconds) => pause(seconds * 1000))
+
+When('the host of room {word} keeps using it for {int} seconds', async (world, name, seconds) => {
+  for (let i = 0; i < seconds * 4 && !world[name].host.closed; i++) {
+    world[name].host.send('state', i)
+    await pause(250)
+  }
+  // Closed for its age, not for lack of use.
+  expect(world[name].stage.shows).toBeGreaterThan(5)
+})
+
+When('a page on {string} asks for a room', async (world, origin) => {
+  world.answer = await openRoom(world, undefined, { Origin: origin })
+})
+
+Then('the stage of room {word} shows {string}', (world, name, text) => until(() => expect(world[name].stage.shows).toBe(text)))
+
+Then('the stage of room {word} shows nothing', async (world, name) => {
+  await pause(200)
+  expect(world[name].stage.shows).toBeNull()
+})
+
+Then(/^it is (?:refused|disconnected) because of "(.*)"$/, (world, reason) => until(() => expect(world.last.closed).toBe(reason)))
+
+Then('everyone in room {word} sees Ann at {string} and Bob at {string}', async (world, name, ann, bob) => {
+  // A device knows its own place already, so one that joins now stands for what the room remembers.
+  const watcher = await join(world, world[name].code, 'stage')
+  const place = (text) => (text === 'nowhere' ? null : text)
+  expect(watcher.all).toEqual({ [world.Ann.id]: place(ann), [world.Bob.id]: place(bob) })
+})
+
+Then('it is still the host, and sees {string}', (world, text) => {
+  expect(world.last).toMatchObject({ id: 'host', key: world.before.key, shows: text })
+})
+
+Then('it sees {string}', (world, text) => {
+  expect(world.last.shows).toBe(text)
+})
+
+Then('{int} are allowed, and the next is refused because of {string}', (world, allowed, reason) => {
+  expect(world.results).toEqual([...Array(allowed).fill('allowed'), reason])
+})
+
+Then('its devices are told that it {string}', (world, reason) =>
+  until(() => world.A.devices.forEach((device) => expect(device.closed).toBe(reason))))
+
+Then('another room can be opened', (world) =>
+  until(async () => expect((await openRoom(world, '198.51.100.2')).status).toBe(201)))
+
+Then('the answer is {int}', (world, status) => {
+  expect(world.answer.status).toBe(status)
+})

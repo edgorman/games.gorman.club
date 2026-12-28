@@ -8,6 +8,7 @@ Rules for coding agents and contributors. The reasons behind them are in [`docs/
 4. [Releases and deploys](docs/decisions/0004-releases-and-deploys.md)
 5. [Infrastructure](docs/decisions/0005-infrastructure.md)
 6. [The behaviour contract](docs/decisions/0006-behaviour-contract.md)
+7. [Playing across devices](docs/decisions/0007-realtime.md)
 
 Claude Code loads this file through its `agents-md` plugin, but only while the repository has no `CLAUDE.md`.
 
@@ -18,6 +19,7 @@ Claude Code loads this file through its `agents-md` plugin, but only while the r
 | `services/frontend` | Vite/React hub on a Cloudflare Worker with static assets |
 | `services/frontend/public/<game>` | One self-contained page for each game |
 | `services/frontend/src/games.json` | The list of games the hub, the sitemap and the smoke test read |
+| `services/realtime` | The relay that joins a game's devices in a room: a Cloudflare Worker with Durable Objects, behind `/api/rooms` |
 | `services/*/features` | The business rules each service enforces, as scenarios its tests run |
 | `infrastructure` | Terraform: `root` once, `env` once per environment, `config/` for each (`root`, `stag`, `prod`); `bootstrap.sh` |
 | `.github` | Workflows, composite actions, `settings.yml` (branch protection) |
@@ -28,10 +30,10 @@ Claude Code loads this file through its `agents-md` plugin, but only while the r
 ```sh
 proto install                                   # pinned toolchain
 moon ci --base origin/main                      # what CI runs on this branch
-moon run :dev                                   # the site on http://localhost:5173
+moon run :dev                                   # the site on http://localhost:5173, and the relay
 ```
 
-Without `moon`: `npm test && npm run lint && npm run build` in `services/frontend`, `terraform fmt -check -recursive infrastructure`.
+Without `moon`: `npm test && npm run lint && npm run build` in `services/frontend`, `npm test && npm run lint` in `services/realtime`, `terraform fmt -check -recursive infrastructure`.
 
 In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the toolchain. `infra-*:validate` can't run there (no Terraform registry).
 
@@ -39,7 +41,7 @@ In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the to
 
 - Never apply or deploy by hand (`terraform apply`, `wrangler`). The workflows do it, and `.claude/settings.json` denies them. The one exception is `infrastructure/bootstrap.sh` ([5](docs/decisions/0005-infrastructure.md)).
 - Everything in `services/frontend/public` is published. Keep notes, question sources and secrets out of it.
-- Add a game by following [getting started](docs/getting-started.md#4-add-a-game). It stays one page that shares only the theme and the stats code, and nothing in the hub depends on what is inside it ([2](docs/decisions/0002-frontend.md)).
+- Add a game by following [getting started](docs/getting-started.md#4-add-a-game). It stays one page that shares only the theme, the stats code and the room code, and nothing in the hub depends on what is inside it ([2](docs/decisions/0002-frontend.md)).
 - Prefix a game's `localStorage` keys with `games_<game>_`, because all the games share one store ([2](docs/decisions/0002-frontend.md)).
 - Business rules are the scenarios in `services/*/features`. Write a new rule's scenario first and agree it with the user. Never change an existing one to make code pass; a rule the user wants changed needs a `Behaviour-Change:` line in the pull request body ([6](docs/decisions/0006-behaviour-contract.md)).
 - Update the README's architecture diagram when you add a service.

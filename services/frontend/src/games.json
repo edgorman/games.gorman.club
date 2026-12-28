@@ -70,5 +70,12 @@
     "title": "Daily Golf",
     "description": "Nine new 3D holes every day: read the wind, swing, putt.",
     "live": true
+  },
+  {
+    "slug": "room-demo",
+    "title": "Room Demo",
+    "description": "Try a TV, a host and players on different devices. Staging only.",
+    "live": true,
+    "stagingOnly": true
   }
 ]

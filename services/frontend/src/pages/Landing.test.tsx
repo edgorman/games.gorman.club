@@ -27,6 +27,18 @@ describe('Landing', () => {
     expect(titles()).toHaveLength(games.length)
   })
 
+  it('hides a staging-only game in production, and nowhere else', () => {
+    const shown = (environment: string) => {
+      const config = { siteUrl: 'https://app.example.com', siteName: 'Example App', environment }
+      const { unmount } = renderWithApp(<Landing games={[game, { ...game, slug: 'trial', title: 'Trial', stagingOnly: true }]} />, { context: { config } })
+      const found = titles()
+      unmount()
+      return found
+    }
+    expect(shown('production')).toEqual(['Chess'])
+    expect(shown('staging')).toEqual(['Chess', 'Trial'])
+  })
+
   it('draws an icon for every game', () => {
     const { container } = renderWithApp(<Landing />)
     expect(container.querySelectorAll('.game-icon')).toHaveLength(games.length)

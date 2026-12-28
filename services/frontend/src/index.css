@@ -268,6 +268,12 @@ a.game-card:hover {
   --accent: #c8f04a;
   --on-accent: #1a2400;
 }
+.game-room-demo {
+  --field: light-dark(#d9dde3, #29313c);
+  --on-field: light-dark(#141a22, #ffffff);
+  --accent: #ffd23f;
+  --on-accent: #241a00;
+}
 
 .site-footer {
   display: flex;

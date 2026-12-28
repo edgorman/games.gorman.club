@@ -9,7 +9,7 @@ The site needs a staging and a production Worker on Cloudflare, with their domai
 - **`infrastructure/root`** holds what exists once, configured by `config/root`:
   - one GCP project with the Terraform state bucket, the frontend bucket and Secret Manager. Nothing a visitor uses runs there;
   - Workload Identity Federation and the Actions variables.
-- **`infrastructure/env`** is applied once per environment (`config/stag`, `config/prod`). It holds the environment's Cloudflare Worker, `games-gorman-club-<env>`. A backend's Cloud Run service and database would go here too.
+- **`infrastructure/env`** is applied once per environment (`config/stag`, `config/prod`). It holds the environment's Cloudflare Worker, `games-gorman-club-<env>`. A backend's Cloud Run service and database would go here too. The relay's Worker doesn't: it has no address or settings of its own, so its deploy creates it ([7](0007-realtime.md)).
   - Each environment has its own state, under its own prefix in the state bucket.
   - `frontend_hostname` in `config/<env>` is the one place an address is written. The deploys and the smoke test read it from there.
 - **Each deploy attaches the Worker's domain**, in the `gorman.club` zone, with `wrangler deploy --domains`. Terraform can't: Cloudflare refuses a custom domain on a Worker with no deployment (code 100124), and Terraform creates the Worker before anything is deployed to it. The deploy replaces any DNS record already at that address.

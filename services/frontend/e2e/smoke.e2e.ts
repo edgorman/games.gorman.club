@@ -33,6 +33,34 @@ test('the theme chosen on the hub carries over to every game and back', async ({
   }
 })
 
+test('a room carries the host and a player to the big screen', async ({ page, browser }) => {
+  const phone = async (button: string) => {
+    const device = await (await browser.newContext()).newPage()
+    await device.goto('/room-demo/')
+    await device.getByLabel('Room code').fill(new URL(page.url()).hash.slice(-4))
+    await device.getByRole('button', { name: button }).click()
+    return device
+  }
+  await page.goto('/room-demo/')
+  await page.getByRole('button', { name: 'Open a room on this screen' }).click()
+  await expect(page).toHaveURL(/#stage\/[A-Z]{4}$/)
+
+  const host = await phone('Be the host')
+  await host.getByRole('button', { name: 'One more' }).click()
+  await expect(page.locator('#number')).toHaveText('1')
+  await host.reload()
+  await expect(host.locator('#number')).toHaveText('1')
+
+  const player = await phone('Be a player')
+  await expect(page.locator('.dot')).toHaveCount(1)
+  await player.getByRole('button', { name: 'Buzz the host' }).click()
+  await expect(host.getByRole('status')).toContainText('buzzed')
+
+  await host.getByRole('button', { name: 'End the game for everyone' }).click()
+  await expect(page.getByRole('status')).toHaveText('The game has ended.')
+  await expect(player.getByRole('status')).toHaveText('The game has ended.')
+})
+
 test('/robots.txt and /sitemap.xml answer', async ({ request }) => {
   expect((await request.get('/robots.txt')).ok()).toBe(true)
   const response = await request.get('/sitemap.xml')
