@@ -1,18 +1,19 @@
 /* Draws the maps in public/places/maps from free outline data (docs/decisions/0002-frontend.md). Run it only to change a map:
 
-     mkdir /tmp/maps && cd /tmp/maps && npm init -y && npm i d3-geo d3-geo-projection topojson-client topojson-server topojson-simplify polylabel us-atlas@3
+     mkdir /tmp/maps && cd /tmp/maps && npm init -y && npm i d3-geo polygon-clipping polylabel topojson-client topojson-server topojson-simplify
      N=https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson
-     curl -fO $N/ne_10m_admin_0_countries.geojson -fO $N/ne_10m_admin_0_countries_gbr.geojson \
-          -fO $N/ne_10m_admin_1_states_provinces.geojson -fO $N/ne_110m_land.geojson \
+     curl -fO $N/ne_10m_admin_0_countries.geojson -fO $N/ne_10m_admin_0_countries_gbr.geojson -fO $N/ne_10m_admin_0_countries_lakes.geojson \
+          -fO $N/ne_10m_admin_1_states_provinces.geojson -fO $N/ne_10m_admin_1_states_provinces_lakes.geojson \
           -fO https://raw.githubusercontent.com/fraxen/tectonicplates/master/GeoJSON/PB2002_plates.json
-     cp <repo>/services/frontend/scripts/places-maps.mjs . && node places-maps.mjs . <repo>/services/frontend/public/places/maps
+     cp <repo>/services/frontend/scripts/places-maps.mjs . && POLYGON_CLIPPING_MAX_QUEUE_SIZE=8000000 node places-maps.mjs . <repo>/services/frontend/public/places/maps
 
-   A map is { w, h, land, lines, shapes: { id: path }, points: { id: [x, y, r] } }. land is what isn't an answer, lines are drawn on top
-   of everything, and points are where a name goes, with the radius of the largest circle that fits there. */
+   A map is { q, view, shapes: { id: rings }, points: { id: [lon, lat, r] }, land: { country: rings } }. A ring is [x, y, dx, dy, ...] in
+   steps of q degrees. view is the middle of the map and half its width and height, and points are where a place is, with the radius of the
+   largest circle that fits there, all in degrees. land is the countries nearby that are not answers. world.json has every country's rings, for the rest of the globe. */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { geoArea, geoAzimuthalEqualArea, geoCentroid, geoContains, geoMercator, geoNaturalEarth1 } from 'd3-geo'
-import { geoProject } from 'd3-geo-projection'
+import { geoArea, geoCentroid, geoContains } from 'd3-geo'
+import clipping from 'polygon-clipping'
 import polylabel from 'polylabel'
 import { feature, merge, neighbors } from 'topojson-client'
 import { topology } from 'topojson-server'
@@ -34,58 +35,79 @@ function group(features, idOf) {
   return [...parts].map(([id, all]) => make(id, merge(t, all.map((f) => t.objects.all.geometries[at.get(f)]))))
 }
 
-/** Whole units, each point from the one before it: a third of the size of the usual path. */
-function trace(polygonList) {
-  let d = ''
-  for (const ring of polygonList.flat()) {
-    const at = ring.slice(0, -1).map((c) => c.map(Math.round)).filter(([x, y], i, all) => !i || x !== all[i - 1][0] || y !== all[i - 1][1])
-    if (at.length < 3) continue
-    d += `M${at[0]}l${at.slice(1).map(([x, y], i) => `${x - at[i][0]},${y - at[i][1]}`).join(' ').replace(/[ ,]-/g, '-')}z`
+const RAD = Math.PI / 180
+/** Where a place is on a flat view of the globe from above `middle`, or null round the back. */
+function above([lon, lat], [lon0, lat0]) {
+  const l = (lon - lon0) * RAD, p = lat * RAD, p0 = lat0 * RAD
+  if (Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l) <= 0.05) return null
+  return [Math.cos(p) * Math.sin(l), Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l)]
+}
+/** The view that just holds these places. */
+function frame(coordinates, margin = 1.06) {
+  let middle = geoCentroid({ type: 'MultiPoint', coordinates }), half = [0, 0]
+  for (let i = 0; i < 8; i++) {
+    const at = coordinates.map((c) => above(c, middle)).filter(Boolean), xs = at.map((c) => c[0]), ys = at.map((c) => c[1])
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    half = [(x1 - x0) / 2, (y1 - y0) / 2]
+    middle = [middle[0] + Math.asin((x0 + x1) / 2) / RAD / Math.cos(middle[1] * RAD), middle[1] + Math.asin((y0 + y1) / 2) / RAD]
   }
-  return d
+  return [...middle, ...half.map((x) => Math.asin(Math.min(1, x * margin)) / RAD)].map((n) => Math.round(n * 100) / 100)
 }
 
-/** features are the answers, except those whose id starts with "_", which are land. Already flat ones need no projection. */
-function draw(name, { features, projection, w, h, lines, detail = 5, smallest = 6, ...rest }) {
-  const flat = projection ? geoProject(collect(features), projection) : collect(features)
-  const t = topology({ all: collect(flat.features.filter((f) => polygons(f.geometry).length)) }, 1e5)
-  const small = simplify(presimplify(t), detail), all = feature(small, small.objects.all).features
-  const shapes = {}, points = {}, land = []
-  for (const f of all) {
-    const parts = polygons(f.geometry).filter((p) => p[0].length > 3).sort((a, b) => area(b) - area(a))
-    const id = f.properties.id, kept = parts.filter((p, i) => (i === 0 && id[0] !== '_') || area(p) >= smallest)
-    // A place too small for this much detail keeps its true outline.
-    if (!kept.length || area(kept[0]) < 24) {
-      if (id[0] === '_') continue
-      const whole = polygons(flat.features.find((x) => x.properties.id === id).geometry).sort((a, b) => area(b) - area(a))
-      if (!whole.length) throw new Error(`${name}: ${id} is off the map`)
-      kept.splice(0, kept.length, whole[0])
-    }
-    const d = trace(kept)
-    if (id[0] === '_') { land.push(d); continue }
-    const spot = polylabel(kept[0], 1)
-    shapes[id] = d
-    points[id] = [...spot, spot.distance].map(Math.round)
+const CELL = 30
+/** Cuts a wide polygon on lines every 30 degrees, so that no piece reaches more than a quarter of the way round. globe.js leaves those lines undrawn. */
+function cells(polygon) {
+  const xs = polygon[0].map((c) => c[0]), ys = polygon[0].map((c) => c[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  if (x1 - x0 < 50 && y1 - y0 < 50) return [polygon]
+  const all = []
+  for (let x = Math.floor(x0 / CELL) * CELL; x < x1; x += CELL) for (let y = Math.floor(y0 / CELL) * CELL; y < y1; y += CELL) {
+    all.push(...clipping.intersection([polygon], [[[x, y], [x + CELL, y], [x + CELL, y + CELL], [x, y + CELL], [x, y]]]))
   }
-  const over = lines && trace(geoProject(lines, projection).features.flatMap((f) => polygons(f.geometry)))
-  const text = JSON.stringify({ w, h, ...rest, ...(land.length ? { land: land.join('') } : {}), ...(over ? { lines: over } : {}), shapes, points })
-  for (const f of features) if (f.properties.id[0] !== '_' && !points[f.properties.id]) throw new Error(`${name}: ${f.properties.id} is off the map`)
+  return all
+}
+const encode = (all, q) => all.flatMap(cells).flat().flatMap((ring) => {
+  const at = ring.slice(0, -1).map((c) => c.map((n) => Math.round(n / q))).filter(([x, y], i, r) => !i || x !== r[i - 1][0] || y !== r[i - 1][1])
+  return at.length < 3 ? [] : [at.flatMap(([x, y], i) => (i ? [x - at[i - 1][0], y - at[i - 1][1]] : [x, y]))]
+})
+
+const inside = (c, view, times) => {
+  const at = above(c, view)
+  return !!at && Math.abs(at[0]) < Math.sin(view[2] * RAD) * times && Math.abs(at[1]) < Math.sin(view[3] * RAD) * times
+}
+
+/** Every shape in one go, so that neighbours keep one border between them. */
+function outlines(features, detail, needed = () => false, view) {
+  const t = presimplify(topology({ all: collect(features) }, 1e6))
+  // Far from the view, which a player sees only by turning the globe, less will do.
+  if (view) for (const arc of t.arcs) for (const point of arc) if (!inside(point, view, 1.5)) point[2] /= 40
+  const small = simplify(t, detail)
+  return feature(small, small.objects.all).features.map((f, i) => {
+    const bySize = (g) => polygons(g).filter((p) => p[0].length > 3).sort((a, b) => area(b) - area(a))
+    const id = f.properties.id, kept = bySize(f.geometry).filter((p, n) => (n === 0 && needed(id)) || id === '_gaps' || area(p) > detail * 3)
+    // A place too small for this much detail keeps its true outline.
+    if (needed(id) && (!kept.length || area(kept[0]) < detail * 12)) kept.splice(0, kept.length, bySize(features[i].geometry)[0])
+    return { id, kept }
+  })
+}
+const SPOTS = { RUS: [45, 57] } // in the part of it that people look at
+
+function draw(name, { features, view, near = [], q, ...rest }) {
+  const answers = new Set(features.map((f) => f.properties.id)), shapes = {}, points = {}, land = {}
+  const step = q ?? [0.001, 0.002, 0.005, 0.01].findLast((n) => n < Math.max(view[2], view[3]) / 1500) ?? 0.001
+  for (const { id, kept } of outlines([...features, ...near], (Math.max(view[2], view[3]) / 260) ** 2, (id) => answers.has(id), name === 'tectonic-plates' ? undefined : view)) {
+    if (!answers.has(id)) { if (kept.length) land[id] = encode(kept, step); continue }
+    const squeeze = Math.cos(kept[0][0][0][1] * RAD), spot = polylabel(kept[0].map((ring) => ring.map(([x, y]) => [x * squeeze, y])), 0.005)
+    shapes[id] = encode(kept, step)
+    points[id] = [...(name === 'europe' && SPOTS[id] || [spot[0] / squeeze, spot[1]]), spot.distance].map((n) => Math.round(n * 1000) / 1000)
+  }
+  // Vatican City is too small for even one step, so it has a spot and no shape.
+  const text = JSON.stringify({ q: step, view, ...rest, points, shapes, ...(near.length ? { land } : {}) })
   writeFileSync(join(to, `${name}.json`), text + '\n')
   console.log(name, Object.keys(shapes).length, `${Math.round(text.length / 1024)} KB`)
 }
 
 rmSync(to, { recursive: true, force: true })
 mkdirSync(join(to, 'borders'), { recursive: true })
-
-/* ---- US states: the Census Bureau's shapes, with Alaska and Hawaii moved in ---- */
-{
-  const t = read('node_modules/us-atlas/states-albers-10m.json')
-  const states = feature(t, t.objects.states).features
-  draw('us-states', {
-    w: 1950, h: 1220,
-    features: states.map((f) => make((f.properties.name === 'District of Columbia' ? '_' : '') + f.properties.name.toLowerCase().replaceAll(' ', '-'), { type: 'MultiPolygon', coordinates: polygons(f.geometry).map((p) => p.map((ring) => ring.map(([x, y]) => [x * 2, y * 2]))) })),
-  })
-}
 
 /* ---- countries: Natural Earth's British view, with Kosovo ---- */
 const HOME = { B35: 'GEO', B37: 'GEO', HKG: 'CHN', MAC: 'CHN', ALD: 'FIN' }
@@ -98,17 +120,36 @@ const world = group([...british, ...worldly.filter((f) => ['SRB', 'KOS'].include
   world.push(make('GUF', { type: 'MultiPolygon', coordinates: france.geometry.coordinates.filter(guiana) }))
   france.geometry.coordinates = france.geometry.coordinates.filter((p) => !guiana(p))
 }
-// The Golan Heights belong to neither shape, so the land shows through there.
-const under = make('_under', worldly.find((f) => code(f) === 'ISR').geometry)
-const other = (features, answers) => [under, ...features.map((f) => (answers.has(f.properties.id) ? f : make(`_${f.properties.id}`, f.geometry)))]
+// Some disputed ground belongs to no shape in this view, such as the Golan Heights and Abyei. It is plain land.
+{
+  const all = topology({ world: collect(world), worldly: collect(worldly) }, 1e6), whole = (o) => merge(all, o.geometries).coordinates
+  const gaps = clipping.difference(whole(all.objects.worldly), whole(all.objects.world)).filter((p) => area(p) > 0.004)
+  world.push(make('_gaps', { type: 'MultiPolygon', coordinates: gaps }))
+}
+const country = (id) => world.find((f) => f.properties.id === id)
+/** The countries near a view that are not among `ids`. */
+const beyond = (view, ids) => world.filter((f) => !ids.includes(f.properties.id) && polygons(f.geometry).some((p) => p[0].some((c) => inside(c, view, 1.5))))
+{
+  const q = 0.02, all = outlines(world.filter((f) => f.properties.id !== '_gaps'), 0.02).filter(({ kept }) => kept.length)
+  const text = JSON.stringify({ q, shapes: Object.fromEntries(all.map(({ id, kept }) => [id, encode(kept, q)])) })
+  writeFileSync(join(to, 'world.json'), text + '\n')
+  console.log('world', all.length, `${Math.round(text.length / 1024)} KB`)
+}
+
+/* ---- US states ---- */
+{
+  const lakes = (name) => read(`ne_10m_admin_${name}_lakes.geojson`).features
+  const states = lakes('1_states_provinces').filter((f) => f.properties.adm0_a3 === 'USA').map((f) => make((f.properties.name === 'District of Columbia' ? '_' : '') + f.properties.name.toLowerCase().replaceAll(' ', '-'), f.geometry))
+  // The 48 that touch fill the view. Alaska and Hawaii are where they belong, a turn of the globe away.
+  const view = frame([[-124.7, 48.4], [-124.4, 40.3], [-117.1, 32.5], [-97.2, 25.9], [-80.4, 25.1], [-67, 44.8], [-95.2, 49.4]])
+  draw('us-states', { view, hide: ['USA'], features: states.filter((f) => f.properties.id[0] !== '_'), near: [...states.filter((f) => f.properties.id[0] === '_'), ...lakes('0_countries').filter((f) => code(f) === 'CAN').map((f) => make('CAN', f.geometry)), country('MEX')] })
+}
 
 /* ---- Europe ---- */
 const EUROPE = 'ALB AND AUT BLR BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA KOS LVA LIE LTU LUX MLT MDA MCO MNE NLD MKD NOR POL PRT ROU RUS SMR SRB SVK SVN ESP SWE CHE UKR GBR VAT'
 {
-  const w = 2000, h = 1800
-  const corners = { type: 'MultiPoint', coordinates: [[-23, 63], [-9.5, 37], [34.5, 34.6], [14.4, 35.6], [24.5, 34.8], [26, 71.2], [46, 54]] }
-  const projection = geoAzimuthalEqualArea().rotate([-12, -53]).fitExtent([[28, 28], [w - 28, h - 28]], corners).clipExtent([[0, 0], [w, h]])
-  draw('europe', { w, h, projection, features: other(world, new Set(EUROPE.split(' '))) })
+  const ids = EUROPE.split(' '), view = frame([[-23, 63], [-9.5, 37], [34.5, 34.6], [14.4, 35.6], [24.5, 34.8], [26, 71.2], [40, 55]])
+  draw('europe', { view, features: ids.map(country), near: beyond(view, ids) })
 }
 
 /* ---- English ceremonial counties, put together from the districts ---- */
@@ -126,12 +167,11 @@ const COUNTIES = {
 }
 {
   const county = new Map(Object.entries(COUNTIES).flatMap(([id, names]) => names.split('|').map((name) => [name, id])))
-  const districts = read('ne_10m_admin_1_states_provinces.geojson').features.filter((f) => f.properties.adm0_a3 === 'GBR' && f.properties.geonunit === 'England')
+  const britain = read('ne_10m_admin_1_states_provinces.geojson').features.filter((f) => f.properties.adm0_a3 === 'GBR'), districts = britain.filter((f) => f.properties.geonunit === 'England')
+  const others = group(britain.filter((f) => f.properties.geonunit !== 'England'), (f) => f.properties.geonunit)
   const england = group(districts, ({ properties: p }) => county.get(`${p.name} (${p.type_en})`) ?? county.get(p.name) ?? (p.region === 'Greater London' ? 'greater-london' : p.name.toLowerCase().replaceAll(' ', '-')))
-  const w = 1800, h = 2120
-  const main = { type: 'MultiPoint', coordinates: [[-5.75, 49.95], [1.77, 52], [-2, 55.82]] }
-  const projection = geoMercator().fitExtent([[20, 20], [w - 20, h - 20]], main).clipExtent([[0, 0], [w, h]])
-  draw('english-counties', { w, h, projection, features: [...world.filter((f) => ['GBR', 'IRL', 'FRA', 'IMN', 'BEL', 'NLD'].includes(f.properties.id)).map((f) => make(`_${f.properties.id}`, f.geometry)), ...england] })
+  const view = frame([[-5.75, 49.95], [1.77, 52], [-2, 55.82]])
+  draw('english-counties', { view, hide: ['GBR'], features: england, near: [...beyond(view, ['GBR']), ...others.map((f) => make(`_${f.properties.id}`, f.geometry))] })
 }
 
 /* ---- tectonic plates: Bird's 2003 model, with its microplates joined to the plate they are usually drawn with ---- */
@@ -141,10 +181,7 @@ const PLATES = {
 }
 {
   const plate = new Map(Object.entries(PLATES).flatMap(([id, codes]) => codes.split(' ').map((c) => [c, id])))
-  const w = 2000, h = 1040, projection = geoNaturalEarth1().fitExtent([[4, 4], [w - 4, h - 4]], { type: 'Sphere' })
-  // d3 reads a ring the other way round as everything outside it.
-  const wound = (g) => ({ type: 'MultiPolygon', coordinates: polygons(g).map((p) => (geoArea({ type: 'Polygon', coordinates: p }) > 2 * Math.PI ? p.map((r) => [...r].reverse()) : p)) })
-  draw('tectonic-plates', { w, h, projection, lines: read('ne_110m_land.geojson'), features: group(read('PB2002_plates.json').features, (f) => plate.get(f.properties.Code)).map((f) => make(f.properties.id, wound(f.geometry))) })
+  draw('tectonic-plates', { view: [0, 10, 90, 90], q: 0.05, features: group(read('PB2002_plates.json').features, (f) => plate.get(f.properties.Code)) })
 }
 
 /* ---- the neighbours of a country, printed too as the table in public/places/sets.js ---- */
@@ -155,13 +192,10 @@ const MISSED = [['BWA', 'ZMB'], ['ISR', 'SYR']] // a border of 150 metres, and t
   world.forEach((f, i) => { table[f.properties.id] = new Set(beside[i].map((j) => world[j].properties.id).filter((id) => id[0] !== '_')) })
   for (const [a, b] of MISSED) { table[a].add(b); table[b].add(a) }
   const chosen = Object.entries(table).filter(([id, all]) => id[0] !== '_' && !['GUF', 'KOS', 'PSX', 'SAH'].includes(id) && all.size >= 3).sort(([a], [b]) => (a < b ? -1 : 1))
-  const w = 2000, h = 1440
   for (const [id, all] of chosen) {
-    const home = world.find((f) => f.properties.id === id), parts = [...home.geometry.coordinates].sort((a, b) => geoArea({ type: 'Polygon', coordinates: b }) - geoArea({ type: 'Polygon', coordinates: a }))
-    const main = ISLANDS.has(id) ? home.geometry : { type: 'Polygon', coordinates: parts[0] }, [lon, lat] = geoCentroid(main)
-    const projection = geoAzimuthalEqualArea().rotate([-lon, -lat]).fitExtent([[w * 0.18, h * 0.18], [w * 0.82, h * 0.82]], main).clipExtent([[0, 0], [w, h]])
-    const near = (f) => f.properties.id === '_under' || polygons(f.geometry).some((p) => p[0].some((c) => { const [x, y] = projection(c); return x > -800 && x < w + 800 && y > -800 && y < h + 800 }))
-    draw(`borders/${id}`, { w, h, home: id, projection, detail: 14, smallest: 20, features: other(world, new Set([id, ...all])).filter(near) })
+    const parts = [...country(id).geometry.coordinates].sort((a, b) => geoArea({ type: 'Polygon', coordinates: b }) - geoArea({ type: 'Polygon', coordinates: a }))
+    const view = frame((ISLANDS.has(id) ? parts : [parts[0]]).flatMap((p) => p[0]), 1.5), ids = [id, ...all]
+    draw(`borders/${id}`, { view, home: id, features: ids.map(country), near: beyond(view, ids) })
   }
   console.log(chosen.map(([id, all]) => `  ${id}: '${[...all].sort().join(' ')}',`).join('\n'))
 }

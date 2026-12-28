@@ -779,11 +779,11 @@ Menu.page({
     const old = saved('run'), done = doneToday();
     return {
       title: 'Eat, grow, turn', text: 'Every fruit makes you longer. Every fifth brings a star, if you can reach it in time.',
-      sets: [{ name: 'speed', title: 'Solo speed', value: speed, choices: Object.keys(SPEEDS).map(n => [n, n]) },
-        { name: 'edge', title: 'Solo edges', value: walls ? 'Walls' : 'Wrap around', choices: Object.keys(EDGES).map(n => [n, n]) },
-        { name: 'board', title: 'Solo board', value: blocky ? 'Blocks' : 'Open', choices: Object.keys(BOARDS).map(n => [n, n]) }],
+      sets: [{ name: 'speed', title: 'Speed', value: speed, choices: Object.keys(SPEEDS).map(n => [n, n]) },
+        { name: 'edge', title: 'Edges', value: walls ? 'Walls' : 'Wrap around', choices: Object.keys(EDGES).map(n => [n, n]) },
+        { name: 'board', title: 'Board', value: blocky ? 'Blocks' : 'Open', choices: Object.keys(BOARDS).map(n => [n, n]) }],
       daily: (done ? `You scored ${plural(done.score, 'point')} today.` : 'A new board each day, the same for everyone, at normal speed with walls. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
-      solo: old ? `Random fruit. Your last game is at ${plural(old.s.score, 'point')}.` : 'Random fruit, at your own speed.', resume: !!old
+      solo: 'Random fruit, at your own speed.', resume: old && `Your last solo game, at ${plural(old.s.score, 'point')}.`
     };
   },
   choose(name, v) { if (name === 'speed') store.set('speed', speed = v); else if (name === 'edge') store.set('walls', walls = EDGES[v]); else store.set('blocks', blocky = BOARDS[v]); },

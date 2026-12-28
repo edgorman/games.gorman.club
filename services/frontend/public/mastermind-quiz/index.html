@@ -89,7 +89,6 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 .field{background:var(--field);color:#fff}
 .gm-art{background:linear-gradient(var(--field-deep),var(--field) 78%,var(--field-deep) 78%)}
 .gm-art .chair{position:absolute;inset:0}
-.gm-picks{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .gm .fine{font-size:14px;color:var(--muted)}
 
 /* solo */
@@ -1882,7 +1881,7 @@ const menu = Menu($('menu'), {
     const old = store.get('solo', null), b = store.get('best', null);
     return {
       title: 'Take the black chair', text: 'Two minutes on your specialist subject, then two and a half on general knowledge. Pass if you must, but the clock keeps running.',
-      sets: [{ name: 'pick', title: 'Your solo specialist subject', value: pick, choices: bank.specialist.map(s => [s.id, s.title]) }],
+      sets: [{ name: 'pick', title: 'Your specialist subject', value: pick, choices: bank.specialist.map(s => [s.id, s.title]) }],
       multiplayer: 'Everyone on their own phone. Share a code to play.',
       solo: b ? `Your best so far: ${b.total}, on ${b.subject}.` : 'Your subject, and new questions each time.', resume: !!old && old.phase !== 'final',
       more: `<div class="gm-more"><h2>Host a quiz night</h2><p>Up to six contestants. The questions go on the TV and the answers stay on your remote.</p>

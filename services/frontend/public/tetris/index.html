@@ -1049,10 +1049,10 @@ Menu.page({
     const old = saved('run'), done = doneToday();
     return {
       title: 'Drop, turn, clear', text: 'Fill a row right across and it clears. Four at once score the most.',
-      sets: [{ name: 'level', title: 'Solo start level', value: startLevel, choices: START_LEVELS.map(n => [n, n]) }],
+      sets: [{ name: 'level', title: 'Start level', value: startLevel, choices: START_LEVELS.map(n => [n, n]) }],
       daily: (done ? `You scored ${fmt(done.score)} today.` : 'The same pieces in the same order for everyone, from level 1. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
       multiplayer: 'Race friends with a room code. The last one standing wins.',
-      solo: old ? `Random pieces. Your last game is at ${fmt(old.s.score)} points.` : `Random pieces, for as long as you last.${bestOf() ? ` Your best from level ${startLevel} is ${fmt(bestOf())}.` : ''}`, resume: !!old
+      solo: `Random pieces, for as long as you last.${bestOf() ? ` Your best from level ${startLevel} is ${fmt(bestOf())}.` : ''}`, resume: old && `Your last solo game, at ${fmt(old.s.score)} points.`
     };
   },
   choose(_, n) { startLevel = +n; store.set('start', startLevel); },

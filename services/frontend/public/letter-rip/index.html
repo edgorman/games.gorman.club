@@ -636,7 +636,7 @@ Menu.page({
     const done = dailyDone(), s = store.get('practice', null);
     return {
       title: 'Five letters, six guesses', text: 'Find the hidden word. Every guess shows which letters are right, and which belong somewhere else.',
-      sets: [{ name: 'hard', title: 'Solo difficulty', value: hard ? 'hard' : 'normal', choices: [['normal', 'Normal'], ['hard', 'Hard']] }],
+      sets: [{ name: 'hard', title: 'Difficulty', value: hard ? 'hard' : 'normal', choices: [['normal', 'Normal'], ['hard', 'Hard']] }],
       daily: done === null ? "Today's word, the same for everyone." : done ? `Today's word, found in ${done} of ${ROWS}.` : "Today's word got away. There is a new one at midnight.",
       solo: `A practice word at random.${hard ? ' On hard, every clue you find must be used.' : ''}`, resume: !!s?.rows?.length && !practiceDone(s)
     };

@@ -17,8 +17,8 @@ function open(hash = '', resume = false, more = {}) {
   let level = 'easy'
   Menu.page({
     view: () => ({
-      title: 'A <b>title</b>', text: 'Text', daily: 'Today', solo: `One ${level} game`, resume, ...more,
-      sets: [{ name: 'level', title: 'Level', value: level, choices: [['easy', 'Easy'], ['hard', 'Hard']] }],
+      title: 'A <b>title</b>', text: 'Text', daily: 'Today', solo: `One ${level} game`, resume,
+      sets: [{ name: 'level', title: 'Level', value: level, choices: [['easy', 'Easy'], ['hard', 'Hard']] }], ...more,
     }),
     choose: (_: string, value: string) => { level = value },
     play: (mode: string, fresh: boolean) => { seen.push({ mode, fresh }) },
@@ -58,13 +58,13 @@ describe('menu', () => {
 
   it('starts a new solo game, or goes on with the last one', () => {
     const { Menu, seen } = open('', true)
-    button('Solo').click()
+    button('New solo').click()
     expect(location.hash).toBe('#solo')
     expect(Menu.open()).toBe(false)
     expect(document.querySelector('header a')!.getAttribute('aria-label')).toBe('Back to the menu')
     expect(seen).toEqual([{ mode: 'solo', fresh: true }])
     const again = open('', true)
-    button('Resume last game').click()
+    button('Carry on').click()
     expect(again.seen).toEqual([{ mode: 'solo', fresh: false }])
   })
 
@@ -78,6 +78,13 @@ describe('menu', () => {
     expect(button('Hard').getAttribute('aria-pressed')).toBe('true')
     expect(document.body.textContent).toContain('One hard game')
     expect(document.querySelector('h1')!.textContent).toBe('A <b>title</b>')
+  })
+
+  it('puts the daily first, then solo with its choices, then multiplayer, then choices for every mode', () => {
+    const common = { name: 'hand', title: 'Hand', common: true, value: 'left', choices: [['left', 'Left']] }
+    const solo = { name: 'level', title: 'Level', value: 'easy', choices: [['easy', 'Easy']] }
+    open('', false, { multiplayer: 'With others', sets: [common, solo] })
+    expect([...document.querySelectorAll('.gm-part')].map((part) => [...part.querySelectorAll('button')].map((b) => b.textContent))).toEqual([['Daily'], ['Solo', 'Easy'], ['Multiplayer'], ['Left']])
   })
 
   it('keeps key presses from the game behind it, apart from help and light or dark', () => {
