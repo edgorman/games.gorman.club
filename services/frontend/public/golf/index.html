@@ -166,11 +166,16 @@ dialog::backdrop{background:#0d061fb8}
 .time em{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:99px;background:#ff5c7a;color:#10181a;font:800 14px/1.2 var(--font-display);transform:rotate(-3deg)}
 .time:empty{display:none}
 #cTime{margin-top:6px}
-#cFast .nums{grid-template-columns:1fr 1fr}
+/* a colour for each kind of button: send, play on, leave */
+.acts svg{flex:none}
+.acts button{flex:1 1 40%;padding:0 10px;min-height:52px;border-color:transparent;color:#10181a;white-space:nowrap}
+.acts .share{background:#8fcbff}.acts .share:hover{background:#b5dcff}
+.acts .play{background:#c8f04a}.acts .play:hover{background:#d8f67f}
+.acts .shut{background:#ffa593}.acts .shut:hover{background:#ffc0b3}
 #banner .row{flex-wrap:nowrap}
 #banner #bReplay{min-height:52px;border-radius:99px;font-weight:700}
 #banner .go{flex:1}
-#banner .go,#cShare{min-height:52px;border-radius:99px;font:800 19px/1 var(--font-display)}
+#banner .go{min-height:52px;border-radius:99px;font:800 19px/1 var(--font-display)}
 #card{border-radius:28px}
 #cHero{padding:18px 16px 20px;gap:2px}
 #cHero #cTitle{font-weight:700;margin-bottom:8px}
@@ -180,7 +185,6 @@ dialog::backdrop{background:#0d061fb8}
 #card.over #cScore{font-size:92px;margin-top:-4px}
 #card.over #cVs{font-size:32px;transform:rotate(-3deg)}
 #card.over tr.sc .cell{animation:plop .45s calc(.15s + var(--i)*.07s) var(--ease) backwards}
-#card.over #cShare{flex:1 1 100%}
 table{width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed;text-align:center}
 th,td{padding:0;height:24px;font-size:14px;color:var(--muted);font-weight:500}
 th[scope=row]{width:38px;text-align:left}
@@ -215,15 +219,7 @@ tr.sc td{height:38px;color:var(--ink)}
   <div id="cBoard" hidden></div>
   <div id="cTable"></div>
   <ul class="chips" id="cChips"></ul>
-  <div class="row"><button class="go" id="cShare">Copy result</button><button class="go" id="cAgain" hidden>Play another round</button><button id="cBack9">Play the back nine</button><button id="cClose">Close</button></div>
-  <div id="cMine">
-  <p id="cSoon" class="muted"></p>
-  <div id="cFigs"></div>
-  <h3>Fastest nine</h3>
-  <div id="cFast"></div>
-  <h3>Practice</h3>
-  <p class="muted">Practice rounds don't change your daily score.</p>
-  <div class="row" id="cPast"></div></div>
+  <div class="row acts"><button class="share" id="cShare"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M5 13v7h14v-7"/></svg><span id="cShareT">Copy result</span></button><button class="play" id="cAgain" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Play another round</button><button class="play" id="cBack9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Back nine</button><button class="play" id="cNew"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>New course</button><button class="play" id="cKeep"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Keep playing</button><button class="shut" id="cClose"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Back to the menu</button></div>
 </div></dialog>
 
 <dialog id="lobby" aria-labelledby="lTitle"><div class="in">
@@ -237,7 +233,7 @@ tr.sc td{height:38px;color:var(--ink)}
     <li><b>Aim:</b> slide sideways, or tap the map. The ring shows where a full swing lands with no wind.</li>
     <li><b>Swing:</b> pull down from the ball for power, then let go as the needle crosses the middle. Slide back up to cancel.</li>
     <li><b>Bend:</b> move left or right while you pull to curve the ball that way.</li>
-    <li><b>Shots:</b> tap the button beside the club to change the shot. The big dog goes 20% further, but is harder to hit straight.</li>
+    <li><b>Shots:</b> tap the button beside the club to change the shot. The big dog goes 35% further, but is harder to hit straight.</li>
     <li><b>Putt:</b> pull down and let go. The dots on the green run downhill.</li>
     <li><b>Cart:</b> drive to your ball, if you like. Hold and slide to steer, and pull down to brake. It never costs a stroke.</li>
     <li><b>Score:</b> water and out of bounds cost a stroke. The first nine holes are your daily score.</li></ul>
@@ -264,9 +260,9 @@ const Golf = (() => {
     { id: 'sw', name: 'Sand wedge', carry: 58, loft: 45, bite: 1, stray: 4, beat: 2.1 },
     { id: 'putter', name: 'Putter', carry: 0, loft: 0, bite: 0, stray: 0, beat: 0 }];
   const SHOTS = { // share of the club's carry, launch angle (times the club's own, or exact), bite
-    straight: { name: 'Normal', carry: 1, loft: 1, bite: 1 }, low: { name: 'Low', carry: 0.82, loft: 0.5, bite: 0.5 },
+    straight: { name: 'Normal', carry: 1, loft: 1, bite: 1 }, low: { name: 'Stinger', carry: 0.82, loft: 0.5, bite: 0.5 },
     bump: { name: 'Bump and run', carry: 0.27, loft: 0.6, bite: 0.1 }, flop: { name: 'Flop', carry: 0.62, exact: 60, bite: 1.35 },
-    dog: { name: 'Big dog', carry: 1.2, loft: 1, bite: 1, wild: 2.5, haste: 1.15 } }; // wild: how much further offline a miss goes. haste: how much faster the needle sways
+    dog: { name: 'Big dog', carry: 1.35, loft: 1, bite: 1, wild: 3.3, haste: 1.15 } }; // wild: how much further offline a miss goes. haste: how much faster the needle sways
   const BEND = 3.2; // sideways pull in flight of a full draw or fade
   const PERFECT = 1.1, NEAR = 55; // a perfect strike's extra carry, and how close to the hole the short shots come in
   const LIES = { // bounce, grip on landing, rolling friction, share of the carry you get, needle speed-up
@@ -376,7 +372,7 @@ const Golf = (() => {
   }
   function shotsFor(h, b, club) { // which shots this club can play from here
     if (club.id === 'putter') return ['straight']; const wood = club.carry > 180, wedge = club.carry < 100;
-    if (toCup(h, b) < NEAR && !wood) return wedge ? ['straight', 'bump', 'flop'] : ['straight', 'bump', 'low']; return wedge ? ['straight', 'low', 'flop'] : club.id === 'driver' ? ['straight', 'low', 'dog'] : ['straight', 'low'];
+    if (toCup(h, b) < NEAR && !wood) return wedge ? ['straight', 'bump', 'flop'] : ['straight', 'bump', 'low']; return wedge ? ['straight', 'low', 'flop'] : club.id === 'driver' ? ['straight', 'dog', 'low'] : ['straight', 'low'];
   }
   const canShape = (club, shot) => club.id !== 'putter' && shot !== 'bump';
   const canBePerfect = (club, shot) => club.carry > 180 && shot !== 'bump' && shot !== 'dog';
@@ -796,7 +792,7 @@ function driveOver() { // where the ball is, streaks at speed, and the drift cha
 function toggleCart() { cartOn = !cartOn; if (!cartOn) G.cart = false; else if (!G.strokes) G.cart = true; pref.set('cart', cartOn); sfx.tick(0.6); if (cartOn) { wake(); buzz(10); } toast(cartOn ? 'Cart on. You drive after a long shot' : 'Cart off', 1700); hud(); }
 
 /* ---- speed runs: each hole is timed from the end of the fly-over to the cup, with separate bests for cart and no cart ---- */
-const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, tenths = t => { t = Math.floor(t * 10) / 10; return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`; };
+const clockText = t => Math.floor(t) + 's', tenths = t => (Math.floor(t * 10) / 10).toFixed(1) + 's';
 const clocked = k => k > 0 && Array.from({ length: k }, (_, i) => G.ts[i]).every(q => q > 0); // are the first k holes all timed?
 const timeLine = (t, c, best) => `<span aria-hidden="true">⏱️</span> <b class="num">${tenths(t)}</b> ${c ? 'with cart' : 'no cart'}${best ? ' <em>New best</em>' : ''}`;
 function timed(sunk) { // a hole counts as "with cart" only if the cart was on from the tee and no drive was skipped. Returns true when an earlier best on this hole is beaten.
@@ -891,15 +887,17 @@ function overlay(live, camD) {
   if (!(pulling || keyed) || power <= 0) { const q = calm.matches ? 0.3 : (clock * 0.7) % 1; ox.strokeStyle = `rgba(255,255,255,${(1 - q) * 0.9})`; ox.lineWidth = 2.5; ox.beginPath(); ox.arc(p[0], p[1], 14 + q * 22, 0, TAU); ox.stroke(); return; }
   const c = css(heat(power)), len = pullMax(), x = p[0], y = p[1] + 14, lean = shape * 46, at = k => [x + lean * k, y + len * k], [kx, ky] = at(power), side = kx > view.w - 100 || (shape > 0 && kx > 100) ? -62 : 62; // the pull: a gauge that fills downwards from the ball, and leans the way the shot bends
   ox.lineWidth = 16; ox.strokeStyle = '#0d1214b8'; ox.beginPath(); ox.moveTo(x, y); ox.lineTo(...at(1)); ox.stroke(); ox.lineWidth = 9; ox.strokeStyle = c; ox.beginPath(); ox.moveTo(x, y); ox.lineTo(kx, ky); ox.stroke(); ox.fillStyle = '#ffffff'; for (let i = 1; i < 4; i++) { const [tx, ty] = at(i / 4); ox.fillRect(tx - 5, ty - 1, 10, 2); }
-  ox.beginPath(); ox.arc(kx, ky, 15, 0, TAU); ox.fillStyle = '#ffffff'; ox.fill(); ox.lineWidth = 4; ox.strokeStyle = c; ox.stroke(); pill(club === PUTTER ? dist(Golf.reach(hole, b, club) * power) : Math.round(power * 100) + '%', kx + side, ky); if (shape) pill(shapeName(), kx + side, ky - 30);
+  ox.beginPath(); ox.arc(kx, ky, 15, 0, TAU); ox.fillStyle = '#ffffff'; ox.fill(); ox.lineWidth = 4; ox.strokeStyle = c; ox.stroke(); pill(club === PUTTER ? dist(Golf.reach(hole, b, club) * power) : Math.round(power * 100) + '%', kx + side, ky); if (shape) pill(shapeName(), kx + side, ky - 30); if (aimAt.stop) pill('Runs to ' + runsTo(), kx + side + Math.sign(side) * 16, ky - 30);
   if (club === PUTTER || (keyed && !needleOn)) return; // the needle: swings across an arc above the ball
-  const R = clamp(view.w * 0.27, 92, 150), A = 0.85, ang = v => -Math.PI / 2 + v * A, n = needle(), sweet = Golf.canBePerfect(club, shot), hot = Math.abs(n) < pureOf(), arc = (a, e, w, s) => { ox.lineWidth = w; ox.strokeStyle = s; ox.beginPath(); ox.arc(x, p[1], R, ang(a), ang(e)); ox.stroke(); };
-  arc(-1, 1, 24, '#0d1214b8'); ox.lineCap = 'butt'; arc(-1, 1, 14, '#ff6b5e'); arc(-0.62, 0.62, 14, '#ffd447'); arc(-pureOf(), pureOf(), 14, '#c8f04a'); if (sweet) { arc(-SWEET * 0.7, SWEET * 0.7, 26, '#0d1214'); arc(-SWEET * 0.35, SWEET * 0.35, 24, '#ffffff'); } ox.lineCap = 'round'; const a = ang(n), ca = Math.cos(a), sa = Math.sin(a); for (const [w, s] of [[9, '#0d1214'], [5, hot ? '#c8f04a' : '#ffffff']]) { ox.lineWidth = w; ox.strokeStyle = s; ox.beginPath(); ox.moveTo(x + ca * (R - 26), p[1] + sa * (R - 26)); ox.lineTo(x + ca * (R + 13), p[1] + sa * (R + 13)); ox.stroke(); }
+  const R = clamp(Math.min(view.w, view.h) * 0.16, 56, 80), A = 1.35, // small and close round the ball, so that it doesn't hide where a chip lands
+     ang = v => -Math.PI / 2 + v * A, n = needle(), sweet = Golf.canBePerfect(club, shot), hot = Math.abs(n) < pureOf(), arc = (a, e, w, s) => { ox.lineWidth = w; ox.strokeStyle = s; ox.beginPath(); ox.arc(x, p[1], R, ang(a), ang(e)); ox.stroke(); };
+  arc(-1, 1, 20, '#0d1214b8'); ox.lineCap = 'butt'; arc(-1, 1, 12, '#ff6b5e'); arc(-0.62, 0.62, 12, '#ffd447'); arc(-pureOf(), pureOf(), 12, '#c8f04a'); if (sweet) { arc(-SWEET * 0.7, SWEET * 0.7, 22, '#0d1214'); arc(-SWEET * 0.35, SWEET * 0.35, 20, '#ffffff'); } ox.lineCap = 'round'; const a = ang(n), ca = Math.cos(a), sa = Math.sin(a); for (const [w, s] of [[9, '#0d1214'], [5, hot ? '#c8f04a' : '#ffffff']]) { ox.lineWidth = w; ox.strokeStyle = s; ox.beginPath(); ox.moveTo(x + ca * (R - 20), p[1] + sa * (R - 20)); ox.lineTo(x + ca * (R + 13), p[1] + sa * (R + 13)); ox.stroke(); }
 }
 
+const runsTo = () => dist(Math.hypot(aimAt.stop[0] - b.x, aimAt.stop[1] - b.z));
 function flight() { // the bend of a shaped shot, and where a bump and run stops
   const c = css((pulling || keyed) && power > 0 ? heat(power) : WHITE), P = aimAt.path; if (shape) { ox.fillStyle = c; for (let i = 2; i < P.length; i += 2) { const q = scene.project(...P[i]); if (q[2] <= 0) continue; ox.beginPath(); ox.arc(q[0], q[1], clamp(60 / q[2], 1.6, 4), 0, TAU); ox.fill(); } }
-  if (aimAt.stop) { const [x, z] = aimAt.stop, q = scene.project(x, scene.meshH(x, z), z); if (q[2] > 0) { ox.strokeStyle = c; ox.lineWidth = 3; ox.beginPath(); ox.ellipse(q[0], q[1], 13, 6, 0, 0, TAU); ox.stroke(); pill('Runs to ' + dist(Math.hypot(x - b.x, z - b.z)), q[0], q[1] + 24); } }
+  if (aimAt.stop) { const [x, z] = aimAt.stop, q = scene.project(x, scene.meshH(x, z), z); if (q[2] > 0) { ox.strokeStyle = c; ox.lineWidth = 3; ox.beginPath(); ox.ellipse(q[0], q[1], 13, 6, 0, 0, TAU); ox.stroke(); if (!(pulling || keyed) || power <= 0) pill('Runs to ' + runsTo(), q[0] - 84, q[1]); } }
 }
 
 /* ---- the map ---- */
@@ -964,17 +962,13 @@ const cell = (n, p, now, i = 0) => n ? `<span class="cell ${mark(n, p)}${now ? '
 function openCard() {
   const s = G.scores, k = s.length, nine = k === 9 || k === 18, over = nine && mode === 'done', d = sum(s) - sum(G.pars.slice(0, k)); $('cTitle').textContent = G.live ? 'Multiplayer round' : G.practice ? 'Practice: ' + G.title : `${G.title}, ${dayName(G.day)}`; $('cScore').textContent = k ? sum(s) : 0; $('cVs').textContent = !k ? 'No holes finished yet' : over ? vsWords(d).replace(/^l/, 'L') : `${vsWords(d).replace(/^l/, 'L')} after ${plural(k, 'hole')}`;
   const mood = !over ? 'par' : s.includes(1) ? 'ace' : d < -4 ? 'eagle' : d < 0 ? 'birdie' : d < 3 ? 'par' : d < 10 ? 'bogey' : 'worse'; $('card').classList.toggle('over', over); $('cFace').innerHTML = face(mood); $('cScore').hidden = !k; dress($('cHero'), mood, over && d < 0); $('cChips').innerHTML = k ? chips(G.tot, true) : ''; const whole = clocked(k); $('cTime').innerHTML = whole ? timeLine(sum(G.ts), G.cs.every(q => q), over && k === 9 && G.fast9) : '';
-  $('cTable').innerHTML = (k > 9 || G.at > 8 ? [0, 9] : [0]).map(o => { const i9 = [...Array(9).keys()].map(i => i + o); return `<table aria-label="Hole, strokes and par"><tr><th scope="row">Hole</th>${i9.map(i => `<th scope="col">${i + 1}</th>`).join('')}</tr><tr class="sc"><th scope="row">You</th>${i9.map(i => `<td>${cell(s[i], G.pars[i], false, i - o)}</td>`).join('')}</tr><tr><th scope="row">Par</th>${i9.map(i => `<td class="p">${G.pars[i]}</td>`).join('')}</tr>${G.ts.some((q, i) => q && i >= o && i < o + 9) ? `<tr><th scope="row">Time</th>${i9.map(i => `<td class="p">${G.ts[i] ? clockText(G.ts[i]) : ''}</td>`).join('')}</tr>` : ''}</table>`; }).join('');
-  $('cShare').hidden = !(nine && mode === 'done') || G.practice; $('cShare').textContent = Results.label(); $('cBack9').hidden = !(k === 9 && mode === 'done') || !!G.live; $('cAgain').hidden = !(over && G.live); $('cMine').hidden = !!G.live; drawBoard(); $('cClose').textContent = G.reopened ? 'Back to the menu' : nine && mode === 'done' ? 'Close' : 'Keep playing';
-  const l = log(), t = dayNow(), days = Object.keys(l).map(Number), out9 = days.map(q => sum(l[q].slice(0, 9))); let run = 0, q = t; if (!l[q]) q--; while (l[q]) { run++; q--; } const birdies = days.reduce((a, q) => { const p = Golf.parsFor(q); return a + l[q].filter((n, i) => n < p[i]).length; }, 0);
-  $('cFigs').innerHTML = Results.nums([[days.length, days.length === 1 ? 'round' : 'rounds'], [run, 'day streak'], [out9.length ? Math.min(...out9) : '–', 'best nine'], [birdies, 'birdies or better']]); const fastest = c => { const v = Object.values(pref.get('fast', {})).map(q => q[c + '9']).filter(Boolean); return v.length ? tenths(Math.min(...v)) : '–'; }; $('cFast').innerHTML = Results.nums([[fastest('w'), 'no cart'], [fastest('c'), 'with cart']]); const past = []; for (let i = t - 1; i >= Math.max(1, t - 4); i--) past.push(`<button data-day="${i}">${dayName(i)}</button>`);
-  $('cPast').innerHTML = (G.practice ? '<button id="cToday">Back to today</button>' : '') + '<button data-day="random">Random course</button>' + past.join(''); countdown(); if (!$('card').open) $('card').showModal(); $('card').scrollTop = 0;
+  $('cTable').innerHTML = (k > 9 || G.at > 8 ? [0, 9] : [0]).map(o => { const i9 = [...Array(9).keys()].map(i => i + o); return `<table aria-label="Hole, strokes and par"><tr><th scope="row">Hole</th>${i9.map(i => `<th scope="col">${i + 1}</th>`).join('')}</tr><tr class="sc"><th scope="row">You</th>${i9.map(i => `<td>${cell(s[i], G.pars[i], false, i - o)}</td>`).join('')}</tr><tr><th scope="row">Par</th>${i9.map(i => `<td class="p">${G.pars[i]}</td>`).join('')}</tr>${G.ts.some((q, i) => q && i >= o && i < o + 9) ? `<tr><th scope="row">Secs</th>${i9.map(i => `<td class="p">${G.ts[i] ? Math.floor(G.ts[i]) : ''}</td>`).join('')}</tr>` : ''}</table>`; }).join('');
+  $('cShare').hidden = !(nine && mode === 'done') || G.practice; $('cShareT').textContent = Results.label(); const done = nine && mode === 'done'; $('cBack9').hidden = !(k === 9 && done) || !!G.live; $('cAgain').hidden = !(over && G.live); $('cNew').hidden = !done || !G.practice || !!G.live; $('cKeep').hidden = done; $('cClose').hidden = !done; drawBoard();
+  if (!$('card').open) $('card').showModal(); $('card').scrollTop = 0;
 }
-function countdown() { const n = new Date(), m = Math.max(1, Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 60000)); $('cSoon').textContent = `Next course in ${m >= 60 ? Math.floor(m / 60) + ' h ' : ''}${m % 60} min`; }
-setInterval(() => { if ($('card').open) countdown(); }, 20000);
-$('cPast').onclick = e => { const q = e.target.closest('button'); if (!q) return; if (q.id === 'cToday') { $('card').close(); startDaily(); return; } if (q.dataset.day === 'random') randomCourse(); else startPractice(+q.dataset.day, dayName(+q.dataset.day)); }; const randomCourse = () => startPractice(100000 + Math.floor(Math.random() * 800000), 'random course'); // random ones are far from any real date, so they give nothing away
-$('cShare').onclick = async () => { const r = await Results.send(shareText()); $('cShare').textContent = { copied: 'Copied', shared: 'Shared' }[r] || Results.label(); };
-$('cBack9').onclick = () => { $('card').close(); G.reopened = false; G.at = 9; loadHole(); save(); focus(); }; $('cClose').onclick = () => $('card').close();
+const randomCourse = () => startPractice(100000 + Math.floor(Math.random() * 800000), 'random course'); // random ones are far from any real date, so they give nothing away
+$('cShare').onclick = async () => { const r = await Results.send(shareText()); $('cShareT').textContent = { copied: 'Copied', shared: 'Shared' }[r] || Results.label(); };
+$('cBack9').onclick = () => { $('card').close(); G.reopened = false; G.at = 9; loadHole(); save(); focus(); }; $('cNew').onclick = randomCourse; $('cKeep').onclick = () => $('card').close(); $('cClose').onclick = () => { location.hash = ''; };
 $('card').addEventListener('close', () => { if ($('card').open) return; if (!G.reopened && mode === 'done' && G.scores.length === G.at + 1) $('banner').hidden = false; else if (Menu.open() || $('help').open) return; else if (G.reopened) location.hash = ''; else focus(); }); $('help').addEventListener('close', () => { if (Menu.open()) return; if (G.reopened) openCard(); else if ($('banner').hidden) focus(); }); const openHelp = () => { if ($('card').open) $('card').close(); $('help').showModal(); }; $('helpClose').onclick = () => $('help').close(); for (const id of ['card', 'help']) $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).close(); });
 
 /* ---- multiplayer: a random round with whoever is playing now (docs/decisions/0007-realtime.md). G.live is on during one ---- */
