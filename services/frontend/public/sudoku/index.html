@@ -608,7 +608,7 @@ const drawClock = () => { $('clock').textContent = mmss(G.ms); $('clock').disabl
 function drawHeader() {
   const dark = siteTheme.get() === 'dark';
   $('sound').innerHTML = svg(soundOn ? ICON.on : ICON.off); $('sound').title = `Sound ${soundOn ? 'on' : 'off'} (M)`; $('sound').setAttribute('aria-label', 'Sound'); $('sound').setAttribute('aria-pressed', soundOn);
-  $('look').innerHTML = svg(dark ? ICON.dark : ICON.light); $('look').title = 'Light or dark (L)'; $('look').setAttribute('aria-label', dark ? 'Switch to light' : 'Switch to dark');
+  $('look').innerHTML = svg(dark ? ICON.light : ICON.dark); $('look').title = 'Light or dark (L)'; $('look').setAttribute('aria-label', dark ? 'Switch to light' : 'Switch to dark');
 }
 const ICON = { on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>' };
 const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
