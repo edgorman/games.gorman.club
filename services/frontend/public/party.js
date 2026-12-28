@@ -13,6 +13,8 @@
    game.start(p)           the host pressed Start: call p.show() with the new game
    game.draw(p)            a game is on: draw it. Nothing is on when p.game is null
    game.screen(p)          draw the big screen, always. p.cast is the view of a hosted show, if that is what is on
+   game.crowd(p)           optional: draw a player's device inside el during a hosted show, whose view is p.cast. Without it
+                           that device can only become the big screen
    game.heard(p, id, data) optional, host only: what a player said with p.say
    game.show()             go to where location.hash says, as the page does by itself on a hashchange
 
@@ -30,9 +32,10 @@
    p.status                why a big screen has nothing to show yet
    p.leave()
 
-   Party.cast(slug, { heard(data), changed() })   for a show with one host, whose TV is on another device
+   Party.cast(slug, { heard(data, id), changed() })   for a show with one host, whose TV is on another device
      .open()   a promise: opens a room and gives it a .code      .resume()   goes on with the last one after a reload
-     .send(view)      .screens   how many are watching           .close()    this page only */
+     .send(view)      .screens   how many big screens there are  .players   the ids of the players here now
+     .close()    this page only */
 window.Party = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const clean = (v, most = 20) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '';
@@ -129,7 +132,7 @@ window.Party = (() => {
       if (p.role === 'stage') return game.screen(p);
       if (!p.role) return home(prefill);
       if (!p.me) return p.put(`<div class="pt-in"><h1>Room ${code}</h1><p role="status">${esc(p.status)}</p><div class="pt-row"><button type="button" data-party="away">Back</button></div></div>`, 'wait');
-      if (p.cast) return p.put(`<div class="pt-in"><h1>Room ${code}</h1><p>This room is a show with one host, who asks the questions. This device can be its TV.</p><div class="pt-row"><button type="button" class="go" data-party="watch">Use as the big screen</button><button type="button" data-party="leave">Leave</button></div></div>`, 'cast');
+      if (p.cast) return game.crowd && p.role === 'player' ? game.crowd(p) : p.put(`<div class="pt-in"><h1>Room ${code}</h1><p>This room is a show with one host, who asks the questions. This device can be its TV.</p><div class="pt-row"><button type="button" class="go" data-party="watch">Use as the big screen</button><button type="button" data-party="leave">Leave</button></div></div>`, 'cast');
       game.sync?.(p);
       if (p.game) game.draw(p); else lobby();
     }
@@ -185,19 +188,19 @@ window.Party = (() => {
   Party.cast = (slug, { heard, changed }) => {
     const KEPT = `games_${slug}_tv`; let room = null, last = null;
     const c = {
-      code: '', screens: 0,
+      code: '', screens: 0, players: [],
       async open() { join(await Room.open(slug)); },
       resume() { const code = store.get(KEPT); if (!room && code && Room.has(slug, 'host', code)) join(code); },
       send(view) { last = view; room?.show({ show: view }); },
-      close() { room?.close(); room = null; c.code = ''; c.screens = 0; }
+      close() { room?.close(); room = null; c.code = ''; c.screens = 0; c.players = []; }
     };
     function join(code) {
       c.close(); c.code = code; store.set(KEPT, code);
       const mine = room = Room.join({ game: slug, code, role: 'host', on(m) {
         if (mine !== room) return;
-        if (m.t === 'say') return heard(m.data);
-        if (m.t === 'welcome' || m.t === 'here') c.screens = m.here.stages;
-        if (m.t === 'lost') c.screens = 0;
+        if (m.t === 'say') return heard(m.data, m.id);
+        if (m.t === 'welcome' || m.t === 'here') { c.screens = m.here.stages; c.players = m.here.players; }
+        if (m.t === 'lost') { c.screens = 0; c.players = []; }
         if (m.t === 'bye') { room = null; c.close(); if (m.reason !== 'replaced') store.set(KEPT, null); }
         changed();
       } });

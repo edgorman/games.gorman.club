@@ -147,3 +147,80 @@ Then(/^the bot (plays|lets the player go next|hurries|waits for the player)$/, (
   const paces: Record<string, string> = { plays: 'play', 'lets the player go next': 'linger', hurries: 'hurry', 'waits for the player': 'wait' }
   expect(world.pace).toBe(paces[does])
 })
+
+const loadRicher = () => {
+  const html = readFileSync('public/millionaire/index.html', 'utf8')
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  const Engine = window.eval(`${/const Engine = [\s\S]*?\n\}\)\(\);/.exec(html)?.[0]} Engine`)
+  return { Engine, bank: JSON.parse(/id="question-bank">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '') }
+}
+
+When('the built-in questions', (world) => {
+  Object.assign(world, loadRicher())
+})
+
+When('someone plays the daily every day for {int} days', (world, days: number) => {
+  world.dailies = Array.from({ length: days }, (_, i) => {
+    const day = new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10)
+    return Array.from({ length: 15 }, (_step, level) => world.Engine.daily(world.bank, day, level, window.eval('Menu').random))
+  })
+})
+
+Then('no question comes back within {int} days', (world, days: number) => {
+  const last = new Map<string, number>()
+  world.dailies.flatMap((daily: { question: string }[], day: number) => daily.map(({ question }) => ({ question, day }))).forEach(({ question, day }: { question: string, day: number }) => {
+    expect(day - (last.get(question) ?? -Infinity), question).toBeGreaterThanOrEqual(days)
+    last.set(question, day)
+  })
+})
+
+Then('no two questions in a row have the same category', (world) => {
+  for (const daily of world.dailies) daily.forEach((q: { category: string }, i: number) => expect(q.category).not.toBe(daily[i - 1]?.category))
+})
+
+When('a question of your own for step 1', (world) => {
+  const { Engine, bank } = loadRicher()
+  const own = { tier: 1, category: 'Our own', question: 'Mine?', correct: 'Yes', wrong: ['No', 'Maybe', 'Never'] }
+  world.show = Engine.create({ bank: Engine.mix({ questions: [own], fill: true }, bank), instantAnswers: true })
+})
+
+When(/^someone plays step 1 for the (first|second) time$/, (world, time: string) => {
+  for (let i = 0; i < (time === 'first' ? 1 : 2); i++) {
+    world.show.dispatch('NEW', { name: 'Ann' })
+    world.show.dispatch('SHOW_QUESTION')
+  }
+})
+
+Then(/^the question is (your own|built in)$/, (world, whose: string) => {
+  expect(world.show.state.q.text === 'Mine?' ? 'your own' : 'built in').toBe(whose)
+})
+
+When('a hosted show where the contestant has asked the audience', (world) => {
+  const { Engine, bank } = loadRicher()
+  world.show = Engine.create({ bank, instantAnswers: true })
+  world.tv = () => Engine.stageView(world.show.state)
+  world.show.dispatch('NEW', { name: 'Ann' })
+  world.show.dispatch('SHOW_QUESTION')
+  world.show.dispatch('AUDIENCE', { ask: 'vote' })
+})
+
+When('{int} phones vote for A and {int} votes for B', (world, a: number, b: number) => {
+  for (let i = 0; i < a + b; i++) world.show.dispatch('VOTE', { id: `p${i}`, ask: 'vote', i: i < a ? 0 : 1 })
+})
+
+When('a phone votes for A and then for B', (world) => {
+  for (const i of [0, 1]) world.show.dispatch('VOTE', { id: 'p1', ask: 'vote', i })
+})
+
+When('the vote closes', (world) => {
+  world.show.dispatch('COUNT')
+})
+
+Then('the TV shows {int}% for A and {int}% for B', (world, a: number, b: number) => {
+  expect(world.tv().panel.votes).toEqual([a, b, 0, 0])
+})
+
+Then('the TV shows {int} votes, but not for what', (world, votes: number) => {
+  expect(world.tv().panel).toMatchObject({ votes: null, voted: { length: votes } })
+  expect(JSON.stringify(world.tv())).not.toContain('ballots')
+})
