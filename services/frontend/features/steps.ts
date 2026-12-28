@@ -66,6 +66,17 @@ When('a game with multiplayer that has opened to its menu', (world) => {
   })
 })
 
+When('a game without a daily that has opened to its menu', () => {
+  history.replaceState(null, '', '/')
+  document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  window.eval('Menu').page({ view: () => ({ title: 'Title', text: 'Text', solo: 'Solo' }), play: () => {} })
+})
+
+Then('the menu offers Solo and Multiplayer, but no Daily', () => {
+  expect([...document.querySelectorAll('.gm-mode button')].map((b) => b.textContent)).toEqual(['Solo', 'Multiplayer'])
+})
+
 Then('they get a game with others', (world) => {
   expect(world.played).toBe('multiplayer')
 })

@@ -1,6 +1,6 @@
 Feature: The menu a game opens to
 
-  Rule: MENU-1 Every game opens to a menu with Daily, Solo and Multiplayer
+  Rule: MENU-1 Every game opens to a menu with Solo, Multiplayer and, where it suits the game, Daily
 
     A mode that isn't ready still shows, so that players know it is coming, but it can't be chosen.
 
@@ -19,3 +19,7 @@ Feature: The menu a game opens to
       Given a game with multiplayer that has opened to its menu
       When someone chooses Multiplayer
       Then they get a game with others
+
+    Scenario: A game that a daily doesn't suit
+      Given a game without a daily that has opened to its menu
+      Then the menu offers Solo and Multiplayer, but no Daily

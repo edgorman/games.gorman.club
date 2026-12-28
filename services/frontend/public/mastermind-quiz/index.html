@@ -180,6 +180,9 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 #toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;max-width:calc(100vw - 32px)}
 @media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}.gm-art{min-height:min(36vh,300px)}}
 @media(max-width:480px){.person{grid-template-columns:minmax(0,1fr) auto}.person select{grid-column:1/-1;order:3}header.bar button{padding:0 8px}.sm-hide{display:none!important}.judge button kbd{display:none}.q{font-size:21px}}
+dialog .own{list-style:none;padding:0;gap:0}.own li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:8px 0;border-top:1px solid var(--line)}.own b{display:block;overflow-wrap:anywhere}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}summary::before{content:'▸';margin-right:8px}[open]>summary::before{content:'▾'}
+#statBody table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#statBody th,#statBody td{padding:8px 0 8px 10px;border-top:1px solid var(--line);text-align:right}#statBody th:first-child{padding-left:0;text-align:left;overflow-wrap:anywhere}#statBody thead th{border:0;font-weight:500;color:var(--muted)}
 #statBody{display:grid;gap:var(--s-4)}#statBody p{margin:0}dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}.bars{--lab:84px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:480px){header.bar{gap:0;padding:0 4px}header.bar button,header.bar .btn{min-width:44px;padding:0 8px}header.bar b{padding-left:4px;font-size:14px;white-space:normal;overflow:visible;line-height:1.1;text-wrap:balance}}
@@ -249,15 +252,32 @@ dialog h2:focus{outline:0}
 <dialog id="stats" aria-labelledby="statH"><div class="in"><h2 id="statH">Your solo stats</h2><div id="statBody"></div><div><button class="go" data-do="close">Close</button></div></div></dialog>
 
 <dialog id="bank" aria-labelledby="bankT"><div class="in">
-  <h2 id="bankT">Question sets</h2>
+  <h2 id="bankT" tabindex="-1" autofocus>Your questions</h2>
+  <h3>Your own subjects</h3>
+  <ul id="mineList" class="own"></ul>
+  <div><button class="go" data-do="mineNew">Make a subject</button></div>
+  <details><summary>Replace every question</summary><div class="stack">
   <p id="bankInfo" class="muted"></p>
-  <p>To use your own questions, copy the current set, edit it, then paste it here or choose a .json file. Loading a set ends any game in progress.</p>
+  <p>Copy the current set, edit it, then paste it here or choose a .json file. This ends any game in progress.</p>
   <label for="bankText">Question set as JSON</label>
   <textarea id="bankText" rows="7" spellcheck="false"></textarea>
   <input type="file" id="bankFile" accept=".json,application/json" aria-label="Choose a JSON file">
   <p id="bankMsg" role="status"></p>
-  <div class="row"><button class="go" data-do="bankLoad">Use these questions</button><button data-do="bankCopy">Copy current set</button><button data-do="bankReset">Restore built-in</button><button data-do="close">Close</button></div>
+  <div class="row"><button class="go" data-do="bankLoad">Use these questions</button><button data-do="bankCopy">Copy current set</button><button data-do="bankReset">Restore built-in</button></div></div></details>
+  <div><button data-do="close">Close</button></div>
 </div></dialog>
+
+<dialog id="mine" aria-labelledby="mineH"><form id="mineForm" class="in">
+  <h2 id="mineH" tabindex="-1" autofocus></h2>
+  <label for="mineName">Subject</label>
+  <input type="text" id="mineName" maxlength="40" autocomplete="off" placeholder="Our family">
+  <label for="mineText">Questions, one on each line with the answer after it</label>
+  <textarea id="mineText" rows="9" aria-describedby="mineTip" placeholder="What is our dog called? Biscuit&#10;Where did Gran grow up? Leeds / Yorkshire"></textarea>
+  <p id="mineTip" class="muted">Put / between answers that should all count. If a question has no question mark, put = before the answer.</p>
+  <p id="mineMsg" role="status"></p>
+  <div class="row"><button class="go">Save</button><button type="button" data-do="close">Cancel</button><button type="button" id="mineDel" data-do="mineDelete" hidden>Delete</button></div>
+  <p class="muted">Kept in this browser only. Games with friends use the built-in subjects.</p>
+</form></dialog>
 <div id="toast" role="status" hidden></div>
 <!-- QUESTIONS: swap this JSON, or paste a set in the Question sets dialog. d = difficulty 1 to 3, q = question, a = answer, accept = other answers to allow -->
 <script type="application/json" id="content-bank">
@@ -383,7 +403,185 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Which country has the most natural lakes?","a":"Canada"},
 {"d":3,"q":"What is the study of fungi called?","a":"Mycology"},
 {"d":3,"q":"Which English physician first described the circulation of the blood in full, in 1628?","a":"William Harvey","accept":["Harvey"]},
-{"d":3,"q":"In which novel does the character Heathcliff appear?","a":"Wuthering Heights"}
+{"d":3,"q":"In which novel does the character Heathcliff appear?","a":"Wuthering Heights"},
+{"d":1,"q":"How many days are there in a leap year?","a":"366"},
+{"d":1,"q":"How many minutes are there in an hour?","a":"60"},
+{"d":1,"q":"How many letters are there in the English alphabet?","a":"26"},
+{"d":1,"q":"What colour is an emerald?","a":"Green"},
+{"d":1,"q":"What colour is a ruby?","a":"Red"},
+{"d":1,"q":"Which month comes after June?","a":"July"},
+{"d":1,"q":"In which month is Christmas Day?","a":"December"},
+{"d":1,"q":"On which day of the week is Pancake Day?","a":"Tuesday"},
+{"d":1,"q":"What is the name of Batman's sidekick?","a":"Robin"},
+{"d":1,"q":"What is Superman's weakness, a green rock from his home planet?","a":"Kryptonite"},
+{"d":1,"q":"Which superhero is Peter Parker?","a":"Spider-Man","accept":["Spiderman"]},
+{"d":1,"q":"Which bear lived in the Hundred Acre Wood?","a":"Winnie-the-Pooh","accept":["Winnie the Pooh","Pooh","Pooh Bear"]},
+{"d":1,"q":"Which boy never grew up and lived in Neverland?","a":"Peter Pan"},
+{"d":1,"q":"Who did Robin Hood famously rob to give to the poor?","a":"The rich","accept":["Rich","Rich people"]},
+{"d":1,"q":"In which forest did Robin Hood live?","a":"Sherwood","accept":["Sherwood Forest"]},
+{"d":1,"q":"How many players are there in a netball team on court?","a":"7"},
+{"d":1,"q":"How many players are there in a rugby union team?","a":"15"},
+{"d":1,"q":"How many players are there in a cricket team?","a":"11"},
+{"d":1,"q":"In which sport do you use a shuttlecock?","a":"Badminton"},
+{"d":1,"q":"In which sport would you win the Green Jacket at Augusta?","a":"Golf"},
+{"d":1,"q":"In which sport is the Ryder Cup contested?","a":"Golf"},
+{"d":1,"q":"What is the highest score with a single dart?","a":"60","accept":["Triple 20","Treble 20"]},
+{"d":1,"q":"Which colour of ball is worth the most points in snooker?","a":"Black"},
+{"d":1,"q":"Which sporting event has a symbol of five coloured rings?","a":"Olympics","accept":["Olympic Games"]},
+{"d":1,"q":"What is the top number on a standard dice?","a":"6"},
+{"d":1,"q":"How many squares are there on a chessboard?","a":"64"},
+{"d":1,"q":"How many cards are there in a standard pack, without jokers?","a":"52"},
+{"d":1,"q":"What is the name of the longest river in the UK?","a":"Severn","accept":["River Severn"]},
+{"d":1,"q":"What is the highest mountain in the world?","a":"Everest","accept":["Mount Everest"]},
+{"d":1,"q":"What is the highest mountain in the UK?","a":"Ben Nevis"},
+{"d":1,"q":"What is the highest mountain in Wales?","a":"Snowdon","accept":["Yr Wyddfa"]},
+{"d":1,"q":"Which is the largest ocean?","a":"Pacific","accept":["Pacific Ocean"]},
+{"d":1,"q":"Which ocean lies between Africa and Australia?","a":"Indian Ocean","accept":["Indian"]},
+{"d":1,"q":"Which stretch of water separates England from France?","a":"English Channel","accept":["The Channel","Channel"]},
+{"d":1,"q":"Which country is famous for tulips and windmills?","a":"Netherlands","accept":["Holland"]},
+{"d":1,"q":"What is the largest country in the UK by population?","a":"England"},
+{"d":1,"q":"Which patron saint is celebrated on 17 March?","a":"St Patrick","accept":["Patrick","Saint Patrick"]},
+{"d":1,"q":"Which patron saint of Wales is celebrated on 1 March?","a":"St David","accept":["David","Saint David"]},
+{"d":1,"q":"What is frozen water called?","a":"Ice"},
+{"d":1,"q":"What does a thermometer measure?","a":"Temperature"},
+{"d":1,"q":"Which part of a plant takes in water from the soil?","a":"Roots","accept":["Root"]},
+{"d":1,"q":"What is the boiling point of water at sea level in degrees Celsius?","a":"100"},
+{"d":1,"q":"What is H2O?","a":"Water"},
+{"d":1,"q":"Which gas do we need to breathe in to live?","a":"Oxygen"},
+{"d":1,"q":"What is the chemical symbol for oxygen?","a":"O"},
+{"d":1,"q":"What attracts iron and has a north and a south pole?","a":"Magnet","accept":["A magnet"]},
+{"d":1,"q":"How many sides does a triangle have?","a":"3"},
+{"d":1,"q":"How many sides does an octagon have?","a":"8"},
+{"d":1,"q":"What is the name for the distance around a circle?","a":"Circumference"},
+{"d":1,"q":"How many millimetres are there in a centimetre?","a":"10"},
+{"d":1,"q":"How many grams are there in a kilogram?","a":"1000","accept":["A thousand","1,000"]},
+{"d":1,"q":"What is 12 multiplied by 12?","a":"144"},
+{"d":1,"q":"How many pence are there in a pound?","a":"100"},
+{"d":1,"q":"What is the currency of the United States?","a":"Dollar","accept":["US dollar","Dollars"]},
+{"d":1,"q":"What is the currency of India?","a":"Rupee","accept":["Rupees"]},
+{"d":1,"q":"Which instrument has 88 keys?","a":"Piano"},
+{"d":1,"q":"How many strings does a standard guitar have?","a":"6"},
+{"d":1,"q":"Which singer was known as the King of Rock and Roll?","a":"Elvis Presley","accept":["Elvis","Presley"]},
+{"d":1,"q":"Which Swedish group won Eurovision in 1974?","a":"ABBA"},
+{"d":1,"q":"Which band's members included Freddie Mercury?","a":"Queen"},
+{"d":1,"q":"Which British soap is set in Weatherfield?","a":"Coronation Street","accept":["Corrie"]},
+{"d":1,"q":"Which British soap is set in Albert Square?","a":"EastEnders"},
+{"d":1,"q":"What kind of animal is Peppa?","a":"Pig"},
+{"d":1,"q":"What kind of dog is Scooby-Doo?","a":"Great Dane"},
+{"d":1,"q":"What is the name of Wallace's dog?","a":"Gromit"},
+{"d":1,"q":"Which yellow cartoon family lives in Springfield?","a":"The Simpsons","accept":["Simpsons","Simpson"]},
+{"d":1,"q":"In The Wizard of Oz, what is the name of the girl?","a":"Dorothy","accept":["Dorothy Gale"]},
+{"d":1,"q":"Who climbed a beanstalk?","a":"Jack"},
+{"d":1,"q":"Who ate the three bears' porridge?","a":"Goldilocks"},
+{"d":1,"q":"Which nursery rhyme girl was frightened away by a spider?","a":"Miss Muffet","accept":["Little Miss Muffet","Muffet"]},
+{"d":1,"q":"Who wrote A Christmas Carol?","a":"Charles Dickens","accept":["Dickens"]},
+{"d":1,"q":"In A Christmas Carol, who is the famous miser?","a":"Ebenezer Scrooge","accept":["Scrooge","Scrooge"]},
+{"d":1,"q":"Which horse-racing event is held at Aintree each April?","a":"Grand National","accept":["The Grand National"]},
+{"d":1,"q":"Which queen gave her name to the period from 1837 to 1901?","a":"Victoria","accept":["Queen Victoria"]},
+{"d":1,"q":"Who was the first president of the United States?","a":"George Washington","accept":["Washington"]},
+{"d":1,"q":"Which ancient people built the pyramids at Giza?","a":"Egyptians","accept":["Ancient Egyptians","Egyptian"]},
+{"d":1,"q":"Which people built Hadrian's Wall?","a":"Romans","accept":["The Romans","Roman"]},
+{"d":1,"q":"Which Scandinavian raiders came to Britain in longships?","a":"Vikings","accept":["The Vikings","Viking"]},
+{"d":2,"q":"What is the longest river in South America?","a":"Amazon","accept":["River Amazon"]},
+{"d":2,"q":"Which river flows through Vienna and Budapest?","a":"Danube","accept":["River Danube"]},
+{"d":2,"q":"What is the highest mountain in England?","a":"Scafell Pike","accept":["Scafell"]},
+{"d":2,"q":"What is the largest lake in England?","a":"Windermere","accept":["Lake Windermere"]},
+{"d":2,"q":"Which mountain range separates France from Spain?","a":"Pyrenees","accept":["The Pyrenees"]},
+{"d":2,"q":"Which mountain range runs down the west of South America?","a":"Andes","accept":["The Andes"]},
+{"d":2,"q":"Which is the largest US state by area?","a":"Alaska"},
+{"d":2,"q":"In which US state is Hollywood?","a":"California"},
+{"d":2,"q":"In which US state is the Grand Canyon?","a":"Arizona"},
+{"d":2,"q":"Which canal links the Atlantic and Pacific oceans?","a":"Panama Canal","accept":["Panama"]},
+{"d":2,"q":"Which canal links the Mediterranean and the Red Sea?","a":"Suez Canal","accept":["Suez"]},
+{"d":2,"q":"On which Greek island is the city of Heraklion?","a":"Crete"},
+{"d":2,"q":"In which seaside city is the Royal Pavilion?","a":"Brighton","accept":["Brighton and Hove"]},
+{"d":2,"q":"Which city is known as the Granite City?","a":"Aberdeen"},
+{"d":2,"q":"In which English county is Stonehenge?","a":"Wiltshire"},
+{"d":2,"q":"In which county is the seaside town of Whitby?","a":"North Yorkshire","accept":["Yorkshire"]},
+{"d":2,"q":"Which Great Lake is the only one entirely in the United States?","a":"Lake Michigan","accept":["Michigan"]},
+{"d":2,"q":"What is the capital of the state of New South Wales?","a":"Sydney"},
+{"d":2,"q":"What is the chemical symbol for iron?","a":"Fe"},
+{"d":2,"q":"What is the chemical symbol for sodium?","a":"Na"},
+{"d":2,"q":"What is the chemical symbol for silver?","a":"Ag"},
+{"d":2,"q":"Which gas makes balloons float and voices squeaky?","a":"Helium"},
+{"d":2,"q":"What is table salt's chemical name?","a":"Sodium chloride"},
+{"d":2,"q":"Which scientist developed the theory of general relativity?","a":"Albert Einstein","accept":["Einstein"]},
+{"d":2,"q":"Which scientist is said to have been inspired by a falling apple?","a":"Isaac Newton","accept":["Newton","Sir Isaac Newton"]},
+{"d":2,"q":"Who discovered penicillin?","a":"Alexander Fleming","accept":["Fleming","Sir Alexander Fleming"]},
+{"d":2,"q":"Who invented the World Wide Web?","a":"Tim Berners-Lee","accept":["Berners-Lee","Sir Tim Berners-Lee"]},
+{"d":2,"q":"Who is credited with patenting the telephone in 1876?","a":"Alexander Graham Bell","accept":["Bell"]},
+{"d":2,"q":"What does DNA stand for?","a":"Deoxyribonucleic acid"},
+{"d":2,"q":"What unit is used to measure electrical resistance?","a":"Ohm","accept":["Ohms"]},
+{"d":2,"q":"What unit is used to measure electrical power?","a":"Watt","accept":["Watts"]},
+{"d":2,"q":"What is the name for a scientist who studies rocks?","a":"Geologist"},
+{"d":2,"q":"What scale is used to measure the strength of the wind?","a":"Beaufort","accept":["Beaufort scale"]},
+{"d":2,"q":"What is the process by which plants make food from light?","a":"Photosynthesis"},
+{"d":2,"q":"In which year did the First World War begin?","a":"1914"},
+{"d":2,"q":"In which year did the First World War end?","a":"1918"},
+{"d":2,"q":"In which year was the Battle of Hastings?","a":"1066"},
+{"d":2,"q":"In which year was Magna Carta sealed?","a":"1215"},
+{"d":2,"q":"Who became emperor of France in 1804?","a":"Napoleon","accept":["Napoleon Bonaparte","Bonaparte"]},
+{"d":2,"q":"Which duke defeated Napoleon at Waterloo?","a":"Duke of Wellington","accept":["Wellington","Arthur Wellesley"]},
+{"d":2,"q":"Which admiral died at the Battle of Trafalgar?","a":"Horatio Nelson","accept":["Nelson","Lord Nelson","Admiral Nelson"]},
+{"d":2,"q":"Who was the first female prime minister of the UK?","a":"Margaret Thatcher","accept":["Thatcher"]},
+{"d":2,"q":"Which US president was shot in Dallas in 1963?","a":"John F. Kennedy","accept":["Kennedy","JFK","John Kennedy"]},
+{"d":2,"q":"Which US president abolished slavery and was shot in a theatre?","a":"Abraham Lincoln","accept":["Lincoln"]},
+{"d":2,"q":"Who became South Africa's first Black president in 1994?","a":"Nelson Mandela","accept":["Mandela"]},
+{"d":2,"q":"Which nurse was known as the Lady with the Lamp?","a":"Florence Nightingale","accept":["Nightingale"]},
+{"d":2,"q":"Who led the suffragettes of the WSPU?","a":"Emmeline Pankhurst","accept":["Pankhurst"]},
+{"d":2,"q":"Which conspirator was caught guarding gunpowder under Parliament in 1605?","a":"Guy Fawkes","accept":["Fawkes","Guido Fawkes"]},
+{"d":2,"q":"Who wrote Jane Eyre?","a":"Charlotte Brontë","accept":["Bronte","Charlotte Bronte"]},
+{"d":2,"q":"Who wrote Frankenstein?","a":"Mary Shelley","accept":["Shelley"]},
+{"d":2,"q":"Who wrote Dracula?","a":"Bram Stoker","accept":["Stoker"]},
+{"d":2,"q":"Who wrote The Hobbit?","a":"J. R. R. Tolkien","accept":["Tolkien","JRR Tolkien"]},
+{"d":2,"q":"Who wrote Alice's Adventures in Wonderland?","a":"Lewis Carroll","accept":["Carroll"]},
+{"d":2,"q":"Who wrote Treasure Island?","a":"Robert Louis Stevenson","accept":["Stevenson"]},
+{"d":2,"q":"Who wrote The Tale of Peter Rabbit?","a":"Beatrix Potter","accept":["Potter"]},
+{"d":2,"q":"Who created Miss Marple?","a":"Agatha Christie","accept":["Christie"]},
+{"d":2,"q":"Who wrote War and Peace?","a":"Leo Tolstoy","accept":["Tolstoy"]},
+{"d":2,"q":"Who painted the ceiling of the Sistine Chapel?","a":"Michelangelo"},
+{"d":2,"q":"Which artist painted Guernica?","a":"Pablo Picasso","accept":["Picasso"]},
+{"d":2,"q":"Which artist is known for his water lilies?","a":"Claude Monet","accept":["Monet"]},
+{"d":2,"q":"Which artist painted The Scream?","a":"Edvard Munch","accept":["Munch"]},
+{"d":2,"q":"Which composer went deaf but wrote the Ninth Symphony?","a":"Ludwig van Beethoven","accept":["Beethoven"]},
+{"d":2,"q":"Which composer wrote the ballet Swan Lake?","a":"Pyotr Tchaikovsky","accept":["Tchaikovsky","Pyotr Ilyich Tchaikovsky"]},
+{"d":2,"q":"Which musical features the song Memory?","a":"Cats"},
+{"d":2,"q":"Which musical is set in Paris around a student uprising in 1832?","a":"Les Misérables","accept":["Les Miserables","Les Mis"]},
+{"d":2,"q":"Which band released the album The Dark Side of the Moon?","a":"Pink Floyd"},
+{"d":2,"q":"Which singer's alter ego was Ziggy Stardust?","a":"David Bowie","accept":["Bowie"]},
+{"d":2,"q":"Who directed Psycho?","a":"Alfred Hitchcock","accept":["Hitchcock","Sir Alfred Hitchcock"]},
+{"d":2,"q":"Who played Jack in the 1997 film Titanic?","a":"Leonardo DiCaprio","accept":["DiCaprio","Leonardo di Caprio"]},
+{"d":2,"q":"What is the name of the Doctor's time machine in Doctor Who?","a":"TARDIS","accept":["The TARDIS"]},
+{"d":2,"q":"In tennis, what is a score of 40-40 called?","a":"Deuce"},
+{"d":3,"q":"What is the capital of Kazakhstan?","a":"Astana","accept":["Nur-Sultan"]},
+{"d":3,"q":"What is the largest island in the Mediterranean?","a":"Sicily"},
+{"d":3,"q":"Which is the smallest US state by area?","a":"Rhode Island"},
+{"d":3,"q":"Which river flows through Rome?","a":"Tiber","accept":["River Tiber"]},
+{"d":3,"q":"Which river flows through Baghdad?","a":"Tigris","accept":["River Tigris"]},
+{"d":3,"q":"What is the chemical symbol for lead?","a":"Pb"},
+{"d":3,"q":"What is the chemical symbol for potassium?","a":"K"},
+{"d":3,"q":"Which element has the atomic number 6?","a":"Carbon"},
+{"d":3,"q":"What is the hardest substance in the human body, on the teeth?","a":"Enamel","accept":["Tooth enamel"]},
+{"d":3,"q":"Which mathematician wrote the Elements, the great work on geometry?","a":"Euclid"},
+{"d":3,"q":"What is a polygon with seven sides called?","a":"Heptagon","accept":["Septagon"]},
+{"d":3,"q":"Which Polish astronomer argued that the Earth goes round the Sun?","a":"Nicolaus Copernicus","accept":["Copernicus"]},
+{"d":3,"q":"Who invented dynamite and founded a set of prizes?","a":"Alfred Nobel","accept":["Nobel"]},
+{"d":3,"q":"In which year did the French Revolution begin?","a":"1789"},
+{"d":3,"q":"Which English king was executed in 1649?","a":"Charles I","accept":["Charles","Charles the First"]},
+{"d":3,"q":"Which family ruled Russia until 1917?","a":"Romanov","accept":["Romanovs","The Romanovs"]},
+{"d":3,"q":"Which 1819 event in Manchester was named with a nod to Waterloo?","a":"Peterloo Massacre","accept":["Peterloo"]},
+{"d":3,"q":"Who was British prime minister at the end of the First World War?","a":"David Lloyd George","accept":["Lloyd George"]},
+{"d":3,"q":"Which novelist wrote Far from the Madding Crowd?","a":"Thomas Hardy","accept":["Hardy"]},
+{"d":3,"q":"Who wrote To Kill a Mockingbird?","a":"Harper Lee","accept":["Lee"]},
+{"d":3,"q":"Who wrote The Great Gatsby?","a":"F. Scott Fitzgerald","accept":["Fitzgerald","Scott Fitzgerald"]},
+{"d":3,"q":"Which poet wrote the poem that begins \"I wandered lonely as a cloud\"?","a":"William Wordsworth","accept":["Wordsworth"]},
+{"d":3,"q":"Who sculpted The Thinker?","a":"Auguste Rodin","accept":["Rodin"]},
+{"d":3,"q":"Which Austrian artist painted The Kiss?","a":"Gustav Klimt","accept":["Klimt"]},
+{"d":3,"q":"Which composer wrote The Planets?","a":"Gustav Holst","accept":["Holst"]},
+{"d":3,"q":"Which opera features the Toreador Song?","a":"Carmen"},
+{"d":3,"q":"What is the term for a word that sounds like the noise it describes?","a":"Onomatopoeia"},
+{"d":3,"q":"What is the study of the origin of words called?","a":"Etymology"},
+{"d":3,"q":"What is a polygon with twelve sides called?","a":"Dodecagon"}
 ]},
 "specialist":[
 {"id":"solar","title":"The Solar System","about":"Planets, moons and probes","questions":[
@@ -407,7 +605,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"What is the largest object in the asteroid belt?","a":"Ceres"},
 {"d":3,"q":"Which NASA probe flew past Pluto in 2015?","a":"New Horizons"},
 {"d":3,"q":"Which spacecraft orbited Saturn from 2004 to 2017?","a":"Cassini","accept":["Cassini-Huygens"]},
-{"d":3,"q":"Which icy region beyond Neptune contains Pluto?","a":"Kuiper belt","accept":["Kuiper"]}
+{"d":3,"q":"Which icy region beyond Neptune contains Pluto?","a":"Kuiper belt","accept":["Kuiper"]},
+{"d":1,"q":"Which is the third planet from the Sun?","a":"Earth"},
+{"d":1,"q":"What is the star at the centre of the Solar System called?","a":"The Sun","accept":["Sun"]},
+{"d":1,"q":"What is the Earth's only natural satellite?","a":"The Moon","accept":["Moon"]},
+{"d":1,"q":"Which planet is famous for its Great Red Spot?","a":"Jupiter"},
+{"d":1,"q":"Which planet is farthest from the Sun?","a":"Neptune"},
+{"d":1,"q":"Which is the smallest planet?","a":"Mercury"},
+{"d":1,"q":"Which planet is named after the Roman goddess of love?","a":"Venus"},
+{"d":1,"q":"Which planet is named after the Roman god of the sea?","a":"Neptune"},
+{"d":1,"q":"To the nearest whole day, how many days does the Earth take to orbit the Sun?","a":"365"},
+{"d":1,"q":"What is the path a planet takes around the Sun called?","a":"Orbit"},
+{"d":1,"q":"What do we call a scientist who studies stars and planets?","a":"Astronomer"},
+{"d":1,"q":"What is it called when the Moon passes between the Earth and the Sun?","a":"Solar eclipse","accept":["Eclipse","Eclipse of the Sun"]},
+{"d":1,"q":"What do we call a rock from space that reaches the ground?","a":"Meteorite"},
+{"d":1,"q":"What icy object grows a tail as it nears the Sun?","a":"Comet"},
+{"d":1,"q":"Which famous comet returns about every 76 years?","a":"Halley's Comet","accept":["Halley"]},
+{"d":1,"q":"Which mission first landed people on the Moon?","a":"Apollo 11"},
+{"d":1,"q":"What are the bowl-shaped hollows on the Moon's surface called?","a":"Craters","accept":["Crater"]},
+{"d":1,"q":"What is the name of the galaxy that contains the Solar System?","a":"The Milky Way","accept":["Milky Way"]},
+{"d":2,"q":"Which is the second largest planet?","a":"Saturn"},
+{"d":2,"q":"Which planet has the shortest day, at about ten hours?","a":"Jupiter"},
+{"d":2,"q":"Which gas is the most plentiful in the Sun?","a":"Hydrogen"},
+{"d":2,"q":"What is the Sun's outer atmosphere, seen during a total eclipse, called?","a":"Corona"},
+{"d":2,"q":"What are the dark, cooler patches on the Sun called?","a":"Sunspots","accept":["Sunspot"]},
+{"d":2,"q":"Which planet takes longer to spin once than to orbit the Sun?","a":"Venus"},
+{"d":2,"q":"Which astronomer discovered four of Jupiter's moons in 1610?","a":"Galileo","accept":["Galileo Galilei"]},
+{"d":2,"q":"What was the first artificial satellite, launched in 1957?","a":"Sputnik","accept":["Sputnik 1"]},
+{"d":2,"q":"Who was the first human in space?","a":"Yuri Gagarin","accept":["Gagarin"]},
+{"d":2,"q":"Which icy moon of Jupiter is NASA's Clipper spacecraft named after?","a":"Europa"},
+{"d":2,"q":"Which NASA rover landed on Mars in February 2021?","a":"Perseverance"},
+{"d":2,"q":"What was the name of the small helicopter that first flew on Mars in 2021?","a":"Ingenuity"},
+{"d":2,"q":"Which planet is nearly the same size as the Earth and is often called its twin?","a":"Venus"},
+{"d":2,"q":"To the nearest minute, how many minutes does sunlight take to reach the Earth?","a":"8"},
+{"d":2,"q":"Which gas makes up most of the atmosphere of Mars?","a":"Carbon dioxide","accept":["CO2"]},
+{"d":2,"q":"Which planet has moons called Titania and Oberon?","a":"Uranus"},
+{"d":3,"q":"What is the smaller of the two moons of Mars?","a":"Deimos"},
+{"d":3,"q":"What is Pluto's largest moon?","a":"Charon"},
+{"d":3,"q":"Which American astronomer discovered Pluto in 1930?","a":"Clyde Tombaugh","accept":["Tombaugh"]},
+{"d":3,"q":"Which spacecraft was the first to enter interstellar space, in 2012?","a":"Voyager 1","accept":["Voyager"]},
+{"d":3,"q":"Which distant cloud of icy bodies is thought to surround the Solar System?","a":"Oort cloud","accept":["Oort"]}
 ]},
 {"id":"tudors","title":"The Tudors","about":"England from 1485 to 1603","questions":[
 {"d":1,"q":"How many wives did Henry VIII have?","a":"6"},
@@ -430,7 +667,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Which German-born artist painted the best-known portraits of Henry VIII?","a":"Hans Holbein","accept":["Holbein","Hans Holbein the Younger"]},
 {"d":3,"q":"Which 1536 northern uprising opposed the closing of the monasteries?","a":"Pilgrimage of Grace"},
 {"d":3,"q":"Which 1520 meeting between Henry VIII and Francis I was named after a rich fabric?","a":"Field of the Cloth of Gold","accept":["Field of Cloth of Gold"]},
-{"d":3,"q":"Who was Elizabeth I's spymaster?","a":"Francis Walsingham","accept":["Walsingham","Sir Francis Walsingham"]}
+{"d":3,"q":"Who was Elizabeth I's spymaster?","a":"Francis Walsingham","accept":["Walsingham","Sir Francis Walsingham"]},
+{"d":1,"q":"Which Tudor king founded the Church of England?","a":"Henry VIII","accept":["Henry the Eighth","Henry 8"]},
+{"d":1,"q":"What was the name of Henry VIII's only legitimate son to survive infancy?","a":"Edward","accept":["Edward VI"]},
+{"d":1,"q":"Which flower was the emblem of the Tudors?","a":"Rose","accept":["Tudor rose"]},
+{"d":1,"q":"How was Anne Boleyn put to death?","a":"Beheaded","accept":["Beheading","Executed with a sword"]},
+{"d":1,"q":"Which country sent the Armada against England?","a":"Spain"},
+{"d":1,"q":"In which London fortress was Anne Boleyn executed?","a":"Tower of London","accept":["The Tower"]},
+{"d":1,"q":"How many of Henry VIII's wives were beheaded?","a":"2"},
+{"d":1,"q":"Which playwright from Stratford began his career in Elizabeth I's reign?","a":"William Shakespeare","accept":["Shakespeare"]},
+{"d":1,"q":"Which two colours make up the Tudor rose?","a":"Red and white","accept":["White and red"]},
+{"d":1,"q":"Which vegetable, now used for chips, reached England in Tudor times?","a":"Potato","accept":["Potatoes"]},
+{"d":1,"q":"Which religious buildings did Henry VIII close down?","a":"Monasteries","accept":["Monastery","Abbeys"]},
+{"d":1,"q":"Which half-sister did Elizabeth I follow onto the throne?","a":"Mary I","accept":["Mary","Mary Tudor","Bloody Mary"]},
+{"d":1,"q":"What relation was Mary I to Edward VI?","a":"Half-sister","accept":["Sister"]},
+{"d":1,"q":"Who was the last Tudor monarch?","a":"Elizabeth I","accept":["Elizabeth","Elizabeth the First"]},
+{"d":1,"q":"How many children did Elizabeth I have?","a":"0","accept":["None","No children"]},
+{"d":1,"q":"Which palace beside the Thames, with a famous maze, was a home of Henry VIII?","a":"Hampton Court","accept":["Hampton Court Palace"]},
+{"d":1,"q":"What was the family name of the kings and queens of England from 1485 to 1603?","a":"Tudor","accept":["Tudors"]},
+{"d":1,"q":"What were the pleated collars worn by wealthy Elizabethans called?","a":"Ruffs","accept":["Ruff"]},
+{"d":2,"q":"Who was Henry VIII's fourth wife?","a":"Anne of Cleves"},
+{"d":2,"q":"Who was Henry VIII's fifth wife?","a":"Catherine Howard","accept":["Katherine Howard","Howard"]},
+{"d":2,"q":"Which wars ended with the start of the Tudor dynasty?","a":"Wars of the Roses","accept":["War of the Roses"]},
+{"d":2,"q":"Which Spanish king sent the Armada?","a":"Philip II","accept":["Philip","Philip the Second"]},
+{"d":2,"q":"Which Spanish king was the husband of Mary I?","a":"Philip II","accept":["Philip","Philip the Second"]},
+{"d":2,"q":"What was the name of Henry VIII's elder brother?","a":"Arthur","accept":["Prince Arthur"]},
+{"d":2,"q":"Who was the mother of Mary I?","a":"Catherine of Aragon","accept":["Katherine of Aragon"]},
+{"d":2,"q":"Which king followed Elizabeth I?","a":"James I","accept":["James VI","James","James the First"]},
+{"d":2,"q":"In which year did Elizabeth I become queen?","a":"1558"},
+{"d":2,"q":"In which year did Henry VIII become king?","a":"1509"},
+{"d":2,"q":"Which Tudor explorer is said to have laid his cloak over a puddle for Elizabeth I?","a":"Walter Raleigh","accept":["Raleigh","Ralegh","Sir Walter Raleigh"]},
+{"d":2,"q":"Which game is Francis Drake said to have been playing as the Armada approached?","a":"Bowls"},
+{"d":2,"q":"Which harbour city's historic dockyard is home to the Mary Rose?","a":"Portsmouth"},
+{"d":2,"q":"Which wife of Henry VIII outlived all the others?","a":"Anne of Cleves"},
+{"d":2,"q":"Which Tudor king died aged 15?","a":"Edward VI","accept":["Edward","Edward the Sixth"]},
+{"d":2,"q":"At which Essex fort did Elizabeth I address her troops in 1588?","a":"Tilbury","accept":["Tilbury Fort"]},
+{"d":3,"q":"Which chief minister of Henry VIII was executed in 1540?","a":"Thomas Cromwell","accept":["Cromwell"]},
+{"d":3,"q":"Which Archbishop of Canterbury was burned at the stake in 1556?","a":"Thomas Cranmer","accept":["Cranmer"]},
+{"d":3,"q":"Which earl led a failed rebellion against Elizabeth I in 1601?","a":"Earl of Essex","accept":["Essex","Robert Devereux"]},
+{"d":3,"q":"Which 1513 battle saw the death of James IV of Scotland?","a":"Flodden","accept":["Battle of Flodden","Flodden Field"]},
+{"d":3,"q":"Which pretender to Henry VII's throne claimed to be Richard, Duke of York?","a":"Perkin Warbeck","accept":["Warbeck"]}
 ]},
 {"id":"potter","title":"The Harry Potter novels","about":"All seven books","questions":[
 {"d":1,"q":"Which Hogwarts house is Harry sorted into?","a":"Gryffindor"},
@@ -453,7 +729,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Who is the Half-Blood Prince?","a":"Severus Snape","accept":["Snape"]},
 {"d":3,"q":"What is the name of Dumbledore's phoenix?","a":"Fawkes"},
 {"d":3,"q":"What is the name of the Weasleys' home?","a":"The Burrow"},
-{"d":3,"q":"Which potion brings its drinker good luck?","a":"Felix Felicis","accept":["Liquid luck"]}
+{"d":3,"q":"Which potion brings its drinker good luck?","a":"Felix Felicis","accept":["Liquid luck"]},
+{"d":1,"q":"Who wrote the Harry Potter novels?","a":"J. K. Rowling","accept":["JK Rowling","Rowling"]},
+{"d":1,"q":"What shape is the scar on Harry's forehead?","a":"Lightning bolt","accept":["Lightning","Bolt of lightning"]},
+{"d":1,"q":"What is the surname of Harry's best friend Ron?","a":"Weasley"},
+{"d":1,"q":"What is the surname of Harry's friend Hermione?","a":"Granger"},
+{"d":1,"q":"Which house is Draco Malfoy in?","a":"Slytherin"},
+{"d":1,"q":"What do Quidditch players ride?","a":"Broomsticks","accept":["Brooms","Broomstick","Broom"]},
+{"d":1,"q":"Which villain is known as He Who Must Not Be Named?","a":"Lord Voldemort","accept":["Voldemort","Tom Riddle"]},
+{"d":1,"q":"How many Harry Potter novels are there?","a":"7"},
+{"d":1,"q":"What is the first name of Harry's cousin?","a":"Dudley","accept":["Dudley Dursley"]},
+{"d":1,"q":"What is the first name of the gamekeeper, Hagrid?","a":"Rubeus"},
+{"d":1,"q":"From which platform does the Hogwarts Express leave?","a":"Nine and three-quarters","accept":["9 3/4","9 and three quarters","9 and 3 quarters"]},
+{"d":1,"q":"What is the full title of the first novel, Harry Potter and the...?","a":"Philosopher's Stone","accept":["Sorcerer's Stone","Harry Potter and the Philosopher's Stone"]},
+{"d":1,"q":"What magical object sorts new pupils into houses?","a":"Sorting Hat","accept":["A hat","Hat"]},
+{"d":1,"q":"What was the first name of Harry's mother?","a":"Lily"},
+{"d":1,"q":"What kind of animal is Ron's pet Scabbers?","a":"Rat"},
+{"d":1,"q":"What colour are Harry's eyes?","a":"Green"},
+{"d":1,"q":"How many players are there in a Quidditch team?","a":"7"},
+{"d":1,"q":"Which house has a badger as its emblem?","a":"Hufflepuff"},
+{"d":2,"q":"Who is Harry's godfather?","a":"Sirius Black","accept":["Black","Sirius"]},
+{"d":2,"q":"Which house has blue and bronze as its colours?","a":"Ravenclaw"},
+{"d":2,"q":"Which magical newspaper do most British wizards read?","a":"The Daily Prophet","accept":["Daily Prophet"]},
+{"d":2,"q":"Which creatures guard the wizarding prison for most of the series?","a":"Dementors","accept":["Dementor"]},
+{"d":2,"q":"What is the name of Hermione's cat?","a":"Crookshanks"},
+{"d":2,"q":"What was the first name of Harry's father?","a":"James"},
+{"d":2,"q":"Which street in London is lined with wizarding shops?","a":"Diagon Alley"},
+{"d":2,"q":"What is the name of the only all-wizarding village in Britain?","a":"Hogsmeade"},
+{"d":2,"q":"Which spell is used to summon an object?","a":"Accio"},
+{"d":2,"q":"Which ghost haunts a girls' toilet at Hogwarts?","a":"Moaning Myrtle","accept":["Myrtle","Myrtle Warren"]},
+{"d":2,"q":"Which tree at Hogwarts attacks anything that comes near it?","a":"Whomping Willow"},
+{"d":2,"q":"Which subject does Professor McGonagall teach?","a":"Transfiguration"},
+{"d":2,"q":"Which giant snake lives in the Chamber of Secrets?","a":"Basilisk"},
+{"d":2,"q":"Which contest between three schools takes place in the fourth novel?","a":"Triwizard Tournament","accept":["Triwizard"]},
+{"d":2,"q":"What is the golden, winged ball in Quidditch called?","a":"Golden Snitch","accept":["Snitch"]},
+{"d":2,"q":"Which potion lets the drinker look like someone else?","a":"Polyjuice Potion","accept":["Polyjuice"]},
+{"d":3,"q":"What is the name of Voldemort's snake?","a":"Nagini"},
+{"d":3,"q":"Which school does Fleur Delacour attend?","a":"Beauxbatons"},
+{"d":3,"q":"What is the core of Harry's first wand?","a":"Phoenix feather","accept":["Phoenix"]},
+{"d":3,"q":"What is the name of the hippogriff Hagrid looks after in the third novel?","a":"Buckbeak","accept":["Witherwings"]},
+{"d":3,"q":"At which numbered house in Grimmauld Place are the Order's headquarters?","a":"12"}
 ]},
 {"id":"beatles","title":"The Beatles","about":"The band and its records","questions":[
 {"d":1,"q":"In which English city were the Beatles formed?","a":"Liverpool"},
@@ -476,7 +791,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Which song had the working title Scrambled Eggs?","a":"Yesterday"},
 {"d":3,"q":"What skiffle group founded by John Lennon grew into the Beatles?","a":"The Quarrymen","accept":["Quarry Men"]},
 {"d":3,"q":"Which guitarist played the solo on While My Guitar Gently Weeps?","a":"Eric Clapton","accept":["Clapton"]},
-{"d":3,"q":"In which year did the Beatles play their rooftop concert in Savile Row?","a":"1969"}
+{"d":3,"q":"In which year did the Beatles play their rooftop concert in Savile Row?","a":"1969"},
+{"d":1,"q":"How many members did the Beatles have?","a":"4"},
+{"d":1,"q":"Which Beatle married Yoko Ono?","a":"John Lennon","accept":["Lennon"]},
+{"d":1,"q":"Which Beatle played bass and sang Yesterday?","a":"Paul McCartney","accept":["McCartney","Sir Paul McCartney"]},
+{"d":1,"q":"What nickname was given to the fan frenzy around the band?","a":"Beatlemania"},
+{"d":1,"q":"What was the band's affectionate nickname, the Fab...?","a":"Four","accept":["Fab Four"]},
+{"d":1,"q":"Which 1968 song, with a long singalong ending, did Paul McCartney write to comfort John Lennon's son?","a":"Hey Jude"},
+{"d":1,"q":"Which Beatle was the youngest?","a":"George Harrison","accept":["Harrison"]},
+{"d":1,"q":"Which 1965 film and song share a one-word cry for assistance?","a":"Help"},
+{"d":1,"q":"In the song title, what does the girl have \"in the sky with diamonds\"?","a":"Lucy","accept":["Lucy in the Sky with Diamonds"]},
+{"d":1,"q":"Complete the title: All You Need Is...","a":"Love","accept":["All You Need Is Love"]},
+{"d":1,"q":"How many days are there in a week, according to the Beatles song title?","a":"8","accept":["Eight Days a Week"]},
+{"d":1,"q":"Which Beatle released the solo song Imagine?","a":"John Lennon","accept":["Lennon"]},
+{"d":1,"q":"In which city was John Lennon killed?","a":"New York","accept":["New York City"]},
+{"d":1,"q":"Which Beatle later narrated Thomas the Tank Engine?","a":"Ringo Starr","accept":["Ringo","Starr"]},
+{"d":1,"q":"Complete the title: Ticket to...","a":"Ride","accept":["Ticket to Ride"]},
+{"d":1,"q":"Which fruit do the fields grow in the 1967 song named after a Liverpool children's home?","a":"Strawberry","accept":["Strawberries","Strawberry Fields"]},
+{"d":1,"q":"Which Liverpool street has a barber showing photographs, in a 1967 single?","a":"Penny Lane"},
+{"d":1,"q":"What is the first name of the lonely Miss Rigby in the 1966 song?","a":"Eleanor"},
+{"d":2,"q":"Which 1966 album includes Eleanor Rigby and Taxman?","a":"Revolver"},
+{"d":2,"q":"Which record company did the Beatles found in 1968?","a":"Apple","accept":["Apple Corps","Apple Records"]},
+{"d":2,"q":"What is the 1968 double album The Beatles usually called?","a":"The White Album","accept":["White Album"]},
+{"d":2,"q":"What was the band's first UK album?","a":"Please Please Me"},
+{"d":2,"q":"Which 1965 album includes Norwegian Wood and In My Life?","a":"Rubber Soul"},
+{"d":2,"q":"In which year did the Beatles break up?","a":"1970"},
+{"d":2,"q":"Which band did Paul McCartney form with his wife Linda?","a":"Wings"},
+{"d":2,"q":"Which Indian instrument does George Harrison play on Norwegian Wood?","a":"Sitar"},
+{"d":2,"q":"In which year was John Lennon killed?","a":"1980"},
+{"d":2,"q":"Which Beatle wrote Something?","a":"George Harrison","accept":["Harrison"]},
+{"d":2,"q":"Who sings lead on With a Little Help from My Friends?","a":"Ringo Starr","accept":["Ringo","Starr"]},
+{"d":2,"q":"Which song did the Beatles perform on the first live global television link in 1967?","a":"All You Need Is Love"},
+{"d":2,"q":"Which queen gave the Beatles their MBEs?","a":"Elizabeth II","accept":["Elizabeth","Queen Elizabeth"]},
+{"d":2,"q":"On which record label did the band release their early UK singles?","a":"Parlophone"},
+{"d":2,"q":"Which American photographer did Paul McCartney marry in 1969?","a":"Linda Eastman","accept":["Linda","Linda McCartney"]},
+{"d":2,"q":"Which song on Abbey Road was written by Ringo Starr?","a":"Octopus's Garden","accept":["Octopuses Garden"]},
+{"d":3,"q":"Which record label famously turned the Beatles down in 1962?","a":"Decca"},
+{"d":3,"q":"Which song on the White Album was written for John Lennon's mother?","a":"Julia"},
+{"d":3,"q":"Which sitar player taught George Harrison?","a":"Ravi Shankar","accept":["Shankar"]},
+{"d":3,"q":"At which San Francisco venue did the Beatles play their last paid concert in 1966?","a":"Candlestick Park"},
+{"d":3,"q":"Which artist designed the Sgt. Pepper cover with Jann Haworth?","a":"Peter Blake","accept":["Blake","Sir Peter Blake"]}
 ]},
 {"id":"sitcoms","title":"British sitcoms","about":"Classic television comedy","questions":[
 {"d":1,"q":"In Only Fools and Horses, what is Del Boy's surname?","a":"Trotter"},
@@ -500,7 +854,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"In Open All Hours, what is the surname of the shopkeeper Albert?","a":"Arkwright"},
 {"d":3,"q":"In Are You Being Served?, what is the name of the department store?","a":"Grace Brothers"},
 {"d":3,"q":"In Blackadder Goes Forth, what is the rank of the title character?","a":"Captain"},
-{"d":3,"q":"What is the name of the holiday camp in Hi-de-Hi!?","a":"Maplins"}
+{"d":3,"q":"What is the name of the holiday camp in Hi-de-Hi!?","a":"Maplins"},
+{"d":1,"q":"Which sitcom is about the flatmates Moss and Roy, who work with computers?","a":"The IT Crowd","accept":["IT Crowd"]},
+{"d":1,"q":"Who plays Basil Fawlty?","a":"John Cleese","accept":["Cleese"]},
+{"d":1,"q":"What is Del Boy's younger brother called?","a":"Rodney"},
+{"d":1,"q":"Which make of three-wheeled van do the Trotters drive?","a":"Reliant","accept":["Reliant Regal","Reliant Robin","Regal","Robin"]},
+{"d":1,"q":"Which sitcom stars Rowan Atkinson as a schemer through history?","a":"Blackadder"},
+{"d":1,"q":"What is the name of the housekeeper in Father Ted?","a":"Mrs Doyle","accept":["Doyle"]},
+{"d":1,"q":"Which mute comic character, with a teddy bear, is played by Rowan Atkinson?","a":"Mr Bean","accept":["Bean"]},
+{"d":1,"q":"What do Edina and Patsy love to drink in Absolutely Fabulous?","a":"Champagne","accept":["Bollinger","Bolly"]},
+{"d":1,"q":"In which part of London do Del Boy and Rodney live?","a":"Peckham"},
+{"d":1,"q":"Which sitcom family, headed by Jim and Barbara, spends most of its time watching television?","a":"Royle","accept":["The Royles","The Royle Family"]},
+{"d":1,"q":"Which sitcom follows four awkward schoolfriends called Will, Simon, Jay and Neil?","a":"The Inbetweeners","accept":["Inbetweeners"]},
+{"d":1,"q":"In Gavin and Stacey, which Essex town is Gavin from?","a":"Billericay"},
+{"d":1,"q":"Who plays Smithy in Gavin and Stacey?","a":"James Corden","accept":["Corden"]},
+{"d":1,"q":"Which space sitcom has a crew including Rimmer and Kryten?","a":"Red Dwarf"},
+{"d":1,"q":"In Dad's Army, what does Captain Mainwaring call Private Pike?","a":"Stupid boy","accept":["You stupid boy"]},
+{"d":1,"q":"In which town is The Office set?","a":"Slough"},
+{"d":1,"q":"In Mrs Brown's Boys, what is Mrs Brown's first name?","a":"Agnes"},
+{"d":1,"q":"In Fawlty Towers, what is Basil's wife called?","a":"Sybil"},
+{"d":2,"q":"Who plays Del Boy?","a":"David Jason","accept":["Jason","Sir David Jason"]},
+{"d":2,"q":"Who plays Norman Stanley Fletcher in Porridge?","a":"Ronnie Barker","accept":["Barker"]},
+{"d":2,"q":"Who created and stars in Miranda?","a":"Miranda Hart","accept":["Hart"]},
+{"d":2,"q":"In The Office, who puts Gareth's stapler in jelly?","a":"Tim","accept":["Tim Canterbury"]},
+{"d":2,"q":"What is the name of Blackadder's friend played by Hugh Laurie in the third and fourth series?","a":"George","accept":["Prince George","Lieutenant George"]},
+{"d":2,"q":"Which paper company employs David Brent?","a":"Wernham Hogg"},
+{"d":2,"q":"Who plays Victor Meldrew?","a":"Richard Wilson","accept":["Wilson"]},
+{"d":2,"q":"Which sitcom about a rag-and-bone business features Albert and Harold?","a":"Steptoe and Son","accept":["Steptoe"]},
+{"d":2,"q":"Who plays Hyacinth Bucket in Keeping Up Appearances?","a":"Patricia Routledge","accept":["Routledge"]},
+{"d":2,"q":"Which sitcom features Compo, Clegg and Foggy?","a":"Last of the Summer Wine"},
+{"d":2,"q":"In Men Behaving Badly, which character is played by Martin Clunes?","a":"Gary","accept":["Gary Strang"]},
+{"d":2,"q":"In 'Allo 'Allo!, what is the name of the café owner?","a":"René","accept":["Rene Artois","Artois"]},
+{"d":2,"q":"Who wrote and starred in Fleabag?","a":"Phoebe Waller-Bridge","accept":["Waller-Bridge"]},
+{"d":2,"q":"In The Young Ones, what is the name of the gloomy hippie?","a":"Neil","accept":["Neil Pye"]},
+{"d":2,"q":"In Red Dwarf, what kind of being is Kryten?","a":"Android","accept":["Mechanoid","Robot"]},
+{"d":2,"q":"What is the name of the priest who shouts \"Drink!\" in Father Ted?","a":"Father Jack","accept":["Jack","Jack Hackett"]},
+{"d":3,"q":"Who wrote Only Fools and Horses?","a":"John Sullivan","accept":["Sullivan"]},
+{"d":3,"q":"Who plays Captain Mainwaring in the television series of Dad's Army?","a":"Arthur Lowe","accept":["Lowe"]},
+{"d":3,"q":"In which London suburb is The Good Life set?","a":"Surbiton"},
+{"d":3,"q":"How many episodes of Fawlty Towers were made?","a":"12"},
+{"d":3,"q":"Which department does Jim Hacker run in Yes Minister?","a":"Administrative Affairs","accept":["Department of Administrative Affairs"]}
 ]},
 {"id":"bond","title":"James Bond films","about":"The official series","questions":[
 {"d":1,"q":"What is James Bond's code number?","a":"007","accept":["7","double o seven"]},
@@ -523,9 +916,48 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Who directed Skyfall?","a":"Sam Mendes","accept":["Mendes"]},
 {"d":3,"q":"Which organisation is led by Blofeld?","a":"SPECTRE"},
 {"d":3,"q":"Who composed the scores for Goldfinger and You Only Live Twice?","a":"John Barry","accept":["Barry"]},
-{"d":3,"q":"In which film did Timothy Dalton first play Bond?","a":"The Living Daylights"}
+{"d":3,"q":"In which film did Timothy Dalton first play Bond?","a":"The Living Daylights"},
+{"d":1,"q":"Which author created James Bond?","a":"Ian Fleming","accept":["Fleming"]},
+{"d":1,"q":"Which letter is the code name of the head of the Secret Service?","a":"M"},
+{"d":1,"q":"Which letter is the code name of the gadget master?","a":"Q"},
+{"d":1,"q":"Who played Bond in GoldenEye?","a":"Pierce Brosnan","accept":["Brosnan"]},
+{"d":1,"q":"Who played Bond in Live and Let Die?","a":"Roger Moore","accept":["Moore","Sir Roger Moore"]},
+{"d":1,"q":"What does the double-0 in Bond's number give him a licence to do?","a":"Kill","accept":["To kill","Licence to kill"]},
+{"d":1,"q":"Which Welsh-born actor played Bond between Roger Moore and Pierce Brosnan?","a":"Timothy Dalton","accept":["Dalton"]},
+{"d":1,"q":"What is the title of the 2021 Bond film starring Daniel Craig?","a":"No Time to Die"},
+{"d":1,"q":"Which precious metal is the villain Goldfinger obsessed with?","a":"Gold"},
+{"d":1,"q":"Which actress played M opposite Pierce Brosnan and Daniel Craig?","a":"Judi Dench","accept":["Dench","Dame Judi Dench"]},
+{"d":1,"q":"Which card game does Bond play in the 2006 film Casino Royale?","a":"Poker","accept":["Texas hold 'em"]},
+{"d":1,"q":"In which 2012 film does Bond return to his childhood home in Scotland?","a":"Skyfall"},
+{"d":1,"q":"Which singer performed the theme to No Time to Die?","a":"Billie Eilish","accept":["Eilish"]},
+{"d":1,"q":"Which band performed the theme to A View to a Kill?","a":"Duran Duran"},
+{"d":1,"q":"Which band, led by a former Beatle, performed Live and Let Die?","a":"Wings","accept":["Paul McCartney","McCartney","Paul McCartney and Wings"]},
+{"d":1,"q":"What is the first name of Miss Moneypenny in Skyfall?","a":"Eve"},
+{"d":1,"q":"What kind of dangerous fish are kept in a pool in You Only Live Twice?","a":"Piranhas","accept":["Piranha"]},
+{"d":1,"q":"Which reptiles does Bond run across to escape in Live and Let Die?","a":"Crocodiles","accept":["Crocodile","Alligators","Alligator"]},
+{"d":2,"q":"Who played the Bond girl Honey Ryder in Dr. No?","a":"Ursula Andress","accept":["Andress"]},
+{"d":2,"q":"Which singer performed the theme to The Spy Who Loved Me, Nobody Does It Better?","a":"Carly Simon","accept":["Simon"]},
+{"d":2,"q":"Which singer performed the theme to GoldenEye?","a":"Tina Turner","accept":["Turner"]},
+{"d":2,"q":"Who played the villain Le Chiffre in Casino Royale?","a":"Mads Mikkelsen","accept":["Mikkelsen"]},
+{"d":2,"q":"Who played the villain Raoul Silva in Skyfall?","a":"Javier Bardem","accept":["Bardem"]},
+{"d":2,"q":"In which film does Bond fight Red Grant on the Orient Express?","a":"From Russia with Love"},
+{"d":2,"q":"Which 1979 film sends Bond into space?","a":"Moonraker"},
+{"d":2,"q":"Who sang the theme to Diamonds Are Forever?","a":"Shirley Bassey","accept":["Bassey","Dame Shirley Bassey"]},
+{"d":2,"q":"Who sang the Oscar-winning theme to Spectre?","a":"Sam Smith","accept":["Smith"]},
+{"d":2,"q":"Which 2008 film followed Casino Royale?","a":"Quantum of Solace"},
+{"d":2,"q":"Which American intelligence agency does Felix Leiter work for?","a":"CIA","accept":["Central Intelligence Agency"]},
+{"d":2,"q":"Who does Bond marry in On Her Majesty's Secret Service?","a":"Tracy","accept":["Teresa","Tracy di Vicenzo","Tracy Draco"]},
+{"d":2,"q":"Which character does Eva Green play in Casino Royale?","a":"Vesper Lynd","accept":["Lynd","Vesper"]},
+{"d":2,"q":"Which villain owns Crab Key in the first film?","a":"Dr. No","accept":["Dr No","Doctor No","Julius No"]},
+{"d":2,"q":"Which former wrestler played Mr Hinx in Spectre?","a":"Dave Bautista","accept":["Bautista","Batista"]},
+{"d":2,"q":"Which film features the villain Alec Trevelyan, once agent 006?","a":"GoldenEye"},
+{"d":3,"q":"Which actor played the villain Goldfinger on screen?","a":"Gert Fröbe","accept":["Frobe","Froebe"]},
+{"d":3,"q":"Who directed GoldenEye and Casino Royale?","a":"Martin Campbell","accept":["Campbell"]},
+{"d":3,"q":"Which actor played Jaws?","a":"Richard Kiel","accept":["Kiel"]},
+{"d":3,"q":"In which country is You Only Live Twice mainly set?","a":"Japan"},
+{"d":3,"q":"Which 1981 film shows its theme singer, Sheena Easton, in the opening titles?","a":"For Your Eyes Only"}
 ]},
-{"id":"worldcup","title":"The FIFA World Cup","about":"Men's tournaments up to 2022","questions":[
+{"id":"worldcup","title":"The FIFA World Cup","about":"Men's tournaments up to 2026","questions":[
 {"d":1,"q":"Which country won the World Cup in 1966?","a":"England"},
 {"d":1,"q":"Which country won the 2022 World Cup?","a":"Argentina"},
 {"d":1,"q":"In which country was the 2014 World Cup held?","a":"Brazil"},
@@ -546,7 +978,47 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Who holds the men's record of 16 World Cup finals goals up to 2022?","a":"Miroslav Klose","accept":["Klose"]},
 {"d":3,"q":"Which country finished runners-up in 1974, 1978 and 2010?","a":"Netherlands","accept":["Holland"]},
 {"d":3,"q":"Which Italian striker won the Golden Boot in 1982?","a":"Paolo Rossi","accept":["Rossi"]},
-{"d":3,"q":"Which stadium hosted the 1950 decider and the 2014 final?","a":"Maracana","accept":["Estadio do Maracana"]}
+{"d":3,"q":"Which stadium hosted the 1950 decider and the 2014 final?","a":"Maracana","accept":["Estadio do Maracana"]},
+{"d":1,"q":"Which country won the 2026 World Cup?","a":"Spain"},
+{"d":1,"q":"How many years are there normally between World Cups?","a":"4"},
+{"d":1,"q":"Which country has won the World Cup a record five times?","a":"Brazil"},
+{"d":1,"q":"Which Brazilian won three World Cups as a player?","a":"Pelé","accept":["Pele"]},
+{"d":1,"q":"Which Argentine captain lifted the trophy in 2022?","a":"Lionel Messi","accept":["Messi"]},
+{"d":1,"q":"Which country won the World Cup in 2018?","a":"France"},
+{"d":1,"q":"Which country hosted the World Cup in 2018?","a":"Russia"},
+{"d":1,"q":"Which country won the World Cup in 2014?","a":"Germany"},
+{"d":1,"q":"Which country hosted the World Cup in 2010?","a":"South Africa"},
+{"d":1,"q":"Which award is given to the tournament's top scorer?","a":"Golden Boot"},
+{"d":1,"q":"Which country hosted the 1966 World Cup?","a":"England"},
+{"d":1,"q":"At which stadium was the 1966 final played?","a":"Wembley","accept":["Wembley Stadium"]},
+{"d":1,"q":"Who managed England to victory in 1966?","a":"Alf Ramsey","accept":["Ramsey","Sir Alf Ramsey"]},
+{"d":1,"q":"What are the initials of football's world governing body?","a":"FIFA"},
+{"d":1,"q":"Which country did England beat in the 1966 final?","a":"West Germany","accept":["Germany"]},
+{"d":1,"q":"Which England captain won the Golden Boot in 2018?","a":"Harry Kane","accept":["Kane"]},
+{"d":1,"q":"Which England midfielder cried after a booking in the 1990 semi-final?","a":"Paul Gascoigne","accept":["Gascoigne","Gazza"]},
+{"d":1,"q":"Which country was knocked out by Maradona's two goals in the 1986 quarter-final?","a":"England"},
+{"d":1,"q":"For which country did Cristiano Ronaldo play at the World Cup?","a":"Portugal"},
+{"d":2,"q":"Which country won the World Cup in 2006?","a":"Italy"},
+{"d":2,"q":"Which country won the World Cup in 1998, when it was also the host?","a":"France"},
+{"d":2,"q":"Which two countries shared the hosting of the 2002 World Cup?","a":"Japan and South Korea","accept":["South Korea and Japan","Korea and Japan","Japan and Korea"]},
+{"d":2,"q":"Who scored a hat-trick for France in the 2022 final?","a":"Kylian Mbappe","accept":["Mbappe"]},
+{"d":2,"q":"Which country lost the 2018 final?","a":"Croatia"},
+{"d":2,"q":"Who scored Spain's winning goal in the 2010 final?","a":"Andres Iniesta","accept":["Iniesta"]},
+{"d":2,"q":"Which England player was sent off against Argentina in 1998?","a":"David Beckham","accept":["Beckham"]},
+{"d":2,"q":"Which England player was sent off against Portugal in 2006?","a":"Wayne Rooney","accept":["Rooney"]},
+{"d":2,"q":"Which Italian missed the decisive penalty in the 1994 final?","a":"Roberto Baggio","accept":["Baggio"]},
+{"d":2,"q":"Which country hosted the 1994 World Cup?","a":"United States","accept":["USA","America","US","United States of America"]},
+{"d":2,"q":"Which country hosted the 1990 World Cup?","a":"Italy"},
+{"d":2,"q":"Which country hosted the World Cup in 1986, as it had in 1970?","a":"Mexico"},
+{"d":2,"q":"Which Uruguay striker was banned for biting an opponent in 2014?","a":"Luis Suarez","accept":["Suarez"]},
+{"d":2,"q":"Which African team reached the semi-finals in 2022?","a":"Morocco"},
+{"d":2,"q":"Which Brazilian won the Golden Boot in 2002?","a":"Ronaldo"},
+{"d":2,"q":"Which Colombian won the Golden Boot in 2014?","a":"James Rodriguez","accept":["Rodriguez","James"]},
+{"d":3,"q":"Who captained West Germany to the 1974 title and managed them to the 1990 title?","a":"Franz Beckenbauer","accept":["Beckenbauer"]},
+{"d":3,"q":"Which Cameroon striker danced at the corner flag in 1990, aged 38?","a":"Roger Milla","accept":["Milla"]},
+{"d":3,"q":"Which country beat England 1-0 in a famous shock at the 1950 finals?","a":"United States","accept":["USA","America","US"]},
+{"d":3,"q":"Who was the goalkeeper for England in the 1966 final?","a":"Gordon Banks","accept":["Banks"]},
+{"d":3,"q":"Which country did Italy beat on penalties in the 2006 final?","a":"France"}
 ]},
 {"id":"shakespeare","title":"William Shakespeare","about":"The plays and the playwright","questions":[
 {"d":1,"q":"In which town was Shakespeare born?","a":"Stratford-upon-Avon","accept":["Stratford"]},
@@ -569,7 +1041,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"In which play do Beatrice and Benedick fall in love?","a":"Much Ado About Nothing"},
 {"d":3,"q":"Which knight is a drinking companion of Prince Hal?","a":"John Falstaff","accept":["Falstaff","Sir John Falstaff"]},
 {"d":3,"q":"Which twins are separated by a shipwreck in Twelfth Night?","a":"Viola and Sebastian","accept":["Sebastian and Viola"]},
-{"d":3,"q":"What is the name of Shakespeare's only son?","a":"Hamnet"}
+{"d":3,"q":"What is the name of Shakespeare's only son?","a":"Hamnet"},
+{"d":1,"q":"What is the surname of the lovers' feuding family opposed to the Montagues?","a":"Capulet","accept":["Capulets"]},
+{"d":1,"q":"Which prince of Denmark is told by a ghost to avenge his father?","a":"Hamlet"},
+{"d":1,"q":"Complete the title: The Taming of the...","a":"Shrew","accept":["The Taming of the Shrew"]},
+{"d":1,"q":"Complete the title: The Merry Wives of...","a":"Windsor","accept":["The Merry Wives of Windsor"]},
+{"d":1,"q":"Which Roman leader is stabbed in a Shakespeare play on the Ides of March?","a":"Julius Caesar","accept":["Caesar"]},
+{"d":1,"q":"On which river does Shakespeare's home town stand?","a":"Avon","accept":["River Avon"]},
+{"d":1,"q":"Which form of fourteen-line poem did Shakespeare write 154 of?","a":"Sonnet","accept":["Sonnets"]},
+{"d":1,"q":"In which century was Shakespeare born?","a":"16th","accept":["Sixteenth","16"]},
+{"d":1,"q":"Complete the line: \"Double, double, toil and...\"","a":"Trouble"},
+{"d":1,"q":"Which queen of Egypt loves Mark Antony in a Shakespeare play?","a":"Cleopatra"},
+{"d":1,"q":"Complete the line: \"O Romeo, Romeo, ... art thou Romeo?\"","a":"Wherefore"},
+{"d":1,"q":"Who urges her husband Macbeth to commit murder?","a":"Lady Macbeth"},
+{"d":1,"q":"Complete the title: Much Ado About...","a":"Nothing","accept":["Much Ado About Nothing"]},
+{"d":1,"q":"In which country is Macbeth mainly set?","a":"Scotland"},
+{"d":1,"q":"Whose skull does Hamlet hold when he says \"Alas, poor...\"?","a":"Yorick"},
+{"d":1,"q":"Which musical set in New York is based on Romeo and Juliet?","a":"West Side Story"},
+{"d":1,"q":"Complete the title: As You... It","a":"Like","accept":["As You Like It"]},
+{"d":1,"q":"Complete the title: All's Well That...","a":"Ends Well","accept":["All's Well That Ends Well"]},
+{"d":2,"q":"In which year did Shakespeare die?","a":"1616"},
+{"d":2,"q":"What is the surname of Shakespeare's wife?","a":"Hathaway","accept":["Anne Hathaway"]},
+{"d":2,"q":"Which play features the shipwrecked Viola disguised as Cesario?","a":"Twelfth Night"},
+{"d":2,"q":"In which city does Othello begin, before the action moves to Cyprus?","a":"Venice"},
+{"d":2,"q":"Which play begins \"If music be the food of love, play on\"?","a":"Twelfth Night"},
+{"d":2,"q":"Which king cries \"A horse! A horse! My kingdom for a horse!\"?","a":"Richard III","accept":["Richard the Third"]},
+{"d":2,"q":"Which king gives the \"band of brothers\" speech before Agincourt?","a":"Henry V","accept":["Henry the Fifth","Henry 5"]},
+{"d":2,"q":"What is the name of Othello's wife?","a":"Desdemona"},
+{"d":2,"q":"Who is the queen of the fairies in A Midsummer Night's Dream?","a":"Titania"},
+{"d":2,"q":"Who is the king of the fairies in A Midsummer Night's Dream?","a":"Oberon"},
+{"d":2,"q":"Which young woman drowns in Hamlet?","a":"Ophelia"},
+{"d":2,"q":"Which friend of Caesar gives the speech beginning \"Friends, Romans, countrymen\"?","a":"Mark Antony","accept":["Antony"]},
+{"d":2,"q":"To whom does Caesar say \"Et tu\"?","a":"Brutus"},
+{"d":2,"q":"What does Shylock demand as security for his loan?","a":"A pound of flesh","accept":["Pound of flesh"]},
+{"d":2,"q":"Which friend of Romeo is killed by Tybalt?","a":"Mercutio"},
+{"d":2,"q":"What is the name of Prospero's daughter?","a":"Miranda"},
+{"d":3,"q":"Who is Hamlet's mother?","a":"Gertrude"},
+{"d":3,"q":"Who kills Macbeth?","a":"Macduff"},
+{"d":3,"q":"Which spirit serves Prospero in The Tempest?","a":"Ariel"},
+{"d":3,"q":"What item did Shakespeare leave to his wife in his will, described as \"second best\"?","a":"Bed","accept":["His bed","Second best bed"]},
+{"d":3,"q":"Which theatre caught fire in 1613 during a performance of Henry VIII?","a":"The Globe","accept":["Globe Theatre"]}
 ]},
 {"id":"london","title":"London","about":"Landmarks, history and transport","questions":[
 {"d":1,"q":"What is the nickname of the great bell at the Palace of Westminster?","a":"Big Ben"},
@@ -592,7 +1103,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"In which cemetery is Karl Marx buried?","a":"Highgate","accept":["Highgate Cemetery"]},
 {"d":3,"q":"Which Roman name was given to the settlement that became London?","a":"Londinium"},
 {"d":3,"q":"What is the only Underground line that meets every other Tube line?","a":"Jubilee","accept":["Jubilee line"]},
-{"d":3,"q":"Which railway station is named after a battle of 1815?","a":"Waterloo"}
+{"d":3,"q":"Which railway station is named after a battle of 1815?","a":"Waterloo"},
+{"d":1,"q":"Which river flows through London?","a":"Thames","accept":["River Thames"]},
+{"d":1,"q":"Which Thames bridge has a road that lifts to let ships through?","a":"Tower Bridge"},
+{"d":1,"q":"What colour are London's famous double-decker buses?","a":"Red"},
+{"d":1,"q":"Which fortress holds the Crown Jewels?","a":"Tower of London","accept":["The Tower"]},
+{"d":1,"q":"Which department store is at Knightsbridge and known for its food hall?","a":"Harrods"},
+{"d":1,"q":"Which famous toy shop is on Regent Street?","a":"Hamleys"},
+{"d":1,"q":"Which waxwork museum is on Marylebone Road?","a":"Madame Tussauds","accept":["Tussauds"]},
+{"d":1,"q":"Which London airport is the busiest in the UK?","a":"Heathrow"},
+{"d":1,"q":"Which tennis championships are held each summer in south-west London?","a":"Wimbledon"},
+{"d":1,"q":"Which cathedral has a famous dome and a Whispering Gallery?","a":"St Paul's","accept":["St Pauls Cathedral","Saint Pauls"]},
+{"d":1,"q":"In which abbey are British monarchs crowned?","a":"Westminster Abbey","accept":["Westminster"]},
+{"d":1,"q":"Which street was once the home of Britain's national newspapers?","a":"Fleet Street"},
+{"d":1,"q":"Which station shares its name with a marmalade-loving bear?","a":"Paddington"},
+{"d":1,"q":"Which football club plays at Stamford Bridge?","a":"Chelsea"},
+{"d":1,"q":"Which football club plays at the Emirates Stadium?","a":"Arsenal"},
+{"d":1,"q":"What colour is a traditional London taxi?","a":"Black"},
+{"d":1,"q":"Which road junction is famous for its bright advertising screens and its Eros statue?","a":"Piccadilly Circus","accept":["Piccadilly"]},
+{"d":1,"q":"In which year did London last host the Summer Olympics?","a":"2012"},
+{"d":2,"q":"Which Underground line is coloured red on the map?","a":"Central","accept":["Central line"]},
+{"d":2,"q":"Which Underground line is coloured black on the map?","a":"Northern","accept":["Northern line"]},
+{"d":2,"q":"Which Underground line is coloured light blue on the map?","a":"Victoria","accept":["Victoria line"]},
+{"d":2,"q":"Which purple railway line across London opened in 2022?","a":"Elizabeth line","accept":["Elizabeth","Crossrail"]},
+{"d":2,"q":"Which is the most expensive property on the London Monopoly board?","a":"Mayfair"},
+{"d":2,"q":"In which park is London Zoo?","a":"Regent's Park"},
+{"d":2,"q":"Which gallery is on the north side of Trafalgar Square?","a":"National Gallery"},
+{"d":2,"q":"Which art gallery is in the former Bankside Power Station?","a":"Tate Modern"},
+{"d":2,"q":"Which market is known for antiques and is held in Notting Hill?","a":"Portobello Road","accept":["Portobello"]},
+{"d":2,"q":"Which carnival takes place in west London on the August bank holiday?","a":"Notting Hill Carnival","accept":["Notting Hill"]},
+{"d":2,"q":"Which tea clipper is preserved at Greenwich?","a":"Cutty Sark"},
+{"d":2,"q":"Which warship is moored on the Thames as a museum near Tower Bridge?","a":"HMS Belfast","accept":["Belfast"]},
+{"d":2,"q":"Which street is the traditional home of London's private doctors?","a":"Harley Street"},
+{"d":2,"q":"Which street is famous for its tailors?","a":"Savile Row"},
+{"d":2,"q":"Which concert hall in Kensington hosts the Proms?","a":"Royal Albert Hall","accept":["Albert Hall"]},
+{"d":2,"q":"In which park can people speak in public at Speakers' Corner?","a":"Hyde Park"},
+{"d":3,"q":"What structure near Woolwich protects London from tidal floods?","a":"Thames Barrier","accept":["Barrier","Flood barrier"]},
+{"d":3,"q":"Which giant glass building was put up in Hyde Park for the Great Exhibition?","a":"Crystal Palace"},
+{"d":3,"q":"Which architect designed the Shard?","a":"Renzo Piano","accept":["Piano"]},
+{"d":3,"q":"In which year did the Great Exhibition take place in Hyde Park?","a":"1851"},
+{"d":3,"q":"Which buried river gave its name to the street once home to newspapers?","a":"Fleet","accept":["River Fleet"]}
 ]},
 {"id":"myths","title":"Greek mythology","about":"Gods, heroes and monsters","questions":[
 {"d":1,"q":"Who was king of the gods?","a":"Zeus"},
@@ -615,7 +1165,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Who was the faithful wife of Odysseus?","a":"Penelope"},
 {"d":3,"q":"Which winged horse sprang from Medusa's blood?","a":"Pegasus"},
 {"d":3,"q":"Who was made to roll a boulder uphill for ever?","a":"Sisyphus"},
-{"d":3,"q":"Who gave Theseus the thread that led him out of the labyrinth?","a":"Ariadne"}
+{"d":3,"q":"Who gave Theseus the thread that led him out of the labyrinth?","a":"Ariadne"},
+{"d":1,"q":"Which hero was known for his great strength and was called Hercules by the Romans?","a":"Heracles"},
+{"d":1,"q":"Who was the goddess of wisdom?","a":"Athena","accept":["Athene"]},
+{"d":1,"q":"Who was the god of war?","a":"Ares"},
+{"d":1,"q":"Who was the wife and queen of Zeus?","a":"Hera"},
+{"d":1,"q":"Who ruled the underworld?","a":"Hades"},
+{"d":1,"q":"What weapon is Zeus known for throwing?","a":"Thunderbolt","accept":["Lightning bolt","Lightning","Thunderbolts","Bolt of lightning"]},
+{"d":1,"q":"What did Icarus use to fly?","a":"Wings"},
+{"d":1,"q":"How many eyes does a Cyclops have?","a":"1"},
+{"d":1,"q":"What creature is half man and half horse?","a":"Centaur"},
+{"d":1,"q":"Which hero killed the Minotaur?","a":"Theseus"},
+{"d":1,"q":"Which beautiful woman's abduction started the Trojan War?","a":"Helen","accept":["Helen of Troy"]},
+{"d":1,"q":"Who was the messenger of the gods, with winged sandals?","a":"Hermes"},
+{"d":1,"q":"On which island did the Minotaur live?","a":"Crete"},
+{"d":1,"q":"What happened to people who looked at Medusa?","a":"Turned to stone","accept":["They turned to stone","Stone"]},
+{"d":1,"q":"What was the last thing left inside Pandora's jar?","a":"Hope"},
+{"d":1,"q":"What kind of animal was Pegasus?","a":"Horse","accept":["Winged horse","Flying horse"]},
+{"d":1,"q":"Which hero took ten years to get home from Troy?","a":"Odysseus","accept":["Ulysses"]},
+{"d":1,"q":"In what kind of maze was the Minotaur kept?","a":"Labyrinth"},
+{"d":2,"q":"Which drink of the gods is usually named alongside ambrosia?","a":"Nectar"},
+{"d":2,"q":"Who was the twin sister of Apollo?","a":"Artemis"},
+{"d":2,"q":"Who was the god of wine?","a":"Dionysus","accept":["Dionysos"]},
+{"d":2,"q":"Who was the goddess of the harvest?","a":"Demeter"},
+{"d":2,"q":"Who was the god of fire and the forge?","a":"Hephaestus","accept":["Hephaistos"]},
+{"d":2,"q":"Who was taken to the underworld by Hades to be his queen?","a":"Persephone"},
+{"d":2,"q":"What was the name of Jason's ship?","a":"Argo","accept":["The Argo"]},
+{"d":2,"q":"Who was the father of Icarus?","a":"Daedalus"},
+{"d":2,"q":"Which king turned everything he touched to gold?","a":"Midas","accept":["King Midas"]},
+{"d":2,"q":"Which creatures lured sailors onto the rocks with their singing?","a":"Sirens","accept":["The Sirens","Siren"]},
+{"d":2,"q":"Which many-headed serpent did Heracles kill?","a":"Hydra","accept":["The Hydra"]},
+{"d":2,"q":"Which musician went to the underworld to bring back his wife?","a":"Orpheus"},
+{"d":2,"q":"Which prince of Troy carried off Helen?","a":"Paris"},
+{"d":2,"q":"Who killed Hector outside the walls of Troy?","a":"Achilles"},
+{"d":2,"q":"Which monster asked travellers a riddle outside Thebes?","a":"Sphinx","accept":["The Sphinx"]},
+{"d":2,"q":"Which poet is credited with the Iliad and the Odyssey?","a":"Homer"},
+{"d":3,"q":"Which nymph could only repeat the words of others?","a":"Echo"},
+{"d":3,"q":"What was the name of the wife Orpheus tried to bring back?","a":"Eurydice"},
+{"d":3,"q":"What was the name of the Cyclops blinded by Odysseus?","a":"Polyphemus"},
+{"d":3,"q":"Which king answered the riddle of the Sphinx?","a":"Oedipus"},
+{"d":3,"q":"Which river did Achilles' mother dip him in?","a":"Styx","accept":["River Styx"]}
 ]},
 {"id":"body","title":"The human body","about":"Bones, organs and blood","questions":[
 {"d":1,"q":"Which organ pumps blood around the body?","a":"Heart"},
@@ -638,7 +1227,46 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Which blood group is known as the universal donor for red cells?","a":"O negative","accept":["O-","O neg"]},
 {"d":3,"q":"What tissue connects muscle to bone?","a":"Tendon","accept":["Tendons"]},
 {"d":3,"q":"Which gland in the neck controls metabolism?","a":"Thyroid"},
-{"d":3,"q":"What is the first section of the small intestine called?","a":"Duodenum"}
+{"d":3,"q":"What is the first section of the small intestine called?","a":"Duodenum"},
+{"d":1,"q":"Which organ do we use to think?","a":"Brain"},
+{"d":1,"q":"How many teeth does a full adult set have, including wisdom teeth?","a":"32"},
+{"d":1,"q":"Which organs do we breathe with?","a":"Lungs","accept":["Lung"]},
+{"d":1,"q":"How many fingers and thumbs do most people have altogether?","a":"10"},
+{"d":1,"q":"What is the hinge joint in the middle of the leg called?","a":"Knee"},
+{"d":1,"q":"What red liquid is pumped around the body?","a":"Blood"},
+{"d":1,"q":"What is the black opening in the centre of the eye called?","a":"Pupil"},
+{"d":1,"q":"What are the bones that protect the heart and lungs called?","a":"Ribs","accept":["Rib","Ribcage","Rib cage"]},
+{"d":1,"q":"Which bone protects the brain?","a":"Skull","accept":["Cranium"]},
+{"d":1,"q":"Sight, hearing, smell and taste are four of the five senses. What is the fifth?","a":"Touch"},
+{"d":1,"q":"What is the muscle at the front of the upper arm called?","a":"Biceps","accept":["Bicep"]},
+{"d":1,"q":"Which joint connects the hand to the arm?","a":"Wrist"},
+{"d":1,"q":"Which joint connects the foot to the leg?","a":"Ankle"},
+{"d":1,"q":"What do we call a break in a bone?","a":"Fracture","accept":["Fractured bone"]},
+{"d":1,"q":"Which part of the body does a dentist look after?","a":"Teeth","accept":["Tooth","Mouth"]},
+{"d":1,"q":"What do we call the hard plate that grows at the tip of each finger?","a":"Nail","accept":["Fingernail","Nails"]},
+{"d":1,"q":"Which part of the body is affected by conjunctivitis?","a":"Eye","accept":["Eyes"]},
+{"d":1,"q":"What is the medical name for the windpipe?","a":"Trachea"},
+{"d":2,"q":"What is the common name for the tibia?","a":"Shin bone","accept":["Shinbone","Shin"]},
+{"d":2,"q":"What is the common name for the scapula?","a":"Shoulder blade"},
+{"d":2,"q":"What is the common name for the sternum?","a":"Breastbone","accept":["Breast bone"]},
+{"d":2,"q":"What is the common name for the mandible?","a":"Jaw","accept":["Jawbone","Lower jaw"]},
+{"d":2,"q":"Which bone runs from the shoulder to the elbow?","a":"Humerus"},
+{"d":2,"q":"Which organ makes bile?","a":"Liver"},
+{"d":2,"q":"Which small organ stores bile?","a":"Gall bladder","accept":["Gallbladder"]},
+{"d":2,"q":"What is the clear front part of the eye called?","a":"Cornea"},
+{"d":2,"q":"What is the light-sensitive layer at the back of the eye called?","a":"Retina"},
+{"d":2,"q":"Which blood vessels carry blood away from the heart?","a":"Arteries","accept":["Artery"]},
+{"d":2,"q":"Which blood vessels carry blood back to the heart?","a":"Veins","accept":["Vein"]},
+{"d":2,"q":"Which pigment gives skin its colour?","a":"Melanin"},
+{"d":2,"q":"What tissue connects bone to bone at a joint?","a":"Ligament","accept":["Ligaments"]},
+{"d":2,"q":"Which cells help the body to fight infection?","a":"White blood cells","accept":["White cells","White blood cell"]},
+{"d":2,"q":"Which small organ at the start of the large intestine is sometimes removed in an emergency?","a":"Appendix"},
+{"d":2,"q":"Which hormone, made by the adrenal glands, prepares the body for fight or flight?","a":"Adrenaline","accept":["Epinephrine"]},
+{"d":3,"q":"What is the thickest nerve in the body, running down the leg?","a":"Sciatic nerve","accept":["Sciatic"]},
+{"d":3,"q":"Which tendon joins the calf muscles to the heel?","a":"Achilles tendon","accept":["Achilles"]},
+{"d":3,"q":"What is the name of the snail-shaped part of the inner ear?","a":"Cochlea"},
+{"d":3,"q":"What are the tiny air sacs in the lungs called?","a":"Alveoli","accept":["Alveolus"]},
+{"d":3,"q":"What are the smallest blood vessels called?","a":"Capillaries","accept":["Capillary"]}
 ]},
 {"id":"ww2","title":"The Second World War","about":"Britain and the world, 1939 to 1945","questions":[
 {"d":1,"q":"In which year did the Second World War begin in Europe?","a":"1939"},
@@ -661,7 +1289,294 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Which part of the British Isles was occupied by Germany?","a":"Channel Islands"},
 {"d":3,"q":"What was the code name for the Allied invasion of Normandy?","a":"Overlord","accept":["Operation Overlord"]},
 {"d":3,"q":"Which Mediterranean island was awarded the George Cross?","a":"Malta"},
-{"d":3,"q":"Who was the British commander at the second Battle of El Alamein?","a":"Bernard Montgomery","accept":["Montgomery","Monty"]}
+{"d":3,"q":"Who was the British commander at the second Battle of El Alamein?","a":"Bernard Montgomery","accept":["Montgomery","Monty"]},
+{"d":1,"q":"In which year did the Second World War end?","a":"1945"},
+{"d":1,"q":"Who was the leader of Nazi Germany?","a":"Adolf Hitler","accept":["Hitler"]},
+{"d":1,"q":"Which dictator led Italy for most of the war?","a":"Benito Mussolini","accept":["Mussolini"]},
+{"d":1,"q":"Which leader of the Soviet Union met Churchill at Yalta?","a":"Joseph Stalin","accept":["Stalin"]},
+{"d":1,"q":"Which 1940 air battle was fought over southern England?","a":"Battle of Britain"},
+{"d":1,"q":"What are the initials of Britain's air force?","a":"RAF","accept":["Royal Air Force"]},
+{"d":1,"q":"What was the system of limiting food by coupons called?","a":"Rationing","accept":["Ration","Rations"]},
+{"d":1,"q":"What were children sent from the cities to the countryside called?","a":"Evacuees","accept":["Evacuee"]},
+{"d":1,"q":"Which young diarist hid from the Nazis in Amsterdam?","a":"Anne Frank","accept":["Frank","Anne"]},
+{"d":1,"q":"Which mask was every civilian in Britain given?","a":"Gas mask"},
+{"d":1,"q":"Which garden shelters were made of curved corrugated steel?","a":"Anderson","accept":["Anderson shelter","Anderson shelters"]},
+{"d":1,"q":"Which \"Dig for...\" slogan urged people to grow food?","a":"Victory","accept":["Dig for Victory"]},
+{"d":1,"q":"In which country was Anne Frank's hiding place?","a":"Netherlands","accept":["Holland"]},
+{"d":1,"q":"Which country dropped atomic bombs on Japan?","a":"United States","accept":["USA","America","US"]},
+{"d":1,"q":"Which singer was known as the Forces' Sweetheart?","a":"Vera Lynn","accept":["Lynn","Dame Vera Lynn"]},
+{"d":1,"q":"What name was given to switching off or hiding all lights at night?","a":"Blackout","accept":["The blackout"]},
+{"d":1,"q":"What does VJ stand for in VJ Day?","a":"Victory over Japan","accept":["Victory in Japan"]},
+{"d":1,"q":"Which women's organisation worked on British farms, the Women's Land...?","a":"Army","accept":["Women's Land Army","Land Army"]},
+{"d":2,"q":"On which Japanese city was the second atomic bomb dropped?","a":"Nagasaki"},
+{"d":2,"q":"Who was president of the United States when it entered the war?","a":"Franklin D. Roosevelt","accept":["Roosevelt","Franklin Roosevelt","FDR"]},
+{"d":2,"q":"Who was British prime minister when war was declared?","a":"Neville Chamberlain","accept":["Chamberlain"]},
+{"d":2,"q":"Which general led the Free French?","a":"Charles de Gaulle","accept":["de Gaulle"]},
+{"d":2,"q":"Which American general commanded the D-Day landings overall?","a":"Dwight D. Eisenhower","accept":["Eisenhower","Ike","Dwight Eisenhower"]},
+{"d":2,"q":"Which mathematician led work on breaking naval Enigma at Bletchley Park?","a":"Alan Turing","accept":["Turing"]},
+{"d":2,"q":"Which English city's cathedral was destroyed by bombing in November 1940?","a":"Coventry"},
+{"d":2,"q":"What was the German air force called?","a":"Luftwaffe"},
+{"d":2,"q":"By what name did the Local Defence Volunteers become known?","a":"Home Guard","accept":["The Home Guard"]},
+{"d":2,"q":"Which British fighter plane shot down the most enemy aircraft in the Battle of Britain?","a":"Hurricane","accept":["Hawker Hurricane"]},
+{"d":2,"q":"Which German battleship was sunk in May 1941?","a":"Bismarck"},
+{"d":2,"q":"Which Soviet city, now Volgograd, saw a decisive battle in 1942 and 1943?","a":"Stalingrad"},
+{"d":2,"q":"Which German city hosted the trials of Nazi leaders after the war?","a":"Nuremberg"},
+{"d":2,"q":"Which bomber, built by Avro, was used in the Dambusters raid?","a":"Lancaster","accept":["Avro Lancaster"]},
+{"d":2,"q":"Which Normandy landing beach was named after a city in Nebraska?","a":"Omaha","accept":["Omaha Beach"]},
+{"d":2,"q":"What nickname did the British give to the V-1 flying bomb?","a":"Doodlebug","accept":["Buzz bomb"]},
+{"d":3,"q":"Who led the Dambusters raid?","a":"Guy Gibson","accept":["Gibson"]},
+{"d":3,"q":"Which Allied operation of 1944 tried to capture the bridge at Arnhem?","a":"Market Garden","accept":["Operation Market Garden"]},
+{"d":3,"q":"Which 1942 Pacific battle cost Japan four aircraft carriers?","a":"Midway","accept":["Battle of Midway"]},
+{"d":3,"q":"Who succeeded Hitler as German head of state?","a":"Karl Dönitz","accept":["Donitz","Doenitz","Karl Doenitz"]},
+{"d":3,"q":"What code name was given to the evacuation of Dunkirk?","a":"Dynamo","accept":["Operation Dynamo"]}
+]},
+{"id":"disney","title":"Disney and Pixar films","about":"Animated favourites, old and new","questions":[
+{"d":1,"q":"What is the name of the space ranger in Toy Story?","a":"Buzz Lightyear","accept":["Buzz","Lightyear"]},
+{"d":1,"q":"In Finding Nemo, what kind of fish is Nemo?","a":"Clownfish","accept":["Clown fish"]},
+{"d":1,"q":"What is the name of the snowman in Frozen?","a":"Olaf"},
+{"d":1,"q":"Which queen in Frozen can create ice and snow?","a":"Elsa","accept":["Queen Elsa"]},
+{"d":1,"q":"In The Lion King, what is the name of Simba's father?","a":"Mufasa"},
+{"d":1,"q":"How many dwarfs does Snow White live with?","a":"7"},
+{"d":1,"q":"What grows when Pinocchio tells a lie?","a":"Nose","accept":["His nose"]},
+{"d":1,"q":"Which princess leaves a glass slipper at the ball?","a":"Cinderella"},
+{"d":1,"q":"What kind of animal is Dumbo?","a":"Elephant"},
+{"d":1,"q":"What kind of animal is Bambi?","a":"Deer","accept":["Fawn"]},
+{"d":1,"q":"In Aladdin, who lives in the lamp?","a":"Genie","accept":["The Genie","A genie"]},
+{"d":1,"q":"What kind of animal is Remy in Ratatouille?","a":"Rat"},
+{"d":1,"q":"Which film stars a racing car called Lightning McQueen?","a":"Cars"},
+{"d":1,"q":"In Up, what lifts Carl's house into the sky?","a":"Balloons","accept":["Balloon"]},
+{"d":1,"q":"Which spotted dogs does Cruella de Vil want to steal?","a":"Dalmatians","accept":["Dalmatian"]},
+{"d":1,"q":"What is the name of the bear in The Jungle Book?","a":"Baloo"},
+{"d":1,"q":"What is the name of the mermaid in The Little Mermaid?","a":"Ariel"},
+{"d":1,"q":"Which nanny arrives with a flying umbrella?","a":"Mary Poppins"},
+{"d":1,"q":"Which Disney princess has very long, magical hair in Tangled?","a":"Rapunzel"},
+{"d":1,"q":"In Beauty and the Beast, what is Beauty's name?","a":"Belle"},
+{"d":1,"q":"Which film is about the feelings inside a girl called Riley's head?","a":"Inside Out"},
+{"d":1,"q":"What is the name of the forgetful blue fish in Finding Nemo?","a":"Dory"},
+{"d":1,"q":"What does Sleeping Beauty prick her finger on?","a":"Spindle","accept":["Spinning wheel","Needle"]},
+{"d":1,"q":"Which Disney character was the star of Steamboat Willie?","a":"Mickey Mouse","accept":["Mickey"]},
+{"d":2,"q":"What was Disney's first full-length animated feature film?","a":"Snow White and the Seven Dwarfs","accept":["Snow White"]},
+{"d":2,"q":"What is the name of Simba's wicked uncle in The Lion King?","a":"Scar"},
+{"d":2,"q":"In Toy Story, who is the boy who owns Woody?","a":"Andy","accept":["Andy Davis"]},
+{"d":2,"q":"In The Lion King, what kind of animal is Pumbaa?","a":"Warthog"},
+{"d":2,"q":"In The Lion King, what kind of animal is Timon?","a":"Meerkat"},
+{"d":2,"q":"In Beauty and the Beast, what kind of object is Lumière?","a":"Candlestick","accept":["Candelabra","Candle"]},
+{"d":2,"q":"What is the name of the tiger in The Jungle Book?","a":"Shere Khan"},
+{"d":2,"q":"Who is the villain in The Little Mermaid?","a":"Ursula"},
+{"d":2,"q":"Which film features a family of superheroes called the Parrs?","a":"The Incredibles","accept":["Incredibles"]},
+{"d":2,"q":"Which Pixar film is about a lonely rubbish-collecting robot?","a":"WALL-E"},
+{"d":2,"q":"In Monsters, Inc., what does Sulley call the little girl?","a":"Boo"},
+{"d":2,"q":"In Frozen, what is the name of Kristoff's reindeer?","a":"Sven"},
+{"d":2,"q":"Which Pixar film is set around the Mexican Day of the Dead?","a":"Coco"},
+{"d":2,"q":"In Aladdin, what is the name of the princess?","a":"Jasmine","accept":["Princess Jasmine"]},
+{"d":2,"q":"In Peter Pan, what is the name of the fairy?","a":"Tinker Bell","accept":["Tinkerbell","Tink"]},
+{"d":2,"q":"In Peter Pan, which creature is after the rest of Captain Hook?","a":"Crocodile","accept":["Tick-Tock"]},
+{"d":2,"q":"What is the name of the cricket in Pinocchio?","a":"Jiminy Cricket","accept":["Jiminy"]},
+{"d":2,"q":"In Bambi, what kind of animal is Thumper?","a":"Rabbit","accept":["Bunny"]},
+{"d":2,"q":"Which film features a chameleon called Pascal?","a":"Tangled"},
+{"d":2,"q":"Which heroine sails across the ocean to return the heart of Te Fiti?","a":"Moana"},
+{"d":2,"q":"In Zootropolis, what kind of animal is Judy Hopps?","a":"Rabbit","accept":["Bunny"]},
+{"d":2,"q":"Who sings the original film version of Let It Go?","a":"Idina Menzel","accept":["Menzel"]},
+{"d":2,"q":"Which Disney heroine takes her father's place in the Chinese army?","a":"Mulan"},
+{"d":2,"q":"In which city is Ratatouille set?","a":"Paris"},
+{"d":3,"q":"Which British pop star wrote the songs for The Lion King with Tim Rice?","a":"Elton John","accept":["John","Sir Elton John"]},
+{"d":3,"q":"Who provided the voice of the Genie in the 1992 film Aladdin?","a":"Robin Williams","accept":["Williams"]},
+{"d":3,"q":"In Encanto, what is the family's surname?","a":"Madrigal"},
+{"d":3,"q":"In which year was the first Toy Story released?","a":"1995"},
+{"d":3,"q":"In One Hundred and One Dalmatians, what is the name of the father dog?","a":"Pongo"},
+{"d":3,"q":"What is the name of the villain in Sleeping Beauty?","a":"Maleficent"},
+{"d":3,"q":"Who provides the voice of Woody in Toy Story?","a":"Tom Hanks","accept":["Hanks"]},
+{"d":3,"q":"What is the name of Sulley's one-eyed best friend in Monsters, Inc.?","a":"Mike Wazowski","accept":["Mike","Wazowski"]},
+{"d":3,"q":"In The Lion King, what does \"Hakuna matata\" mean?","a":"No worries"},
+{"d":3,"q":"In Up, what is Carl's surname?","a":"Fredricksen","accept":["Fredrickson"]},
+{"d":3,"q":"In which kingdom is Frozen set?","a":"Arendelle"},
+{"d":3,"q":"Which 1940 Disney film sets animation to classical music?","a":"Fantasia"}
+]},
+{"id":"places","title":"Countries and capitals","about":"Around the world in two minutes","questions":[
+{"d":1,"q":"What is the capital of France?","a":"Paris"},
+{"d":1,"q":"What is the capital of Italy?","a":"Rome"},
+{"d":1,"q":"What is the capital of Germany?","a":"Berlin"},
+{"d":1,"q":"What is the capital of Ireland?","a":"Dublin"},
+{"d":1,"q":"What is the capital of Wales?","a":"Cardiff"},
+{"d":1,"q":"What is the capital of Greece?","a":"Athens"},
+{"d":1,"q":"What is the capital of Russia?","a":"Moscow"},
+{"d":1,"q":"What is the capital of Japan?","a":"Tokyo"},
+{"d":1,"q":"What is the capital of China?","a":"Beijing","accept":["Peking"]},
+{"d":1,"q":"What is the capital of Egypt?","a":"Cairo"},
+{"d":1,"q":"What is the capital of Portugal?","a":"Lisbon"},
+{"d":1,"q":"What is the capital of the United States?","a":"Washington DC","accept":["Washington"]},
+{"d":1,"q":"In which country is the city of Barcelona?","a":"Spain"},
+{"d":1,"q":"In which country is the city of Sydney?","a":"Australia"},
+{"d":1,"q":"In which country is the Taj Mahal?","a":"India"},
+{"d":1,"q":"In which country are the pyramids of Giza?","a":"Egypt"},
+{"d":1,"q":"Which country is shaped like a boot?","a":"Italy"},
+{"d":1,"q":"Which country's flag is a red circle on a white background?","a":"Japan"},
+{"d":1,"q":"Which country's flag shows a red maple leaf?","a":"Canada"},
+{"d":1,"q":"In which city is the Eiffel Tower?","a":"Paris"},
+{"d":1,"q":"On which continent is Kenya?","a":"Africa"},
+{"d":1,"q":"On which continent is Brazil?","a":"South America"},
+{"d":1,"q":"What is the capital of Northern Ireland?","a":"Belfast"},
+{"d":1,"q":"Which country lies directly south of the United States?","a":"Mexico"},
+{"d":2,"q":"What is the capital of Austria?","a":"Vienna"},
+{"d":2,"q":"What is the capital of Hungary?","a":"Budapest"},
+{"d":2,"q":"What is the capital of Poland?","a":"Warsaw"},
+{"d":2,"q":"What is the capital of Norway?","a":"Oslo"},
+{"d":2,"q":"What is the capital of Sweden?","a":"Stockholm"},
+{"d":2,"q":"What is the capital of Denmark?","a":"Copenhagen"},
+{"d":2,"q":"What is the capital of Finland?","a":"Helsinki"},
+{"d":2,"q":"What is the capital of Iceland?","a":"Reykjavik"},
+{"d":2,"q":"What is the capital of Turkey?","a":"Ankara"},
+{"d":2,"q":"What is the capital of Argentina?","a":"Buenos Aires"},
+{"d":2,"q":"What is the capital of Brazil?","a":"Brasilia"},
+{"d":2,"q":"What is the capital of Cuba?","a":"Havana"},
+{"d":2,"q":"What is the capital of Kenya?","a":"Nairobi"},
+{"d":2,"q":"What is the capital of Thailand?","a":"Bangkok"},
+{"d":2,"q":"What is the capital of South Korea?","a":"Seoul"},
+{"d":2,"q":"What is the capital of the Czech Republic?","a":"Prague"},
+{"d":2,"q":"What is the capital of Croatia?","a":"Zagreb"},
+{"d":2,"q":"What is the capital of Switzerland?","a":"Bern","accept":["Berne"]},
+{"d":2,"q":"In which country is the ancient site of Machu Picchu?","a":"Peru"},
+{"d":2,"q":"In which country is the temple of Angkor Wat?","a":"Cambodia"},
+{"d":2,"q":"Which country has the largest area in the world?","a":"Russia"},
+{"d":2,"q":"In which country is the city of Dubrovnik?","a":"Croatia"},
+{"d":2,"q":"In which country is the city of Istanbul?","a":"Turkey","accept":["Türkiye"]},
+{"d":2,"q":"Which is the largest country in South America?","a":"Brazil"},
+{"d":3,"q":"What is the capital of Peru?","a":"Lima"},
+{"d":3,"q":"What is the capital of Vietnam?","a":"Hanoi"},
+{"d":3,"q":"What is the capital of Romania?","a":"Bucharest"},
+{"d":3,"q":"What is the capital of Bulgaria?","a":"Sofia"},
+{"d":3,"q":"What is the capital of Slovenia?","a":"Ljubljana"},
+{"d":3,"q":"What is the capital of Morocco?","a":"Rabat"},
+{"d":3,"q":"What is the capital of Ethiopia?","a":"Addis Ababa"},
+{"d":3,"q":"What is the capital of the Philippines?","a":"Manila"},
+{"d":3,"q":"What is the capital of Pakistan?","a":"Islamabad"},
+{"d":3,"q":"What is the capital of Colombia?","a":"Bogota"},
+{"d":3,"q":"Which country completely surrounds Lesotho?","a":"South Africa"},
+{"d":3,"q":"What is the capital of Latvia?","a":"Riga"}
+]},
+{"id":"animals","title":"The animal kingdom","about":"Mammals, birds, reptiles and insects","questions":[
+{"d":1,"q":"What is the fastest land animal?","a":"Cheetah"},
+{"d":1,"q":"What is the tallest animal?","a":"Giraffe"},
+{"d":1,"q":"What is the largest land animal?","a":"Elephant","accept":["African elephant"]},
+{"d":1,"q":"How many legs does a spider have?","a":"8"},
+{"d":1,"q":"How many legs does an insect have?","a":"6"},
+{"d":1,"q":"What is a baby dog called?","a":"Puppy","accept":["Pup"]},
+{"d":1,"q":"What is a baby cow called?","a":"Calf"},
+{"d":1,"q":"What is a baby sheep called?","a":"Lamb"},
+{"d":1,"q":"What is a baby horse called?","a":"Foal"},
+{"d":1,"q":"What is a baby swan called?","a":"Cygnet"},
+{"d":1,"q":"What is a female lion called?","a":"Lioness"},
+{"d":1,"q":"What do bees make?","a":"Honey"},
+{"d":1,"q":"Which animal is known for building dams?","a":"Beaver"},
+{"d":1,"q":"Which black and white bird cannot fly and lives in the Southern Hemisphere?","a":"Penguin"},
+{"d":1,"q":"Which black and white animal eats mainly bamboo?","a":"Giant panda","accept":["Panda"]},
+{"d":1,"q":"What does a caterpillar turn into?","a":"Butterfly","accept":["Moth","Butterfly or moth"]},
+{"d":1,"q":"What is a baby frog called?","a":"Tadpole"},
+{"d":1,"q":"Which big cat has stripes?","a":"Tiger"},
+{"d":1,"q":"What do we call animals that eat only plants?","a":"Herbivores","accept":["Herbivore","Vegetarian"]},
+{"d":1,"q":"Which bird has a red breast and appears on Christmas cards?","a":"Robin"},
+{"d":1,"q":"Which animal has a hump and carries people across deserts?","a":"Camel","accept":["Dromedary"]},
+{"d":1,"q":"How many arms does an octopus have?","a":"8"},
+{"d":1,"q":"Which animal has a trunk?","a":"Elephant"},
+{"d":1,"q":"What is a male chicken called?","a":"Cockerel","accept":["Rooster","Cock"]},
+{"d":2,"q":"What is a baby goat called?","a":"Kid"},
+{"d":2,"q":"What is a baby hare called?","a":"Leveret"},
+{"d":2,"q":"What is a female fox called?","a":"Vixen"},
+{"d":2,"q":"What is a badger's home called?","a":"Sett"},
+{"d":2,"q":"What is a squirrel's nest called?","a":"Drey","accept":["Dray"]},
+{"d":2,"q":"What is an otter's home called?","a":"Holt"},
+{"d":2,"q":"What is a male duck called?","a":"Drake"},
+{"d":2,"q":"What is a group of wolves called?","a":"Pack"},
+{"d":2,"q":"What is a group of fish called?","a":"Shoal","accept":["School"]},
+{"d":2,"q":"Which is the only mammal that can truly fly?","a":"Bat","accept":["Bats"]},
+{"d":2,"q":"Which bird can fly backwards?","a":"Hummingbird"},
+{"d":2,"q":"What do we call animals that are active mainly at night?","a":"Nocturnal"},
+{"d":2,"q":"What are mammals such as kangaroos that carry young in a pouch called?","a":"Marsupials","accept":["Marsupial"]},
+{"d":2,"q":"Which lizard is famous for changing colour?","a":"Chameleon"},
+{"d":2,"q":"What do koalas mainly eat?","a":"Eucalyptus leaves","accept":["Eucalyptus","Gum leaves"]},
+{"d":2,"q":"Which is the largest species of shark?","a":"Whale shark"},
+{"d":2,"q":"Which is the largest big cat?","a":"Tiger","accept":["Siberian tiger","Amur tiger"]},
+{"d":2,"q":"Which is the largest living lizard?","a":"Komodo dragon","accept":["Komodo"]},
+{"d":2,"q":"Which whale has a long spiral tusk?","a":"Narwhal"},
+{"d":2,"q":"Which bird is known for laying its eggs in other birds' nests?","a":"Cuckoo"},
+{"d":2,"q":"How many hearts does an octopus have?","a":"3"},
+{"d":2,"q":"Which mammal is covered in overlapping scales?","a":"Pangolin"},
+{"d":2,"q":"What is a young eel called?","a":"Elver","accept":["Elvers"]},
+{"d":2,"q":"Which bird of prey is the fastest animal in a dive?","a":"Peregrine falcon","accept":["Peregrine"]},
+{"d":3,"q":"Which two living groups of mammals lay eggs: the platypus and which other?","a":"Echidna","accept":["Echidnas","Spiny anteater"]},
+{"d":3,"q":"What is the collective noun for a group of starlings in flight?","a":"Murmuration"},
+{"d":3,"q":"What is the scientific study of birds called?","a":"Ornithology"},
+{"d":3,"q":"What is the scientific study of insects called?","a":"Entomology"},
+{"d":3,"q":"Which animal's scientific name is Vulpes vulpes?","a":"Red fox","accept":["Fox"]},
+{"d":3,"q":"Which island is the natural home of lemurs?","a":"Madagascar"},
+{"d":3,"q":"Which spotted cat is the largest in the Americas?","a":"Jaguar"},
+{"d":3,"q":"What is a female donkey called?","a":"Jenny","accept":["Jennet"]},
+{"d":3,"q":"What is a group of owls called?","a":"Parliament"},
+{"d":3,"q":"Which flightless bird from Mauritius died out in the 17th century?","a":"Dodo"},
+{"d":3,"q":"What is the larva of a fly called?","a":"Maggot","accept":["Maggots"]},
+{"d":3,"q":"What is the closest living relative of the giraffe?","a":"Okapi"}
+]},
+{"id":"food","title":"Food and drink","about":"From the kitchen to the bar","questions":[
+{"d":1,"q":"From which country does pizza come?","a":"Italy"},
+{"d":1,"q":"From which country does sushi come?","a":"Japan"},
+{"d":1,"q":"From which country does paella come?","a":"Spain"},
+{"d":1,"q":"Which vegetable is used to make chips?","a":"Potato","accept":["Potatoes"]},
+{"d":1,"q":"What are dried plums called?","a":"Prunes","accept":["Prune"]},
+{"d":1,"q":"Which fruit is used to make cider?","a":"Apple","accept":["Apples"]},
+{"d":1,"q":"Which fruit is used to make wine?","a":"Grape","accept":["Grapes"]},
+{"d":1,"q":"Which fruit is traditionally eaten with cream at Wimbledon?","a":"Strawberry","accept":["Strawberries"]},
+{"d":1,"q":"What is the main ingredient of an omelette?","a":"Egg","accept":["Eggs"]},
+{"d":1,"q":"Which meat comes from sheep under a year old?","a":"Lamb"},
+{"d":1,"q":"From which animal does bacon come?","a":"Pig","accept":["Pigs"]},
+{"d":1,"q":"Which sauce is traditionally served with roast lamb?","a":"Mint sauce","accept":["Mint"]},
+{"d":1,"q":"Which sauce is traditionally served with roast pork?","a":"Apple sauce","accept":["Apple"]},
+{"d":1,"q":"Which orange root vegetable is said to help you see in the dark?","a":"Carrot","accept":["Carrots"]},
+{"d":1,"q":"What is the main ingredient of ketchup?","a":"Tomato","accept":["Tomatoes"]},
+{"d":1,"q":"Which food is made by heating bread until it browns?","a":"Toast"},
+{"d":1,"q":"Which pasta is shaped like long, thin strings?","a":"Spaghetti"},
+{"d":1,"q":"Which insects produce honey?","a":"Bees","accept":["Bee","Honeybees"]},
+{"d":1,"q":"Which milk product is churned from cream?","a":"Butter"},
+{"d":1,"q":"Which Scottish dish is served on Burns Night?","a":"Haggis"},
+{"d":1,"q":"What is the filling of a shepherd's pie made from?","a":"Lamb","accept":["Minced lamb","Mutton"]},
+{"d":1,"q":"In a cream tea, which baked item is split and spread with jam and cream?","a":"Scone","accept":["Scones"]},
+{"d":1,"q":"Which bean is chocolate made from?","a":"Cocoa","accept":["Cacao","Cocoa bean","Cacao bean"]},
+{"d":1,"q":"Which hot drink is made in a teapot?","a":"Tea"},
+{"d":2,"q":"Which cheese is traditionally used on a Margherita pizza?","a":"Mozzarella"},
+{"d":2,"q":"Which cheese is used in a traditional Greek salad?","a":"Feta"},
+{"d":2,"q":"What is the main ingredient of tofu?","a":"Soya beans","accept":["Soybeans","Soya","Soy","Soya bean","Soybean"]},
+{"d":2,"q":"Which spice is the most expensive by weight?","a":"Saffron"},
+{"d":2,"q":"Which spirit is made from the blue agave plant?","a":"Tequila"},
+{"d":2,"q":"Which spirit is flavoured with juniper berries?","a":"Gin"},
+{"d":2,"q":"What is the main vegetable in coleslaw?","a":"Cabbage","accept":["White cabbage"]},
+{"d":2,"q":"Which herb is the main ingredient of pesto?","a":"Basil"},
+{"d":2,"q":"Which grain is used to make risotto?","a":"Rice","accept":["Arborio rice"]},
+{"d":2,"q":"What is the French word for snails on a menu?","a":"Escargots","accept":["Escargot"]},
+{"d":2,"q":"What is the name for squid when served as food?","a":"Calamari"},
+{"d":2,"q":"Which vegetable is known in the United States as eggplant?","a":"Aubergine"},
+{"d":2,"q":"Which vegetable is known in the United States as zucchini?","a":"Courgette","accept":["Courgettes"]},
+{"d":2,"q":"Which herb is known in the United States as cilantro?","a":"Coriander"},
+{"d":2,"q":"Which cocktail is made from rum, coconut and pineapple?","a":"Piña colada","accept":["Pina colada"]},
+{"d":2,"q":"Which cocktail is made from vodka and tomato juice?","a":"Bloody Mary"},
+{"d":2,"q":"Which Italian dessert is flavoured with coffee and mascarpone?","a":"Tiramisu"},
+{"d":2,"q":"Which nut flavours a Bakewell tart?","a":"Almond","accept":["Almonds"]},
+{"d":2,"q":"Which cheese has blue veins and is named after a Cambridgeshire village?","a":"Stilton"},
+{"d":2,"q":"Which French bread is long, thin and crusty?","a":"Baguette","accept":["French stick"]},
+{"d":2,"q":"Which fruit has varieties called Conference and Williams?","a":"Pear","accept":["Pears"]},
+{"d":2,"q":"Which vegetable has varieties called King Edward and Maris Piper?","a":"Potato","accept":["Potatoes"]},
+{"d":2,"q":"What is kimchi's main ingredient?","a":"Cabbage","accept":["Napa cabbage"]},
+{"d":2,"q":"From which country does feta come?","a":"Greece"},
+{"d":3,"q":"Which pulse is used to make traditional dhal?","a":"Lentils","accept":["Lentil"]},
+{"d":3,"q":"What does \"al dente\" literally mean?","a":"To the tooth"},
+{"d":3,"q":"What is the Japanese horseradish served with sushi?","a":"Wasabi"},
+{"d":3,"q":"Which fish is smoked to make a traditional kipper?","a":"Herring"},
+{"d":3,"q":"Which acid gives vinegar its sour taste?","a":"Acetic acid","accept":["Acetic","Ethanoic","Ethanoic acid"]},
+{"d":3,"q":"Which wheat is ground to make most dried pasta?","a":"Durum","accept":["Durum wheat"]},
+{"d":3,"q":"Which fish's eggs are the source of true caviar?","a":"Sturgeon"},
+{"d":3,"q":"What is the main ingredient of a traditional borscht?","a":"Beetroot","accept":["Beet","Beets"]},
+{"d":3,"q":"Which nut flavours the liqueur Frangelico?","a":"Hazelnut","accept":["Hazelnuts"]},
+{"d":3,"q":"Which region of France is famous for the wines of Chablis and Beaune?","a":"Burgundy","accept":["Bourgogne"]},
+{"d":3,"q":"Which pickled flower buds are often served with smoked salmon?","a":"Capers","accept":["Caper"]},
+{"d":3,"q":"Which clear soup is made by clarifying stock?","a":"Consommé","accept":["Consomme"]}
 ]}
 ]}
 </script>
@@ -674,19 +1589,37 @@ const Quiz = (() => {
   const MIX = [1, 1, 2, 1, 2, 3, 2, 1, 3, 2]; // difficulty order, so every contestant gets a similar round
   const copy = x => JSON.parse(JSON.stringify(x));
 
+  function checkSet(s, min) {
+    if (!s || typeof s.id !== 'string' || typeof s.title !== 'string' || !Array.isArray(s.questions)) return ['Every set needs an id, a title and a questions list.'];
+    const errs = [], bad = s.questions.findIndex(q => !q || typeof q.q !== 'string' || typeof q.a !== 'string' || (q.accept && !Array.isArray(q.accept)));
+    if (s.questions.length < min) errs.push(`"${s.title}" needs at least ${min} questions.`);
+    if (bad >= 0) errs.push(`Question ${bad + 1} in "${s.title}" needs text in q and a.`);
+    return errs;
+  }
   function validateBank(b) {
-    const errs = [], check = (s, min) => {
-      if (!s || typeof s.id !== 'string' || typeof s.title !== 'string' || !Array.isArray(s.questions)) return errs.push('Every set needs an id, a title and a questions list.');
-      if (s.questions.length < min) errs.push(`"${s.title}" needs at least ${min} questions.`);
-      const bad = s.questions.findIndex(q => !q || typeof q.q !== 'string' || typeof q.a !== 'string' || (q.accept && !Array.isArray(q.accept)));
-      if (bad >= 0) errs.push(`Question ${bad + 1} in "${s.title}" needs text in q and a.`);
-    };
+    const errs = [], check = (s, min) => errs.push(...checkSet(s, min));
     if (!b || typeof b !== 'object') return ['This is not a question set.'];
     check(b.general, 20);
     if (!Array.isArray(b.specialist) || !b.specialist.length) errs.push('Add at least one specialist subject.');
     else { b.specialist.forEach(s => check(s, 10)); if (new Set(b.specialist.map(s => s && s.id)).size < b.specialist.length) errs.push('Two subjects share the same id.'); }
     return errs;
   }
+
+  /* ---- a subject as plain text: one question and answer on each line ---- */
+  function readLines(text) { // "What is our dog called? Biscuit / Biccy", or = before the answer when there is no question mark
+    const questions = [], bad = [];
+    String(text).split('\n').forEach((raw, i) => {
+      const line = raw.trim(), eq = line.lastIndexOf(' = '), mark = line.lastIndexOf('?') + 1; if (!line) return;
+      const [end, from] = eq > 0 ? [eq, eq + 3] : mark ? [mark, mark] : [line.lastIndexOf('='), line.lastIndexOf('=') + 1];
+      const q = line.slice(0, Math.max(0, end)).trim(), [a, ...accept] = line.slice(from).trim().replace(/^(=|[-–:]\s)\s*/, '').split(' / ').map(x => x.trim()).filter(Boolean);
+      if (!q || !a) bad.push(i + 1); else questions.push({ q, a, ...(accept.length ? { accept } : {}) });
+    });
+    return { questions, bad };
+  }
+  const writeLines = questions => questions.map(x => { // the short form, if it reads back the same
+    const answers = [x.a, ...(x.accept || [])].join(' / '), line = x.q + ' ' + answers, back = readLines(line).questions[0];
+    return back?.q === x.q && [back.a, ...(back.accept || [])].join(' / ') === answers ? line : x.q + ' = ' + answers;
+  }).join('\n');
 
   /* ---- typed answers ---- */
   const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
@@ -803,7 +1736,7 @@ const Quiz = (() => {
     }
     return { create, reduce, publicView, question, current, player, left, count, passes, total, allPasses, ranked, setFor };
   }
-  return { validateBank, createEngine, isCorrect };
+  return { validateBank, checkSet, readLines, writeLines, createEngine, isCorrect };
 })();
 </script><script>
 /* SYNC ADAPTER. The game only ever calls send(), onMessage() and close().
@@ -820,7 +1753,7 @@ const Quiz = (() => {
 const PREFIX = 'games_mastermind_quiz_';
 const store = {
   get(k, d) { try { const v = localStorage.getItem(PREFIX + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); return true; } catch { return false; } },
   del(k) { try { localStorage.removeItem(PREFIX + k); } catch {} }
 };
 function broadcastTransport(room) {
@@ -883,7 +1816,7 @@ const chair = k => `<svg class="chair" viewBox="0 0 600 700" preserveAspectRatio
 <linearGradient id="cBack${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4b403b"/><stop offset=".22" stop-color="#241d1a"/><stop offset="1" stop-color="#0e0b0a"/></linearGradient>
 <linearGradient id="cSeat${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5d504a"/><stop offset=".4" stop-color="#2a221f"/><stop offset="1" stop-color="#0d0a09"/></linearGradient>
 <linearGradient id="cMetal${k}"><stop stop-color="#6d625c"/><stop offset=".4" stop-color="#fff3e6"/><stop offset="1" stop-color="#574d48"/></linearGradient></defs>
-<path d="M236-300H364L590 622H10Z" fill="url(#cBeam${k})"/><ellipse cx="300" cy="622" rx="290" ry="50" fill="#ffd9b0" opacity=".42"/><ellipse cx="300" cy="630" rx="180" ry="25" fill="#2a0d02" opacity=".6"/>
+<path d="M300-561L590 622H10Z" fill="url(#cBeam${k})"/><ellipse cx="300" cy="622" rx="290" ry="50" fill="#ffd9b0" opacity=".42"/><ellipse cx="300" cy="630" rx="180" ry="25" fill="#2a0d02" opacity=".6"/>
 <path d="M288 500h24v82h-24z" fill="url(#cMetal${k})"/><g stroke="url(#cMetal${k})" stroke-width="13" stroke-linecap="round" fill="none"><path d="M300 580 182 622"/><path d="M300 580 418 622"/><path d="M300 580 238 640"/><path d="M300 580 362 640"/></g><path d="M300 574v62" stroke="#d9ccc0" stroke-width="13" stroke-linecap="round"/>
 <g fill="#0d0a09"><circle cx="180" cy="628" r="10"/><circle cx="420" cy="628" r="10"/><circle cx="236" cy="646" r="10"/><circle cx="364" cy="646" r="10"/><circle cx="300" cy="644" r="10"/></g>
 <path d="M196 190C194 140 226 116 300 116s106 24 104 74l14 236H182Z" fill="url(#cBack${k})"/><path d="M204 182c2-38 34-56 96-56s94 18 96 56" fill="none" stroke="#a08f85" stroke-width="3" opacity=".8"/>
@@ -895,16 +1828,20 @@ const chair = k => `<svg class="chair" viewBox="0 0 600 700" preserveAspectRatio
 $('menu-art').innerHTML = chair('Home');
 
 /* ---- questions ---- */
+const MINE = 5; // fewest questions in a subject of your own
 const builtIn = JSON.parse($('content-bank').textContent);
-let bank = store.get('bank', null); if (!bank || Quiz.validateBank(bank).length) bank = builtIn;
-let rnd = Math.random; // swapped for repeatable numbers while the daily deals its questions
+let base = store.get('bank', null); if (!base || Quiz.validateBank(base).length) base = builtIn;
+let mine = store.get('mine', []); if (!Array.isArray(mine) || mine.some(s => Quiz.checkSet(s, MINE).length)) mine = []; // the player's own subjects
+const withMine = () => ({ ...base, specialist: [...base.specialist, ...mine.filter(s => !base.specialist.some(x => x.id === s.id))] });
+let bank = withMine();
+let rnd = Math.random; // swapped for repeatable numbers while a game with friends deals its questions
 let own = Quiz.createEngine(bank, () => rnd()), E = own, used = store.get('used', {});
 let pick = store.get('pick', ''); if (!bank.specialist.some(s => s.id === pick)) pick = bank.specialist[0].id;
 let route = '', wire = null, rival = false, lastSeen = 0, tvSound = false, armed = false;
 const friends = Quiz.createEngine(builtIn, () => rnd()); // friends all need the same questions, so never a loaded set
 const me = Math.random().toString(36).slice(2);
 
-/* ---- one controller each for solo and hosted games: state, undo, saving ---- */
+/* ---- one controller each for solo, group and hosted games: state, undo, saving ---- */
 function controller(key, onChange) {
   const c = {
     s: null, hist: [],
@@ -913,11 +1850,10 @@ function controller(key, onChange) {
       if (s?.clock?.ends && key !== 'group') s.clock = { left: Math.max(0, s.clock.ends - (store.get(key + '_at', 0) || Date.now())), ends: null };
       c.s = s; c.hist = []; return s;
     },
-    save() { store.set(key, c.s); store.set(key + '_at', Date.now()); if (c.s && key !== 'daily' && key !== 'group') { used = c.s.used; store.set('used', used); } },
+    save() { store.set(key, c.s); store.set(key + '_at', Date.now()); if (c.s && key !== 'group') { used = c.s.used; store.set('used', used); } },
     set(s) { c.s = s; c.hist = []; c.save(); onChange(); },
     do(a) {
       if (key === 'group') { if (a.type === 'toggle') return; rnd = Menu.random(`quiz ${c.s.seed} ${c.s.turn?.round}`); }
-      if (key === 'daily') rnd = Menu.random(`quiz ${c.s.day} ${c.s.turn?.round}`);
       const before = c.s, next = E.reduce(before, a, Date.now()); rnd = Math.random; if (next === before) return;
       if (!['toggle', 'expire', 'rename', 'config', 'add', 'remove', 'subject'].includes(a.type)) c.hist = [...c.hist.slice(-39), before];
       c.s = next; c.save(); if (next.fx.n !== before.fx.n) play(next.fx.name); onChange(a);
@@ -933,56 +1869,57 @@ function controller(key, onChange) {
   };
   return c;
 }
-const solo = controller('solo', a => drawSolo(a)), daily = controller('daily', a => drawSolo(a)), group = controller('group', a => drawGroup(a)), host = controller('host', a => { if (a?.type !== 'rename') { armed = false; drawHost(); } sendView(); });
-let one = solo; // the game for one that is on screen: solo, daily, or this player's part of a game with friends
+const solo = controller('solo', a => drawSolo(a)), group = controller('group', a => drawGroup(a)), host = controller('host', a => { if (a?.type !== 'rename') { armed = false; drawHost(); } sendView(); });
+let one = solo; // the game for one that is on screen: solo, or this player's part of a game with friends
 const inRound = () => route === 'room' && !!group.s && party.game?.seed === group.s.seed && group.s.phase === 'playing';
-const alone = () => route === 'solo' || route === 'daily' || inRound();
+const alone = () => route === 'solo' || inRound();
 const active = () => alone() ? one : route === 'room' ? group : route === 'host' ? host : null;
 const play = name => { if (route === 'host' && tvOn() && tvSound) return; sound.play(name); }; // the TV plays it instead
 
 /* ---- start screen ---- */
 const menu = Menu($('menu'), {
   view() {
-    const old = store.get('solo', null), day = todaysGame(), b = store.get('best', null), done = day?.phase === 'final' && E.publicView(day, Date.now()).table[0];
+    const old = store.get('solo', null), b = store.get('best', null);
     return {
       title: 'Take the black chair', text: 'Two minutes on your specialist subject, then two and a half on general knowledge. Pass if you must, but the clock keeps running.',
       sets: [{ name: 'pick', title: 'Your solo specialist subject', value: pick, choices: bank.specialist.map(s => [s.id, s.title]) }],
-      daily: done ? `You scored ${done.total} today, with ${plural(done.passes, 'pass')}.` : `Today's subject is ${subjectToday().title}. The same questions for everyone, one go each.`,
       multiplayer: 'Everyone on their own phone. Share a code to play.',
       solo: b ? `Your best so far: ${b.total}, on ${b.subject}.` : 'Your subject, and new questions each time.', resume: !!old && old.phase !== 'final',
       more: `<div class="gm-more"><h2>Host a quiz night</h2><p>Up to six contestants. The questions go on the TV and the answers stay on your remote.</p>
-        <div class="row"><button data-do="nav" data-v="host">Start hosting</button><button data-do="open" data-v="bank">Question sets</button></div></div>
+        <div class="row"><button data-do="nav" data-v="host">Start hosting</button></div></div>
+        <div class="gm-more"><h2>Your own subjects</h2><p>Write questions on anything you like, then play them solo or host them.</p>
+        <div class="row"><button data-do="mineNew">Make a subject</button><button data-do="open" data-v="bank">Your questions</button></div></div>
         <p class="fine">A fan-made game. Not connected with the BBC or the makers of the TV programme.</p>`
     };
   },
   choose(_, id) { pick = id; store.set('pick', id); },
   play(kind, fresh) { if (fresh) newSolo(); else go(kind); }
 });
-const subjectToday = () => bank.specialist[Math.floor(Menu.random('quiz ' + Menu.today())() * bank.specialist.length)];
-const todaysGame = () => { const s = store.get('daily', null); return s?.day === Menu.today() ? s : null; };
-function openDaily() { // no history of asked questions goes in, so everyone is dealt the same ones
-  one = daily; if (todaysGame() && daily.load()) return drawSolo();
-  const s = E.create({ names: ['You'] }); s.players[0].subject = subjectToday().id; s.day = Menu.today();
-  daily.set(E.reduce(s, { type: 'begin' }, Date.now())); play('intro');
-}
 
 /* ---- solo ---- */
 const BANDS = [[0, 4], [5, 9], [10, 14], [15, 19], [20, 99]], band = n => BANDS.findIndex(b => n <= b[1]);
-const getStats = () => ({ played: 0, points: 0, passes: 0, dist: [0, 0, 0, 0, 0], ...store.get('stats', {}) });
+const getStats = () => ({ played: 0, points: 0, passes: 0, dist: [0, 0, 0, 0, 0], subjects: {}, ...store.get('stats', {}) }); // subjects: points in the specialist round only, by subject
 function countSolo(t) { // once for each finished game, however often the result is drawn
   if (one.s.counted) return; one.s.counted = true; one.save();
-  const s = getStats(); s.played++; s.points += t.total; s.passes += t.passes; s.dist[band(t.total)]++; store.set('stats', s);
+  const s = getStats(); s.played++; s.points += t.total; s.passes += t.passes; s.dist[band(t.total)]++;
+  const id = one.s.players[0].subject, x = s.subjects[id] || { played: 0, points: 0, best: 0 };
+  s.subjects[id] = { title: t.subject, played: x.played + 1, points: x.points + t.sp, best: Math.max(x.best, t.sp) }; store.set('stats', s);
+}
+function bySubject(list) { // best average first
+  if (!list.length) return '';
+  const avg = x => x.points / x.played, all = [...list].sort((a, b) => avg(b) - avg(a) || b.best - a.best), top = all[0], low = all.at(-1);
+  return `<h3>Specialist subjects</h3>${avg(top) > avg(low) ? `<p>Strongest: <b>${esc(top.title)}</b>. Weakest: <b>${esc(low.title)}</b>.</p>` : ''}<table><thead><tr><th scope="col">Subject</th><th scope="col">Games</th><th scope="col">Best</th><th scope="col">Average</th></tr></thead><tbody>${all.map(x => `<tr><th scope="row">${esc(x.title)}</th><td>${x.played}</td><td>${x.best}</td><td>${avg(x).toFixed(1)}</td></tr>`).join('')}</tbody></table>`;
 }
 function drawStats() {
   const s = getStats(), b = store.get('best', null), last = one.s?.counted ? E.publicView(one.s, Date.now()).table[0].total : null, avg = n => s.played ? (n / s.played).toFixed(1) : '0';
   $('statBody').innerHTML = Results.nums([[s.played, 'played'], [avg(s.points), 'average'], [b ? b.total : 0, 'best'], [avg(s.passes), 'passes a game']])
     + Results.bars(BANDS.map(([a, z], i) => [i === 4 ? '20 or more' : `${a} to ${z}`, s.dist[i]]), last === null ? -1 : band(last), 'Games by points scored')
-    + `<p>${b ? `Best game: ${plural(b.total, 'point')} on ${esc(b.subject)}, with ${plural(b.passes, 'pass')}.` : 'Finish a solo game to see your scores.'}</p>`;
+    + `<p>${b ? `Best game: ${plural(b.total, 'point')} on ${esc(b.subject)}, with ${plural(b.passes, 'pass')}.` : 'Finish a solo game to see your scores.'}</p>` + bySubject(Object.values(s.subjects));
 }
 function soloText() { // one square per question, and no answers
   const t = E.publicView(one.s, Date.now()).table[0], p = one.s.players[0], SQ = { right: '🟩', wrong: '🟥', pass: '⬜' };
   const strip = r => [...(p[r]?.log || [])].reduce((out, l, i) => { if (i % 10 === 0) out.push(''); out[out.length - 1] += SQ[l.r]; return out; }, []);
-  return Results.text([`UK Mastermind Quiz${one.s.day ? ' daily ' + one.s.day : ''}: ${plural(t.total, 'point')}, ${plural(t.passes, 'pass')}`, '', `${t.subject}: ${t.sp}`, ...strip('sp'), `General knowledge: ${t.gk}`, ...strip('gk')], SHARE_URL);
+  return Results.text([`UK Mastermind Quiz: ${plural(t.total, 'point')}, ${plural(t.passes, 'pass')}`, '', `${t.subject}: ${t.sp}`, ...strip('sp'), `General knowledge: ${t.gk}`, ...strip('gk')], SHARE_URL);
 }
 const soloLine = v => !v.last ? 'Type your answer. Enter on an empty box passes.' : v.last.r === 'right' ? 'Correct: ' + v.last.a : v.last.r === 'pass' ? 'Passed. You will see the answer after the round.' : 'No. The answer was ' + v.last.a;
 function drawSolo(a) {
@@ -997,7 +1934,7 @@ function drawSolo(a) {
   if (v.phase === 'roundEnd' || v.phase === 'final') {
     const fin = v.phase === 'final', t = v.table[0], log = fin ? [] : p[v.round].log;
     if (fin) countSolo(t);
-    html = fin ? `<h1>You scored ${t.total}</h1><div class="figs"><div><b class="num">${t.sp}</b>${esc(t.subject)}</div><div><b class="num">${t.gk}</b>General knowledge</div><div><b class="num">${t.passes}</b>${t.passes === 1 ? 'Pass' : 'Passes'}</div></div><div class="row"><button class="go" data-do="soloNew">${s.day ? 'Play solo' : 'Play again'}</button><button data-do="nav" data-v="">${s.day ? 'Back to the menu' : 'Choose another subject'}</button><button data-do="share">${Results.label()}</button></div>`
+    html = fin ? `<h1>You scored ${t.total}</h1><div class="figs"><div><b class="num">${t.sp}</b>${esc(t.subject)}</div><div><b class="num">${t.gk}</b>General knowledge</div><div><b class="num">${t.passes}</b>${t.passes === 1 ? 'Pass' : 'Passes'}</div></div><div class="row"><button class="go" data-do="soloNew">Play again</button><button data-do="nav" data-v="">Choose another subject</button><button data-do="share">${Results.label()}</button></div>`
       : `<h1>${esc(v.subject)}: ${plural(v.score, 'point')}</h1><div class="row"><button class="go" id="soloGo" data-do="act" data-v='{"type":"next"}'>${v.round === 'sp' ? 'On to general knowledge' : 'See your result'}</button></div>` +
       (log.length ? `<ul class="log">${log.map((l, i) => { const q = E.question(l.k); return `<li><span>${esc(q.q)}<b>${esc(q.a)}</b>${l.typed ? `You said: ${esc(l.typed)}` : ''}</span><span class="btns">${{ right: 'Correct', wrong: 'Wrong', pass: 'Pass' }[l.r]}${l.r === 'pass' ? '' : act({ type: 'overrule', i }, l.r === 'right' ? 'Take off' : 'Count it')}</span></li>`; }).join('')}</ul>` : '<p>No questions answered this time.</p>');
     if (fin) { const b = store.get('best', null); if (!b || t.total > b.total || t.total === b.total && t.passes < b.passes) store.set('best', { total: t.total, passes: t.passes, subject: t.subject }); }
@@ -1034,7 +1971,7 @@ function drawHost() {
       <div>${act({ type: 'add' }, 'Add a contestant', '', s.players.length > 5 ? 'disabled' : '')}</div>${clash ? '<p class="muted">Two contestants share a subject. The second will get repeated questions once the set runs out.</p>' : ''}
       <h2>Rounds</h2><div class="opts">${sel('sp', 'Specialist subject')}${sel('gk', 'General knowledge')}</div>
       <label class="check"><input type="checkbox" id="showQ" ${s.cfg.showQ ? 'checked' : ''}>Show each question on the TV</label>
-      <div class="row">${act({ type: 'begin' }, 'Begin the quiz', 'go')}<button data-do="open" data-v="bank">Question sets</button></div>`;
+      <div class="row">${act({ type: 'begin' }, 'Begin the quiz', 'go')}<button data-do="open" data-v="bank">Your questions</button></div>`;
   }
   if (v.phase === 'ready') h = `<h2>${esc(v.name)}, please take the chair</h2><p>${v.round === 'sp' ? 'Specialist subject: ' + esc(v.subject) + '.' : `General knowledge. ${esc(v.name)} has ${plural(v.before, 'point')} so far.`} The clock starts with the first question.</p><div>${act({ type: 'start' }, 'Start the clock <kbd>Space</kbd>', 'go')}</div>`;
   if (v.phase === 'playing') { const nk = E.player(s)[T.round].deck[T.i + 1];
@@ -1239,7 +2176,7 @@ const claim = () => { rival = false; $('rival').hidden = true; if (!host.load())
 /* ---- routes ---- */
 const go = r => { if (location.hash.slice(1) === r) show(); else location.hash = r; };
 function show() {
-  const to = location.hash.slice(1), next = /^multiplayer(\/|$)/.test(to) ? 'room' : /^screen\//.test(to) ? 'screen' : ['daily', 'solo', 'host', 'stage'].includes(to) ? to : '';
+  const to = location.hash.slice(1), next = /^multiplayer(\/|$)/.test(to) ? 'room' : /^screen\//.test(to) ? 'screen' : ['solo', 'host', 'stage'].includes(to) ? to : '';
   if (route === 'stage' && next !== 'stage') here('bye');
   if (alone() && next !== route && one.s?.clock?.ends) one.do({ type: 'toggle' });
   if (route === 'host' && next !== 'host' && !rival && host.s?.clock?.ends) host.do({ type: 'toggle' });
@@ -1250,7 +2187,6 @@ function show() {
   $('stageBtn').hidden = route !== 'stage' && route !== 'screen';
   if ((route === 'host' || route === 'stage') && !wire) { wire = createTransport(); wire.onMessage(onWire); }
   if (route === '') { menu.draw(); if (was) { scrollTo(0, 0); $('menu').querySelector('h1').focus({ preventScroll: true }); } }
-  if (route === 'daily') openDaily();
   if (route === 'solo') { one = solo; if (!solo.s) solo.load(); drawSolo(); }
   if (route === 'host') claim();
   if (route === 'stage') { drawStage(); here('hello'); }
@@ -1278,11 +2214,39 @@ siteTheme.subscribe(chrome);
 
 /* ---- question sets ---- */
 function useBank(b, custom) {
-  bank = b; E = own = Quiz.createEngine(b, () => rnd()); custom ? store.set('bank', b) : store.del('bank');
-  used = {}; for (const k of ['used', 'solo', 'daily', 'host']) store.del(k);
-  for (const c of [solo, daily, host]) { c.s = null; c.hist = []; } pick = b.specialist[0].id; $('bank').close(); toast('Questions loaded'); show();
+  base = b; custom ? store.set('bank', b) : store.del('bank'); store.del('used'); used = {};
+  forget(() => true); useSubjects(); pick = bank.specialist[0].id; store.set('pick', pick); $('bank').close(); toast('Questions loaded'); show();
 }
-const bankInfo = () => { $('bankInfo').textContent = `Now using: ${bank.name || 'your questions'}, with ${bank.specialist.length} specialist subjects and ${bank.general.questions.length} general knowledge questions.`; $('bankMsg').textContent = ''; };
+function forget(test) { // drop saved games whose questions are about to change
+  for (const [k, c] of [['solo', solo], ['host', host]]) { const s = c.s || store.get(k, null); if (s && (s.players || []).some(p => test(p.subject))) { store.del(k); c.s = null; c.hist = []; } }
+}
+function useSubjects() {
+  bank = withMine(); own = Quiz.createEngine(bank, () => rnd()); E = own;
+  if (!bank.specialist.some(s => s.id === pick)) { pick = bank.specialist[0].id; store.set('pick', pick); }
+}
+
+/* ---- subjects of your own ---- */
+let editing = '', sure = false;
+const mineDraft = () => Quiz.readLines($('mineText').value);
+function drawMine() {
+  $('mineList').innerHTML = mine.length ? mine.map(s => `<li><span><b>${esc(s.title)}</b>${plural(s.questions.length, 'question')}</span><button data-do="mineEdit" data-v="${esc(s.id)}" aria-label="Edit ${esc(s.title)}">Edit</button></li>`).join('') : '<li>None yet.</li>';
+}
+function mineSay() {
+  const { questions, bad } = mineDraft(), n = questions.length;
+  $('mineMsg').textContent = [`${plural(n, 'question')} ready.`, n < MINE ? `Write at least ${MINE}. About 20 fill a round.` : '', bad.length ? `No answer found on line ${bad.slice(0, 5).join(', ')}.` : ''].filter(Boolean).join(' ');
+}
+function mineOpen(id) {
+  const s = mine.find(x => x.id === id); editing = s ? id : ''; sure = false;
+  $('mineH').textContent = s ? 'Edit your subject' : 'Make your own subject'; $('mineName').value = s ? s.title : ''; $('mineText').value = s ? Quiz.writeLines(s.questions) : '';
+  $('mineDel').hidden = !s; $('mineDel').textContent = 'Delete'; mineSay();
+  if (!$('mine').open) $('mine').showModal(); $('mine').scrollTop = 0;
+}
+function changeMine(id, next, said) {
+  mine = next; if (!store.set('mine', mine)) toast('This browser is not saving, so it will be lost when you leave.'); else toast(said);
+  for (const k in used) if (k.startsWith(id + ':')) delete used[k]; store.set('used', used);
+  forget(x => x === id); $('mine').close(); if ($('bank').open) { bankInfo(); }
+}
+const bankInfo = () => { $('bankInfo').textContent = `Now using: ${base.name || 'your questions'}, with ${base.specialist.length} specialist subjects and ${base.general.questions.length} general knowledge questions.`; drawMine(); $('bankMsg').textContent = ''; };
 $('bankFile').onchange = async e => { const f = e.target.files[0]; if (f) $('bankText').value = await f.text(); e.target.value = ''; };
 
 /* ---- taps, typing and keys ---- */
@@ -1297,16 +2261,28 @@ const DO = {
   sound: () => { sound.on = !sound.on; store.set('sound', sound.on); chrome(); sound.play('right'); if (route === 'stage' || route === 'screen') here('here'); },
   cast: () => cast.open().catch(e => toast(e.message)),
   look: () => siteTheme.toggle(),
-  open: v => { if (alone() && one.s?.clock?.ends) one.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); if (v === 'stats') drawStats(); $(v).showModal(); }, close: () => document.querySelector('dialog[open]')?.close(),
+  open: v => { if (alone() && one.s?.clock?.ends) one.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); if (v === 'stats') drawStats(); $(v).showModal(); }, close: () => [...document.querySelectorAll('dialog[open]')].pop()?.close(),
   full: () => { $('stageBtn').hidden = true; setTimeout(() => here('here'), 200); document.documentElement.requestFullscreen?.().catch(() => {}); },
   bankLoad: () => { let b; try { b = JSON.parse($('bankText').value); } catch { return $('bankMsg').textContent = 'That is not valid JSON. Check for a missing comma or quote.'; } const e = Quiz.validateBank(b); if (e.length) return $('bankMsg').textContent = e.slice(0, 3).join(' '); useBank(b, true); },
+  mineNew: () => mineOpen(''), mineEdit: mineOpen,
+  mineSave: () => {
+    const title = $('mineName').value.replace(/\s+/g, ' ').trim(), { questions, bad } = mineDraft();
+    if (!title) { $('mineMsg').textContent = 'Give your subject a name.'; return $('mineName').focus(); }
+    if (questions.length < MINE || bad.length) { mineSay(); return $('mineText').focus(); }
+    const id = editing || 'mine-' + Date.now().toString(36), s = { id, title, questions };
+    changeMine(id, editing ? mine.map(x => x.id === id ? s : x) : [...mine, s], 'Subject saved'); pick = id; store.set('pick', id); useSubjects(); show();
+  },
+  mineDelete: () => {
+    if (!sure) { sure = true; $('mineDel').textContent = 'Tap again to delete'; return; }
+    changeMine(editing, mine.filter(x => x.id !== editing), 'Subject deleted'); useSubjects(); show();
+  },
   bankReset: () => useBank(builtIn, false),
-  bankCopy: () => { const t = JSON.stringify(bank, null, 1); $('bankText').value = t; navigator.clipboard?.writeText(t).then(() => $('bankMsg').textContent = 'Copied.', () => $('bankMsg').textContent = 'The set is in the box. Select it to copy.'); }
+  bankCopy: () => { const t = JSON.stringify(base, null, 1); $('bankText').value = t; navigator.clipboard?.writeText(t).then(() => $('bankMsg').textContent = 'Copied.', () => $('bankMsg').textContent = 'The set is in the box. Select it to copy.'); }
 };
 addEventListener('pointerdown', () => sound.wake(), true); addEventListener('keydown', () => sound.wake(), true);
 addEventListener('click', e => { if (e.target.id === 'help' || e.target.id === 'stats') return e.target.close(); const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b.dataset.v ?? ''); });
-addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'soloForm') soloAnswer(false); });
-addEventListener('input', e => { if (e.target.dataset.name) { host.do({ type: 'rename', id: +e.target.dataset.name, name: e.target.value }); } });
+addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'soloForm') soloAnswer(false); if (e.target.id === 'mineForm') DO.mineSave(); });
+addEventListener('input', e => { if (e.target.id === 'mineText') mineSay(); if (e.target.dataset.name) { host.do({ type: 'rename', id: +e.target.dataset.name, name: e.target.value }); } });
 addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'mySubject') { ours = t.value; store.set('ours', ours); party.draw(); }
