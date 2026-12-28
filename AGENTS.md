@@ -39,7 +39,7 @@ In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the to
 
 - Never apply or deploy by hand (`terraform apply`, `wrangler`). The workflows do it, and `.claude/settings.json` denies them. The one exception is `infrastructure/bootstrap.sh` ([5](docs/decisions/0005-infrastructure.md)).
 - Everything in `services/frontend/public` is published. Keep notes, question sources and secrets out of it.
-- Add a game by following [getting started](docs/getting-started.md#4-add-a-game). It stays one self-contained page, and nothing in the hub depends on what is inside it ([2](docs/decisions/0002-frontend.md)).
+- Add a game by following [getting started](docs/getting-started.md#4-add-a-game). It stays one page that shares only the theme and the stats code, and nothing in the hub depends on what is inside it ([2](docs/decisions/0002-frontend.md)).
 - Prefix a game's `localStorage` keys with `games_<game>_`, because all the games share one store ([2](docs/decisions/0002-frontend.md)).
 - Business rules are the scenarios in `services/*/features`. Write a new rule's scenario first and agree it with the user. Never change an existing one to make code pass; a rule the user wants changed needs a `Behaviour-Change:` line in the pull request body ([6](docs/decisions/0006-behaviour-contract.md)).
 - Update the README's architecture diagram when you add a service.

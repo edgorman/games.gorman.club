@@ -4,6 +4,7 @@ import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
+import { useView } from '../lib/view'
 
 const VIEWS: { view: View; label: string }[] = [
   { view: 'alphabetical', label: 'A–Z' },
@@ -44,7 +45,7 @@ function FavouriteButton({ game, pressed, onClick }: { game: Game; pressed: bool
 
 export function Landing({ games = allGames }: { games?: Game[] }) {
   const description = 'Free browser games to play alone or around a TV.'
-  const [view, setView] = useState<View>('alphabetical')
+  const [view, setView] = useView()
   const [query, setQuery] = useState('')
   const { favourites, toggleFavourite } = useFavourites()
   const shown = selectGames(games, { view, query, favourites })

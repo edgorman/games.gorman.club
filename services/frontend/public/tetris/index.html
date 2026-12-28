@@ -6,9 +6,11 @@
 <meta name="description" content="Stack the falling blocks, clear the lines, keep up.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/results.css">
 <style>
 /* Shared design tokens for the games suite. Each game inlines this block and
    overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
@@ -42,15 +44,6 @@
 :root[data-look=light]{color-scheme:light}
 :root[data-look=dark]{color-scheme:dark}
 
-/* ---- shared stats and share box (results.js) ---- */
-.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
-.nums b{display:block;font:800 28px/1.1 var(--font-display)}
-.bars{display:grid;gap:5px;width:100%}
-.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
-.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
-.bars .on i{background:var(--accent);color:var(--on-accent)}
-.share-box .in{display:grid;gap:16px}
-.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 /* ---- Block and Roll ---- */
 :root{--field:light-dark(#4a515f,#2b303a);--field-deep:light-dark(#383e4a,#1f232b);--accent:#ff5470;--on-accent:#2b0009;
   --well:light-dark(#f8f9fb,#101318);--glass:#ffffff1f;--glass-2:#ffffff38;--soft:#ffffffd0;--cell:28px;--bar-ink:#fff}
@@ -61,7 +54,8 @@ body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;o
 h1,h2,h3{font-family:var(--font-display);font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
 p{margin:0}
 button{font:500 16px/1 var(--font-body);color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:3px solid light-dark(#d92a50,var(--accent));outline-offset:2px}
+:is(.side,.pad) :focus-visible{outline-color:#fff}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 
@@ -86,7 +80,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;j
 .nums2{margin:0;display:grid;gap:var(--s-4);padding:0 var(--s-2)}
 .nums2 dd{margin:0;font:800 clamp(18px,calc(var(--cell)*.8),30px)/1.1 var(--font-display);font-variant-numeric:tabular-nums}
 .nums2 dd.long{font-size:clamp(12.5px,calc(var(--cell)*.72),26px);letter-spacing:-.02em}
-.meter{height:6px;margin-top:6px;border-radius:9px;background:var(--field-deep);overflow:hidden}
+.nums2 .meter{height:6px;margin-top:6px;border-radius:9px;background:var(--field-deep);overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
 #pause{margin-top:auto}
 
@@ -108,7 +102,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;j
 .seg{display:flex;padding:3px;border-radius:var(--r-full);background:var(--surface-2)}
 .seg button{flex:1;height:40px;padding:0 6px;border-radius:var(--r-full);font-size:15px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
-.pick{width:min(100%,230px)}.pick p{margin-bottom:6px}
+.pick{width:min(100%,230px)}.pick p{margin-bottom:6px}.pick .seg{padding-inline:0}
 #count{font:800 calc(var(--cell)*4)/1 var(--font-display);background:none;color:var(--ink);pointer-events:none}
 
 .pop{position:absolute;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;color:var(--ink);font:800 calc(var(--cell)*1.15)/1.05 var(--font-display);text-shadow:0 0 6px var(--well),0 0 6px var(--well),0 0 14px var(--well)}
@@ -152,6 +146,9 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
   .pad [data-act=drop]{order:1;grid-column:2}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}}
+/* a tap anywhere in the track's height counts */
+.seg button{position:relative}.seg button::after{content:"";position:absolute;inset:-3px 0}
 </style>
 </head>
 <body>
@@ -177,7 +174,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
     <div class="brand"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="M13 0h6a2 2 0 0 1 2 2v9h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h9V2a2 2 0 0 1 2-2z"/></svg>Block and Roll</div>
   </div>
   <div class="tools">
-    <button id="snd" title="Sound (M)"></button><button id="look" title="Light or dark (L)"></button><button id="help" aria-label="Help, settings and stats" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
+    <button id="snd"></button><button id="look"></button><button id="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
   </div>
 </header>
 
@@ -188,7 +185,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
       <dl class="nums2">
         <div><dt>Score</dt><dd id="score">0</dd></div>
         <div><dt>Best</dt><dd id="best">0</dd></div>
-        <div><dt>Level</dt><dd id="level">1</dd><div class="meter"><i id="meter"></i></div></div>
+        <div><dt>Level</dt><dd id="level">1</dd><dd class="meter" aria-hidden="true"><i id="meter"></i></dd></div>
         <div><dt>Lines</dt><dd id="lines">0</dd></div>
       </dl>
     </div>
@@ -211,40 +208,6 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 </main>
 <dialog id="dlg" aria-labelledby="dlgT"><div class="in" id="dlgB"></div></dialog>
 <script>
-/* RESULTS. Stats figures, bars and result sharing, the same in every game.
-   build.sh puts this file and results.css into the page. Nothing here saves or sends anything by itself.
-   Results.nums([[figure, label], ...])          up to four headline figures
-   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
-   Results.text(lines, url)                      joins a summary; url is left out when empty
-   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
-const Results = (() => {
-  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
-  let box;
-  function manual(text) { // copying is blocked: show the text so it can be selected
-    if (!box) {
-      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
-      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go main" data-close>Close</button></div>';
-      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
-      document.body.append(box);
-    }
-    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
-  }
-  return {
-    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
-    bars(list, on, what) {
-      const top = Math.max(1, ...list.map(r => r[1]));
-      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
-    },
-    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
-    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
-    label: () => phone() ? 'Share result' : 'Copy result',
-    async send(text) {
-      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
-      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
-    }
-  };
-})();
 // The rules: no DOM, no sound, no clock. The app calls the moves and step(ms), then reads `events`.
 const COLS = 10, ROWS = 40, HIDDEN = 20;          // rows above HIDDEN are the unseen space over the well
 const CLEAR_MS = 260, LOCK_MS = 500, MAX_RESETS = 15, SOFT_MS = 40, TOP_LEVEL = 20;
@@ -851,12 +814,12 @@ $('cover').onclick = e => {
 };
 
 /* ---- help, settings and stats ---- */
-const KEYS = [['← →', 'move'], ['↓', 'fall faster'], ['Space', 'drop'], ['↑ X', 'turn right'], ['Z', 'turn left'], ['C', 'hold, or Shift'], ['P', 'pause, or Esc'], ['M', 'sound'], ['L', 'light or dark'], ['?', 'this page']];
+const KEYS = [['← →', 'move'], ['↓', 'fall faster'], ['Space', 'drop'], ['↑ X', 'turn right'], ['Z', 'turn left'], ['C', 'hold, or Shift'], ['P', 'pause, or Esc'], ['M', 'sound'], ['L', 'light or dark'], ['?', 'this help']];
 function help() {
   pause();
-  $('dlgB').innerHTML = `<header><h2 id="dlgT">Block and Roll</h2><button class="btn" data-close>Close</button></header>
+  $('dlgB').innerHTML = `<header><h2 id="dlgT">How to play</h2><button class="btn" data-close>Close</button></header>
     <div><p>Fill a row right across and it clears. Four rows at once score the most, and clearing with every piece builds a combo. Every ten lines is a new level, and each level falls faster. Hold keeps one piece for later.</p></div>
-    <div><h3>Keyboard</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${v}</dd>`).join('')}</dl></div>
+    <div><h3>Keyboard shortcuts</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${v}</dd>`).join('')}</dl></div>
     <div><h3>Touch</h3><p>On the well, drag sideways to move, tap to turn, drag down to fall faster, flick down to drop and swipe up to hold. The buttons under it do the same, and tapping the Hold box holds.</p></div>
     <div><h3>Sideways speed when held</h3>${seg(Object.keys(REPEAT), repeat, 'repeat', 'Sideways speed when held')}</div>
     <div><h3>Your stats</h3>${Results.nums([[fmt(stats.best), 'best score'], [stats.level || '–', 'top level'], [stats.games, stats.games === 1 ? 'game' : 'games'], [fmt(stats.games ? Math.round(stats.total / stats.games) : 0), 'average']])}</div>
@@ -873,9 +836,10 @@ $('dlg').onclick = e => {
 /* ---- header ---- */
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
 function chrome() {
+  const label = (id, text, key) => { $(id).setAttribute('aria-label', text); $(id).title = `${text} (${key})`; };
   const dark = siteTheme.get() === 'dark';
-  $('snd').innerHTML = icon(Snd.on ? 'i-on' : 'i-off'); $('snd').setAttribute('aria-label', Snd.on ? 'Turn sound off' : 'Turn sound on');
-  $('look').innerHTML = icon(dark ? 'i-sun' : 'i-moon'); $('look').setAttribute('aria-label', dark ? 'Use light mode' : 'Use dark mode');
+  $('snd').innerHTML = icon(Snd.on ? 'i-on' : 'i-off'); label('snd', Snd.on ? 'Turn sound off' : 'Turn sound on', 'M');
+  $('look').innerHTML = icon(dark ? 'i-sun' : 'i-moon'); label('look', dark ? 'Use light mode' : 'Use dark mode', 'L');
   lineColour = dark ? '#ffffff0f' : '#1b22300f'; flashColour = dark ? '#ffffff' : '#ffe9a8';
   sprites.clear(); hud(true); draw();
 }

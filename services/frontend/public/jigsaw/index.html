@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <title>Jigsaw Piece Finder · Gorman Club Games</title>
@@ -59,7 +59,7 @@ button:hover,.btn:hover{background:var(--surface-2)}
 .main,.main:hover{background:var(--accent);color:var(--on-accent)}
 .main:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
 .btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-button:focus-visible,canvas:focus-visible,input:focus-visible,.btn:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+:focus-visible,.btn:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 canvas:focus-visible{outline-color:var(--ring);outline-offset:-3px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .acts>*{flex:1 1 auto}
@@ -132,7 +132,7 @@ progress::-moz-progress-bar{background:var(--on-field)}
  #phoBox{grid-row:1/3}
  .card{padding:18px 20px}
 }
-@media(prefers-reduced-motion:reduce){progress::-webkit-progress-value{transition:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}progress::-webkit-progress-value{transition:none}}
 
 /* help */
 dialog{border:0;border-radius:var(--r-l);padding:0;background:var(--bg);color:var(--ink);width:min(640px,calc(100vw - 32px));max-height:86vh;box-shadow:var(--shadow-2)}
@@ -210,7 +210,7 @@ kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5p
     <li>The arrow on the pink ring shows which side of the piece goes up.</li>
     <li>Press It fits to mark a piece as placed. Each one you confirm helps the finder learn your photo's colours.</li>
     <li>Your photos and progress stay on this device, so you can close the page and carry on later.</li></ul>
-  <h3>Shortcuts</h3>
+  <h3>Keyboard shortcuts</h3>
   <div class="keysheet">
     <span><kbd>M</kbd> <kbd>L</kbd> <kbd>?</kbd></span><span>Sound, light or dark, this help</span>
     <span><kbd>+</kbd> <kbd>-</kbd> <kbd>Arrows</kbd></span><span>Zoom and move the selected photo</span>
@@ -616,9 +616,9 @@ const sound = {
 const ICON = { son: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>', soff: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5m0-5-5 5"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>' };
 function chrome() {
   const look = siteTheme.get();
-  const set = (id, i, label) => { $(id).innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg>`; $(id).setAttribute('aria-label', label); $(id).title = label; };
-  set('sound', sound.on ? 'son' : 'soff', sound.on ? 'Turn sound off (M)' : 'Turn sound on (M)');
-  set('look', look === 'dark' ? 'light' : 'dark', look === 'dark' ? 'Light mode (L)' : 'Dark mode (L)');
+  const set = (id, i, label, key) => { $(id).innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg>`; $(id).setAttribute('aria-label', label); $(id).title = `${label} (${key})`; };
+  set('sound', sound.on ? 'son' : 'soff', sound.on ? 'Turn sound off' : 'Turn sound on', 'M');
+  set('look', look === 'dark' ? 'light' : 'dark', look === 'dark' ? 'Use light mode' : 'Use dark mode', 'L');
 }
 $('sound').onclick = () => { sound.on = !sound.on; pref.set('sound', sound.on); chrome(); sound.play('found'); };
 $('look').onclick = siteTheme.toggle;
