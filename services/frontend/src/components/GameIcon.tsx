@@ -100,6 +100,18 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M8 29h13v13H8zM43 29h13v13H43zM8 45h13v13H8zM25.500 45h13v13h-13zM43 45h13v13H43z" fill="#fff" />
     </>
   ),
+  snake: (
+    <>
+      <path d="M8 54h32a10 10 0 0 0 0-20H24a10 10 0 0 1 0-20h14" fill="none" stroke="var(--accent)" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 54h.1M24 54h.1M36 54h.1M48 44h.1M37 34h.1M25 34h.1M15 24h.1" fill="none" stroke="var(--on-accent)" strokeWidth="5" strokeLinecap="round" opacity=".45" />
+      <circle cx="38" cy="14" r="9" fill="var(--accent)" />
+      <circle cx="40" cy="10" r="3.500" fill="#fff" />
+      <circle cx="40" cy="18" r="3.500" fill="#fff" />
+      <circle cx="41" cy="10" r="1.800" fill="var(--on-accent)" />
+      <circle cx="41" cy="18" r="1.800" fill="var(--on-accent)" />
+      <circle cx="56" cy="14" r="5.500" fill="#fff" />
+    </>
+  ),
 }
 
 export function GameIcon({ slug }: { slug: string }) {
