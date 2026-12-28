@@ -47,9 +47,9 @@ After(async (world) => {
 })
 
 Given('a room {word} with a host and a stage', async (world, name) => {
-  const { code } = await openRoom(world)
+  const { code, key } = await openRoom(world)
   const stage = await join(world, code, 'stage')
-  const host = await join(world, code, 'host')
+  const host = await join(world, code, 'host', { key })
   world[name] = { code, stage, host, devices: [stage, host] }
 })
 
@@ -63,9 +63,9 @@ Given('a room {word} with players Ann and Bob', async (world, name) => {
 Given('production has as many rooms open as it can', async (world) => {
   const opened = []
   for (let i = 0; i < limits({}).rooms; i++) opened.push(await openRoom(world, `192.0.2.${i}`))
-  const { code } = opened[0]
+  const { code, key } = opened[0]
   const stage = await join(world, code, 'stage')
-  const host = await join(world, code, 'host')
+  const host = await join(world, code, 'host', { key })
   world.A = { code, host, devices: [stage, host] }
   expect((await openRoom(world, '198.51.100.1')).error).toBe('busy')
 })
@@ -91,6 +91,22 @@ When('a stage enters {}', async (world, what) => {
 When('a {word} in room {word} tries to show {string}', async (world, role, name, text) => {
   const device = await join(world, world[name].code, role)
   device.send('state', text)
+})
+
+When('a phone opens room {word}', async (world, name) => {
+  world[name] = await openRoom(world)
+})
+
+Then('it can join as the host', async (world) => {
+  expect((await join(world, world.A.code, 'host', { key: world.A.key })).id).toBe('host')
+})
+
+Then('no other device can', async (world) => {
+  expect((await join(world, world.A.code, 'host')).closed).toBe('host-taken')
+})
+
+When('as many devices as fit enter room {word}\'s code', async (world, name) => {
+  for (let i = 0; i < limits({}).devices; i++) expect((await join(world, world[name].code, 'stage')).closed).toBeNull()
 })
 
 When('a second host enters room {word}\'s code', (world, name) => join(world, world[name].code, 'host'))
@@ -134,8 +150,8 @@ When(/^(production|staging|one home|one room|one device) tries (\d+) (.*)$/, asy
     for (let i = 0; i < many; i++) note((await join(world, code, 'stage')).closed)
   }
   if (what === 'messages in a second') {
-    const { code } = await openRoom(world)
-    const host = await join(world, code, 'host')
+    const { code, key } = await openRoom(world)
+    const host = await join(world, code, 'host', { key })
     const stage = await join(world, code, 'stage')
     for (let i = 0; i < many; i++) host.send('state', i)
     await until(() => expect(host.closed).toBeTruthy())

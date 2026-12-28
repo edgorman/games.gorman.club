@@ -34,6 +34,11 @@ Feature: Rooms for playing across devices
         | stage  |
         | player |
 
+    Scenario: Whoever opens a room is its host
+      When a phone opens room A
+      Then it can join as the host
+      And no other device can
+
     Scenario: A room has one host
       Given a room A with a host and a stage
       When a second host enters room A's code
@@ -57,6 +62,11 @@ Feature: Rooms for playing across devices
       When the room has gone to sleep
       And the host of room A drops out and returns
       Then it is still the host, and sees "Score 3"
+
+    Scenario: The room fills up while the host's phone is locked
+      Given a phone opens room A
+      When as many devices as fit enter room A's code
+      Then it can join as the host
 
     Scenario: The TV is turned off and on
       Given a room A with a host and a stage

@@ -80,16 +80,17 @@ dialog h2{margin-bottom:var(--s-3);outline:none}dialog li{margin-bottom:var(--s-
   <button id="bLook"></button><button id="bHelp" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.200 9.200a2.900 2.900 0 1 1 4 2.700c-.8.4-1.200 1-1.200 2M12 17.200v.1"/></svg></button></header>
 <main>
   <section id="home">
-    <h2>On the TV or laptop</h2>
-    <button id="bOpen" class="go">Open a room on this screen</button>
-    <h2>On a phone</h2>
+    <h2>Start a game</h2>
+    <button id="bOpen" class="go">Host a new game</button>
+    <h2>Join a game</h2>
     <form id="join" class="row">
-      <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" placeholder="Code on the big screen" required>
-      <button value="host">Be the host</button><button value="player">Be a player</button>
+      <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" placeholder="Code on the host's phone" required>
+      <button value="player">Be a player</button><button value="stage">Use as the big screen</button>
     </form>
   </section>
   <section id="game" hidden>
     <p class="join">Room code<strong id="shown"></strong></p>
+    <p id="invite">Open this page on any other phone, laptop or TV and enter the code. Any of them can be the big screen, or be cast to one.</p>
     <p class="num" id="number">0</p>
     <div class="row" id="hosting"><button id="bLess">One less</button><button id="bMore" class="go">One more</button></div>
     <div id="pad"></div>
@@ -102,8 +103,9 @@ dialog h2{margin-bottom:var(--s-3);outline:none}dialog li{margin-bottom:var(--s-
 <dialog id="help" aria-labelledby="helpT">
   <h2 id="helpT" tabindex="-1" autofocus>How to play</h2>
   <ul>
-    <li>Open a room on one screen. It shows a code.</li>
-    <li>Enter the code on a phone to be the host, who changes the number, or a player, who taps the box to move a dot.</li>
+    <li>Host a new game on your phone. It shows a code, and you control the number.</li>
+    <li>Enter the code on another phone to be a player, who taps the box to move a dot.</li>
+    <li>Enter it on any device to use as the big screen, which only watches. It can be a TV, or a spare phone that you cast.</li>
     <li>Lock a phone, reload a page or turn off the Wi-Fi: everything should come back as it was.</li>
     <li>Keys: arrows move your dot, <b>L</b> changes light or dark, <b>?</b> opens this.</li>
   </ul>
@@ -160,7 +162,7 @@ const colour = (id) => COLOURS[parseInt(id.slice(0, 4), 16) % COLOURS.length];
 
 function draw() {
   $('number').textContent = number;
-  $('hosting').hidden = role !== 'host';
+  $('hosting').hidden = $('invite').hidden = role !== 'host';
   $('pad').hidden = role === 'host';
   $('pad').className = role === 'player' ? 'mine' : '';
   $('pad').tabIndex = role === 'player' ? 0 : -1;
@@ -200,7 +202,7 @@ $('bOpen').onclick = async () => {
   $('bOpen').disabled = true;
   $('note').textContent = 'Opening a room…';
   try {
-    location.hash = `stage/${await Room.open('room-demo')}`;
+    location.hash = `host/${await Room.open('room-demo')}`;
   } catch (error) {
     $('note').textContent = error.message;
   }

@@ -11,7 +11,10 @@ Some games need several devices to agree: a phone that hosts a quiz on a TV, or 
   - Cloud Run was rejected for this. It is billed for as long as anyone is connected, and two devices of one room could reach different instances.
 - **It is a Worker of its own**, `services/realtime`, with a Durable Object for each room. The site's Worker hands it `/api/rooms` over a service binding, so the browser stays on one origin and the relay has no address of its own.
   - The site's Worker returns its answer untouched, because a WebSocket's can't be copied to add a header.
-- **A device joins with a code and a role**: `stage` (a big screen, which only watches), `host` (one for each room) or `player`. The first host or player to join gets a private key, which `public/room.js` keeps, so that a phone that was locked comes back as the same one.
+- **A device joins with a code and a role**: `stage`, `host` or `player`.
+  - Whoever opens the room is its host, and controls and ends it.
+  - A stage only watches. It can be any device with the code, such as a TV's browser or a spare phone that is cast.
+  - The host gets a private key on opening the room and a player on joining it. `public/room.js` keeps it, so that a phone that was locked comes back as the same one.
 - **A room sleeps between messages** (the WebSocket Hibernation API), because the free plan charges for the time a room is awake. So it sets no timers, keeps what must last in storage, and answers a device's check that the line is alive without waking.
 - **A refusal is a last message, `bye`, with the reason**, not a close code. Browsers can't read why a WebSocket was refused, and the runtime can hold a close back for about ten seconds.
 - **Everything is limited** (ROOMS-5, [6](0006-behaviour-contract.md); the numbers are in `worker/limits.js`). One object, the lobby, hands out every code, which makes the cap on open rooms exact.

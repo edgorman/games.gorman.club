@@ -1,6 +1,6 @@
 // Joins a game's devices in a room, through the relay in services/realtime (docs/decisions/0007-realtime.md).
 //
-//   const code = await Room.open('chess')               // throws an Error whose reason is a key of Room.WHY
+//   const code = await Room.open('chess')               // whoever opens a room is its host. Throws an Error to show
 //   const room = Room.join({ game: 'chess', code, role: 'host', on: (message) => {} })
 //   room.show(view)     host: what everyone sees. Only the latest is kept, so send all of it each time
 //   room.mine(data)     player: their own part, which everyone sees. Only the latest is kept
@@ -17,13 +17,39 @@
     offline: 'Could not reach the site. Check the connection and try again.',
     'no-room': 'No game has that code. Check it and try again.',
     'other-game': 'That code is for a different game.',
-    'host-taken': 'That game already has a host.',
+    'host-taken': 'Only the phone that opened the game can host it.',
     full: 'That game is full.',
     replaced: 'This game was opened in another tab.',
     ended: 'The game has ended.',
     left: 'You left the game.',
   };
   var EVERY = 150; // ms between two sends of the same thing. The relay disconnects at more than ten a second.
+
+  // The private keys that prove, after a dropped connection or a reload, that this is the same host or player.
+  // Kept here too, for a browser that refuses storage.
+  var keys = {};
+
+  function remember(store, code, key) {
+    keys[store] = key ? { code: code, key: key } : null;
+    try {
+      if (key) localStorage.setItem(store, JSON.stringify(keys[store]));
+      else localStorage.removeItem(store);
+    } catch {
+    }
+  }
+
+  function remembered(store, code) {
+    var saved = keys[store];
+    try {
+      saved = saved || JSON.parse(localStorage.getItem(store));
+    } catch {
+    }
+    return saved && saved.code === code ? saved.key : '';
+  }
+
+  function storeFor(game, role) {
+    return 'games_' + game + '_room_' + role;
+  }
 
   function open(game) {
     return fetch('/api/rooms', { method: 'POST', body: JSON.stringify({ game: game }) })
@@ -34,7 +60,10 @@
         return { error: 'offline' };
       })
       .then(function (answer) {
-        if (answer.code) return answer.code;
+        if (answer.code) {
+          remember(storeFor(game, 'host'), answer.code, answer.key);
+          return answer.code;
+        }
         var error = new Error(WHY[answer.error] || WHY.offline);
         error.reason = answer.error;
         throw error;
@@ -43,32 +72,12 @@
 
   function join(options) {
     var code = options.code.toUpperCase().replace(/[^A-Z]/g, '');
-    // The key that proves, after a dropped connection or a reload, that this is the same host or player.
-    var store = 'games_' + options.game + '_room_' + options.role;
-    var key = remembered();
+    var store = storeFor(options.game, options.role);
     var latest = {}, timers = {}, socket, retry, alive, wait = 500, done = false, up = false;
-
-    function remembered() {
-      try {
-        var saved = JSON.parse(localStorage.getItem(store));
-        return saved && saved.code === code ? saved.key : '';
-      } catch {
-        return '';
-      }
-    }
-
-    function remember(value) {
-      key = value;
-      try {
-        if (value) localStorage.setItem(store, JSON.stringify({ code: code, key: value }));
-        else localStorage.removeItem(store);
-      } catch {
-      }
-    }
 
     function connect() {
       clearTimeout(retry);
-      var query = new URLSearchParams({ game: options.game, role: options.role, key: key || '' });
+      var query = new URLSearchParams({ game: options.game, role: options.role, key: remembered(store, code) });
       var mine = (socket = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/rooms/' + (code || '-') + '?' + query));
       alive = setTimeout(drop, 10000);
       mine.onmessage = function (event) {
@@ -79,11 +88,11 @@
         if (message.t === 'welcome') {
           up = true;
           wait = 500;
-          if (message.key) remember(message.key);
+          if (message.key) remember(store, code, message.key);
           Object.keys(latest).forEach(send); // made while the connection was down
         }
         if (message.t === 'bye') {
-          if (message.reason === 'ended' || message.reason === 'left' || message.reason === 'no-room') remember('');
+          if (message.reason === 'ended' || message.reason === 'left' || message.reason === 'no-room') remember(store);
           stop();
         }
         options.on(message);
@@ -164,7 +173,7 @@
       },
       leave: function () {
         if (up && options.role !== 'stage') socket.send(JSON.stringify({ t: options.role === 'host' ? 'end' : 'leave' }));
-        remember('');
+        remember(store);
         stop();
       },
       close: stop,

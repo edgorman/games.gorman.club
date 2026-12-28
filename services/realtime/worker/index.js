@@ -6,7 +6,7 @@ export { Room } from './room.js'
 const REFUSED = { busy: 503, 'too-many': 429 }
 
 /**
- * POST /api/rooms {game}                      opens a room: 201 {code}, or {error}
+ * POST /api/rooms {game}                      opens a room: 201 {code, key}, or {error}. The key makes its holder the host
  * GET  /api/rooms/<code>?game=&role=&key=     joins it, as a WebSocket. role is host, stage or player
  */
 export default {
@@ -17,8 +17,8 @@ export default {
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       const game = (await request.json().catch(() => null))?.game
       if (typeof game !== 'string' || !/^[a-z0-9-]{1,40}$/.test(game)) return Response.json({ error: 'bad-message' }, { status: 400 })
-      const { code, refused } = await env.LOBBY.getByName('lobby').open(network(request), game)
-      return refused ? Response.json({ error: refused }, { status: REFUSED[refused] }) : Response.json({ code }, { status: 201 })
+      const { refused, ...opened } = await env.LOBBY.getByName('lobby').open(network(request), game)
+      return refused ? Response.json({ error: refused }, { status: REFUSED[refused] }) : Response.json(opened, { status: 201 })
     }
 
     const code = /^\/api\/rooms\/([^/]+)$/.exec(url.pathname)?.[1]

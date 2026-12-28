@@ -42,22 +42,22 @@ test('a room carries the host and a player to the big screen', async ({ page, br
     return device
   }
   await page.goto('/room-demo/')
-  await page.getByRole('button', { name: 'Open a room on this screen' }).click()
-  await expect(page).toHaveURL(/#stage\/[A-Z]{4}$/)
+  await page.getByRole('button', { name: 'Host a new game' }).click()
+  await expect(page).toHaveURL(/#host\/[A-Z]{4}$/)
 
-  const host = await phone('Be the host')
-  await host.getByRole('button', { name: 'One more' }).click()
+  const screen = await phone('Use as the big screen')
+  await page.getByRole('button', { name: 'One more' }).click()
+  await expect(screen.locator('#number')).toHaveText('1')
+  await page.reload()
   await expect(page.locator('#number')).toHaveText('1')
-  await host.reload()
-  await expect(host.locator('#number')).toHaveText('1')
 
   const player = await phone('Be a player')
-  await expect(page.locator('.dot')).toHaveCount(1)
+  await expect(screen.locator('.dot')).toHaveCount(1)
   await player.getByRole('button', { name: 'Buzz the host' }).click()
-  await expect(host.getByRole('status')).toContainText('buzzed')
+  await expect(page.getByRole('status')).toContainText('buzzed')
 
-  await host.getByRole('button', { name: 'End the game for everyone' }).click()
-  await expect(page.getByRole('status')).toHaveText('The game has ended.')
+  await page.getByRole('button', { name: 'End the game for everyone' }).click()
+  await expect(screen.getByRole('status')).toHaveText('The game has ended.')
   await expect(player.getByRole('status')).toHaveText('The game has ended.')
 })
 

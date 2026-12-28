@@ -24,13 +24,14 @@ export class Lobby extends DurableObject {
     while (rooms[code])
     // Saved before the first await, so two requests can't both take the last place.
     this.save({ ...rooms, [code]: Date.now() }, { ...recent, [address]: [...times, Date.now()] })
+    const key = crypto.randomUUID()
     try {
-      await this.env.ROOM.getByName(code).open(code, game)
+      await this.env.ROOM.getByName(code).open(code, game, key)
     } catch (error) {
       this.close(code)
       throw error
     }
-    return { code }
+    return { code, key }
   }
 
   close(code) {
