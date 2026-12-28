@@ -14,3 +14,8 @@ Feature: The menu a game opens to
         | Daily       | the daily game |
         | Solo        | a solo game    |
         | Multiplayer | the menu       |
+
+    Scenario: Choosing Multiplayer in a game that has it
+      Given a game with multiplayer that has opened to its menu
+      When someone chooses Multiplayer
+      Then they get a game with others

@@ -8,7 +8,7 @@ const load = () => {
 }
 const button = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === text)!
 
-function open(hash = '', resume = false) {
+function open(hash = '', resume = false, more = {}) {
   history.replaceState(null, '', '/' + hash)
   document.documentElement.className = ''
   document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
@@ -17,7 +17,7 @@ function open(hash = '', resume = false) {
   let level = 'easy'
   Menu.page({
     view: () => ({
-      title: 'A <b>title</b>', text: 'Text', daily: 'Today', solo: `One ${level} game`, resume,
+      title: 'A <b>title</b>', text: 'Text', daily: 'Today', solo: `One ${level} game`, resume, ...more,
       sets: [{ name: 'level', title: 'Level', value: level, choices: [['easy', 'Easy'], ['hard', 'Hard']] }],
     }),
     choose: (_: string, value: string) => { level = value },
@@ -31,6 +31,21 @@ describe('menu', () => {
     const { Menu, seen } = open()
     expect(button('Multiplayer').disabled).toBe(true)
     button('Multiplayer').click()
+    expect(seen).toEqual([])
+    expect(Menu.open()).toBe(true)
+  })
+
+  it('lets a game with multiplayer be played with others, afresh from the second button', () => {
+    const { seen } = open('', false, { multiplayer: 'With others', another: 'Find another round' })
+    button('Multiplayer').click()
+    expect(location.hash).toBe('#multiplayer')
+    expect(open('', false, { multiplayer: 'With others', another: 'Find another round' }).seen).toEqual([])
+    button('Find another round').click()
+    expect(seen).toEqual([{ mode: 'multiplayer', fresh: false }])
+  })
+
+  it('stays at the menu when the address asks for a multiplayer that is not there', () => {
+    const { Menu, seen } = open('#multiplayer')
     expect(seen).toEqual([])
     expect(Menu.open()).toBe(true)
   })

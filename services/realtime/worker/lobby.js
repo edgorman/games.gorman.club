@@ -11,10 +11,27 @@ export class Lobby extends DurableObject {
     super(ctx, env)
     this.kv = ctx.storage.kv
     this.limits = limits(env)
+    this.finding = Promise.resolve()
   }
 
-  async open(address, game) {
-    const { rooms, recent } = this.read()
+  /** One at a time, or two players who ask together would each open a round. */
+  find(address, game, not) {
+    const found = this.finding.then(() => this.match(address, game, not))
+    this.finding = found.catch(() => {})
+    return found
+  }
+
+  async match(address, game, not) {
+    const { rooms, rounds } = this.read()
+    const open = Object.keys(rounds).filter((code) => code !== not && rounds[code] === game && Date.now() - rooms[code] < this.limits.newcomersFor)
+    const playing = await Promise.all(open.map((code) => this.env.ROOM.getByName(code).playing()))
+    // The busiest with space. `playing` is -1 for a round that is full or has just closed.
+    const most = Math.max(-1, ...playing)
+    return most < 0 ? this.open(address, game, true) : { code: open[playing.indexOf(most)] }
+  }
+
+  async open(address, game, random = false) {
+    const { rooms, recent, rounds } = this.read()
     if (Object.keys(rooms).length >= this.limits.rooms) return { refused: 'busy' }
     const times = recent[address] ?? []
     if (times.length >= this.limits.roomsPerHour) return { refused: 'too-many' }
@@ -23,39 +40,46 @@ export class Lobby extends DurableObject {
     do code = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => LETTERS[n % LETTERS.length]).join('')
     while (rooms[code])
     // Saved before the first await, so two requests can't both take the last place.
-    this.save({ ...rooms, [code]: Date.now() }, { ...recent, [address]: [...times, Date.now()] })
-    const key = crypto.randomUUID()
+    this.save({ ...rooms, [code]: Date.now() }, { ...recent, [address]: [...times, Date.now()] }, random ? { ...rounds, [code]: game } : rounds)
+    const key = random ? null : crypto.randomUUID()
     try {
       await this.env.ROOM.getByName(code).open(code, game, key)
     } catch (error) {
       this.close(code)
       throw error
     }
-    return { code, key }
+    return random ? { code } : { code, key }
   }
 
   close(code) {
-    const { rooms, recent } = this.read()
+    const { rooms, recent, rounds } = this.read()
     delete rooms[code]
-    this.save(rooms, recent)
+    delete rounds[code]
+    this.save(rooms, recent, rounds)
   }
 
   alarm() {
-    const { rooms, recent } = this.read()
-    this.save(rooms, recent)
+    const { rooms, recent, rounds } = this.read()
+    this.save(rooms, recent, rounds)
   }
 
   /** Leaves out what has expired: addresses after an hour, and any room that never reported closing. */
   read() {
     const now = Date.now()
-    const { rooms = {}, recent = {} } = this.kv.get('lobby') ?? {}
+    const { rooms = {}, recent = {}, rounds = {} } = this.kv.get('lobby') ?? {}
     const stillOpen = Object.entries(rooms).filter(([, opened]) => now - opened < this.limits.openFor + HOUR)
     const lastHour = Object.entries(recent).map(([address, times]) => [address, times.filter((time) => now - time < HOUR)])
-    return { rooms: Object.fromEntries(stillOpen), recent: Object.fromEntries(lastHour.filter(([, times]) => times.length)) }
+    const open = Object.fromEntries(stillOpen)
+    return {
+      rooms: open,
+      recent: Object.fromEntries(lastHour.filter(([, times]) => times.length)),
+      // The random rounds among the rooms, with the game each is for.
+      rounds: Object.fromEntries(Object.entries(rounds).filter(([code]) => open[code])),
+    }
   }
 
-  save(rooms, recent) {
-    this.kv.put('lobby', { rooms, recent })
+  save(rooms, recent, rounds) {
+    this.kv.put('lobby', { rooms, recent, rounds })
     // So that nobody's address is kept for longer than it is needed.
     if (Object.keys(rooms).length || Object.keys(recent).length) this.ctx.storage.setAlarm(Date.now() + HOUR)
   }

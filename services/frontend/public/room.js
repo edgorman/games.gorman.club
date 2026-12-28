@@ -1,12 +1,15 @@
 // Joins a game's devices in a room, through the relay in services/realtime (docs/decisions/0007-realtime.md).
 //
 //   const code = await Room.open('chess')               // whoever opens a room is its host. Throws an Error to show
+//   const code = await Room.find('chess', not)         // a random round with whoever is playing: all are players, with no host.
+//                                                      // `not` is the code of one to pass over
 //   const room = Room.join({ game: 'chess', code, role: 'host', on: (message) => {} })
 //   room.show(view)     host: what everyone sees. Only the latest is kept, so send all of it each time
 //   room.mine(data)     player: their own part, which everyone sees. Only the latest is kept
 //   room.say(data)      player or stage: to the host. Lost if the connection is down
 //   room.leave()        for good. The host's ends the room for everyone
 //   room.close()        this page only, which can come back
+//   Room.has('chess', 'host', code)   is this browser that room's host, or one of its players?
 //
 // `on` gets the messages listed in services/realtime/worker/room.js, and {t: 'lost'} when the connection drops.
 // It comes back by itself, with another 'welcome'. After 'bye' it doesn't.
@@ -51,8 +54,25 @@
     return 'games_' + game + '_room_' + role;
   }
 
+  function has(game, role, code) {
+    return !!remembered(storeFor(game, role), code);
+  }
+
   function open(game) {
-    return fetch('/api/rooms', { method: 'POST', body: JSON.stringify({ game: game }) })
+    return ask({ game: game }).then(function (answer) {
+      remember(storeFor(game, 'host'), answer.code, answer.key);
+      return answer.code;
+    });
+  }
+
+  function find(game, not) {
+    return ask({ game: game, random: true, not: not }).then(function (answer) {
+      return answer.code;
+    });
+  }
+
+  function ask(body) {
+    return fetch('/api/rooms', { method: 'POST', body: JSON.stringify(body) })
       .then(function (response) {
         return response.json();
       })
@@ -60,10 +80,7 @@
         return { error: 'offline' };
       })
       .then(function (answer) {
-        if (answer.code) {
-          remember(storeFor(game, 'host'), answer.code, answer.key);
-          return answer.code;
-        }
+        if (answer.code) return answer;
         var error = new Error(WHY[answer.error] || WHY.offline);
         error.reason = answer.error;
         throw error;
@@ -180,5 +197,5 @@
     };
   }
 
-  window.Room = { open: open, join: join, WHY: WHY };
+  window.Room = { open: open, find: find, has: has, join: join, WHY: WHY };
 })();

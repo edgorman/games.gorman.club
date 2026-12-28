@@ -122,3 +122,79 @@ Feature: Rooms for playing across devices
     Scenario: Another site asks for a room
       When a page on "https://elsewhere.example" asks for a room
       Then the answer is 403
+
+  Rule: ROOMS-7 Asking for a random round joins one that is open, or starts one
+
+    There are no codes to share and nobody is in charge. This is how strangers play golf together.
+
+    Scenario: Somebody is already playing
+      Given Ann is in a random round
+      When Bob asks for a random round
+      Then Bob is in the same round as Ann
+
+    Scenario: Two players ask at the same moment
+      When Ann and Bob ask for a random round together
+      Then Bob is in the same round as Ann
+
+    Scenario Outline: The open round can't take Bob
+      Given Ann is in a random round
+      And <reason>
+      When Bob asks for a random round
+      Then Bob is in another round than Ann
+
+      Examples:
+        | reason                            |
+        | it has as many players as fit     |
+        | it is too old to take newcomers   |
+        | Bob has just finished that round  |
+        | Bob is playing a different game   |
+
+    Scenario Outline: Coming back to a round that takes no newcomers
+      Given Ann is in a random round
+      And <reason>
+      When Ann drops out of the round and returns
+      Then Ann is in the same round as before
+
+      Examples:
+        | reason                            |
+        | it has as many players as fit     |
+        | it is too old to take newcomers   |
+
+    Scenario: A full round keeps the place of a player who has dropped out
+      Given Ann is in a random round
+      And it has as many players as fit
+      When Ann drops out
+      And a new player tries to join Ann's round
+      Then it is refused because of "full"
+
+    Scenario Outline: Nobody can take charge of a random round, or only watch it
+      Given Ann is in a random round
+      When a new <role> tries to join Ann's round
+      Then it is refused because of "bad-message"
+
+      Examples:
+        | role  |
+        | host  |
+        | stage |
+
+    Scenario: Everyone has gone
+      Given empty rounds close after 1 second
+      And Ann is in a random round
+      When Ann drops out
+      And 2 seconds pass
+      Then Ann can't return, because of "no-room"
+
+    Scenario: Only one of two players has gone
+      Given empty rounds close after 1 second
+      And Ann is in a random round
+      And Bob is in Ann's round
+      When Ann drops out
+      And 2 seconds pass
+      Then Ann can return
+
+    Scenario: A player leaves for good
+      Given Ann is in a random round
+      And Bob is in Ann's round
+      And Ann has moved to "the green"
+      When Ann leaves
+      Then Bob no longer sees Ann

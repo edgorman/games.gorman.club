@@ -3,23 +3,25 @@
 
    Menu(el, game).draw()   draws the menu inside el, for a page that has routes of its own
    Menu.page(game)         does the rest too, for a page with one <header> and one <main>. It swaps <main> for the menu,
-                           keeps #daily and #solo in the address, and points the header's back link at the menu while
+                           keeps #daily, #solo and #multiplayer in the address, and points the header's back link at the menu while
                            playing. Such a page loads this file with data-page, so the game never shows before the menu.
    Menu.at(mode)           tells that menu that the game itself moved to 'daily' or 'solo'
    Menu.open()             is that menu showing? Clocks stop while it is
 
-   game.view()             { title, text, sets, daily, solo, resume, more }. daily and solo are a line about each. resume says
-                           there is a solo game to go back to. more is HTML that goes last.
+   game.view()             { title, text, sets, daily, solo, resume, multiplayer, another, more }. daily, solo and multiplayer are
+                           a line about each. Without multiplayer that mode is shown as coming soon. resume says there is a solo
+                           game to go back to, and another is the label of a second multiplayer button. more is HTML that goes last.
                            sets: [{ name, title, value, choices: [[value, label], ...] }]
    game.choose(name, value)
-   game.play(mode, fresh)  fresh is true for a new solo game, false to carry on with the last one if there is one
+   game.play(mode, fresh)  mode is 'daily', 'solo' or 'multiplayer'. fresh is true for a new solo game or that second multiplayer
+                           button, false to carry on with the last one if there is one
    game.leave()            back at the menu, page only
    game.letters            page only: false if M and L are not shortcuts in this game
 
    Menu.today()            the player's own date, as 2026-12-28
    Menu.random(text, at)   repeatable numbers from 0 to 1, for a daily game. Save `at` with the game to carry on after a reload */
 window.Menu = (() => {
-  const root = document.documentElement, ROUTE = /^#(daily|solo)$/;
+  const root = document.documentElement, ROUTE = /^#(daily|solo|multiplayer)$/;
   let letters = true;
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isOpen = () => root.classList.contains('at-menu');
@@ -34,7 +36,7 @@ window.Menu = (() => {
         `<button type="button" data-menu-set="${esc(s.name)}" data-menu-value="${esc(value)}" aria-pressed="${value === s.value}">${esc(label)}</button>`).join('')}</div></div>`;
       const mode = (name, label, note, extra = '', off = '') => `<div class="gm-mode"><button type="button" data-menu-mode="${name}" aria-describedby="gm-${name}" ${off}>${label}</button><div><p id="gm-${name}">${esc(note)}</p>${extra}</div></div>`;
       el.innerHTML = `<div class="gm-in"><h1 tabindex="-1">${esc(v.title)}</h1><p>${esc(v.text)}</p>${(v.sets || []).map(set).join('')}
-        <div class="gm-modes">${mode('daily', 'Daily', v.daily)}${mode('solo', 'Solo', v.solo, v.resume ? '<button type="button" data-menu-mode="resume">Resume last game</button>' : '')}${mode('multiplayer', 'Multiplayer', 'Coming soon.', '', 'disabled')}</div>${v.more || ''}</div>
+        <div class="gm-modes">${mode('daily', 'Daily', v.daily)}${mode('solo', 'Solo', v.solo, v.resume ? '<button type="button" data-menu-mode="resume">Resume last game</button>' : '')}${mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled')}</div>${v.more || ''}</div>
         <div class="gm-art" aria-hidden="true">${art ? art.innerHTML : ''}</div>`;
       if (held?.menuValue) [...el.querySelectorAll('[data-menu-value]')].find(b => b.dataset.menuSet === held.menuSet && b.dataset.menuValue === held.menuValue)?.focus({ preventScroll: true });
     }
@@ -43,7 +45,7 @@ window.Menu = (() => {
       e.stopPropagation(); // the games listen for every click on the page
       const { menuSet, menuValue, menuMode } = b.dataset;
       if (menuSet) { game.choose(menuSet, menuValue); return draw(); }
-      game.play(menuMode === 'daily' ? 'daily' : 'solo', menuMode === 'solo');
+      game.play({ resume: 'solo', another: 'multiplayer' }[menuMode] || menuMode, menuMode === 'solo' || menuMode === 'another');
     });
     return { draw };
   }
@@ -55,7 +57,7 @@ window.Menu = (() => {
     el.setAttribute('role', 'main'); link.closest('header').after(el);
     const menu = Menu(el, { ...game, play(next, fresh) { history.pushState(null, '', '#' + next); show(fresh); } });
     function show(fresh = false) {
-      const next = ROUTE.exec(location.hash)?.[1] || '', was = mode; if (next === was) return;
+      const at = ROUTE.exec(location.hash)?.[1] || '', next = at === 'multiplayer' && !game.view().multiplayer ? '' : at, was = mode; if (next === was) return;
       mode = next; document.querySelectorAll('dialog[open]').forEach(d => d.close());
       root.classList.toggle('at-menu', !next); el.hidden = !!next;
       link.href = next ? '#' : '/'; link.title = next ? 'Back to the menu' : 'All games'; link.setAttribute('aria-label', link.title);

@@ -220,3 +220,88 @@ Then('another room can be opened', (world) =>
 Then('the answer is {int}', (world, status) => {
   expect(world.answer.status).toBe(status)
 })
+
+/** What public/room.js does for a random round: ask, then join as a player. */
+async function find(world, name, { game = 'demo', not } = {}) {
+  const init = { method: 'POST', body: JSON.stringify({ game, random: true, not }), headers: { 'CF-Connecting-IP': `203.0.113.${name.length}` } }
+  const { code } = await (await relay(world).dispatchFetch(`${SITE}/api/rooms`, init)).json()
+  world[name] = await join(world, code, 'player', { game })
+  Object.assign(world[name], { code, game })
+}
+
+const back = (world, { code, key, game }) => join(world, code, 'player', { key, game })
+
+When('Ann drops out of the round and returns', async (world) => {
+  const { id, code, key, game, socket } = world.Ann
+  socket.close()
+  world.Ann = await back(world, world.Ann)
+  Object.assign(world.Ann, { code, key, game })
+  expect(world.Ann.id).toBe(id)
+})
+
+Given('empty rounds close after 1 second', (world) => {
+  world.limits = { emptyFor: 1000 }
+})
+
+Given('Ann is in a random round', async (world) => {
+  // Short enough for a test to outlast, long enough for the others to join in.
+  world.limits = { newcomersFor: 1500, ...world.limits }
+  await find(world, 'Ann')
+})
+
+Given("Bob is in Ann's round", async (world) => {
+  await find(world, 'Bob')
+  expect(world.Bob.code).toBe(world.Ann.code)
+})
+
+Given('it has as many players as fit', async (world) => {
+  for (let i = 1; i < limits({}).devices; i++) expect((await join(world, world.Ann.code, 'player')).closed).toBeNull()
+})
+
+Given('it is too old to take newcomers', () => pause(1600))
+
+Given('Bob has just finished that round', (world) => {
+  world.asking = { not: world.Ann.code }
+})
+
+Given('Bob is playing a different game', (world) => {
+  world.asking = { game: 'other' }
+})
+
+Given('Ann has moved to {string}', async (world, place) => {
+  world.Ann.send('mine', place)
+  await until(() => expect(world.Bob.all[world.Ann.id]).toBe(place))
+})
+
+When('Bob asks for a random round', (world) => find(world, 'Bob', world.asking))
+
+When('Ann and Bob ask for a random round together', (world) => Promise.all([find(world, 'Ann'), find(world, 'Bob')]))
+
+When('Ann drops out', async (world) => {
+  world.Ann.socket.close()
+  // The room hears of it a moment later.
+  await pause(100)
+})
+
+When("a new {word} tries to join Ann's round", (world, role) => join(world, world.Ann.code, role))
+
+When('Ann leaves', (world) => world.Ann.send('leave'))
+
+Then(/^Bob is in (the same|another) round (?:as|than) Ann$/, (world, which) => {
+  expect(world.Bob.closed).toBeNull()
+  expect(world.Bob.code === world.Ann.code).toBe(which === 'the same')
+})
+
+Then('Ann is in the same round as before', (world) => {
+  expect(world.Ann.closed).toBeNull()
+})
+
+Then("Ann can't return, because of {string}", async (world, reason) => {
+  expect((await back(world, world.Ann)).closed).toBe(reason)
+})
+
+Then('Ann can return', async (world) => {
+  expect((await back(world, world.Ann)).id).toBe(world.Ann.id)
+})
+
+Then('Bob no longer sees Ann', (world) => until(() => expect(world.Bob.all[world.Ann.id]).toBeNull()))
