@@ -134,9 +134,9 @@ When('the host of room {word} drops out and returns', async (world, name) => {
 When('Ann drops out and returns', async (world) => {
   const before = world.Ann
   before.socket.close()
-  world.Ann = await join(world, world.A?.code ?? before.code, 'player', { key: before.key })
+  world.Ann = await join(world, world.A.code, 'player', { key: before.key })
   expect(world.Ann.id).toBe(before.id)
-  if (world.A) world.A.devices = [world.Ann, world.Bob]
+  world.A.devices = [world.Ann, world.Bob]
 })
 
 When(/^(production|staging|one home|one room|one device) tries (\d+) (.*)$/, async (world, who, many, what) => {
@@ -230,6 +230,14 @@ async function find(world, name, { game = 'demo', not } = {}) {
 }
 
 const back = (world, { code, key, game }) => join(world, code, 'player', { key, game })
+
+When('Ann drops out of the round and returns', async (world) => {
+  const { id, code, key, game, socket } = world.Ann
+  socket.close()
+  world.Ann = await back(world, world.Ann)
+  Object.assign(world.Ann, { code, key, game })
+  expect(world.Ann.id).toBe(id)
+})
 
 Given('empty rounds close after 1 second', (world) => {
   world.limits = { emptyFor: 1000 }

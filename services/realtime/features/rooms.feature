@@ -152,7 +152,7 @@ Feature: Rooms for playing across devices
     Scenario Outline: Coming back to a round that takes no newcomers
       Given Ann is in a random round
       And <reason>
-      When Ann drops out and returns
+      When Ann drops out of the round and returns
       Then Ann is in the same round as before
 
       Examples:

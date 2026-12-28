@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { Given, Then, When } from 'quickpickle'
+import { Then, When } from 'quickpickle'
 // @ts-expect-error -- plain JS with no declarations
 import worker from '../worker/index.js'
 
@@ -34,14 +34,14 @@ Then(/^they get (the page|the hub)$/, (world, page: string) => {
   expect(world.served).toBe(page === 'the hub' ? '/' : '/room-demo/')
 })
 
-When(/^a game (with multiplayer )?that has opened to its menu$/, (world, multiplayer?: string) => {
+When('a game that has opened to its menu', (world) => {
   world.played = 'the menu'
   history.replaceState(null, '', '/')
   document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
   window.eval(readFileSync('public/menu.js', 'utf8'))
   window.eval('Menu').page({
-    view: () => ({ title: 'Title', text: 'Text', daily: 'Daily', solo: 'Solo', ...(multiplayer && { multiplayer: 'With others' }) }),
-    play: (mode: string) => { world.played = { daily: 'the daily game', solo: 'a solo game', multiplayer: 'a game with others' }[mode] },
+    view: () => ({ title: 'Title', text: 'Text', daily: 'Daily', solo: 'Solo' }),
+    play: (mode: string) => { world.played = mode === 'daily' ? 'the daily game' : 'a solo game' },
   })
 })
 
@@ -51,12 +51,26 @@ When(/^someone chooses (Daily|Solo|Multiplayer)$/, (_, mode: string) => {
   button.click()
 })
 
-Then(/^they get (the daily game|a solo game|a game with others|the menu)$/, (world, result: string) => {
+Then(/^they get (the daily game|a solo game|the menu)$/, (world, result: string) => {
   expect(world.played).toBe(result)
   expect(document.documentElement.classList.contains('at-menu')).toBe(result === 'the menu')
 })
 
-Given('a room with a host and a friend', (world) => {
+When('a game with multiplayer that has opened to its menu', (world) => {
+  history.replaceState(null, '', '/')
+  document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  window.eval('Menu').page({
+    view: () => ({ title: 'Title', text: 'Text', daily: 'Daily', solo: 'Solo', multiplayer: 'With others' }),
+    play: (mode: string) => { world.played = mode },
+  })
+})
+
+Then('they get a game with others', (world) => {
+  expect(world.played).toBe('multiplayer')
+})
+
+When('a room with a host and a friend', (world) => {
   window.eval(readFileSync('public/party.js', 'utf8'))
   document.body.innerHTML = '<main></main>'
   world.enter = (role: 'host' | 'player' | 'stage', id: string) => {
