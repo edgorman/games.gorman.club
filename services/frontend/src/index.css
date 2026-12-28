@@ -228,6 +228,11 @@ a.game-card:hover {
   --accent: #d6f24a;
   --on-accent: #161c04;
 }
+.game-sudoku {
+  --field: light-dark(#5d3a8e, #2f1b50);
+  --accent: #ffa64d;
+  --on-accent: #2a1300;
+}
 
 .site-footer {
   display: flex;

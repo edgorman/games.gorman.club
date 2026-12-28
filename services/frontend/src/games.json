@@ -40,5 +40,11 @@
     "title": "Daily crossword",
     "description": "Three new crosswords every day: small, medium and large.",
     "live": true
+  },
+  {
+    "slug": "sudoku",
+    "title": "Sudoku",
+    "description": "A new easy, medium and hard puzzle every day, plus random ones.",
+    "live": true
   }
 ]
