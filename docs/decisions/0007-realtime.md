@@ -23,6 +23,7 @@ Some games need several devices to agree: a phone that hosts a quiz on a TV, or 
   - Other players' golf carts aren't drawn, because sending where they are would take several messages a second.
   - The players are strangers, so the game gives them names, has no chat, and checks everything it draws from another player.
 - **Friends' games share their room screens**, `public/party.js`: starting a room, joining with a code, who is here, the big screen and playing again. The host's phone runs the game and also plays.
+  - In a show with one host, as in Slightly Richer-aire, players are the audience. A vote goes to the host alone, and the others learn only that it arrived until voting closes.
   - Devices' clocks differ, so the host sends the time left, never a time of day.
 - **A room sleeps between messages** (the WebSocket Hibernation API), because the free plan charges for the time a room is awake. So it sets no timers, keeps what must last in storage, and answers a device's check that the line is alive without waking.
 - **A refusal is a last message, `bye`, with the reason**, not a close code. Browsers can't read why a WebSocket was refused, and the runtime can hold a close back for about ten seconds.

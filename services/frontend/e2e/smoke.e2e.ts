@@ -135,6 +135,52 @@ test('friends play a quiz together, with a big screen', async ({ page, browser }
   }
 })
 
+test('own questions come up in solo, and never in the daily', async ({ page }) => {
+  await page.goto('/millionaire/')
+  await page.getByRole('button', { name: 'Your questions' }).click()
+  await page.getByRole('button', { name: 'Add a question' }).click()
+  await page.getByLabel('Question', { exact: true }).fill('Who made this quiz?')
+  await page.getByLabel('Right answer').fill('We did')
+  for (const n of [1, 2, 3]) await page.getByLabel(`Wrong answer ${n}`).fill(`Somebody else ${n}`)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('You have 1 question.')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+  for (const [mode, own] of [['Daily', false], ['Solo', true]] as const) {
+    await page.goto('/millionaire/')
+    await page.getByRole('button', { name: mode, exact: true }).click()
+    await page.getByRole('button', { name: 'Show question' }).click()
+    await expect(page.locator('#o3')).toBeVisible()
+    await expect(page.getByText('Who made this quiz?')).toBeVisible({ visible: own })
+  }
+})
+
+test('the audience of a hosted show votes on their phones', async ({ page, browser }) => {
+  const [phone, tv] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
+  await page.goto('/millionaire/#host')
+  await page.getByRole('button', { name: 'Connect a TV or audience phones' }).click()
+  const code = await page.locator('#tvcode').innerText()
+  await phone.goto(`/millionaire/#multiplayer/${code}`)
+  await phone.getByLabel('Your name').fill('Bob')
+  await phone.getByRole('button', { name: 'Join', exact: true }).click()
+  await expect(phone.getByRole('heading', { name: 'You are in the audience' })).toBeVisible()
+  await tv.goto(`/millionaire/#screen/${code}`)
+  await expect(tv.locator('.stage')).toContainText(code)
+  await page.getByRole('button', { name: 'Start with a contestant' }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.getByRole('button', { name: 'Show question 1 on TV' }).click()
+  await page.getByRole('button', { name: 'Show all four' }).click()
+  await page.getByRole('button', { name: /Ask the Audience/ }).click()
+  await expect(tv.locator('.stage')).toContainText('The audience is voting')
+  await phone.locator('#o1').click()
+  await expect(tv.getByRole('img', { name: 'Audience votes: A 0%, B 100%, C 0%, D 0%' })).toBeVisible()
+  await expect(phone.getByText('You said B.')).toBeVisible()
+  await page.evaluate((room) => {
+    const { Room } = window as unknown as { Room: { join(o: object): { leave(): void } } }
+    const host = Room.join({ game: 'millionaire', code: room, role: 'host', on: (m: { t: string }) => { if (m.t === 'welcome') host.leave() } })
+  }, code)
+  await expect(phone.getByText('The game has ended.')).toBeVisible()
+})
+
 test('/robots.txt and /sitemap.xml answer', async ({ request }) => {
   expect((await request.get('/robots.txt')).ok()).toBe(true)
   const response = await request.get('/sitemap.xml')

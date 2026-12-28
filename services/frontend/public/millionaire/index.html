@@ -140,6 +140,7 @@ button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accen
 .dial.low{color:var(--bad)}
 .board{list-style:none;padding:0;font-size:clamp(17px,1.9vw,34px);display:grid;gap:.25em;min-width:min(100%,14em)}
 .board li{display:flex;justify-content:space-between;gap:2em}
+.arena .join{font-size:clamp(16px,1.6vw,30px);max-width:46ch}
 .act{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;justify-content:center;min-height:56px}
 .act p{flex:1 1 260px;font-size:17px}
 .wake{position:absolute;left:39.5%;top:3vh;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);z-index:3}
@@ -156,6 +157,10 @@ button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accen
   .live .ask>span{min-height:62px;font-size:20px}.live .opts{gap:6px}.live .opt>span{min-height:46px;padding-block:4px}
   .live .act{position:sticky;bottom:0;margin:auto -12px 0;padding:8px 12px;background:var(--stg-bg);z-index:2}.live .act p{flex-basis:140px;font-size:16px}}
 .wake.aside{right:12px}
+
+.pt .crowd{gap:var(--s-3)}.pt .crowd h1{font-size:clamp(24px,6vw,40px)}.pt .crowd>div:has([data-do=vote]){display:grid;gap:var(--s-2)}
+.pt .crowd [data-do=vote]{justify-content:flex-start;gap:.6em;min-height:56px;font-size:18px;text-align:left}.pt .crowd [aria-pressed=true]{background:var(--accent);color:var(--on-accent);opacity:1}
+.crowd .chart{height:220px}
 
 /* Host remote */
 .host{max-width:620px;margin:auto;padding:var(--s-3) var(--s-4) 150px;display:grid;gap:var(--s-3)}
@@ -199,6 +204,9 @@ kbd{font:700 14px var(--font-body);background:var(--surface-2);border:1px solid 
 .how{padding-left:20px;display:grid;gap:6px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-2) var(--s-4);margin:0}dd{margin:0}
 textarea{min-height:130px;font:14px/1.45 ui-monospace,monospace}
+.tick{grid-template-columns:24px 1fr;align-items:center;gap:var(--s-3);min-height:44px}.tick input{width:24px;min-height:24px;margin:0;accent-color:var(--accent)}
+.list.own li{align-items:center;gap:var(--s-2)}.own li>span{flex:1;overflow-wrap:anywhere}
+.row>p{flex:1 1 220px}dialog #q-question{min-height:84px;font:inherit}
 #toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:var(--s-3) var(--s-4);border-radius:var(--r-m);z-index:20;max-width:calc(100vw - 32px);width:max-content}
 
 @media(max-width:480px){.bar{gap:0;padding-inline:var(--s-2)}.bar strong{font-size:14px}}
@@ -684,7 +692,7 @@ dialog h2:focus{outline:0}
 <script>
 /* 2. GAME ENGINE. No DOM, storage or network. State in, state out. */
 const Engine = (() => {
-  const STEPS = 15, HAVENS = [4, 9];
+  const STEPS = 15, HAVENS = [4, 9], VOTE_SECS = 30;
   const LADDERS = {
     classic: { label: 'Slightly Richer (top prize 1,000,001)', steps: [100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000, 1000001] },
     pocket: { label: 'Pocket money (top prize 100)', steps: [0.1, 0.2, 0.5, 1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 75, 100] },
@@ -717,7 +725,6 @@ const Engine = (() => {
 
   function checkBank(b) {
     if (!b || !Array.isArray(b.questions)) return 'The set needs a "questions" list.';
-    const have = new Set();
     for (const [i, q] of b.questions.entries()) {
       const at = 'Question ' + (i + 1);
       if (!q || typeof q !== 'object') return at + ' is not an object.';
@@ -726,16 +733,21 @@ const Engine = (() => {
       if (!Array.isArray(q.wrong) || q.wrong.length !== 3 || q.wrong.some(w => typeof w !== 'string' || !w.trim())) return at + ' needs exactly three "wrong" answers.';
       if (new Set([q.correct, ...q.wrong]).size !== 4) return at + ' has two answers that are the same.';
       if (q.note !== undefined && typeof q.note !== 'string') return at + ' has a "note" that is not text.';
-      have.add(q.tier);
     }
-    for (let t = 1; t <= STEPS; t++) if (!have.has(t)) return `There is no question for tier ${t}. Each tier from 1 to 15 needs at least one.`;
     return null;
+  }
+  const covers = questions => new Set(questions.map(q => q.tier)).size === STEPS;
+  /* What a game draws from: the player's own set, its gaps filled from the built-in one if they want that or there is a step without any. */
+  function mix(mine, builtIn) {
+    if (!mine || mine.off || !mine.questions.length) return builtIn;
+    const own = mine.questions.map(q => ({ ...q, own: true })), texts = new Set(own.map(q => q.question));
+    return { questions: mine.fill || !covers(own) ? [...own, ...builtIn.questions.filter(q => !texts.has(q.question))] : own };
   }
 
   const blank = settings => ({
     v: 1, phase: 'lobby', name: '', level: 0, streak: 0, q: null, shown: 0, selected: null, gone: [],
     used: { fifty: false, audience: false, phone: false }, panel: null, clock: null, call: null, clockWaiting: false,
-    result: null, scores: [], recent: [], settings: { ...DEFAULTS, ...settings },
+    ballots: {}, result: null, scores: [], recent: [], settings: { ...DEFAULTS, ...settings },
   });
 
   function create({ bank, state, rng = Math.random, now = Date.now, instantAnswers = false, choose }) {
@@ -749,7 +761,7 @@ const Engine = (() => {
     function draw(s) {
       const tier = bank.questions.filter(q => q.tier === s.level + 1);
       const last = s.q && s.q.category, seen = new Set(s.recent);
-      const fresh = tier.filter(q => !seen.has(q.question));
+      const unseen = tier.filter(q => !seen.has(q.question)), own = unseen.filter(q => q.own), fresh = own.length ? own : unseen;
       let pool = fresh.length ? fresh : tier.filter(q => !s.q || q.question !== s.q.question);
       if (!pool.length) pool = tier;
       const varied = pool.filter(q => q.category !== last);
@@ -757,7 +769,7 @@ const Engine = (() => {
       if (!fresh.length) s.recent = s.recent.filter(t => !tier.some(x => x.question === t));
       s.recent = [...s.recent, q.question].slice(-600);
       s.q = { category: q.category, text: q.question, options, answer: options.indexOf(q.correct), note: q.note || '' };
-      s.shown = instantAnswers ? 4 : 0; s.selected = null; s.gone = []; s.panel = null; s.call = null; s.clock = null; s.clockWaiting = false;
+      s.shown = instantAnswers ? 4 : 0; s.selected = null; s.gone = []; s.panel = null; s.call = null; s.clock = null; s.clockWaiting = false; s.ballots = {};
     }
     const left = t => !t ? 0 : t.endsAt ? Math.max(0, t.endsAt - now()) : t.left;
     const run = secs => ({ endsAt: now() + secs * 1000, left: secs * 1000, total: secs });
@@ -773,6 +785,25 @@ const Engine = (() => {
       s.scores = [...s.scores, { name: s.name, amount, text: money(amount, s.settings) }].sort((a, b) => b.amount - a.amount).slice(0, 20);
     }
     const open = s => [0, 1, 2, 3].filter(i => !s.gone.includes(i));
+    const voting = s => !!s.panel && s.panel.type === 'audience' && !s.panel.votes;
+    function simulate(s) {
+      const o = open(s); let right = 0.88 - 0.036 * s.level + (rng() - 0.5) * 0.2;
+      if (o.length === 2) right += (1 - right) * 0.35;
+      const w = {}; let sum = 0;
+      for (const i of o) if (i !== s.q.answer) sum += w[i] = 0.15 + rng();
+      const votes = [0, 0, 0, 0]; let rest = 100;
+      for (const i of o) if (i !== s.q.answer) rest -= votes[i] = Math.round((1 - right) * 100 * w[i] / sum);
+      votes[s.q.answer] = rest;
+      s.call = null; s.panel = { type: 'audience', votes };
+    }
+    /* Real votes as whole percentages that add up to 100. With no votes the panel stays open, for the host to decide. */
+    function count(s) {
+      const all = Object.values(s.ballots), n = all.length; s.call = null; if (!n) return;
+      const exact = [0, 1, 2, 3].map(i => 100 * all.filter(v => v === i).length / n), votes = exact.map(Math.floor);
+      const next = [0, 1, 2, 3].sort((a, b) => exact[b] % 1 - exact[a] % 1);
+      for (let i = 0, rest = 100 - votes.reduce((a, b) => a + b, 0); i < rest; i++) votes[next[i]]++;
+      s.panel = { ...s.panel, votes };
+    }
 
     /* Each handler returns false when the action is not allowed right now. */
     const H = {
@@ -798,24 +829,25 @@ const Engine = (() => {
       TIMEOUT(s) { if (s.phase !== 'question') return false; finish(s, 'timeout', banked(s)); },
       SHOW_CORRECT(s) { if (s.phase !== 'over' || !s.q) return false; s.result.answerShown = true; },
       FIFTY(s) {
-        if (!live(s) || s.used.fifty) return false;
+        if (!live(s) || s.used.fifty || voting(s)) return false;
         const wrong = shuffle([0, 1, 2, 3].filter(i => i !== s.q.answer));
         s.gone = wrong.slice(0, 2); s.used.fifty = true; s.panel = null; s.call = null; freeClock(s);
         if (s.gone.includes(s.selected)) s.selected = null;
       },
-      AUDIENCE(s) {
+      /* With `ask`, a name for this vote, phones vote. Without it the vote is simulated. */
+      AUDIENCE(s, a) {
         if (!live(s) || s.used.audience) return false;
-        const o = open(s); let right = 0.88 - 0.036 * s.level + (rng() - 0.5) * 0.2;
-        if (o.length === 2) right += (1 - right) * 0.35;
-        const w = {}; let sum = 0;
-        for (const i of o) if (i !== s.q.answer) sum += w[i] = 0.15 + rng();
-        const votes = [0, 0, 0, 0]; let rest = 100;
-        for (const i of o) if (i !== s.q.answer) rest -= votes[i] = Math.round((1 - right) * 100 * w[i] / sum);
-        votes[s.q.answer] = rest;
-        s.used.audience = true; s.call = null; holdClock(s); s.panel = { type: 'audience', votes };
+        s.used.audience = true; holdClock(s); if (!a.ask) return simulate(s);
+        s.ballots = {}; s.panel = { type: 'audience', votes: null, ask: a.ask, voted: [] }; s.call = run(VOTE_SECS);
       },
+      VOTE(s, a) {
+        if (!voting(s) || !s.call || s.panel.ask !== a.ask || s.panel.voted.includes(a.id) || !open(s).includes(a.i)) return false;
+        s.ballots[a.id] = a.i; s.panel.voted.push(a.id);
+      },
+      COUNT(s) { if (!voting(s) || !s.call) return false; count(s); },
+      SIMULATE(s) { if (!voting(s)) return false; simulate(s); },
       PHONE(s) {
-        if (!live(s) || s.used.phone) return false;
+        if (!live(s) || s.used.phone || voting(s)) return false;
         s.used.phone = true; holdClock(s); s.panel = { type: 'phone', friend: null };
         const t = s.settings.phoneSecs; s.call = { endsAt: null, left: t * 1000, total: t };
       },
@@ -835,16 +867,17 @@ const Engine = (() => {
         if (a.op === 'stop') s[k] = null;
         if (k === 'clock') s.clockWaiting = false;
       },
-      EXPIRE(s, a) { const t = s[a.which]; if (!t || !t.endsAt || left(t) > 0) return false; s[a.which] = { ...t, left: 0, endsAt: null }; },
+      EXPIRE(s, a) { const t = s[a.which]; if (!t || !t.endsAt || left(t) > 0) return false; s[a.which] = { ...t, left: 0, endsAt: null }; if (a.which === 'call' && voting(s)) count(s); },
       SWAP(s) { if (s.phase !== 'question') return false; const u = s.shown; draw(s); s.shown = u === 4 ? 4 : 0; startClock(s); },
       LEVEL(s, a) { const l = s.level + a.by; if (s.phase !== 'ladder' || l < 0 || l >= STEPS) return false; s.level = l; },
       STREAK(s, a) { const n = s.streak + a.by; if (n < 0) return false; s.streak = n; },
       RESTORE(s, a) { if (!s.used[a.key]) return false; s.used[a.key] = false; },
       LOBBY(s) { Object.assign(s, { ...blank(s.settings), scores: s.scores, recent: s.recent }); },
+      FORGET(s, a) { s.recent = s.recent.filter(t => !a.texts.includes(t)); },
       CLEAR_SCORES(s) { s.scores = []; },
       SETTINGS(s, a) { s.settings = { ...s.settings, ...a.patch }; },
     };
-    const NO_UNDO = ['SETTINGS', 'TIMER', 'EXPIRE'];
+    const NO_UNDO = ['SETTINGS', 'TIMER', 'EXPIRE', 'VOTE', 'COUNT', 'SIMULATE', 'FORGET'];
     const tell = () => subs.forEach(f => f(st));
     return {
       get state() { return st; },
@@ -865,8 +898,8 @@ const Engine = (() => {
     };
   }
 
-  /* The ONLY thing the TV ever receives. The right answer, the host's pick and the
-     notes are left out until the host reveals them, so the stage cannot leak them. */
+  /* The ONLY thing the TV ever receives. The right answer, the host's pick, who voted for
+     what and the notes are left out until the host reveals them, so the stage cannot leak them. */
   function stageView(s) {
     const open = s.phase === 'revealed' || (s.phase === 'over' && s.result.answerShown);
     const fixed = s.phase === 'locked' || s.phase === 'revealed';
@@ -881,7 +914,7 @@ const Engine = (() => {
       sound: s.settings.sound, look: s.settings.stageLook,
     };
   }
-  return { create, stageView, checkBank, daily, LADDERS, HAVENS, STEPS, money };
+  return { create, stageView, checkBank, covers, mix, daily, LADDERS, HAVENS, STEPS, money };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
@@ -941,7 +974,8 @@ const Sync = (() => {
     del(k) { try { localStorage.removeItem(KEY + k); } catch {} },
   };
   const LET = 'ABCD', builtIn = JSON.parse($('#question-bank').textContent);
-  let bank = store.get('bank'); if (Engine.checkBank(bank)) bank = builtIn;
+  let mine = store.get('bank'); if (Engine.checkBank(mine)) mine = null;   // { questions, fill: use the built-in ones too, off }
+  const bankNow = () => Engine.mix(mine, builtIn);
   const stageHref = '#stage';
   const transport = () => Sync.localTransport('main');
 
@@ -990,6 +1024,7 @@ const Sync = (() => {
         if (b.phase === 'over') this.play(b.result.type === 'won' ? 'win' : 'walk');
       } else if (b.q && a.q && b.q.options.filter(Boolean).length > a.q.options.filter(Boolean).length) this.play('answer');
       if (b.gone.length > a.gone.length) this.play('fifty');
+      if (b.panel?.votes && a.panel && !a.panel.votes) this.play('answer');
       if (b.panel && (!a.panel || a.panel.type !== b.panel.type)) this.play(b.panel.type);
     },
   };
@@ -1055,13 +1090,13 @@ const Sync = (() => {
     put(at('.top'), on === 'lobby' ? '' : `<span>${esc(v.name)}${v.streak > 1 ? ` · ${v.streak} in a row` : ''}</span>${on === 'over' ? '' : `<span class="lifes">${life}</span>`}`);
     put(at('.strip'), on === 'lobby' || on === 'over' ? '' : `<span>Question ${v.level + 1} of 15</span><span>Banked ${v.banked}</span><span>Safe ${v.safe}</span>`);
     let a = '';
-    if (on === 'lobby') a = `${coins(3)}<h1>Who Wants to Be a Slightly Richer-aire?</h1>${v.scores.length ? `<ul class="board">${v.scores.map(s => `<li><span>${esc(s.name)}</span><span class="num">${esc(s.text)}</span></li>`).join('')}</ul>` : '<p class="lead">The next contestant is on the way</p>'}`;
-    else if (on === 'ladder') a = `${coins(v.level)}<ol class="tree climb" aria-label="Money tree">${rungs(v)}</ol><p class="lead">Question ${v.level + 1} is for</p><p class="num big">${v.ladder[v.level]}</p>`;
+    if (on === 'lobby') a = `${coins(3)}<h1>Who Wants to Be a Slightly Richer-aire?</h1>${v.scores.length ? `<ul class="board">${v.scores.map(s => `<li><span>${esc(s.name)}</span><span class="num">${esc(s.text)}</span></li>`).join('')}</ul>` : '<p class="lead">The next contestant is on the way</p>'}${v.code ? `<p class="join">To vote in Ask the Audience, open ${esc(location.host + location.pathname)} on your phone, press Multiplayer and type <b>${esc(v.code)}</b></p>` : ''}`;
+    else if (on === 'ladder') a = `${coins(v.level)}<ol class="tree climb" aria-label="Money tree">${rungs(v)}</ol><p class="lead">Question ${v.level + 1} is for</p><p class="num big">${v.ladder[v.level]}</p>${v.code ? `<p class="join">Audience code <b>${esc(v.code)}</b></p>` : ''}`;
     else if (on === 'over') {
       const r = v.result.type, head = (solo ? { won: 'are officially slightly richer', walked: 'walk away with', lost: 'go home with', timeout: 'ran out of time and keep' }
         : { won: 'is officially slightly richer', walked: 'walks away with', lost: 'goes home with', timeout: 'ran out of time and keeps' })[r];
       a = `${coins(r === 'won' ? 15 : r === 'lost' ? v.havens.filter(h => h < v.level).length * 5 : v.level)}<p class="lead">${esc(v.name)} ${head}</p><p class="num big">${v.won}</p>${v.answer !== null ? `<p class="lead">The answer was ${esc(v.q.options[v.answer] ?? '')}</p>` : ''}`;
-    } else if (v.panel && v.panel.type === 'audience') a = bars(v.panel.votes);
+    } else if (v.panel && v.panel.type === 'audience') a = v.panel.votes ? bars(v.panel.votes) + (v.panel.voted ? `<p class="join">${v.panel.voted.length} vote${v.panel.voted.length === 1 ? '' : 's'}</p>` : '') : v.call ? `<p class="lead">The audience is voting</p>${dial('call', v.call, 'dial few')}<p class="lead">${v.panel.voted.length} of ${Math.max(+v.crowd || 0, v.panel.voted.length)} votes in</p>` : '<p class="lead">Nobody voted</p>';
     else if (v.panel) {
       const f = v.panel.friend;
       a = `<p class="lead">Phoning a friend</p>${solo && f ? '' : dial('call', v.call, f ? 'dial few' : 'dial')}${f ? `<p class="lead" style="color:inherit">“${esc(f.line)}”</p><p class="lead">${f.sure}% sure</p>` : ''}`;
@@ -1078,8 +1113,11 @@ const Sync = (() => {
   /* ---- routes ---- */
   let route = 'home', eng = null, sync = null, view = null, near = false, peek = false, walkAsk = false, revealT = null, stageAwake = false, lastTick = {};
   const soundOn = () => eng ? eng.state.settings.sound : store.get('sound', true);
-  const cast = Party.cast('millionaire', { heard() {}, changed() { sendCast(); paintHost(); } });   // the TV on another device
-  const sendCast = () => { if (route === 'host' && eng && cast.code) cast.send({ ...Engine.stageView(eng.state), at: Date.now() }); };
+  const cast = Party.cast('millionaire', { heard: vote, changed() { settle(); sendCast(); if (sync) sync.push(); paintHost(); } });   // the TV on another device
+  const sendCast = () => { if (route === 'host' && eng && cast.code) cast.send({ ...tvView(), at: Date.now() }); };
+  const tvView = () => ({ ...Engine.stageView(eng.state), code: cast.code, crowd: cast.players.length });   // the code is for the audience's phones
+  function vote(d, id) { if (route === 'host' && eng && d && eng.dispatch('VOTE', { id, ask: d.ask, i: d.i })) settle(); }
+  function settle() { const p = route === 'host' && eng && eng.state.panel; if (p && p.voted?.length && !p.votes && cast.players.every(id => p.voted.includes(id))) eng.dispatch('COUNT'); }   // everyone has voted
   const tvOn = () => near || cast.screens > 0, onTv = () => route === 'stage' || route === 'screen';
   const NAMES = ['host', 'stage', 'solo', 'daily'], routeOf = h => /^multiplayer(\/|$)/.test(h) ? 'room' : /^screen\//.test(h) ? 'screen' : NAMES.includes(h) ? h : 'home';
   const go = r => { if (location.hash.slice(1) === r) open(); else location.hash = r; };
@@ -1113,9 +1151,9 @@ const Sync = (() => {
   function openHome() {
     applyLook();
     put(app, bar() + `<main class="home"><div id="menu"></div>
-      <section class="how"><div><div><h2>Set up the TV</h2><p>Open the stage window, drag it to the TV or cast that tab, then click it once for sound and full screen. For a TV on another device, press that button on the host remote to get a code.</p></div>
+      <section class="how"><div><div><h2>Set up the TV</h2><p>Open the stage window, drag it to the TV or cast that tab, then click it once for sound and full screen. For a TV on another device, or phones that vote in Ask the Audience, get a code on the host remote.</p></div>
       <div><h2>Run the show</h2><p>Keep the host remote open on your own screen. Nothing reaches the TV until you send it, and the answer stays hidden until you reveal it.</p></div>
-      <div><h2>Use your own questions</h2><p>${bank === builtIn ? `The built-in set has ${builtIn.questions.length} questions in six subjects.` : `Playing with your own set of ${bank.questions.length} questions.`}</p><button class="btn" id="hbank" data-do="bank" style="margin-top:12px">Question sets</button></div></div></section></main>`);
+      <div><h2>Use your own questions</h2><p>${mine?.questions.length ? `You have ${many(mine.questions.length)} of your own${mine.off ? ', switched off for now' : ''}.` : 'Write some for your family or friends, for solo games and for the ones you host.'}</p><button class="btn" id="hbank" data-do="bank" style="margin-top:12px">Your questions</button></div></div></section></main>`);
     Menu($('#menu'), MENU).draw();
   }
   function engine(key, instant) {
@@ -1124,7 +1162,7 @@ const Sync = (() => {
       state = todaysGame() || { v: 1, settings: { ...store.get('solo')?.settings, ladder: 'classic' } }; store.set('daily_day', Menu.today());
     }
     const today = Menu.today();   // the built-in questions for everyone, whatever this player has loaded
-    eng = Engine.create({ bank, state, rng: () => rnd(), instantAnswers: instant, choose: key === 'daily' && (level => Engine.daily(builtIn, today, level, Menu.random)) });
+    eng = Engine.create({ bank: bankNow(), state, rng: () => rnd(), instantAnswers: instant, choose: key === 'daily' && (level => Engine.daily(builtIn, today, level, Menu.random)) });
     if (key === 'daily') { // each question has numbers of its own, so lifelines and reloads don't change the next one
       const dispatch = eng.dispatch;
       eng.dispatch = (type, a) => { if (type === 'SHOW_QUESTION') rnd = Menu.random(`millionaire ${today} ${eng.state.level}`); return dispatch(type, a); };
@@ -1137,7 +1175,7 @@ const Sync = (() => {
   function openStage() {
     applyLook('dark');
     app.innerHTML = `<main class="stage">${STAGE}<button class="btn wake" id="wake" data-do="wake">Turn on sound and full screen</button></main>`;
-    const el = $('.stage'), idle = Engine.stageView(Engine.create({ bank }).state);
+    const el = $('.stage'), idle = Engine.stageView(Engine.create({ bank: builtIn }).state);
     drawStage(el, idle, false);
     sync = Sync.createSync({ role: 'stage', transport: transport(), onState: v => {
       const p = view; view = v; applyLook(v.look); Snd.diff(p, v); drawStage(el, v, false); wakeBtn();
@@ -1201,7 +1239,7 @@ const Sync = (() => {
   const safeStep = n => Math.max(0, ...Engine.HAVENS.map(h => h + 1).filter(h => h <= n)), stepOf = (g, id) => Math.min(15, Math.max(0, Math.floor(+g.steps[id]) || 0));
   const roomEl = document.createElement('main');
   let hand = {}, held = {}, beat = store.get('group_beat'), said = 0, lastRoom = '';   // hand: this player's own question. held: the host's secrets
-  const party = Party(roomEl, { slug: 'millionaire', title: 'Slightly Richer-aire', show: open, draw: drawRoom, screen: drawScreen, start: startRoom, heard: (p, id, d) => take(id, d), sync() { const st = $('.stage'); if (st && !game()) { st.hidden = true; roomEl.hidden = false; } } });
+  const party = Party(roomEl, { slug: 'millionaire', title: 'Slightly Richer-aire', show: open, draw: drawRoom, screen: drawScreen, crowd: drawCrowd, start: startRoom, heard: (p, id, d) => take(id, d), sync() { const st = $('.stage'); if (st && !game()) { st.hidden = true; roomEl.hidden = false; } } });
   const names = l => l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} others` : l.join(' and ');
 
   function openRoom() {
@@ -1337,10 +1375,32 @@ const Sync = (() => {
     document.querySelectorAll('[data-g]').forEach(e => { const t = party.up ? String(n) : 'Paused'; if (e.textContent !== t) { e.textContent = t; if (n <= 5 && n > 0 && party.up) Snd.play('tick'); } e.classList.toggle('low', n <= 5); e.classList.toggle('few', !party.up); });
   }
   function tickRoom() {
+    if (party.role === 'player' && party.cast) return tickCrowd();
     const g = game(); if (!g || !party.ready) return;
     if (party.role === 'host') steer();
     if (party.role !== 'stage' && Date.now() - said > 1000 && (hand.lock !== undefined || hand.fifty || hand.audience)) { said = Date.now(); sayHand(); }
     tickDigits(g);
+  }
+
+  /* In the audience of a hosted show. The vote goes to the host alone, and is repeated until the show says that it arrived. */
+  let ballot = store.get('ballot'), seenCast = null, castOff = 0;   // { ask, i }
+  const voteOn = v => v?.panel?.type === 'audience' && Array.isArray(v.gone) && v.q && Array.isArray(v.q.options) && Array.isArray(v.panel.voted) ? v.panel : null;
+  function drawCrowd(p) {
+    const v = p.cast; if (!Array.isArray(v.ladder)) return; if (v !== seenCast) { seenCast = v; castOff = Date.now() - v.at; }
+    const b = voteOn(v), mine = b && ballot?.ask === b.ask ? ballot.i : null, name = esc(v.name), money = esc(v.ladder[v.level] || ''), end = '<div class="pt-row"><button type="button" data-party="watch">Use as the big screen</button><button type="button" data-party="leave">Leave</button></div>';
+    if (b && !b.votes && v.call) {
+      const arrived = b.voted.includes(p.me);
+      p.put(`<div class="pt-in crowd"><h1>${esc(v.q.text)}</h1><p>${name} is asking you, for ${money}. <b data-v></b></p><div>${v.q.options.map((o, i) => `<button type="button" id="o${i}" data-do="vote" data-i="${i}" aria-pressed="${mine === i}" ${mine !== null || arrived || v.gone.includes(i) ? 'disabled' : ''}><b>${LET[i]}</b> ${v.gone.includes(i) ? '' : esc(o)}</button>`).join('')}</div><p role="status">${arrived ? 'Your vote is in.' : mine !== null ? 'Sending your vote…' : 'Tap one answer. You get one vote.'}</p></div>`, 'vote' + b.ask);
+    } else if (b?.votes) {
+      p.put(`<div class="pt-in crowd"><h1>The audience has voted</h1>${bars(b.votes.map(Number))}<p>${mine === null ? '' : b.voted.includes(p.me) ? `You said ${LET[mine]}.` : 'Your vote came too late to count.'}</p>${end}</div>`, 'voted' + b.ask);
+    } else p.put(`<div class="pt-in"><h1>You are in the audience</h1><p>${v.phase === 'lobby' ? 'The show is about to start.' : v.phase === 'over' ? `${name} took home ${esc(v.won)}.` : `${name} is playing for ${money}.`}</p><p>Keep this page open. When the contestant asks the audience, you vote here.</p>${end}</div>`, 'crowd');
+    tickCrowd();
+  }
+  function castVote(i) { const b = voteOn(party.cast); if (!b || b.votes || ballot?.ask === b.ask) return; ballot = { ask: b.ask, i }; store.set('ballot', ballot); said = Date.now(); party.say(ballot); party.draw(); }
+  function tickCrowd() {
+    const v = party.cast, b = voteOn(v); if (!b || b.votes || !v.call) return;
+    const n = Math.ceil((v.call.endsAt ? Math.max(0, v.call.endsAt + castOff - Date.now()) : v.call.left) / 1000), t = `${n} s left.`, e = $('[data-v]'); if (e && e.textContent !== t) e.textContent = t;
+    if (ballot?.ask === b.ask && !b.voted.includes(party.me) && Date.now() - said > 1000) { said = Date.now(); party.say(ballot); }
   }
 
   /* Host remote */
@@ -1352,7 +1412,7 @@ const Sync = (() => {
   function openHost() {
     applyLook(); engine('host', false);
     app.innerHTML = '<div id="b"></div><main class="host" id="m"></main><div class="deck" id="d"></div>';
-    sync = Sync.createSync({ role: 'host', transport: transport(), getState: () => Engine.stageView(eng.state), onPeer: v => { near = v; paintHost(); } });
+    sync = Sync.createSync({ role: 'host', transport: transport(), getState: tvView, onPeer: v => { near = v; paintHost(); } });
     let prev = Engine.stageView(eng.state);
     eng.subscribe(s => { if (s.phase !== 'question') peek = false; sync.push(); sendCast(); const v = Engine.stageView(s); if (!tvOn()) Snd.diff(prev, v); prev = v; paintHost(); });
     cast.resume(); paintHost();
@@ -1362,7 +1422,7 @@ const Sync = (() => {
     const s = eng.state, v = Engine.stageView(s), live = s.phase === 'question' && s.shown === 4, mid = s.q && ['question', 'locked', 'revealed'].includes(s.phase);
     const btn = (id, d, t, extra = '', cls = '') => `<button class="btn ${cls}" id="${id}" data-do="${d}" ${extra}>${t}</button>`;
     let h = `<div class="link ${tvOn() ? 'on' : ''}"><span>${tvOn() ? 'TV stage connected' : 'No TV stage yet'}</span></div>
-      <div class="row">${tvOn() ? '' : `<a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a>`}${cast.code ? `<p>For a TV on another device, open ${esc(location.host + location.pathname)} there, press Multiplayer and type <b id="tvcode">${cast.code}</b> for the big screen.</p>` : btn('tv', 'cast', 'TV on another device')}</div>`;
+      <div class="row">${tvOn() ? '' : `<a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a>`}${cast.code ? `<p>On a TV or an audience phone, open ${esc(location.host + location.pathname)}, press Multiplayer and type <b id="tvcode">${cast.code}</b>. Phones join the room to vote, and the TV is the big screen. ${cast.players.length ? `${cast.players.length} in the audience.` : 'Nobody is in the audience yet.'}</p>` : btn('tv', 'cast', 'Connect a TV or audience phones')}</div>`;
     if (s.phase === 'lobby') h += `<div class="card"><h2>Ready when you are</h2><p>Open the stage window on your TV, then start with a contestant. The TV shows only what you send it.</p>${btn('set', 'settings', 'Game settings')}</div>`;
     else h += `<div class="stats"><div>Question ${s.level + 1}<span class="num">${v.ladder[s.level]}</span></div><div>Banked<span class="num">${s.phase === 'over' ? v.won : v.banked}</span></div><div>Streak<span class="num">${s.streak}</span></div></div>`;
     if (s.phase === 'ladder') h += `<div class="card"><h2>${esc(s.name)} is in the chair</h2><p>The TV is showing the money tree. A wrong answer now leaves them with ${v.safe}.</p></div>`;
@@ -1372,9 +1432,10 @@ const Sync = (() => {
         const gone = s.gone.includes(i), done = s.phase === 'revealed', c = done && i === s.q.answer ? 'ok' : done && i === s.selected ? 'no' : i === s.selected ? 'sel' : '';
         return btn('p' + i, 'pick', `<b>${LET[i]}</b><span>${esc(o)}</span>${gone ? '<small>Removed</small>' : i >= s.shown ? '<small>Not on TV</small>' : ''}`, `data-i="${i}" ${gone || !live ? 'disabled' : ''} aria-pressed="${i === s.selected}"`, c);
       }).join('') + '</div></div>';
-      if (s.panel && s.panel.type === 'audience') h += `<div class="card"><h2>Audience vote</h2><div class="mini">${s.panel.votes.map((n, i) => `<div><b>${LET[i]}</b><u style="width:${n}%"></u><span>${n}%</span></div>`).join('')}</div>${btn('cp', 'closepanel', 'Take the chart off the TV')}</div>`;
+      if (s.panel && s.panel.type === 'audience' && !s.panel.votes) h += `<div class="card"><h2>${s.call ? 'The audience is voting' : 'Nobody voted'}</h2>${s.call ? `<p role="status">${s.panel.voted.length} of ${Math.max(cast.players.length, s.panel.voted.length)} votes in.</p>` : ''}<div class="row">${s.call ? dial('call', s.call, 'clock') + btn('cv', 'count', 'Close the vote', s.panel.voted.length ? '' : 'disabled', 'main') + btn('ca', 'calladd', '+10 s') : ''}${btn('sv', 'simulate', 'Simulate it instead')}${btn('cp', 'closepanel', 'Take it off the TV')}</div></div>`;
+      else if (s.panel && s.panel.type === 'audience') h += `<div class="card"><h2>Audience vote</h2><div class="mini">${s.panel.votes.map((n, i) => `<div><b>${LET[i]}</b><u style="width:${n}%"></u><span>${n}%</span></div>`).join('')}</div>${btn('cp', 'closepanel', 'Take the chart off the TV')}</div>`;
       else if (s.panel) h += `<div class="card"><h2>Phone a Friend</h2><p>${s.panel.friend ? `The simulated friend says ${LET[s.panel.friend.i]}, ${s.panel.friend.sure}% sure. It is on the TV, and friends can be wrong.` : 'Ring a real friend and start the timer, or let the game play one.'}</p><div class="row">${dial('call', s.call, 'clock')}${s.call && s.call.left > 0 ? btn('ct', 'calltoggle', s.call.endsAt ? 'Pause' : 'Start timer', '', 'main') : ''}${btn('ca', 'calladd', '+10 s')}${s.panel.friend ? '' : btn('fr', 'friend', 'Simulate a friend')}${btn('cp', 'closepanel', 'End call')}</div></div>`;
-      else h += `<div class="three">${[['fifty', 'Removes two'], ['audience', 'Simulated vote'], ['phone', s.settings.phoneSecs + ' s timer']].map(([k, d]) => btn('l' + k, k, `${LIFE[k][0]}<small>${s.used[k] ? 'Used' : d}</small>`, !live || s.used[k] ? 'disabled' : '')).join('')}</div>`;
+      else h += `<div class="three">${[['fifty', 'Removes two'], ['audience', cast.players.length ? `${cast.players.length} can vote` : 'Simulated vote'], ['phone', s.settings.phoneSecs + ' s timer']].map(([k, d]) => btn('l' + k, k, `${LIFE[k][0]}<small>${s.used[k] ? 'Used' : d}</small>`, !live || s.used[k] ? 'disabled' : '')).join('')}</div>`;
       if (live && !s.panel) h += `<div class="card"><div class="row"><span style="flex:1">Question clock</span>${s.clock ? dial('clock', s.clock, 'clock') + (s.clock.left > 0 ? btn('kt', 'clocktoggle', s.clock.endsAt ? 'Pause' : 'Resume') : '') + btn('ka', 'clockadd', '+10 s') + btn('ks', 'clockstop', 'Remove') : btn('kg', 'clockstart', 'Start')}</div></div>`;
       const tell = peek || s.phase === 'revealed';
       h += `<div class="card notes"><div class="row"><h3 style="flex:1">Host notes</h3>${s.phase === 'revealed' ? '' : btn('pk', 'peek', peek ? 'Hide' : 'Peek at answer', `aria-expanded="${peek}"`)}</div><p>${tell ? `<b>${LET[s.q.answer]}: ${esc(s.q.options[s.q.answer])}</b><br>${esc(s.q.note)}` : 'The answer and the story behind it are hidden, so nobody can read them over your shoulder.'}</p></div>`;
@@ -1382,16 +1443,17 @@ const Sync = (() => {
     h += `<details class="card" id="more" ${more ? 'open' : ''}><summary id="ms">Score and game controls</summary><div style="display:grid;gap:12px">
       <div class="step"><span>Money tree step: ${s.level + 1}${s.phase === 'ladder' ? '' : '<br><small class="muted">Change it between questions</small>'}</span>${btn('ld', 'lvl', '−', `data-by="-1" aria-label="Down one step" ${s.phase !== 'ladder' || !s.level ? 'disabled' : ''}`)}${btn('lu', 'lvl', '+', `data-by="1" aria-label="Up one step" ${s.phase !== 'ladder' || s.level > 13 ? 'disabled' : ''}`)}</div>
       <div class="step"><span>Streak: ${s.streak}</span>${btn('sd', 'stk', '−', `data-by="-1" aria-label="Streak down" ${s.streak ? '' : 'disabled'}`)}${btn('su', 'stk', '+', 'data-by="1" aria-label="Streak up"')}</div>
-      <div class="row">${s.phase === 'question' ? btn('sw', 'swap', 'Swap this question') : ''}${Object.keys(LIFE).filter(k => s.used[k]).map(k => btn('r' + k, 'restore', 'Give back ' + LIFE[k][0], `data-k="${k}"`)).join('')}${btn('st', 'settings', 'Settings')}${btn('qb', 'bank', 'Question sets')}${s.phase !== 'lobby' ? btn('lb', 'lobby', 'Title screen on TV') : ''}</div>
+      <div class="row">${s.phase === 'question' ? btn('sw', 'swap', 'Swap this question') : ''}${Object.keys(LIFE).filter(k => s.used[k]).map(k => btn('r' + k, 'restore', 'Give back ' + LIFE[k][0], `data-k="${k}"`)).join('')}${btn('st', 'settings', 'Settings')}${btn('qb', 'bank', 'Your questions')}${s.phase !== 'lobby' ? btn('lb', 'lobby', 'Title screen on TV') : ''}</div>
       <div><h3>Winnings</h3>${s.scores.length ? `<ul class="list">${s.scores.map(x => `<li><span>${esc(x.name)}</span><span class="num">${esc(x.text)}</span></li>`).join('')}</ul>${btn('cs', 'clearscores', 'Clear winnings', 'style="margin-top:12px"')}` : '<p class="muted">Contestants appear here when their game ends.</p>'}</div></div></details>`;
     put($('#b'), bar()); put($('#m'), h);
     const p = primary(s), wait = live && s.selected === null;
     put($('#d'), `<div>${btn('go', p[0], p[1], wait ? 'disabled' : '', 'main')}<div class="row">${btn('un', 'undo', 'Undo', eng.canUndo ? '' : 'disabled')}${s.phase === 'question' && s.shown < 4 ? btn('al', 'all', 'Show all four') : ''}${['ladder', 'question'].includes(s.phase) ? walkBtn(s) : ''}</div></div>`);
   }
   let more = false;
-  document.addEventListener('toggle', e => { if (e.target.id === 'more') more = e.target.open; }, true);
+  document.addEventListener('toggle', e => { if (e.target.id === 'more') more = e.target.open; if (e.target.id === 'qmore') more2 = e.target.open; }, true);
 
   /* ---- dialogs ---- */
+  const many = n => `${n} question${n === 1 ? '' : 's'}`;
   const title = t => `<h2 id="dlgT">${t}</h2>`;
   const show = h => { dlg.innerHTML = h; if (!dlg.open) dlg.showModal(); };
   const draft = { get: k => store.get('draft', {})[k] || '', set(k, v) { store.set('draft', { ...store.get('draft', {}), [k]: v }); } };
@@ -1414,10 +1476,32 @@ const Sync = (() => {
         ${busy ? '<p class="muted">The ladder and currency can change between games.</p>' : ''}<div class="row"><button class="btn main">Save</button><button type="button" class="btn" data-do="shut">Cancel</button></div></form>`);
     },
     bank() {
-      show(`<div class="body">${title('Question sets')}<p>${bank === builtIn ? 'Using the built-in set' : 'Using your own set'} (${bank.questions.length} questions). Copy it as a starting point, edit it, then load it here. Tiers run from 1, easiest, to 15.</p>
-        <label>Paste a set as JSON<textarea id="bk" spellcheck="false" placeholder='{"title":"Family quiz","questions":[{"tier":1,"category":"History","question":"…","correct":"…","wrong":["…","…","…"],"note":"…"}]}'>${esc(draft.get('bk'))}</textarea></label>
+      const own = mine?.questions || [], full = Engine.covers(own), at = dlg.scrollTop, focus = dlg.open && document.activeElement?.id;
+      const order = own.map((q, i) => [q, i]).sort((a, b) => a[0].tier - b[0].tier);
+      show(`<div class="body">${title('Your questions')}<p>${own.length ? `You have ${many(own.length)}. ` : ''}They come up in solo games and the ones you host, before the built-in ones. The daily and Multiplayer keep the built-in ones.</p>
+        <button class="btn main" id="qadd" data-do="qadd">Add a question</button>
+        ${own.length ? `<label class="tick"><input type="checkbox" id="qon" ${mine.off ? '' : 'checked'}>Play with my questions</label>
+        <label class="tick"><input type="checkbox" id="qfill" ${mine.fill || !full ? 'checked' : ''} ${full ? '' : 'disabled'}>Use built-in questions when mine run out</label>${full ? '' : '<p class="muted">Turn this off once you have a question for each of the 15 steps.</p>'}
+        <ul class="list own">${order.map(([q, i]) => `<li><span><small class="muted">Step ${q.tier}</small><br>${esc(q.question)}</span><button class="btn" id="qe${i}" data-do="qedit" data-i="${i}" aria-label="Edit: ${esc(q.question)}">Edit</button><button class="btn ${gone === i ? 'danger' : ''}" id="qd${i}" data-do="qdel" data-i="${i}" aria-label="${gone === i ? 'Tap again to delete' : 'Delete'}: ${esc(q.question)}">${gone === i ? 'Sure?' : 'Delete'}</button></li>`).join('')}</ul>
+        <div class="row"><button class="btn" id="qagain" data-do="qagain">Ask them all again</button><p class="muted">A question you have been asked waits until the others have been used.</p></div>` : ''}
+        <details id="qmore" ${more2 ? 'open' : ''}><summary>Import or export</summary><div class="body"><p>Copy your questions to keep them safe or share them, or add a set as JSON. "tier" is the step, from 1 to 15.</p>
+        <label>Paste a set as JSON<textarea id="bk" spellcheck="false" placeholder='{"questions":[{"tier":1,"category":"History","question":"…","correct":"…","wrong":["…","…","…"],"note":"…"}]}'>${esc(draft.get('bk'))}</textarea></label>
         <label>Or choose a .json file<input type="file" id="bf" accept=".json,application/json"></label><p id="bm" role="alert"></p>
-        <div class="row"><button class="btn main" data-do="loadbank">Load set</button><button class="btn" data-do="copybank">Copy current set</button>${bank === builtIn ? '' : '<button class="btn" data-do="resetbank">Use built-in set</button>'}<button class="btn" data-do="shut">Close</button></div></div>`);
+        <div class="row"><button class="btn" data-do="loadbank">Add this set</button><button class="btn" data-do="copybank">Copy ${own.length ? 'my questions' : 'the built-in set'}</button>${own.length ? `<button class="btn ${gone === 'all' ? 'danger' : ''}" id="qclear" data-do="qclear">${gone === 'all' ? 'Tap again to delete all' : 'Delete all'}</button>` : ''}</div></div></details>
+        <div class="row"><button class="btn" data-do="shut">Close</button></div></div>`);
+      dlg.scrollTop = at; if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+    },
+    question() {   // `editing` is the place of the question in the list, or null for a new one
+      const q = editing === null ? store.get('draft', {}).q || {} : { ...mine.questions[editing], ...Object.fromEntries(mine.questions[editing].wrong.map((w, i) => ['wrong' + (i + 1), w])) };
+      const f = (id, label, max, more = '') => `<label>${label}<input id="q-${id}" maxlength="${max}" autocomplete="off" value="${esc(q[id] || '')}" ${more}></label>`, level = String(q.tier || 'easy');
+      const opt = (v, t) => `<option value="${v}" ${v === level ? 'selected' : ''}>${t}</option>`;
+      show(`<form id="fq">${title(editing === null ? 'Add a question' : 'Edit the question')}
+        <label>Question<textarea id="q-question" maxlength="160" required>${esc(q.question || '')}</textarea></label>
+        ${f('correct', 'Right answer', 60, 'required')}<div class="two">${[1, 2, 3].map(n => f('wrong' + n, 'Wrong answer ' + n, 60, 'required')).join('')}</div>
+        <div class="two"><label>How hard is it?<select id="q-tier">${opt('easy', 'Easy: steps 1 to 5')}${opt('medium', 'Medium: steps 6 to 10')}${opt('hard', 'Hard: steps 11 to 15')}<optgroup label="An exact step">${Array.from({ length: 15 }, (_, i) => opt(String(i + 1), 'Step ' + (i + 1))).join('')}</optgroup></select></label>
+        ${f('category', 'Subject (optional)', 30)}</div>${f('note', 'The story behind the answer (optional)', 200)}<p id="bm" role="alert"></p>
+        <div class="row"><button class="btn main">Save</button>${editing === null ? '<button class="btn" value="more">Save and add another</button>' : ''}<button type="button" class="btn" data-do="bank">Back</button></div></form>`);
+      dlg.scrollTop = 0; $('#q-question').focus();
     },
     help() {
       const k = (a, b) => `<dt>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${b}</dd>`;
@@ -1425,12 +1509,33 @@ const Sync = (() => {
         <h3 class="kb">Keyboard shortcuts</h3><dl class="kb">${k('Space', 'Next step: show, lock in, reveal')}${k('A B C D', 'Pick an answer (or 1 to 4)')}${k('5 6 7', '50:50, Ask the Audience, Phone a Friend')}${k('W', 'Walk away (press twice)')}${k('T', 'Host: start or pause the timer')}${k('P', 'Host: peek at the answer')}${k('U', 'Host: undo')}${k('F', 'Full screen')}${k('M L ?', 'Sound, light or dark, this help')}</dl><div class="row"><button class="btn main" data-do="shut">Close</button></div></div>`);
     },
   };
+  let editing = null, gone = null, more2 = false, goneT;
+  const sure = what => { if (gone === what) { gone = null; return true; } gone = what; clearTimeout(goneT); goneT = setTimeout(() => { if (gone === null) return; gone = null; if ($('#qadd')) D.bank(); }, 3000); D.bank(); return false; };
+  function saveMine(questions, change = {}) {
+    mine = questions.length ? { fill: !Engine.covers(questions), ...mine, ...change, questions } : null;
+    if (mine) store.set('bank', mine); else store.del('bank');
+    if (eng && route !== 'daily') eng.setBank(bankNow());
+    if (route === 'home') { app._h = null; openHome(); }
+  }
+  function addMine(list) {   // the same question again replaces the old one
+    const texts = new Set(list.map(q => q.question)); saveMine([...(mine?.questions || []).filter(q => !texts.has(q.question)), ...list], { off: false });
+  }
   function loadBank(text) {
     let b; try { b = JSON.parse(text); } catch { $('#bm').textContent = 'That is not valid JSON. Check for a missing comma or quote mark.'; return; }
-    const err = Engine.checkBank(b); if (err) { $('#bm').textContent = err; return; }
-    useBank(b); store.set('bank', b); draft.set('bk', ''); toast(`Loaded ${b.questions.length} questions. They start with the next question.`);
+    const err = Engine.checkBank(b) || !b.questions.length && 'The set has no questions in it.'; if (err) { $('#bm').textContent = err; return; }
+    draft.set('bk', ''); addMine(b.questions); D.bank(); toast(`Added ${many(b.questions.length)}.`);
   }
-  function useBank(b) { bank = b; if (eng) eng.setBank(b); dlg.close(); if (route === 'home') { app._h = null; openHome(); } }
+  function saveQuestion(another) {
+    const v = id => $('#q-' + id).value.trim(), bands = { easy: 1, medium: 6, hard: 11 }, others = (mine?.questions || []).filter((_, i) => i !== editing), uses = t => others.filter(q => q.tier === t).length;
+    let tier = +v('tier');
+    if (!tier) { const from = bands[v('tier')]; tier = [0, 1, 2, 3, 4].map(i => from + i).sort((a, b) => uses(a) - uses(b) || a - b)[0]; }   // where there are fewest
+    const q = { tier, category: v('category') || 'Our own', question: v('question'), correct: v('correct'), wrong: [1, 2, 3].map(n => v('wrong' + n)), note: v('note') };
+    const same = new Set([q.correct, ...q.wrong].map(x => x.toLowerCase())).size < 4;
+    const err = !q.question ? 'Type the question.' : [q.correct, ...q.wrong].includes('') ? 'Fill in all four answers.' : same ? 'Two of the answers are the same.' : others.some(o => o.question === q.question) ? 'You already have that question.' : null;
+    if (err) { $('#bm').textContent = err; return; }
+    if (editing === null) { store.set('draft', { ...store.get('draft', {}), q: null }); addMine([q]); } else saveMine(mine.questions.map((o, i) => i === editing ? q : o));
+    toast(`Saved, for step ${tier}.`); editing = null; dlg.scrollTop = 0; if (another) D.question(); else D.bank();
+  }
 
   /* ---- every button and key goes through here ---- */
   const step = () => {
@@ -1454,7 +1559,8 @@ const Sync = (() => {
       eng.dispatch('NEW', { name: 'You' });
     },
     next: step, all: D1('SHOW_ALL'), pick: e => route === 'room' ? choose(+e.dataset.i) : eng.dispatch('SELECT', { i: +e.dataset.i }),
-    fifty: () => route === 'room' ? useLife('fifty') : eng.dispatch('FIFTY'), audience: () => route === 'room' ? useLife('audience') : eng.dispatch('AUDIENCE'),
+    fifty: () => route === 'room' ? useLife('fifty') : eng.dispatch('FIFTY'), audience: () => route === 'room' ? useLife('audience') : eng.dispatch('AUDIENCE', route === 'host' && cast.players.length ? { ask: Math.random().toString(36).slice(2, 10) } : {}),
+    count: D1('COUNT'), simulate: D1('SIMULATE'), vote: e => castVote(+e.dataset.i),
     phone() { if (eng.dispatch('PHONE') && alone()) eng.dispatch('FRIEND'); },
     friend: D1('FRIEND'), closepanel: D1('CLOSE_PANEL'), correct: D1('SHOW_CORRECT'), swap: D1('SWAP'), lobby: D1('LOBBY'), clearscores: D1('CLEAR_SCORES'),
     lvl: D1('LEVEL', e => ({ by: +e.dataset.by })), stk: D1('STREAK', e => ({ by: +e.dataset.by })), restore: D1('RESTORE', e => ({ key: e.dataset.k })),
@@ -1462,8 +1568,15 @@ const Sync = (() => {
     undo: () => eng.undo(), peek() { peek = !peek; paintHost(); },
     walk() { if (walkAsk) { walkAsk = false; eng.dispatch('WALK'); } else { walkAsk = true; repaint(); setTimeout(() => { if (walkAsk) { walkAsk = false; repaint(); } }, 3000); } },
     wake() { Snd.wake(); stageAwake = true; fullscreen(); wakeBtn(); },
-    loadbank: () => loadBank($('#bk').value), resetbank() { store.del('bank'); useBank(builtIn); toast('Back to the built-in set.'); },
-    copybank() { const t = JSON.stringify(bank, null, 1); const no = () => { $('#bk').value = t; $('#bk').select(); $('#bm').textContent = 'Copying was blocked, so the set is in the box above. Copy it from there.'; }; try { navigator.clipboard.writeText(t).then(() => toast('Question set copied.'), no); } catch { no(); } },
+    loadbank: () => loadBank($('#bk').value), qadd() { editing = null; D.question(); }, qedit(e) { editing = +e.dataset.i; D.question(); },
+    qdel(e) { const i = +e.dataset.i; if (sure(i)) { saveMine(mine.questions.filter((_, j) => j !== i)); D.bank(); $('#qadd').focus(); } },
+    qclear() { if (sure('all')) { saveMine([]); D.bank(); $('#qadd').focus(); } },
+    qagain() {
+      const texts = mine.questions.map(q => q.question); if (eng) eng.dispatch('FORGET', { texts });
+      for (const k of ['solo', 'host']) { const old = store.get(k); if (old?.recent) store.set(k, { ...old, recent: old.recent.filter(t => !texts.includes(t)) }); }
+      toast('Your questions will all come up again.');
+    },
+    copybank() { const t = JSON.stringify({ questions: (mine || builtIn).questions }, null, 1); const no = () => { $('#bk').value = t; $('#bk').select(); $('#bm').textContent = 'Copying was blocked, so the set is in the box above. Copy it from there.'; }; try { navigator.clipboard.writeText(t).then(() => toast('Question set copied.'), no); } catch { no(); } },
   };
   function repaint() {
     if (route === 'home') { app._h = null; openHome(); } else if (route === 'room') { put($('#b'), bar()); party.draw(); } else if (route === 'host') paintHost(); else if (alone()) eng.dispatch('SETTINGS', { patch: {} });
@@ -1474,6 +1587,7 @@ const Sync = (() => {
   dlg.addEventListener('submit', e => {
     e.preventDefault();
     if (e.target.id === 'fname') { const n = $('#nm').value; draft.set('nm', ''); dlg.close(); eng.dispatch('NEW', { name: n }); }
+    if (e.target.id === 'fq') saveQuestion(e.submitter?.value === 'more');
     if (e.target.id === 'fset') {
       const p = { ladder: $('#sl').value, currency: $('#sc').value, clock: $('#sk').value === 'true' };
       if (route === 'host') { p.phoneSecs = +$('#sp').value; p.stageLook = $('#so').value; }
@@ -1481,8 +1595,8 @@ const Sync = (() => {
       dlg.close(); eng.dispatch('SETTINGS', { patch: p });
     }
   });
-  dlg.addEventListener('input', e => { if (e.target.id === 'nm' || e.target.id === 'bk') draft.set(e.target.id, e.target.value); });
-  dlg.addEventListener('change', e => { if (e.target.id === 'bf' && e.target.files[0]) e.target.files[0].text().then(loadBank); });
+  dlg.addEventListener('input', e => { if (e.target.id === 'nm' || e.target.id === 'bk') draft.set(e.target.id, e.target.value); if (e.target.id.startsWith('q-') && editing === null) store.set('draft', { ...store.get('draft', {}), q: { ...store.get('draft', {}).q, [e.target.id.slice(2)]: e.target.value } }); });
+  dlg.addEventListener('change', e => { if (e.target.id === 'bf' && e.target.files[0]) e.target.files[0].text().then(loadBank); if (e.target.id === 'qon') saveMine(mine.questions, { off: !e.target.checked }); if (e.target.id === 'qfill') saveMine(mine.questions, { fill: e.target.checked }); });
   addEventListener('keydown', e => {
     if (e.key === '?' && dlg.open && $('#rules')) { e.preventDefault(); return dlg.close(); }
     if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
