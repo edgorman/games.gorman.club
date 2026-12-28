@@ -42,7 +42,6 @@
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
-
 /* ---- Sort It Out: its own colours, then the page ---- */
 :root{--field:light-dark(#0b6796,#0c4066);--field-deep:light-dark(#074a6d,#072a45);--accent:#ffc0ee;--on-accent:#3d0a30;
   --tile:light-dark(#ffffff,#24638f);--tile-ink:light-dark(#062335,#ffffff);--tile-edge:light-dark(#063f5e,#062338);
@@ -84,6 +83,8 @@ header button,header a.btn{background:none;border-color:transparent;padding:0 11
 .t:active{transform:none;translate:0 3px;box-shadow:0 1px 0 var(--tile-edge)}
 .t span{padding:0 5px;display:grid;place-items:center;height:100%;text-align:center;font:700 min(23px,calc(88cqw/(var(--n)*.74)))/1.05 var(--font-body)}
 .t[aria-pressed=true],.t[aria-pressed=true]:hover{background:var(--accent);color:var(--on-accent);translate:0 -3px;box-shadow:0 7px 0 var(--tile-edge),inset 0 0 0 3px #fff}
+.t{position:relative;touch-action:pinch-zoom}
+.t.drag{z-index:2;cursor:grabbing;box-shadow:0 14px 24px #0007}.t.over{outline:3px dashed #fff;outline-offset:-5px}.t.over[aria-pressed=true]{outline-color:var(--on-accent)}
 .g{grid-column:1/-1;border-radius:var(--r-m);background:var(--c);color:var(--g-ink);display:grid;align-content:center;justify-items:center;text-align:center;gap:3px;padding:4px 44px;position:relative;line-height:1.2}
 .g h2{font-size:clamp(17px,4.4vw,21px)}.g p{font-size:clamp(13px,3.6vw,16px);font-weight:500}
 .g .pips{position:absolute;left:14px;top:50%;translate:0 -50%;display:grid;grid-template-columns:repeat(2,7px);gap:4px}.pips i{width:7px;height:7px;border-radius:50%;background:var(--g-ink)}.pips i.no{background:none;box-shadow:inset 0 0 0 1.5px #191a0866}
@@ -97,7 +98,9 @@ header button,header a.btn{background:none;border-color:transparent;padding:0 11
 .card h2{font-size:26px}.play .card button,.play .card button:hover{background:var(--on-accent);border-color:var(--on-accent);color:#fff}
 .play .card .x,.play .card .x:hover{background:none;color:inherit}
 .play .card :focus-visible{outline-color:var(--on-accent)}
-.trail{display:grid;gap:3px;justify-content:start}.trail div{display:flex;gap:3px}.trail i{width:18px;height:18px;border-radius:5px;background:var(--c);box-shadow:inset 0 0 0 1px #0004}
+.play .card .trail,.play .card .trail:hover{display:grid;gap:3px;justify-items:center;padding:4px;margin:-4px;background:none;border-color:transparent;color:inherit}.trail>span{display:flex;gap:3px}.trail i{width:18px;height:18px;border-radius:5px;background:var(--c);box-shadow:inset 0 0 0 1px #0004}.trail b{font-size:14px;text-decoration:underline;text-underline-offset:3px;padding-top:4px}
+.guesses{list-style:none;margin:0;padding:0;display:grid;gap:6px}.guesses li{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.guesses li>span{background:var(--c);color:var(--g-ink);border-radius:var(--r-s);padding:6px 3px;display:grid;justify-items:center;align-content:center;gap:4px;text-align:center;min-height:44px}.guesses b{font-size:clamp(11px,3vw,15px);line-height:1.1;max-width:100%}.guesses .pips{display:flex;gap:3px}.guesses .pips i{width:5px;height:5px}
 .end{display:flex;justify-content:space-between;gap:16px;align-items:center}.end>div:first-child{display:grid;gap:var(--s-3)}
 
 dialog{border:0;border-radius:var(--r-l);padding:0;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 32px));max-height:88vh;box-shadow:var(--shadow-2)}
@@ -151,6 +154,7 @@ dialog h2:focus{outline:0}
   <ul><li>Find four groups of four words that have something in common.</li>
     <li>Choose four words, then press Submit. Four mistakes end the puzzle.</li>
     <li>Some words seem to fit more than one group, but only one answer sorts all sixteen.</li>
+    <li>Drag a word onto another to swap them.</li>
     <li>Choose the date to play a day you missed.</li>
     <li>Solve the daily puzzle on its own day to keep your streak.</li></ul>
   <h3>Colours, from easiest to hardest</h3>
@@ -158,6 +162,7 @@ dialog h2:focus{outline:0}
   <h3 class="kb">Keyboard shortcuts</h3>
   <div class="sheet kb">
     <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span><span>Move</span>
+    <span><kbd>Shift</kbd> and an arrow</span><span>Swap a word with the one beside it</span>
     <span><kbd>Space</kbd></span><span>Choose a word, or put it back</span>
     <span><kbd>Enter</kbd></span><span>Submit</span>
     <span><kbd>S</kbd> <kbd>Esc</kbd></span><span>Shuffle, deselect</span>
@@ -267,7 +272,97 @@ Spirits=WHISKY,GIN,VODKA,COGNAC|Ghosts=PHANTOM,WRAITH,SPOOK,APPARITION|Strange=R
 In a maths lesson=SUM,ANGLE,FRACTION,PRODUCT|Tiny piece=SLIVER,SHRED,SCRAP,CRUMB|Point of view=STANCE,SLANT,POSITION,OPINION|Fight=MELEE,TUSSLE,SCUFFLE,FRACAS
 Jump=LEAP,HOP,SKIP,VAULT|Fail to do=MISS,OMIT,NEGLECT,FORGET|Where rubbish goes=BIN,CADDY,LANDFILL,TIP|For keeping valuables=SAFE,STRONGBOX,LOCKER,COFFER
 In the kitchen=TOASTER,FRIDGE,OVEN,HOB|Spirits=VODKA,RUM,TEQUILA,BRANDY|Drums=SNARE,BASS,KETTLE,BONGO|Traps=GIN,AMBUSH,PITFALL,WEB
-Cats=TABBY,PERSIAN,SIAMESE,MANX|Seabirds=PUFFIN,GANNET,TERN,GULL|Trick=DUPE,CON,FOOL,HOODWINK|Carpets=TURKISH,AXMINSTER,WILTON,BERBER`.split("\n");
+Cats=TABBY,PERSIAN,SIAMESE,MANX|Seabirds=PUFFIN,GANNET,TERN,GULL|Trick=DUPE,CON,FOOL,HOODWINK|Carpets=TURKISH,AXMINSTER,WILTON,BERBER
+Kitchen appliances=KETTLE,BLENDER,MICROWAVE,FREEZER|Percussion instruments=TRIANGLE,GONG,CYMBAL,TIMPANI|Boil with anger=SEETHE,FUME,RAGE,STEAM|Love ___=LETTER,ISLAND,ACTUALLY,BIRD
+Pub games=DARTS,DOMINOES,SKITTLES,BILLIARDS|Sweets by brand=SMARTIES,POLO,STARBURST,MENTOS|Moves quickly=DASHES,ZOOMS,HURTLES,BOLTS|Volkswagen cars=GOLF,PASSAT,TIGUAN,BEETLE
+Types of bag=TOTE,SATCHEL,CLUTCH,HANDBAG|Crimes=ARSON,THEFT,FRAUD,PERJURY|Grab=SNATCH,SEIZE,GRASP,CLASP|Groups of birds=MURDER,PARLIAMENT,GAGGLE,CHARM
+Breakfast cereals=SHREDDIES,WEETABIX,FROSTIES,ALPEN|Mountain ranges=ANDES,ROCKIES,URALS,PYRENEES|Famous Davids=TENNANT,BOWIE,BECKHAM,HOCKNEY|Kinds of knife=BREAD,STANLEY,FLICK,STEAK
+Farm animals=COW,PIG,SHEEP,GOAT|Dog breeds=WHIPPET,CORGI,TERRIER,SPANIEL|Intimidate=BULLY,HOUND,BROWBEAT,COERCE|Chinese zodiac=DRAGON,RAT,SNAKE,MONKEY
+Baking ingredients=FLOUR,YEAST,SUGAR,BUTTER|Shades of brown=FAWN,TAN,UMBER,SEPIA|Flatter=CREEP,GROVEL,CRAWL,TOADY|Kinds of deer=ROE,FALLOW,RED,SIKA
+High street shops=BOOTS,NEXT,ARGOS,GREGGS|Footwear=WELLIES,BROGUES,TRAINERS,PLIMSOLLS|They sting=NETTLES,WASPS,JELLYFISH,SCORPIONS|Football club nicknames=GUNNERS,TOFFEES,MAGPIES,HORNETS
+In a pencil case=PEN,ERASER,COMPASS,CRAYON|They show you the way=SIGNPOST,ARROW,MAP,SATNAV|Places for animals=COOP,HUTCH,PADDOCK,FOLD|TV detectives=STARSKY,COLUMBO,LUTHER,FROST
+Hot drinks=TEA,COCOA,CHAI,CAPPUCCINO|Make a hole in=PIERCE,PUNCTURE,DRILL,BORE|Narrow valleys=RAVINE,GORGE,CANYON,GULCH|Cricket fielding positions=GULLY,POINT,COVER,MID ON
+Cartoon cats=TOM,GARFIELD,FELIX,SYLVESTER|Ways across water=FERRY,BRIDGE,TUNNEL,CAUSEWAY|US presidents=LINCOLN,ADAMS,FORD,REAGAN|Bond villains=BLOFELD,DRAX,SCARAMANGA,LE CHIFFRE
+Things that fix=NAIL,SCREW,BOLT,RIVET|Parts of the hand=PALM,KNUCKLE,WRIST,THUMB|Trees=CEDAR,WILLOW,MAPLE,LARCH|Eat greedily=WOLF,SCOFF,GUZZLE,DEVOUR
+Royal Family members=HARRY,WILLIAM,CHARLES,ANNE|Woodland animals=SQUIRREL,FOX,HEDGEHOG,MOLE|Hassle=PESTER,BADGER,HOUND,PLAGUE|Spies=AGENT,SPOOK,PLANT,SLEEPER
+Dairy foods=YOGHURT,CREAM,CHEESE,MILK|To do with plumbing=PIPE,VALVE,CISTERN,BOILER|Take advantage of=EXPLOIT,TAP,SQUEEZE,USE|Sixties British bands=KINKS,ANIMALS,HOLLIES,TROGGS
+Ways with potatoes=MASH,CHIPS,WEDGES,CRISPS|Golf clubs=IRONS,WOODS,DRIVERS,PUTTERS|Pals=MATES,CHUMS,BUDDIES,COMRADES|American sitcoms=FRIENDS,CHEERS,FRASIER,SEINFELD
+Winter sports=SKIING,LUGE,CURLING,BOBSLEIGH|Parts of a newspaper=SPORT,OBITUARIES,LETTERS,WEATHER|Done by a hairdresser=DYEING,CUTTING,PERMING,BRAIDING|Hurtful, as a remark=SNIDE,BITING,CAUSTIC,ACERBIC
+They have stripes=ZEBRA,TIGER,BARCODE,HUMBUG|Road crossings=PELICAN,PUFFIN,TOUCAN,PEGASUS|Constellations=ORION,CYGNUS,LYRA,PERSEUS|Book publishers=VINTAGE,FABER,BLOOMSBURY,PICADOR
+Sauces=KETCHUP,PESTO,GRAVY,TARTARE|Computer trouble=CRASH,GLITCH,BUG,FREEZE|___ boat=SPEED,HOUSE,ROWING,BANANA|Dance music=TECHNO,GARAGE,TRANCE,GRIME
+Pizza toppings=PEPPERONI,MUSHROOM,OLIVES,ANCHOVY|Full of air=TYRE,LILO,AIRBAG,BUBBLE|Increase quickly=BALLOON,SURGE,SOAR,SNOWBALL|___ bath=BIRD,FOOT,MUD,SPONGE
+Ice cream flavours=VANILLA,PISTACHIO,STRAWBERRY,MINT|Herbs=PARSLEY,THYME,OREGANO,TARRAGON|As good as new=PRISTINE,PERFECT,SPOTLESS,UNUSED|Tenses=PAST,FUTURE,PRESENT,PLUPERFECT
+Jobs in a hospital=NURSE,SURGEON,MATRON,PORTER|Capital cities=MADRID,LISBON,OSLO,VIENNA|Carry On ___=CAMPING,CLEO,CABBY,SCREAMING|American songwriters=BERLIN,GERSHWIN,BACHARACH,SONDHEIM
+Kinds of chair=ROCKING,DINING,SWIVEL,DENTIST'S|Turn=ROTATE,PIVOT,TWIRL,REVOLVE|Quarrel=SPAT,TIFF,BARNEY,SQUABBLE|In a spreadsheet=CELL,FORMULA,ROW,MACRO
+Fast animals=CHEETAH,GREYHOUND,HARE,GAZELLE|Lengths of time=MINUTE,HOUR,DECADE,CENTURY|Places in a race=SECOND,LAST,THIRD,FOURTH|Bus companies=STAGECOACH,ARRIVA,MEGABUS,FIRST
+In a toolbox=PLIERS,WRENCH,MALLET,FILE|On a computer=FOLDER,ICON,DESKTOP,CURSOR|Used in croquet=HOOP,BALL,PEG,LAWN|___ gown=EVENING,DRESSING,NIGHT,HOSPITAL
+At the fairground=CAROUSEL,DODGEMS,HELTER SKELTER,BIG WHEEL|Found on a coat=ZIP,LAPEL,HOOD,TOGGLE|Musicals=CATS,OLIVER,EVITA,HAMILTON|Formula One champions=HILL,BUTTON,MANSELL,STEWART
+Breads=NAAN,PITTA,FOCACCIA,ROLL|Gymnastic moves=SOMERSAULT,CARTWHEEL,HANDSTAND,BACKFLIP|Lists=REGISTER,ROSTER,DIRECTORY,INDEX|Pay___=CHEQUE,PHONE,SLIP,DAY
+Dances=SAMBA,RUMBA,POLKA,QUICKSTEP|Done on a football pitch=TACKLE,DRIBBLE,HEADER,PASS|Let spit run=SLOBBER,SALIVATE,SLAVER,DROOL|On a letter=ADDRESS,STAMP,DATE,SIGNATURE
+They live underground=MOLE,RABBIT,BADGER,WORM|Talk too much=PRATTLE,BLATHER,JABBER,WAFFLE|Computer nasties=VIRUS,TROJAN,SPYWARE,PHISHING|Scientific units=AMPERE,KELVIN,METRE,CANDELA
+Belgian things=WAFFLES,TINTIN,CHOCOLATE,SPROUTS|Comic heroes=ASTERIX,SUPERMAN,BATMAN,DAN DARE|Grows=EXPANDS,SWELLS,WAXES,MATURES|Removes hair=SHAVES,PLUCKS,THREADS,TWEEZES
+Water sports=SURFING,SAILING,ROWING,DIVING|Arguing=BICKERING,FEUDING,SPARRING,FIGHTING|Sounds of a bell=RINGING,CHIMING,TOLLING,PEALING|Busy on the internet=STREAMING,BROWSING,POSTING,TWEETING
+Colours=RED,YELLOW,BLACK,GREY|Sprinkle or spread on food=MAYO,VINEGAR,RELISH,SALT|Enjoy=SAVOUR,LIKE,LOVE,ADORE|Cluedo suspects=SCARLET,PLUM,MUSTARD,PEACOCK
+Stone fruit=PEACH,CHERRY,APRICOT,NECTARINE|Found in a garden=SHED,POND,PATIO,LAWN|Get rid of=DUMP,DITCH,SCRAP,BIN|Tell tales=SNITCH,GRASS,INFORM,SPLIT
+Parts of a castle=MOAT,TURRET,DUNGEON,KEEP|Stay=REMAIN,LINGER,LAST,ABIDE|For a cobbler=AWL,HEEL,SOLE,LACE|Flat fish=TURBOT,HALIBUT,SKATE,RAY
+Hats=FEDORA,BEANIE,SOMBRERO,CAP|In a burger=GHERKIN,ONION,BUN,PATTY|They close a bottle or jar=LID,CORK,STOPPER,BUNG|Irish counties=KERRY,MAYO,GALWAY,DONEGAL
+They have wings=BAT,BUTTERFLY,ANGEL,AEROPLANE|For a cricketer=PADS,GLOVES,BOX,STUMPS|Perplexes=FOXES,BAFFLES,PUZZLES,FLUMMOXES|Somewhere to live=DIGS,LODGINGS,ROOMS,QUARTERS
+Citrus fruit=LEMON,GRAPEFRUIT,SATSUMA,TANGERINE|Countries=CHAD,PERU,JORDAN,CUBA|Dud=FLOP,TURKEY,FAILURE,WASHOUT|Famous Michaels=CAINE,PALIN,OWEN,BUBLE
+Water that flows=STREAM,CREEK,BROOK,CHANNEL|Organs of the body=LIVER,BOWEL,KIDNEY,COLON|Put up with=STAND,STOMACH,ENDURE,TOLERATE|Punctuation marks=COMMA,HYPHEN,DASH,BRACKET
+Fireworks=ROCKET,SPARKLER,BANGER,CATHERINE WHEEL|Containers for liquid=URN,VASE,PITCHER,JUG|Old car=WRECK,JALOPY,CROCK,HEAP|In a baseball team=CATCHER,SHORTSTOP,COACH,SLUGGER
+Fizzy drinks=COLA,LEMONADE,TANGO,FANTA|Dances=SALSA,CONGA,LIMBO,HUSTLE|String instruments=BANJO,LUTE,LYRE,VIOLIN|Con=SWINDLE,STING,FLEECE,FIDDLE
+Kinds of window=BAY,SASH,DORMER,SKYLIGHT|Worn round the middle=BELT,CUMMERBUND,GIRDLE,CORSET|Howl=YOWL,BARK,WAIL,ULULATE|Thrash=LASH,TAN,WHIP,CANE
+Trades=BAKER,BUTCHER,PLUMBER,CARPENTER|Be at an angle=TILT,LIST,SLOPE,TIP|Doctor Who actors=CAPALDI,SMITH,ECCLESTON,WHITTAKER|Film directors=HITCHCOCK,SPIELBERG,NOLAN,LEAN
+At the airport=GATE,RUNWAY,CUSTOMS,TERMINAL|In an electric circuit=SWITCH,FUSE,RESISTOR,BATTERY|Traditions=HABITS,RITUALS,RITES,WAYS|Worn by nuns or monks=COWLS,ROBES,VEILS,WIMPLES
+Trees=FIR,PINE,POPLAR,SYCAMORE|Pains=STITCH,CRAMP,TWINGE,SPASM|Long for=YEARN,ACHE,HANKER,LUST|In knitting=PURL,CAST ON,YARN,CABLE
+Found in a wallet=NOTES,COINS,CARDS,RECEIPTS|In written music=CHORDS,RESTS,SCALES,BARS|Climbs=SHINS,ASCENDS,MOUNTS,CLAMBERS|Invents=DEVISES,CREATES,DREAMS UP,HATCHES
+Ice hockey=RINK,STICK,GOALIE,FACE OFF|They help you walk=CANE,CRUTCH,ROLLATOR,STAFF|Shakespeare characters=IAGO,PUCK,FALSTAFF,LEAR|Disney sidekicks=OLAF,TIMON,ABU,MUSHU
+Parts of a bike=SADDLE,PEDAL,CHAIN,SPOKE|Jewellery=LOCKET,BROOCH,BANGLE,PENDANT|Talked=UTTERED,CHATTED,GABBED,LECTURED|Burden=LUMBER,LAND,LOAD,ENCUMBER
+Vegetables=PEPPER,AUBERGINE,COURGETTE,MARROW|Seasonings=CUMIN,SALT,PAPRIKA,TURMERIC|Road surfaces=COBBLES,CONCRETE,GRAVEL,ASPHALT|Sailor=TAR,RATING,DECKHAND,JACK
+In a card game=DECK,DEAL,HAND,SHUFFLE|Walk awkwardly=SHAMBLE,HOBBLE,WADDLE,LIMP|Not stiff=SLACK,FLACCID,DROOPY,WILTED|Decorate=ADORN,TRIM,FESTOON,GARNISH
+They cover animals=FUR,FEATHERS,SCALES,SHELL|Parts of the sea=SOUND,STRAIT,BAY,FJORD|Black=EBONY,ONYX,RAVEN,INK|Petrol brands=TEXACO,ESSO,JET,GULF
+You can break them=RECORD,PROMISE,WINDOW,FAST|At a riding school=HAY,REINS,BRIDLE,JODHPURS|Unlikely to move=FIRM,TIGHT,FIXED,STABLE|Careful with money=STINGY,MISERLY,FRUGAL,THRIFTY
+Numbers=SEVEN,ELEVEN,FORTY,HUNDRED|Rage=WRATH,IRE,TEMPER,ANGER|Ancient cities=CARTHAGE,POMPEII,BABYLON,PETRA|Brad Pitt films=FURY,TROY,SNATCH,FIGHT CLUB
+In fairy tales=CINDERELLA,RAPUNZEL,GOLDILOCKS,WOLF|Bad weather=THUNDER,HAIL,SQUALL,CLOUD|Eye___=BROW,LID,SIGHT,LASH|Gladiators on TV=JET,LIGHTNING,HUNTER,SHADOW
+In an office=PRINTER,SHREDDER,STAPLER,CHAIR|For a dog walker=COLLAR,HARNESS,WHISTLE,POO BAG|Be in charge of=PRESIDE,LEAD,DIRECT,RUN|Damage to tights=LADDER,SNAG,RIP,HOLE
+Fish=HADDOCK,PERCH,MACKEREL,SARDINE|Gym exercises=PLANK,STAR JUMP,SIT UP,CURL|Sit down=SQUAT,LOUNGE,SPRAWL,SLUMP|Bad times for business=RECESSION,DOWNTURN,BUST,CRASH
+English counties=KENT,DORSET,ESSEX,CHESHIRE|Cheeses=EDAM,GOUDA,HALLOUMI,PARMESAN|Show respect to royalty=NOD,CURTSEY,KNEEL,STOOP|Royal dukedoms=CAMBRIDGE,EDINBURGH,YORK,GLOUCESTER
+Musical instruments=TRUMPET,ORGAN,RECORDER,GUITAR|Inside the body=SPLEEN,LUNG,HEART,PANCREAS|In a pack of cards=SPADE,ACE,JOKER,KNAVE|Batman villains=PENGUIN,RIDDLER,BANE,CATWOMAN
+Worn at night=PYJAMAS,NIGHTIE,ONESIE,SLIP|Mistake=BLUNDER,ERROR,GAFFE,BLOOPER|British islands=SKYE,IONA,MULL,SARK|Cricket fielding positions=SILLY POINT,FINE LEG,LONG ON,GULLY
+Root vegetables=BEETROOT,SWEDE,POTATO,CELERIAC|From the Nordic countries=NORWEGIAN,ICELANDER,DANE,FINN|Star Wars heroes=REY,HAN,LUKE,YODA|Books of the Bible=MARK,JOB,RUTH,EXODUS
+Buildings=CHURCH,LIBRARY,SCHOOL,BARN|Rubbish=TRASH,REFUSE,WASTE,GARBAGE|Say no to=DECLINE,DENY,REJECT,VETO|Groups of animals=PRIDE,POD,COLONY,LITTER
+Birds=OWL,ROBIN,WREN,SPARROW|Bring up=RAISE,REAR,NURTURE,PARENT|Captain ___=HOOK,AMERICA,AHAB,PUGWASH|Architects=FOSTER,ROGERS,GAUDI,LE CORBUSIER
+Units of length=INCH,MILE,YARD,FOOT|Hairstyles=QUIFF,MULLET,BUN,PLAIT|Go slowly=EDGE,CREEP,DAWDLE,CRAWL|Border=RIM,FRINGE,VERGE,BRINK
+For a picnic=HAMPER,BLANKET,FLASK,SCOTCH EGG|Strict=SEVERE,HARSH,FIRM,RIGID|Get in the way of=IMPEDE,HINDER,BLOCK,THWART|On a rowing boat=OAR,BOW,STERN,ROWLOCK
+On a farm=TRACTOR,PLOUGH,SILO,COMBINE|At a holiday resort=BEACH,SPA,BUFFET,BAR|Join together=BLEND,FUSE,UNITE,POOL|Hit again and again=PUMMEL,POUND,BATTER,LASH
+Car makes=ROVER,SEAT,FORD,VOLVO|In a theatre=STAGE,CURTAIN,CIRCLE,ORCHESTRA|Names for a dog=FIDO,REX,SPOT,PATCH|Skin trouble=ZIT,BOIL,BLEMISH,PUSTULE
+Puddings=TRIFLE,CRUMBLE,CHEESECAKE,SUNDAE|On a Christmas tree=TINSEL,LIGHTS,FAIRY,STAR|Fall apart=DECAY,ROT,PERISH,COLLAPSE|Something worth little=NOTHING,BAGATELLE,BAUBLE,TRINKET
+Days=TUESDAY,FRIDAY,SUNDAY,MONDAY|Annoyed=NARKED,SHIRTY,STROPPY,MIFFED|Fictional servants=JEEVES,PARKER,HUDSON,BALDRICK|Pen makers=BIC,MONTBLANC,CROSS,SHEAFFER
+Insects=BEE,CRICKET,LADYBIRD,ANT|Sports=HOCKEY,RUGBY,NETBALL,SQUASH|Flatten=CRUSH,TRAMPLE,STAMP,STEAMROLL|Feelings of love=PASSION,FANCY,ARDOUR,ROMANCE
+Desk supplies=STAPLES,GLUE,SCISSORS,RULER|Basic foods=RICE,BREAD,PASTA,POTATOES|Heads of state=QUEEN,PRESIDENT,MONARCH,EMIR|Butterflies=RED ADMIRAL,PEACOCK,PAINTED LADY,BRIMSTONE
+Weather=SUNSHINE,THUNDER,FROST,BREEZE|Easy task=DODDLE,CINCH,PIECE OF CAKE,PICNIC|TV interviewers=PARKINSON,NORTON,WOGAN,PAXMAN|Motorbikes=TRIUMPH,HARLEY,DUCATI,YAMAHA
+Parts of a flower=PETAL,STEM,STAMEN,SEPAL|Loyal=FAITHFUL,TRUE,DEVOTED,STEADFAST|Stop from flowing=DAM,STAUNCH,PLUG,CHECK|Advertise=PROMOTE,PITCH,PUFF,TOUT
+In a kitchen=SINK,LARDER,COOKER,WORKTOP|Apples=BRAMLEY,GALA,BRAEBURN,PINK LADY|Go under water=FOUNDER,DROWN,CAPSIZE,SUBMERGE|One who starts something=CREATOR,ORIGINATOR,PIONEER,ARCHITECT
+Parts of the body=ELBOW,ANKLE,HIP,SHIN|Fashionable=COOL,CHIC,STYLISH,SMART|Hurt=STING,THROB,BURN,ACHE|Manchester bands=JAMES,OASIS,DOVES,BUZZCOCKS
+Seen in the sky=CLOUD,SUN,KITE,DRONE|Four-sided shapes=RECTANGLE,DIAMOND,SQUARE,TRAPEZIUM|Coats=CAGOULE,PARKA,BLAZER,MAC|Uncool person=FOGEY,NERD,DWEEB,ANORAK
+In a bathroom=SHAMPOO,LOOFAH,FLANNEL,TOWEL|Garden boundaries=FENCE,WALL,RAILING,TRELLIS|Criminals=CROOK,FORGER,MUGGER,BURGLAR|Avoid giving an answer=WAFFLE,HEDGE,STALL,EVADE
+Playground games=TAG,HOPSCOTCH,LEAPFROG,CONKERS|Parts of a door=HINGE,LATCH,LETTERBOX,KNOCKER|Name=LABEL,HANDLE,TITLE,MONIKER|___ on, meaning trust=RELY,BANK,COUNT,LEAN
+Nuts=MACADAMIA,PEANUT,BRAZIL,PISTACHIO|World Cup winners=SPAIN,ITALY,URUGUAY,GERMANY|With the cheeseboard=CHUTNEY,GRAPES,PORT,CELERY|Mad=BONKERS,CRACKERS,LOOPY,BARMY
+Fictional bears=PADDINGTON,BALOO,YOGI,RUPERT|London stations=EUSTON,VICTORIA,MARYLEBONE,WATERLOO|Queens in history=BOADICEA,CLEOPATRA,ELIZABETH,MATILDA|Roald Dahl characters=CHARLIE,WONKA,BFG,MISS HONEY
+Spices=NUTMEG,CLOVE,GINGER,CARDAMOM|Football skills=VOLLEY,STEPOVER,CHIP,CROSS|Small broken piece=FLAKE,SPLINTER,FRAGMENT,SHARD|In Teenage Mutant Ninja Turtles=RAPHAEL,APRIL,SHREDDER,DONATELLO
+Footwear=PUMPS,MULES,CLOGS,SANDALS|Preserves=PICKLES,CURDS,JELLIES,CHUTNEYS|Of mixed breed=LIGERS,HYBRIDS,MONGRELS,CROSSES|Blocks=JAMS,CHOKES,STOPS,DAMS
+Fruit=MELON,GRAPE,RASPBERRY,PINEAPPLE|Bite=GNAW,CHOMP,MUNCH,NIBBLE|Rude noises=BURP,BELCH,SNORT,PARP|Small drink of spirits=TOT,DRAM,NIP,SHOT
+In a bedroom=BED,WARDROBE,DUVET,THROW|For a broken arm=PLASTER,SPLINT,BANDAGE,X RAY|Toss=CHUCK,HURL,FLING,SLING|Love affair=LIAISON,AMOUR,DALLIANCE,TRYST
+Gemstones=RUBY,SAPPHIRE,JADE,PEARL|Eye colours=BLUE,GREEN,BROWN,GREY|Names from plants=HAZEL,IVY,DAISY,HOLLY|On a golf course=TEE,FAIRWAY,BUNKER,ROUGH
+Sticky things=GLUE,HONEY,TOFFEE,TAPE|For an open fire=COAL,KINDLING,MATCH,POKER|Keep for later=FILM,LOG,REGISTER,CAPTURE|Thin layer=COATING,SKIN,VENEER,PATINA
+Toys=LEGO,BARBIE,PUZZLE,FRISBEE|Danish things=BACON,PASTRY,HAMLET,CARLSBERG|Short and thick=SQUAT,STOCKY,DUMPY,CHUNKY|Australian slang=ARVO,SHEILA,DUNNY,STUBBY
+Parts of a house=ATTIC,CELLAR,PORCH,LANDING|Kinds of school=GRAMMAR,PRIMARY,PUBLIC,INFANT|Parts of a flight=BOARDING,TAKE OFF,TAXIING,DESCENT|Make fun of=PARODY,SEND UP,SPOOF,LAMPOON
+From the poultry farm=TURKEY,CHICKEN,DUCK,GOOSE|Get lower=STOOP,BEND,CROUCH,BOW|Cowardly=YELLOW,CRAVEN,SPINELESS,GUTLESS|Coldplay songs=PARADISE,CLOCKS,FIX YOU,TROUBLE
+For a photographer=TRIPOD,CAMERA,LENS,FLASH|Very short time=JIFFY,TICK,TRICE,INSTANT|Superheroes=HULK,THOR,DAREDEVIL,STORM|Take by force=RAID,INVADE,OCCUPY,CONQUER
+Made of glass=WINDOW,BOTTLE,GREENHOUSE,TUMBLER|Kinds of door=REVOLVING,STABLE,TRAP,FRONT|Bravery=SPIRIT,GRIT,METTLE,DARING|Scary beings=SPECTRE,GHOUL,BANSHEE,PHANTOM
+Sea creatures=OCTOPUS,SEAL,DOLPHIN,STARFISH|Close=SHUT,FASTEN,BOLT,SECURE|Get=OBTAIN,ACQUIRE,PROCURE,LAND|British singers=ADELE,DIDO,STING,STORMZY
+Party food=SAUSAGE ROLL,CRISPS,JELLY,CAKE|At Wimbledon=GAME,MATCH,RALLY,TIEBREAK|Go hard or thick=CONGEAL,SET,CLOT,SOLIDIFY|Fool=TWIT,BERK,PRAT,DIVVY
+At Easter=BUNNY,BONNET,CHICK,LENT|Worn by a baby=BOOTEES,NAPPY,BABYGROW,MITTENS|Gave for a time=LOANED,HIRED,LEASED,ADVANCED|Not simple=COMPLEX,INTRICATE,TECHNICAL,KNOTTY`.split("\n");
 const PRACTICE = `On the tea tray=SAUCER,CUP,POT,SPOON|Prizes=SHIELD,MEDAL,ROSETTE,PLATE|Protect=GUARD,DEFEND,SHELTER,COVER|To do with snooker=CUE,BREAK,CUSHION,CHALK
 Pets=DOG,CAT,RABBIT,BUDGIE|Fuels=COAL,PETROL,DIESEL,PEAT|Follow=TAIL,TRACK,STALK,SHADOW|Talk=CHAT,NATTER,GAS,WITTER
 US states=TEXAS,OHIO,MAINE,UTAH|What happens in the end=RESULT,OUTCOME,UPSHOT,PAYOFF|They carry messages=POSTMAN,PIGEON,ENVOY,HERALD|Fonts=ARIAL,IMPACT,GEORGIA,COURIER
@@ -291,7 +386,82 @@ Parts of the body=LEG,FOOT,HEAD,NECK|In charge=BOSS,CHIEF,DIRECTOR,PRINCIPAL|Kis
 At a wedding=BOUQUET,CAKE,VEIL,GROOM|From the baker=ECLAIR,CROISSANT,DOUGHNUT,PASTY|Smell=SCENT,AROMA,PERFUME,FRAGRANCE|Hide=MASK,CLOAK,SHROUD,CONCEAL
 Kinds of music=ROCK,POP,METAL,FOLK|Dad=FATHER,PA,DADDY,PAPA|People=HUMANS,PUBLIC,MASSES,MORTALS|Move unsteadily=WOBBLE,TILT,LURCH,REEL
 Prepare vegetables=PEEL,CHOP,DICE,GRATE|Fast food=BURGER,NUGGETS,SHAKE,HOT DOG|In a casino=ROULETTE,CHIPS,CROUPIER,CARDS|Annoy=IRK,VEX,RILE,RANKLE
-Ways to show information=CHART,DIAGRAM,GRAPH,TABLE|Natural ability=TALENT,GIFT,FLAIR,KNACK|Musical directions=FORTE,ALLEGRO,ADAGIO,LEGATO|They have keys=PIANO,MAP,LAPTOP,JAILER`.split("\n");
+Ways to show information=CHART,DIAGRAM,GRAPH,TABLE|Natural ability=TALENT,GIFT,FLAIR,KNACK|Musical directions=FORTE,ALLEGRO,ADAGIO,LEGATO|They have keys=PIANO,MAP,LAPTOP,JAILER
+Italian food=LASAGNE,RISOTTO,GELATO,POLENTA|Card games=BACCARAT,CRIBBAGE,PONTOON,SOLITAIRE|Boats=BARGE,CATAMARAN,GONDOLA,TRAWLER|Push past people=SHOVE,ELBOW,JOSTLE,MUSCLE
+In a bathroom cabinet=TOOTHPASTE,FLOSS,MOUTHWASH,PLASTERS|Light lunches=SALAD,TOASTIE,SOUP,PANINI|Wind round=COIL,CURL,WRAP,LOOP|Dance crazes=MACARENA,TWIST,LAMBADA,LOCOMOTION
+Garden birds=STARLING,BLACKBIRD,THRUSH,BLUE TIT|Parts of a roof=SLATES,TILES,GUTTER,CHIMNEY|Infections=MEASLES,SHINGLES,RINGWORM,TETANUS|Beatles songs=YESTERDAY,HELP,MICHELLE,GET BACK
+Vehicles=VAN,MOPED,TAXI,AMBULANCE|Pry=SNOOP,MEDDLE,DELVE,INTERFERE|The front of something=HEAD,NOSE,FORE,PROW|Was unhappy=SULKED,BROODED,POUTED,FRETTED
+For your hair=SCRUNCHIE,CLIP,RIBBON,SLIDE|In the park=SWINGS,BANDSTAND,BENCH,SANDPIT|In a courtroom=JURY,BAR,DOCK,WITNESS|Cut off=PRUNE,SEVER,SHEAR,LOP
+For breakfast=MUESLI,CROISSANT,BAGEL,KEDGEREE|For fishing=HOOK,FLOAT,ANGLER,WADERS|They have holes=NEEDLE,COLANDER,FLUTE,TEA BAG|Provoke=TAUNT,RILE,BAIT,GOAD
+Wild cats=LYNX,PUMA,OCELOT,CHEETAH|Sports brands=NIKE,REEBOK,UMBRO,SLAZENGER|Goddesses=ATHENA,HERA,ISIS,APHRODITE|Deodorants=DOVE,SURE,NIVEA,RIGHT GUARD
+Kinds of wood=TEAK,MAHOGANY,EBONY,BALSA|In a kitchen drawer=CLING FILM,BIN BAGS,TIN OPENER,TEA TOWEL|In fencing=FOIL,EPEE,PARRY,MASK|Magazines=TATLER,ELLE,VOGUE,HELLO
+Noisy things=SIREN,FOGHORN,DRILL,MEGAPHONE|Teach=TRAIN,SCHOOL,INSTRUCT,COACH|In Greek myths=MEDUSA,CYCLOPS,MINOTAUR,HYDRA|X-Men characters=WOLVERINE,ROGUE,MAGNETO,GAMBIT
+Spring flowers=TULIP,DAFFODIL,CROCUS,BLUEBELL|Dutch things=CLOG,WINDMILL,CANAL,GOUDA|On a crazy golf course=RAMP,LOOP,BRIDGE,TUNNEL|Fill so nothing gets through=CONGEST,STOP UP,OBSTRUCT,BUNG UP
+Parts of a shoe=TONGUE,INSOLE,EYELET,LACE|Fabrics=SATIN,VELVET,TAFFETA,CHIFFON|Offal=TRIPE,LIVER,KIDNEY,HEART|Nonsense=TOSH,PIFFLE,CODSWALLOP,BUNKUM
+At sea=WAVE,TIDE,CURRENT,SURF|Up to date=MODERN,RECENT,TOPICAL,LATEST|Brave=FEARLESS,INTREPID,HEROIC,PLUCKY|Washing powders=PERSIL,DAZ,ARIEL,BOLD
+On a beach=SHELL,BUCKET,DECKCHAIR,WINDBREAK|For a birdwatcher=TELESCOPE,NOTEBOOK,FEEDER,BINOCULARS|From animals' bodies=HIDE,FLEECE,LEATHER,FUR|Rain hard=POUR,TEEM,PELT,LASH
+Brass instruments=BUGLE,TUBA,CORNET,TROMBONE|From an ice cream van=FLAKE,SPRINKLES,CHOC ICE,SCREWBALL|Parts of an engine=PISTON,GASKET,VALVE,CAMSHAFT|Eccentric person=WEIRDO,ODDBALL,CRACKPOT,CRANK
+In fantasy stories=OGRE,ELF,GIANT,DWARF|Huge=COLOSSAL,MAMMOTH,IMMENSE,VAST|Extinct animals=DODO,QUAGGA,AUROCHS,TRILOBITE|Kinds of star=SUPERNOVA,PULSAR,NEUTRON,BINARY
+On a desk=MONITOR,KEYBOARD,MOUSE,NOTEPAD|Keep an eye on=OBSERVE,TRACK,SURVEY,FOLLOW|Lizards=GECKO,IGUANA,CHAMELEON,SKINK|Asking the public=POLL,CENSUS,REFERENDUM,VOTE
+Green vegetables=KALE,BROCCOLI,ASPARAGUS,PEAS|Green things=FROG,CACTUS,SHAMROCK,LAWN|Got up=WOKE,STIRRED,SURFACED,AROSE|British and Irish symbols=ROSE,THISTLE,DAFFODIL,HARP
+French numbers=UN,DEUX,TROIS,QUATRE|International bodies=NATO,UNESCO,FIFA,INTERPOL|They work for newspapers=REPORTERS,COLUMNISTS,HACKS,CRITICS|Indie bands=SUEDE,PLACEBO,KEANE,EDITORS
+Places to eat=SUBWAY,NANDO'S,WAGAMAMA,BURGER KING|Under the ground=BASEMENT,MINE,BUNKER,SEWER|Trouble for a golfer=POND,ROUGH,TREE,DITCH|Belonging to people=HIS,OURS,THEIRS,YOURS
+Christmas dinner=SPROUTS,STUFFING,TURKEY,PARSNIPS|Lots of bubbles=FROTH,FIZZ,LATHER,SUDS|Used as padding=WADDING,FILLER,FOAM,DOWN|Sad=BLUE,GLUM,MOROSE,DEJECTED
+In the nativity=SHEPHERD,MANGER,INNKEEPER,DONKEY|In the school gym=BEAM,RINGS,TRAMPOLINE,MAT|Hoofed animals=ZEBRA,HORSE,ASS,MULE|Fool=CHUMP,NUMPTY,NINNY,TWERP
+Dog commands=SIT,ROLL OVER,BEG,FETCH|Plead=IMPLORE,ENTREAT,APPEAL,PRAY|Bring in, as money=MAKE,RAISE,NET,GROSS|Brand=LABEL,MARQUE,LOGO,TRADEMARK
+Musical groups, by size=DUET,TRIO,QUARTET,SOLO|Injure=WOUND,MAIM,SCAR,HARM|Star Wars characters=VADER,SKYWALKER,CHEWBACCA,MAUL|Disney villains=URSULA,JAFAR,GASTON,CRUELLA
+Things to read=NOVEL,POEM,PLAY,BIOGRAPHY|Not like the others=ORIGINAL,FRESH,UNIQUE,DIFFERENT|Cheeky=SAUCY,LIPPY,BRAZEN,FORWARD|In a rugby team=HOOKER,WINGER,FLANKER,FLY HALF
+They tell the time=SUNDIAL,HOURGLASS,WATCH,STOPWATCH|Look at=VIEW,REGARD,BEHOLD,EYE|What you see from a hilltop=VISTA,PANORAMA,PROSPECT,OUTLOOK|Email services=GMAIL,YAHOO,HOTMAIL,ICLOUD
+Metals=GOLD,SILVER,BRONZE,PLATINUM|Kinds of rock=GRANITE,SLATE,MARBLE,CHALK|Criticise=PAN,SLAM,KNOCK,ROAST|Treasure Island characters=HAWKINS,FLINT,BEN GUNN,TRELAWNEY
+For the cook=PAN,WOK,GRATER,SIEVE|Separate the bits from=SIFT,FILTER,STRAIN,RIDDLE|Fashion houses=GUCCI,PRADA,CHANEL,DIOR|Greek gods=ZEUS,HERMES,ARES,EROS
+Puddings=MOUSSE,FOOL,PAVLOVA,TIRAMISU|Party=CAROUSE,CELEBRATE,MAKE MERRY,RAVE|Medieval entertainers=JESTER,MINSTREL,BARD,JUGGLER|Chocolates=ROLO,MALTESER,CREME EGG,REVEL
+Reptiles=ALLIGATOR,TERRAPIN,LIZARD,CROCODILE|Cornish places=NEWQUAY,PADSTOW,PENZANCE,ST IVES|Parts of a wedding dress=BODICE,LACE,HEM,SASH|One after another=QUEUE,STRING,TRAIN,PROCESSION
+Round things=WHEEL,BALL,PLATE,GLOBE|Dances you go to=DISCO,HOP,CEILIDH,HOEDOWN|Leap=SKIP,BOUND,SPRING,BOUNCE|London theatres=PALLADIUM,OLD VIC,LYCEUM,ADELPHI
+Pets=HAMSTER,PARROT,GOLDFISH,GERBIL|Loving=FOND,WARM,CARING,GENTLE|Say again=REITERATE,ECHO,QUOTE,RECITE|Suggested price=TENDER,ESTIMATE,BID,OFFER
+Cooked slowly=STEW,CASSEROLE,HOTPOT,GOULASH|For a guitarist=STRING,PICK,AMP,STRAP|Worry=FRET,AGONISE,STRESS,FUSS|Draw attention to=UNDERLINE,ACCENT,HIGHLIGHT,FEATURE
+Shops=FLORIST,CHEMIST,NEWSAGENT,DELI|Scientists=PHYSICIST,BOTANIST,GEOLOGIST,BIOLOGIST|For a tailor=SEAM,PLEAT,CUFF,HEM|Down a mine=PIT,SHAFT,CANARY,LAMP
+Spanish food=PAELLA,TAPAS,CHORIZO,CHURROS|Kinds of tart=CUSTARD,TREACLE,BAKEWELL,JAM|In a trifle=SPONGE,CREAM,SHERRY,JELLY|For washing up=SCOURER,BRUSH,DISHCLOTH,RACK
+Continents=EUROPE,ASIA,AFRICA,ANTARCTICA|In The Wizard of Oz=DOROTHY,SCARECROW,TIN MAN,GLINDA|The beginning=ORIGIN,OUTSET,ONSET,BIRTH|Rock bands=KANSAS,QUEEN,GENESIS,TOTO
+For a birthday=CANDLES,BALLOONS,PRESENTS,CARDS|Parts of ships=RUDDERS,SAILS,MASTS,HULLS|Introduces a TV show=HOSTS,FRONTS,COMPERES,ANCHORS|Large crowds=ARMIES,HORDES,THRONGS,MULTITUDES
+Trees=HOLLY,BIRCH,YEW,ROWAN|Beat=FLOG,SCOURGE,LASH,THRASH|Early rock and roll stars=ORBISON,PRESLEY,CHECKER,BERRY|___board=DART,SKIRTING,SURF,CUP
+On a campsite=PITCH,LANTERN,CAMPFIRE,MARQUEE|To do with music=TEMPO,RHYTHM,MELODY,HARMONY|They make a film=CREW,DIRECTOR,EXTRAS,STUNTMAN|Throw=TOSS,LOB,HEAVE,CAST
+Crockery=MUG,BOWL,TEAPOT,DISH|Rob=BURGLE,LOOT,HOLD UP,FLEECE|Treasure=BOOTY,HOARD,TROVE,RICHES|Good-looking person=STUNNER,BABE,HUNK,BEAUTY
+In a handbag=PURSE,LIPSTICK,TISSUES,KEYS|Edge=LIMIT,BORDER,PERIMETER,MARGIN|Scrunch up=PUCKER,CRINKLE,CREASE,WRINKLE|At a cricket match=INNINGS,BOUNDARY,BOWLER,RUN OUT
+In space=ASTEROID,GALAXY,BLACK HOLE,METEOR|Mobile phones=IPHONE,PIXEL,NOKIA,BLACKBERRY|Hedgerow fruit=SLOE,ELDERBERRY,ROSEHIP,HAW|Sounds of hesitation=UM,ER,AH,HMM
+Rooms=STUDY,LOUNGE,NURSERY,PANTRY|Signs of a cold=SNIFFLE,FEVER,COUGH,SORE THROAT|Breads=BAP,COB,BLOOMER,SPLIT TIN|Take it easy=UNWIND,CHILL,REPOSE,LOAF
+Countries=WALES,GREECE,CHINA,CHILE|Made of clay=PORCELAIN,STONEWARE,TERRACOTTA,BRICK|Styles of music=GOSPEL,RAGTIME,BLUEGRASS,HIP HOP|Sound like sea creatures=SOUL,MUSCLE,PLACE,WAIL
+Parts of a car=WHEEL,BOOT,HORN,EXHAUST|On an animal's head=ANTLER,TUSK,MANE,SNOUT|They carry water away=SEWER,CULVERT,GUTTER,PIPE|Tire=DRAIN,WEARY,FATIGUE,SAP
+Rivers=NILE,DANUBE,AMAZON,CONGO|African countries=KENYA,MALI,GHANA,UGANDA|Online shops=EBAY,ETSY,ASOS,OCADO|Warrior women=VALKYRIE,JOAN OF ARC,BOUDICCA,XENA
+Materials=TWEED,CORDUROY,FELT,WOOL|Patterned=STRIPED,CHEQUERED,FLORAL,MARBLED|Was aware of=TOUCHED,NOTICED,SPOTTED,PERCEIVED|A little bit mad=BATTY,POTTY,CUCKOO,DOTTY
+Kinds of shark=HAMMERHEAD,TIGER,BASKING,NURSE|Take care of=TEND,MIND,BABYSIT,LOOK AFTER|Object to something=PROTEST,CAVIL,DEMUR,COMPLAIN|Lagers=COBRA,CORONA,STELLA,PERONI
+Kinds of cloud=STRATUS,CIRRUS,CUMULUS,NIMBUS|Heard from a pigsty=OINK,GRUNT,SNUFFLE,SNORT|In the Harry Potter books=SNITCH,WAND,CLOAK,HORCRUX|Tell on someone=TATTLE,SING,SQUEAL,RAT
+In a classroom=BLACKBOARD,TEACHER,DESK,PUPIL|To do with electricity=PLUG,WIRE,SWITCH,CABLE|Flowers=ORCHID,LUPIN,FOXGLOVE,PEONY|In and around the eye=IRIS,LASHES,LID,SOCKET
+Teas=ASSAM,CAMOMILE,GREEN,EARL GREY|Good for the planet=ECO,RENEWABLE,RECYCLED,ORGANIC|Indian states=GOA,KERALA,PUNJAB,GUJARAT|Inexperienced=RAW,NAIVE,CALLOW,UNTESTED
+Martial arts=JUDO,KARATE,SUMO,AIKIDO|Crumble fillings=RHUBARB,PLUM,GOOSEBERRY,PEAR|Technology companies=APPLE,NVIDIA,SONY,PANASONIC|___ kid=SUNDANCE,CISCO,WHIZZ,SCHOOL
+Board games=CHESS,DRAUGHTS,LUDO,OPERATION|Done by a surgeon=TRANSPLANT,BYPASS,BIOPSY,FACELIFT|Moving air=BREEZES,GALES,PUFFS,WINDS|Does not go straight=SNAKES,TWISTS,MEANDERS,ZIGZAGS
+Seabirds=ALBATROSS,CORMORANT,PELICAN,KITTIWAKE|At the gym=TREADMILL,ROPE,BENCH,MIRROR|Newspapers=SUN,MAIL,STAR,TELEGRAPH|A burden=MILLSTONE,CROSS,WEIGHT,LOAD
+In the army=SERGEANT,MAJOR,CAPTAIN,PRIVATE|Important=KEY,SERIOUS,VITAL,CRUCIAL|Not for everyone to know=HUSH HUSH,CLASSIFIED,PERSONAL,INTIMATE|Hint=IMPLY,SUGGEST,INSINUATE,ALLUDE
+Sour things=LEMON,VINEGAR,YOGHURT,RHUBARB|Mobile networks=VODAFONE,GIFFGAFF,SKY,THREE|On a fruit machine=BELL,WATERMELON,BAR,ORANGE|Inventors=EDISON,DYSON,BAIRD,STEPHENSON
+Ways to cook=FRY,BAKE,STEAM,BRAISE|Building materials=BRICK,STEEL,CEMENT,PLASTER|They fill the air=DUST,VAPOUR,MIST,FUMES|Comedians=LAURIE,IZZARD,CLEESE,WOOD
+Underwear=BOXERS,BRIEFS,CORSET,SUSPENDERS|Biscuits=BOURBONS,WAFERS,CRACKERS,GINGERNUTS|Tells=INFORMS,UPDATES,NOTIFIES,ADVISES|Nuisances on a computer=ADVERTS,PASSWORDS,POP UPS,COOKIES
+Ways to travel=TRAIN,BIKE,PLANE,HITCHHIKE|Get ready=REHEARSE,EXERCISE,PREPARE,WARM UP|Make smooth=LEVEL,FLATTEN,SAND,IRON|___ paper=WALL,NEWS,TISSUE,WRAPPING
+Norse gods=ODIN,LOKI,THOR,FREYA|It isn't really there=MIRAGE,DREAM,ILLUSION,FANTASY|Marvel characters=THANOS,HAWKEYE,VISION,FALCON|Fighter planes=TORNADO,TYPHOON,LIGHTNING,HURRICANE
+Party drinks=PUNCH,SHANDY,PIMM'S,SANGRIA|Dirty=GRIMY,FILTHY,DUSTY,MUDDY|Puppets=SOOTY,ORVILLE,BASIL BRUSH,LADY PENELOPE|Hard to see through=MURKY,CLOUDY,OPAQUE,TURBID
+Racecourses=ASCOT,AINTREE,GOODWOOD,EPSOM|Worn round the neck=CRAVAT,BOW TIE,SCARF,CHOKER|Royal homes=BALMORAL,OSBORNE,KENSINGTON,CLARENCE|Chancellors=SUNAK,HUNT,LAWSON,DARLING
+___ bean=BAKED,JELLY,COFFEE,HARICOT|In a first aid box=BANDAGE,ANTISEPTIC,TWEEZERS,SCISSORS|___ table=CARD,BEDSIDE,DRESSING,PERIODIC|Funny person=WAG,WIT,HOOT,JOKER
+They come in the post=LETTER,PARCEL,POSTCARD,INVITATION|Piece of land=PLOT,LOT,PATCH,TRACT|Involved in renting=LANDLORD,TENANT,AGENT,LODGER|They work for a star=STYLIST,BODYGUARD,PUBLICIST,CHAUFFEUR
+Fruit=PLUM,LYCHEE,PAPAYA,GUAVA|To do with insurance=POLICY,CLAIM,EXCESS,COVER|Of the best quality=SELECT,CHOICE,FINEST,PREMIUM|Too much=SURPLUS,GLUT,SURFEIT,OVERKILL
+Cartoon dogs=SCOOBY DOO,PLUTO,SNOOPY,GNASHER|In our solar system=NEPTUNE,URANUS,JUPITER,CERES|Legends of the sea=DAVY JONES,MERMAID,POSEIDON,KRAKEN|Rums=BACARDI,LAMB'S,MALIBU,CAPTAIN MORGAN
+Money=CASH,CHANGE,NOTE,COIN|Alter=TWEAK,AMEND,VARY,CONVERT|Country singers=PARTON,NELSON,TWAIN,WYNETTE|Naval commanders=DRAKE,HOOD,RALEIGH,BLAKE
+In the snow=SLEDGE,SNOWMAN,ICICLE,MITTENS|Not large=SMALL,MINOR,SLIM,FAINT|Pass out=SWOON,BLACK OUT,KEEL OVER,COLLAPSE|Insult=ABUSE,SLIGHT,OFFEND,SNUB
+Cutlery=FORK,LADLE,SPOON,KNIFE|Food companies=HEINZ,CADBURY,KELLOGG'S,UNILEVER|Cuddle=HUG,NESTLE,EMBRACE,SQUEEZE|Go separate ways=BRANCH,DIVERGE,DIVIDE,PART
+At school=ASSEMBLY,HOMEWORK,DETENTION,REGISTER|At the checkout=SCANNER,CONVEYOR,BARCODE,CASHIER|Done with a mouse=DRAG,SCROLL,HOVER,SELECT|Become clear=SINK IN,CLICK,COMPUTE,MAKE SENSE
+Snacks=POPCORN,NUTS,PRETZELS,CRACKERS|Out at night=OWLS,MOTHS,FOXES,HEDGEHOGS|Mad=BANANAS,BATS,GAGA,DOOLALLY|Singers=RIHANNA,SHAKIRA,BEYONCE,LORDE
+Painters=MONET,TURNER,CONSTABLE,DALI|Police officers=SERGEANT,INSPECTOR,CHIEF,DETECTIVE|Main=PRINCIPAL,PRIME,LEADING,CENTRAL|Rock singers=JAGGER,BOWIE,MERCURY,PLANT
+On a map=SCALE,LEGEND,GRID,CONTOUR|Climb=MOUNT,ASCEND,CLAMBER,SHIN UP|To do with crosswords=CLUE,SOLVER,ANAGRAM,ACROSS|Stories=FABLE,SAGA,FOLKLORE,PARABLE
+In a hospital=WARD,SCRUBS,STRETCHER,DRIP|Gardening jobs=MOW,PRUNE,WATER,PLANT|Weak person=WIMP,WEED,MILKSOP,SOFTIE|American TV comedies=TAXI,FRIENDS,MODERN FAMILY,VEEP
+Styles of music=OPERA,REGGAE,DISCO,PUNK|Holidays=CRUISE,CITY BREAK,PILGRIMAGE,CAMPING|Web browsers=SAFARI,FIREFOX,CHROME,EDGE|A better position=ADVANTAGE,LEAD,UPPER HAND,HEAD START
+At a dinner party=HOST,GUEST,STARTER,MENU|What you owe=BILL,DEBT,ARREARS,BALANCE|On a computer screen=TOOLBAR,WINDOW,TAB,POINTER|Dogs=SETTER,RETRIEVER,COLLIE,DACHSHUND`.split("\n");
 </script><script>
 /* APP. The puzzle is `P`, the player's progress is `G`, and `shown` is the groups on screen, which trails G while a reveal plays. */
 const $ = id => document.getElementById(id);
@@ -325,6 +495,7 @@ function tone(semi, { at = 0, len = .25, vol = .15, type = 'triangle', to } = {}
 const sfx = {
   pick: n => tone([0, 4, 7, 11, 12][n], { len: .16 }),
   drop: () => tone(-3, { len: .1, vol: .1 }),
+  swap: () => { tone(2, { len: .08, vol: .1 }); tone(7, { at: .06, len: .12, vol: .1 }); },
   shuffle: () => [5, 9, 2, 12, 7].forEach((s, i) => tone(s, { at: i * .035, len: .06, vol: .07 })),
   hop: i => tone(i * 2, { at: i * .08, len: .1, vol: .07, type: 'sine' }),
   wrong: () => { tone(-9, { len: .22, to: -13 }); tone(-10, { at: .14, len: .3, to: -17 }); },
@@ -335,7 +506,7 @@ const sfx = {
 
 /* ---- state ----
    G: { order (words still loose), found (groups in the order solved), guesses (four words each), done: '' | 'won' | 'lost' } */
-let mode = 'daily', day = today(), P, G, shown = [], sel = [], busy = false, run = 0, wasToday = today();
+let mode = 'daily', day = today(), P, G, shown = [], sel = [], busy = false, run = 0, review = false, wasToday = today();
 const days = store.get('days', {});
 const read = line => line.split('|').map(g => { const [theme, words] = g.split('='); return { theme, words: words.split(',') }; });
 const slot = () => mode === 'daily' ? day : 'practice';
@@ -348,7 +519,7 @@ const blank = (p, rnd) => ({ order: mix(p.flatMap(g => g.words), rnd), found: []
 const fits = (g, p) => g && [...g.order, ...g.found.flatMap(i => p[i]?.words)].sort().join() === p.flatMap(x => x.words).sort().join(); // a saved game whose puzzle has since been edited starts again
 
 function load(next) {
-  run++; busy = false; sel = [];
+  run++; busy = false; sel = []; review = false; letGo();
   if (mode === 'daily') {
     const n = dayNumber(day); P = read(DAILY[n % DAILY.length]); G = store.get('g_' + day, null);
     if (!fits(G, P)) G = blank(P, seeded(n + 1));
@@ -375,6 +546,10 @@ function toggle(w) {
 function shuffle() {
   if (busy || G.done) return;
   sfx.shuffle(); glide(() => { G.order = mix(G.order); save(); draw(); });
+}
+function swap(a, b) { // the two words change places
+  const i = G.order.indexOf(a), j = G.order.indexOf(b); if (busy || G.done || i < 0 || j < 0 || i === j) return false;
+  glide(() => { letGo(); [G.order[i], G.order[j]] = [b, a]; draw(); }); save(); sfx.swap(); say(`${a} swapped with ${b}`); return true;
 }
 function clear() { if (busy || !sel.length) return; sel = []; sfx.drop(); draw(); }
 async function submit() {
@@ -409,7 +584,7 @@ async function submit() {
   busy = false; draw();
   if (!G.done) return g >= 0 && !coarse.matches ? focusTile(G.order[0]) : undefined;
   if (G.done === 'won') { sfx.win(); [...$('board').children].forEach((e, i) => move(e, [{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.02)' }, { transform: 'none' }], { duration: 420, delay: i * 90, easing: 'ease-out' })); }
-  $('card').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); $('card').querySelector('button').focus({ preventScroll: true });
+  $('card').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); $('card').querySelector('[data-share]').focus({ preventScroll: true });
 }
 async function reveal(g, words, sound) {
   const mine = run, loose = view().filter(w => !words.includes(w));
@@ -437,7 +612,7 @@ function tile(w) {
 }
 function bar(g) {
   const e = document.createElement('div'); e.className = 'g' + (G.found.includes(g) ? '' : ' missed'); e.dataset.g = g; e.style.setProperty('--c', `var(--g${g})`);
-  e.innerHTML = `<span class="pips" role="img" aria-label="Difficulty ${g + 1} of 4">${[0, 1, 2, 3].map(i => `<i class="${i > g ? 'no' : ''}"></i>`).join('')}</span><h2></h2><p></p>`;
+  e.innerHTML = `<span class="pips" role="img" aria-label="Difficulty ${g + 1} of 4">${pips(g)}</span><h2></h2><p></p>`;
   e.children[1].textContent = P[g].theme; if (P[g].theme.includes('___')) e.children[1].setAttribute('aria-label', spoken(P[g].theme)); e.children[2].textContent = P[g].words.join(', '); return e;
 }
 function layout(words) {
@@ -471,9 +646,11 @@ function drawCard() {
   const m = misses(), s = streak(), daily = mode === 'daily';
   const title = G.done === 'lost' ? 'Not this time' : ['Sorted, no mistakes', 'Sorted', 'Sorted', 'Just in time'][m];
   const text = G.done === 'lost' ? `You found ${G.found.length} of the 4 groups.` : m ? `You made ${plural(m, 'mistake')}.` : 'All four groups, first go.';
-  c.innerHTML = `<div class="end"><div><h2>${title}</h2><p>${text}${daily && day === today() && G.done === 'won' && s > 1 ? ` That is ${s} days in a row.` : ''}</p></div><div class="trail" role="img" aria-label="${plural(G.guesses.length, 'guess').replace('guesss', 'guesses')}">${G.guesses.map(g => `<div>${g.map(w => `<i style="--c:var(--g${groupOf(w)})"></i>`).join('')}</div>`).join('')}</div></div>
+  c.innerHTML = `<div class="end"><div><h2>${title}</h2><p>${text}${daily && day === today() && G.done === 'won' && s > 1 ? ` That is ${s} days in a row.` : ''}</p></div><button class="trail" data-review aria-expanded="${review}">${G.guesses.map(g => `<span>${g.map(w => `<i style="--c:var(--g${groupOf(w)})"></i>`).join('')}</span>`).join('')}<b>${review ? 'Hide' : 'See'} my guesses</b></button></div>${review ? guessList() : ''}
     <div class="row"><button data-share>${Results.label()}</button><button class="x" data-next>${daily ? 'Play a practice puzzle' : 'Next puzzle'}</button></div>`;
 }
+const pips = g => [0, 1, 2, 3].map(i => `<i class="${i > g ? 'no' : ''}"></i>`).join('');
+const guessList = () => `<ol class="guesses">${G.guesses.map(g => `<li>${g.map(w => `<span style="--c:var(--g${groupOf(w)})"><span class="pips" aria-hidden="true">${pips(groupOf(w))}</span><b>${w}</b><span class="sr">, ${spoken(P[groupOf(w)].theme)}. </span></span>`).join('')}</li>`).join('')}</ol>`;
 function drawHeader() {
   const dark = siteTheme.get() === 'dark';
   const label = (id, text, key) => { $(id).setAttribute('aria-label', text); $(id).title = `${text} (${key})`; };
@@ -508,6 +685,27 @@ function drawDays() {
 }
 setInterval(() => { if (wasToday !== today()) { wasToday = today(); drawTools(); toast('A new puzzle is ready'); } }, 1000);
 
+/* ---- dragging a word onto another swaps them ---- */
+let drag = null, dragged = false;
+const wordAt = (x, y) => view().find(w => { const r = tiles.get(w).getBoundingClientRect(); return w !== drag.w && x >= r.left && x < r.right && y >= r.top && y < r.bottom; });
+const aim = w => { for (const [k, e] of tiles) e.classList.toggle('over', k === w); };
+function letGo() { if (!drag) return; const { e } = drag; drag = null; e.classList.remove('drag'); e.style.transform = ''; aim(); }
+$('board').addEventListener('pointerdown', e => {
+  dragged = false; const t = e.target.closest('.t'); if (!t || drag || busy || G.done || e.button || !e.isPrimary) return;
+  drag = { w: t.dataset.w, e: t, id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+});
+$('board').addEventListener('touchmove', e => { if (drag?.on && e.cancelable) e.preventDefault(); }, { passive: false }); // or the browser sees a scroll, and swallows the next tap
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return; const x = e.clientX - drag.x, y = e.clientY - drag.y;
+  if (!drag.on) { if (Math.hypot(x, y) < 10) return; drag.on = dragged = true; drag.e.setPointerCapture(drag.id); drag.e.classList.add('drag'); }
+  drag.e.style.transform = `translate(${x}px,${y}px) scale(1.06)`; aim(wordAt(e.clientX, e.clientY));
+});
+addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return; if (!drag.on) return letGo();
+  const { w } = drag, to = wordAt(e.clientX, e.clientY); if (!to || !swap(w, to)) glide(letGo);
+});
+addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) glide(letGo); });
+
 /* ---- buttons and keys ---- */
 const focusTile = w => { for (const [k, e] of tiles) e.tabIndex = k === w ? 0 : -1; tiles.get(w)?.focus({ preventScroll: true }); };
 const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.pick(2); };
@@ -516,12 +714,13 @@ const ACTS = { shuffle, clear, submit };
 document.addEventListener('click', e => {
   if (e.target.tagName === 'DIALOG') return e.target.close();
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
-  if (d.w) { focusTile(d.w); return toggle(d.w); }
+  if (d.w) { if (dragged && e.detail) return; focusTile(d.w); return toggle(d.w); } // the click that ends a drag chooses nothing
   if (d.close !== undefined) return b.closest('dialog').close();
   if (d.act) return ACTS[d.act]();
   if (d.mode) return d.mode === mode ? undefined : go(d.mode);
   if (d.day) { $('days').close(); return go('daily', d.day); }
   if (d.next !== undefined) { go('practice', day, mode === 'practice' || store.get('g_practice', {}).done); return focusTile(G.order[0]); }
+  if (d.review !== undefined) { review = !review; drawCard(); $('card').querySelector('[data-review]').focus({ preventScroll: true }); return review ? $('card').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }) : undefined; }
   if (d.share !== undefined) return share();
   switch (b.id) {
     case 'sound': return flipSound();
@@ -539,7 +738,12 @@ document.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, w = document.activeElement?.dataset?.w;
   if (document.querySelector('dialog[open]')) { if (k === '?' && $('help').open) $('help').close(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (MOVE[k]) { const all = view(); if (!all.length) return; e.preventDefault(); return focusTile(w ? all[(all.indexOf(w) + MOVE[k] + all.length) % all.length] : all[0]); }
+  if (drag?.on) { if (k === 'Escape') glide(letGo); return; }
+  if (MOVE[k]) {
+    const all = view(); if (!all.length) return; e.preventDefault();
+    if (e.shiftKey) { const i = all.indexOf(w), j = i + MOVE[k]; return void (i >= 0 && all[j] && (Math.abs(MOVE[k]) > 1 || i >> 2 === j >> 2) && swap(w, all[j])); }
+    return focusTile(w ? all[(all.indexOf(w) + MOVE[k] + all.length) % all.length] : all[0]);
+  }
   if (k === 'Enter' && (w || document.activeElement === document.body)) { e.preventDefault(); if (!e.repeat) submit(); return; }
   if (e.repeat) return;
   if (k === 's') return shuffle(); if (k === 'Escape') return clear();
