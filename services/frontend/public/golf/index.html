@@ -119,6 +119,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #nogl{inset:auto 16px 40%;padding:20px;text-align:center}
 
 dialog{border:0;padding:0;border-radius:var(--r-l);background:var(--bg);color:var(--ink);width:min(540px,calc(100% - 24px));max-height:calc(100% - 24px);box-shadow:var(--shadow-2)}
+/* no keyboard, no shortcuts */
+@media(hover:none){dialog .kb{display:none}}
 dialog::backdrop{background:#0d061fb8}
 .in{padding:var(--s-5);display:grid;gap:var(--s-4)}
 .in h2{font-size:28px}.in h3{font-size:18px}
@@ -227,22 +229,17 @@ tr.sc td{height:38px;color:var(--ink)}
 
 <dialog id="help" aria-labelledby="helpT"><div class="in">
   <h2 id="helpT" tabindex="-1" autofocus>How to play</h2>
-  <ul><li><b>Icons:</b> 💨 is the wind in mph and where it blows, 🚩 is the distance to the hole, and ⏱️ is your time on this hole.</li>
-    <li><b>Aim:</b> slide sideways anywhere, above or below the ball, or tap a spot on the map. The ring on the ground shows where a full swing lands in still air.</li>
-    <li><b>Swing:</b> press on the ball and pull down for power. A needle starts to sway. Let go as it crosses the middle for a pure strike. Early or late sends the ball left or right. With the driver and 3 wood, stopping on the white line is a perfect strike that carries 10% further.</li>
-    <li><b>Draw and fade:</b> while pulling back, move left to bend the ball left, or right to bend it right. The further you go, the more it bends. A draw runs on and a fade stops sooner. The dots show the flight.</li>
-    <li><b>Shot:</b> tap the button beside the club to change the shot. With the driver, the big dog goes 35% further, but the needle is faster and any miss flies well offline. A stinger stays low, under the wind and branches. With a wedge you can also play a flop, which goes high and stops. Close to the green you get a bump and run, which lands early and rolls.</li>
-    <li><b>Wind:</b> the arrow shows where it blows, and the ring ignores it, so aim off to allow for it.</li>
-    <li><b>Cart:</b> turn on the cart button to drive to the ball yourself after a long shot. It drives on its own. Hold and slide to steer, or slide further to drift. Coming out of a long drift gives a boost. Pull down to brake. At full speed it skims over water. It never costs a stroke, and you can skip it. Watch out for the greenkeepers. Drifting and other wild driving makes them chase you.</li>
-    <li><b>Speed runs:</b> each hole is timed in seconds from the tee to the cup. It counts as a cart hole when the cart is on from the tee and you skip no drives.</li>
-    <li><b>Putt:</b> pull down and let go. There is no needle. Sliding right turns you right. The dots on the green run downhill, and the ring shows where the ball would stop on flat ground.</li>
-    <li>To cancel, slide back up to the ball before letting go. Tap during a shot to speed it up.</li>
-    <li>Rough and sand cost distance. Water and out of bounds cost a stroke. Five over par is the most a hole can cost.</li>
-    <li><b>Multiplayer:</b> nine random holes with whoever is playing now, up to eight of you. Everyone plays at their own pace. When somebody is on your hole, you see their ball and their shots. If nobody else turns up, bots (🤖) join you, and they make way when the round fills up. If you drop out, choosing Multiplayer again takes you back.</li>
-    <li>The first nine holes, par 36, are your daily score. The back nine is there if you want the full 18.</li></ul>
-  <h3>Shortcuts</h3>
-  <div class="keys"><span><kbd>←</kbd> <kbd>→</kbd></span><span>Aim. Hold <kbd>Shift</kbd> for fine steps</span>
-    <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Power</span><span><kbd>Q</kbd> <kbd>E</kbd></span><span>Longer or shorter club</span><span><kbd>S</kbd></span><span>Change the shot</span><span><kbd>A</kbd> <kbd>D</kbd></span><span>More draw or more fade</span>
+  <ul><li><b>Icons:</b> 💨 wind, 🚩 distance to the hole, ⏱️ time on this hole.</li>
+    <li><b>Aim:</b> slide sideways, or tap the map. The ring shows where a full swing lands with no wind.</li>
+    <li><b>Swing:</b> pull down from the ball for power, then let go as the needle crosses the middle. Slide back up to cancel.</li>
+    <li><b>Bend:</b> move left or right while you pull to curve the ball that way.</li>
+    <li><b>Shots:</b> tap the button beside the club to change the shot. The big dog goes 35% further, but is harder to hit straight.</li>
+    <li><b>Putt:</b> pull down and let go. The dots on the green run downhill.</li>
+    <li><b>Cart:</b> drive to your ball, if you like. Hold and slide to steer, and pull down to brake. It never costs a stroke.</li>
+    <li><b>Score:</b> water and out of bounds cost a stroke. The first nine holes are your daily score.</li></ul>
+  <h3 class="kb">Keyboard shortcuts</h3>
+  <div class="keys kb"><span><kbd>←</kbd> <kbd>→</kbd></span><span>Aim. Hold <kbd>Shift</kbd> for fine steps</span>
+    <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Power</span><span><kbd>Q</kbd> <kbd>E</kbd></span><span>Longer or shorter club</span><span><kbd>S</kbd></span><span>Change the shot</span><span><kbd>A</kbd> <kbd>D</kbd></span><span>Bend left or right</span>
     <span><kbd>Space</kbd></span><span>Start the needle, then strike</span><span><kbd>V</kbd></span><span>Look at the landing spot</span>
     <span><kbd>Esc</kbd></span><span>Cancel the swing, or skip the drive</span><span><kbd>C</kbd></span><span>Cart on or off. Arrows steer and brake, <kbd>Space</kbd> drifts</span>
     <span><kbd>M</kbd> <kbd>L</kbd> <kbd>?</kbd></span><span>Sound, sunshine or dusk, this help</span></div>

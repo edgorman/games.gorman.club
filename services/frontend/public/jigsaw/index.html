@@ -147,6 +147,8 @@ progress::-moz-progress-bar{background:var(--on-field)}
 
 /* help */
 dialog{border:0;border-radius:var(--r-l);padding:0;background:var(--bg);color:var(--ink);width:min(640px,calc(100vw - 32px));max-height:86vh;box-shadow:var(--shadow-2)}
+/* no keyboard, no shortcuts */
+@media(hover:none){dialog .kb{display:none}}
 dialog::backdrop{background:#000a}
 dialog .in{padding:var(--s-5);display:grid;gap:var(--s-4)}
 dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
@@ -219,14 +221,14 @@ kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5p
 </main>
 <dialog id="help" aria-labelledby="helpT"><div class="in">
   <h2 id="helpT" tabindex="-1" autofocus>How it works</h2>
-  <ul><li>Photograph the picture on the box, then your loose pieces laid face up with gaps between them.</li>
-    <li>Pieces in several places? Add up to six photos of them. A tap on the picture searches every photo. Press Photos to add, adjust or remove one.</li>
-    <li>Tap a loose piece to see where it goes, or tap a spot on the picture to find its piece. The first tap zooms in.</li>
-    <li>The arrow on the pink ring shows which side of the piece goes up.</li>
-    <li>Press It fits to mark a piece as placed. Each one you confirm helps the finder learn your photo's colours.</li>
-    <li>Your photos and progress stay on this device, so you can close the page and carry on later.</li></ul>
-  <h3>Keyboard shortcuts</h3>
-  <div class="keysheet">
+  <ul><li>Photograph the picture on the box, then your loose pieces, face up with gaps between them.</li>
+    <li>Press Photos to add more photos of pieces, up to six.</li>
+    <li>Tap a piece to see where it goes, or tap the picture to find the piece for that spot.</li>
+    <li>The arrow on the pink ring shows which side goes up.</li>
+    <li>Press It fits when you place a piece. It makes the finder better at matching your photos.</li>
+    <li>Everything stays on this device, so you can carry on later.</li></ul>
+  <h3 class="kb">Keyboard shortcuts</h3>
+  <div class="keysheet kb">
     <span><kbd>M</kbd> <kbd>L</kbd> <kbd>?</kbd></span><span>Sound, light or dark, this help</span>
     <span><kbd>+</kbd> <kbd>-</kbd> <kbd>Arrows</kbd></span><span>Zoom and move the selected photo</span>
     <span><kbd>Enter</kbd></span><span>Tap the middle of the selected photo</span>
