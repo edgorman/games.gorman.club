@@ -23,10 +23,10 @@ export class Room extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
   }
 
-  async open(code, game) {
+  async open(code, game, host) {
     await this.clear()
     const now = Date.now()
-    this.kv.put('room', { code, game, opened: now, host: null, players: [] })
+    this.kv.put('room', { code, game, opened: now, host, players: [] })
     this.kv.put('used', now)
     await this.ctx.storage.setAlarm(this.due())
   }
@@ -42,7 +42,8 @@ export class Room extends DurableObject {
     if (member.refused) return refuse(member.refused)
     const { id, key, instead } = member
     const before = this.sockets().filter((socket) => socket.deserializeAttachment().id === id)
-    if (this.sockets().length - before.length >= this.limits.devices) return refuse('full')
+    // The host always gets back in, or a full room would have nobody in control.
+    if (role !== 'host' && this.sockets().length - before.length >= this.limits.devices) return refuse('full')
     for (const socket of before) close(socket, 'replaced')
     this.kv.put('room', room)
     if (instead) this.kv.delete(`mine:${instead}`)
@@ -60,11 +61,7 @@ export class Room extends DurableObject {
   /** Finds who is joining, by the private key they were given, or adds them to `room`, `instead` of a player who has gone. */
   member(room, role, key) {
     if (role === 'stage') return { id: `stage-${crypto.randomUUID()}` }
-    if (role === 'host') {
-      if (room.host && room.host !== key) return { refused: 'host-taken' }
-      room.host ??= crypto.randomUUID()
-      return { id: 'host', key: room.host }
-    }
+    if (role === 'host') return key === room.host ? { id: 'host', key } : { refused: 'host-taken' }
     if (role !== 'player') return { refused: 'bad-message' }
     const known = room.players.find((player) => player.key === key)
     if (known) return known
@@ -121,13 +118,12 @@ export class Room extends DurableObject {
     this.tellHere(socket)
   }
 
-  async leave(socket, id) {
+  leave(socket, id) {
     const room = this.kv.get('room')
     room.players = room.players.filter((player) => player.id !== id)
     this.kv.put('room', room)
     this.kv.delete(`mine:${id}`)
     close(socket, 'left')
-    if (!this.sockets().length && !room.players.length && !room.host) return this.end()
     this.tellHere(socket)
   }
 
