@@ -131,7 +131,7 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
     }
     const dusk = c.createRadialGradient(cx - k * .25, cy - k * .3, k * .5, cx, cy, k); dusk.addColorStop(0, p.dusk.slice(0, 7) + '00'); dusk.addColorStop(1, p.dusk); c.fillStyle = dusk; c.fillRect(0, 0, w, h);
     c.restore();
-    if (group) marks(now, p, age);
+    if (group && !still) marks(now, p, age);
     for (const [id, l] of lit) if (now > l.at + 900) lit.delete(id);
     drawn();
   }

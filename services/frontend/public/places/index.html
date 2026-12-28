@@ -549,13 +549,26 @@ addEventListener('keydown', e => {
 const watch = new ResizeObserver(layout); for (const id of ['play', 'hud', 'panel']) watch.observe($(id));
 window.visualViewport?.addEventListener('resize', layout);
 for (const kind of ['focus', 'blur']) $('answer').addEventListener(kind, layout);
-// The menu has a globe of its own, which menu.js puts there afresh each time. On a phone it rises over the menu.
-let small = null, smallOn = null;
+// The menu has a globe of its own, which menu.js puts there afresh each time. On a phone the whole globe rises over the menu, and a region fits the space.
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let small = null, smallOn = null, smallLow = null, smallAt = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const spin = Menu.open() && document.querySelector('.gm-art .spin');
-  if (spin) { if (spin !== smallOn) { small = Globe(smallOn = spin, { colours, still: true }); load('maps/world.json').then(small.world, () => {}); small.space(); } const low = spin.clientHeight < 260; small.room({ top: 20, right: 16, bottom: low ? -spin.clientHeight : 20, left: 16 }); small.draw(now); }
-  else globe.draw(now);
+  if (!spin) { smallAt = now; return globe.draw(now); }
+  if (!small) { small = Globe(smallOn = spin, { colours, still: true }); load('maps/world.json').then(small.world, () => {}); small.space(); }
+  else if (spin !== smallOn) spin.replaceWith(smallOn); // the menu has drawn itself again, and the globe carries on where it was
+  const high = smallOn.clientHeight, low = high < 260 && !closeUp ? -high : 16, step = smallLow === null || calm.matches ? 1 : 1 - Math.exp((smallAt - now) / 160);
+  smallLow = (smallLow ?? low) + (low - (smallLow ?? low)) * step; smallAt = now;
+  small.room({ top: 16, right: 16, bottom: Math.abs(low - smallLow) < 1 ? low : smallLow, left: 16 }); small.draw(now);
+}
+// A press on a group turns the menu's globe to it. The neighbours of a random country are nowhere yet, so they get the whole globe.
+let closeUp = false;
+async function aim(id) {
+  const { around } = SETS.find(s => s.id === id); let got = null;
+  if (!around) try { got = await load(Places.round(id).map); } catch { /* the whole globe will do */ }
+  if (id !== setId || !small) return;
+  closeUp = !!got && got.view[2] < 90; small.show(got); if (got) small.home(1400); else small.space();
 }
 load('maps/world.json').then(globe.world, () => {}); requestAnimationFrame(frame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -573,7 +586,7 @@ Menu.page({
       multiplayer: 'Race friends with a room code. The most names wins.',
     };
   },
-  choose(name, v) { if (name === 'set') store.set('set', setId = v); else store.set('pace', pace = v); },
+  choose(name, v) { if (name === 'set') { store.set('set', setId = v); aim(v); } else store.set('pace', pace = v); },
   play(kind, isFresh) {
     if (kind === 'multiplayer') return enterRoom();
     leaveRoom(); showPlay(true);
