@@ -937,7 +937,7 @@ const Klondike = (() => {
       return {
         title: 'Stack the deck', text: 'Klondike solitaire. Build each suit from ace to king to clear the table.',
         sets: [{ name: 'draw', title: 'Solo cards drawn', value: Settings.draw, choices: [[1, 'Draw 1'], [3, 'Draw 3']] },
-          ...(phone.matches ? [{ name: 'hand', title: 'Buttons placed for', value: Settings.hand, choices: [['right', 'Right hand'], ['left', 'Left hand']] }] : [])],
+          ...(phone.matches ? [{ name: 'hand', title: 'Buttons placed for', common: true, value: Settings.hand, choices: [['right', 'Right hand'], ['left', 'Left hand']] }] : [])],
         daily: day?.on ? `Today's deal, won in ${clock(day.seconds)} with ${day.moves} moves.${run > 1 ? ` That is ${run} days in a row.` : ''}` : "Today's deal, the same for everyone. One go, drawing 1 card, and it can be won." + (run ? ` Win it to make your streak ${run + 1}.` : ''),
         solo: 'A new deal whenever you like.', resume: Klondike.saved(), more: '<div class="gm-more"><button type="button" id="menuDays">Daily calendar</button></div>'
       };

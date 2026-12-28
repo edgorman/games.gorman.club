@@ -15,15 +15,16 @@ html.at-menu main{display:none!important}
 .gm .gm-picks button{padding-inline:8px}
 .gm-picks:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
 .gm .gm-in button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.gm-modes{display:grid;gap:var(--s-3)}
+.gm-part{display:grid;gap:var(--s-4)}
+.gm-part+.gm-part,.gm-more{border-top:1px solid var(--line);padding-top:var(--s-5)}
 .gm-mode{display:grid;grid-template-columns:136px minmax(0,1fr);gap:var(--s-4);align-items:center}
 .gm-mode p{font-size:15px;line-height:1.4;color:var(--muted)}
 .gm .gm-mode>button{min-height:56px;font-size:17px}
-.gm .gm-mode:first-child>button,.gm .gm-in .go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.gm .gm-mode:first-child>button:hover,.gm .gm-in .go:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
+.gm .gm-in>p+.gm-part>.gm-mode>button,.gm .gm-in .go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.gm .gm-in>p+.gm-part>.gm-mode>button:hover,.gm .gm-in .go:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
 .gm .gm-in button:disabled{opacity:.45;cursor:not-allowed;border-style:dashed;background:none}
 .gm [data-menu-mode=resume],.gm [data-menu-mode=another]{margin-top:var(--s-2)}
-.gm-more{display:grid;gap:var(--s-3);border-top:1px solid var(--line);padding-top:var(--s-5)}
+.gm-more{display:grid;gap:var(--s-3)}
 .gm .gm-in :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .gm-art{position:relative;display:grid;place-items:center;min-height:300px;overflow:hidden;background:var(--field)}
 .gm-art>svg:not([class]){display:block;width:min(56%,46vh);height:auto;overflow:visible;fill:#000;stroke:none}

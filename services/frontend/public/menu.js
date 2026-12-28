@@ -1,4 +1,4 @@
-/* MENU. The screen every game opens to: Daily (if the game has one), Solo and Multiplayer, with the game's own choices above them.
+/* MENU. The screen every game opens to: Daily (if the game has one) first, then Solo with the game's own choices, then Multiplayer.
    Each game loads this file and menu.css. Nothing here saves anything by itself.
 
    Menu(el, game).draw()   draws the menu inside el, for a page that has routes of its own
@@ -12,7 +12,8 @@
                            a line about each. Without daily that mode is left out. Without multiplayer it is shown as coming soon,
                            and with multiplayer: false, for a game that will never have it, it is left out. resume says there is a solo
                            game to go back to, and another is the label of a second multiplayer button. more is HTML that goes last.
-                           sets: [{ name, title, value, choices: [[value, label], ...] }]
+                           sets: [{ name, title, value, choices: [[value, label], ...], common }]. They are for solo games and go with
+                           Solo, apart from a common one, which is for every mode and goes after them
    game.choose(name, value)
    game.play(mode, fresh)  mode is 'daily', 'solo' or 'multiplayer'. fresh is true for a new solo game or that second multiplayer
                            button, false to carry on with the last one if there is one
@@ -34,11 +35,12 @@ window.Menu = (() => {
     el.classList.add('gm');
     function draw() {
       const v = game.view(), held = el.contains(document.activeElement) && document.activeElement.dataset;
+      const sets = v.sets || [], part = html => html ? `<div class="gm-part">${html}</div>` : '';
       const set = s => `<div class="gm-set"><h2>${esc(s.title)}</h2><div class="gm-picks" role="group" aria-label="${esc(s.title)}">${s.choices.map(([value, label]) =>
         `<button type="button" data-menu-set="${esc(s.name)}" data-menu-value="${esc(value)}" aria-pressed="${value === s.value}">${esc(label)}</button>`).join('')}</div></div>`;
       const mode = (name, label, note, extra = '', off = '') => `<div class="gm-mode"><button type="button" data-menu-mode="${name}" aria-describedby="gm-${name}" ${off}>${label}</button><div><p id="gm-${name}">${esc(note)}</p>${extra}</div></div>`;
-      el.innerHTML = `<div class="gm-in"><h1 tabindex="-1">${esc(v.title)}</h1><p>${esc(v.text)}</p>${(v.sets || []).map(set).join('')}
-        <div class="gm-modes">${v.daily ? mode('daily', 'Daily', v.daily) : ''}${mode('solo', 'Solo', v.solo, v.resume ? '<button type="button" data-menu-mode="resume">Resume last game</button>' : '')}${v.multiplayer === false ? '' : mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled')}</div>${v.more || ''}</div>
+      el.innerHTML = `<div class="gm-in"><h1 tabindex="-1">${esc(v.title)}</h1><p>${esc(v.text)}</p>
+        ${part(v.daily && mode('daily', 'Daily', v.daily))}${part(sets.filter(s => !s.common).map(set).join('') + mode('solo', 'Solo', v.solo, v.resume ? '<button type="button" data-menu-mode="resume">Resume last game</button>' : ''))}${part(v.multiplayer !== false && mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled'))}${part(sets.filter(s => s.common).map(set).join(''))}${v.more || ''}</div>
         <div class="gm-art" aria-hidden="true">${art ? art.innerHTML : ''}</div>`;
       if (held?.menuValue) [...el.querySelectorAll('[data-menu-value]')].find(b => b.dataset.menuSet === held.menuSet && b.dataset.menuValue === held.menuValue)?.focus({ preventScroll: true });
     }
