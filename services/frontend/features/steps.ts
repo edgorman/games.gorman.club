@@ -147,3 +147,33 @@ Then(/^the bot (plays|lets the player go next|hurries|waits for the player)$/, (
   const paces: Record<string, string> = { plays: 'play', 'lets the player go next': 'linger', hurries: 'hurry', 'waits for the player': 'wait' }
   expect(world.pace).toBe(paces[does])
 })
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const weatherOn = (month: string, course: number) => {
+  window.eval(readFileSync('public/golf/weather.js', 'utf8'))
+  return window.eval('Weather').on(MONTHS.indexOf(month), course)
+}
+
+When('the weather on course {int} in {word}', (world, course: number, month: string) => {
+  world.look = () => weatherOn(month, course)
+  world.sky = world.look()
+})
+
+Then('it is the same each time it is looked up', (world) => {
+  expect(world.look()).toEqual(world.sky)
+})
+
+When('the weather on {int} courses in {word}', (world, courses: number, month: string) => {
+  weatherOn(month, 0)
+  const { on } = window.eval('Weather')
+  world.kinds = Array.from({ length: courses }, (_, course) => on(MONTHS.indexOf(month), course + 1).kind)
+})
+
+Then('about {int} in 100 have rain or snow', (world, wet: number) => {
+  const share = world.kinds.filter((kind: string) => kind === 'rain' || kind === 'snow').length / world.kinds.length
+  expect(Math.abs(share * 100 - wet)).toBeLessThan(3)
+})
+
+Then(/^(some|no) courses have (frost|snow)$/, (world, some: string, kind: string) => {
+  expect(world.kinds.includes(kind)).toBe(some === 'some')
+})
