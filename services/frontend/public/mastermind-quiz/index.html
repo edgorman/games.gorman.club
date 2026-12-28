@@ -9,10 +9,13 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js"></script>
 <script src="/results.js"></script>
+<script src="/room.js"></script>
+<script src="/party.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/results.css">
+<link rel="stylesheet" href="/party.css">
 <style>
 /* Shared design tokens for the games suite. Each game inlines this block and
    overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
@@ -108,6 +111,11 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 .log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid #fff4}
 .log b{display:block}.log .btns{display:flex;align-items:center;gap:10px;font-weight:700}
 
+/* with friends */
+#room{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+#room .log li{border-color:var(--line)}
+.asks{display:grid;gap:var(--s-3);background:var(--surface);border-radius:var(--r-m);padding:var(--s-4)}
+
 /* host remote */
 #host{max-width:1120px;margin:auto;padding-bottom:40px}
 .cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--s-5);padding:var(--s-4)}
@@ -191,6 +199,12 @@ dialog h2:focus{outline:0}
   <main id="soloMain" class="field"></main>
 </div>
 
+<div id="room" hidden>
+  <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">UK Mastermind Quiz</b><span class="sp"></span>
+    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
+  <main id="roomMain"></main>
+</div>
+
 <div id="host" hidden>
   <div id="rival" class="warn" hidden>Another window is now the host remote. <button data-do="claim">Take control here</button></div>
   <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Host remote</b><span class="sp"></span>
@@ -212,9 +226,14 @@ dialog h2:focus{outline:0}
     <li>A question that has started when time runs out can still be answered.</li>
     <li>In general knowledge the lowest scorer goes first.</li>
     <li>Playing solo, type an answer and press <kbd>Enter</kbd>. Enter on an empty box passes. Small spelling slips are allowed, and you can correct the marking after the round.</li></ul>
+  <h3>Playing with friends</h3>
+  <ul><li>Press Multiplayer. One of you starts a room and shares its code, and the others join on their own phones.</li>
+    <li>Everyone plays their specialist round at the same time, then the same general knowledge questions. The clock keeps running if your phone locks.</li>
+    <li>If a right answer is marked wrong, ask for it to count after the round. The host decides.</li></ul>
   <h3>Hosting on a TV</h3>
   <ul><li>Open the TV view, drag that window to the TV or cast the tab, then press <kbd>F</kbd> for full screen and sound.</li>
-    <li>Keep the host remote on your own screen. Both windows must be in the same browser on the same device.</li></ul>
+    <li>To use another device as the TV, press <b>TV on another device</b> on the host remote. On the TV, open this game, press Multiplayer, type the code and choose the big screen.</li>
+    <li>Keep the host remote on your own screen, because it shows the answers.</li></ul>
   <h3>Keyboard shortcuts</h3>
   <div class="keysheet">
     <span><kbd>C</kbd> <kbd>X</kbd> <kbd>P</kbd></span><span>Host: correct, wrong, pass</span>
@@ -878,23 +897,25 @@ $('menu-art').innerHTML = chair('Home');
 const builtIn = JSON.parse($('content-bank').textContent);
 let bank = store.get('bank', null); if (!bank || Quiz.validateBank(bank).length) bank = builtIn;
 let rnd = Math.random; // swapped for repeatable numbers while the daily deals its questions
-let E = Quiz.createEngine(bank, () => rnd()), used = store.get('used', {});
+let own = Quiz.createEngine(bank, () => rnd()), E = own, used = store.get('used', {});
 let pick = store.get('pick', ''); if (!bank.specialist.some(s => s.id === pick)) pick = bank.specialist[0].id;
 let route = '', wire = null, rival = false, lastSeen = 0, tvSound = false, armed = false;
+const friends = Quiz.createEngine(builtIn, () => rnd()); // friends all need the same questions, so never a loaded set
 const me = Math.random().toString(36).slice(2);
 
 /* ---- one controller each for solo and hosted games: state, undo, saving ---- */
 function controller(key, onChange) {
   const c = {
     s: null, hist: [],
-    load() { // a reload never costs time: a running clock comes back paused
+    load() { // a reload never costs time: a running clock comes back paused. With friends it keeps running
       let s = store.get(key, null); try { if (s) E.publicView(s, Date.now()); } catch { s = null; }
-      if (s?.clock?.ends) s.clock = { left: Math.max(0, s.clock.ends - (store.get(key + '_at', 0) || Date.now())), ends: null };
+      if (s?.clock?.ends && key !== 'group') s.clock = { left: Math.max(0, s.clock.ends - (store.get(key + '_at', 0) || Date.now())), ends: null };
       c.s = s; c.hist = []; return s;
     },
-    save() { store.set(key, c.s); store.set(key + '_at', Date.now()); if (c.s && key !== 'daily') { used = c.s.used; store.set('used', used); } },
+    save() { store.set(key, c.s); store.set(key + '_at', Date.now()); if (c.s && key !== 'daily' && key !== 'group') { used = c.s.used; store.set('used', used); } },
     set(s) { c.s = s; c.hist = []; c.save(); onChange(); },
     do(a) {
+      if (key === 'group') { if (a.type === 'toggle') return; rnd = Menu.random(`quiz ${c.s.seed} ${c.s.turn?.round}`); }
       if (key === 'daily') rnd = Menu.random(`quiz ${c.s.day} ${c.s.turn?.round}`);
       const before = c.s, next = E.reduce(before, a, Date.now()); rnd = Math.random; if (next === before) return;
       if (!['toggle', 'expire', 'rename', 'config', 'add', 'remove', 'subject'].includes(a.type)) c.hist = [...c.hist.slice(-39), before];
@@ -911,10 +932,11 @@ function controller(key, onChange) {
   };
   return c;
 }
-const solo = controller('solo', a => drawSolo(a)), daily = controller('daily', a => drawSolo(a)), host = controller('host', a => { if (a?.type !== 'rename') { armed = false; drawHost(); } sendView(); });
-let one = solo; // the game for one that is on screen: solo or daily
-const alone = () => route === 'solo' || route === 'daily';
-const active = () => alone() ? one : route === 'host' ? host : null;
+const solo = controller('solo', a => drawSolo(a)), daily = controller('daily', a => drawSolo(a)), group = controller('group', a => drawGroup(a)), host = controller('host', a => { if (a?.type !== 'rename') { armed = false; drawHost(); } sendView(); });
+let one = solo; // the game for one that is on screen: solo, daily, or this player's part of a game with friends
+const inRound = () => route === 'room' && !!group.s && party.game?.seed === group.s.seed && group.s.phase === 'playing';
+const alone = () => route === 'solo' || route === 'daily' || inRound();
+const active = () => alone() ? one : route === 'room' ? group : route === 'host' ? host : null;
 const play = name => { if (route === 'host' && tvOn() && tvSound) return; sound.play(name); }; // the TV plays it instead
 
 /* ---- start screen ---- */
@@ -925,6 +947,7 @@ const menu = Menu($('menu'), {
       title: 'Take the black chair', text: 'Two minutes on your specialist subject, then two and a half on general knowledge. Pass if you must, but the clock keeps running.',
       sets: [{ name: 'pick', title: 'Your solo specialist subject', value: pick, choices: bank.specialist.map(s => [s.id, s.title]) }],
       daily: done ? `You scored ${done.total} today, with ${plural(done.passes, 'pass')}.` : `Today's subject is ${subjectToday().title}. The same questions for everyone, one go each.`,
+      multiplayer: 'Everyone on their own phone. Share a code to play.',
       solo: b ? `Your best so far: ${b.total}, on ${b.subject}.` : 'Your subject, and new questions each time.', resume: !!old && old.phase !== 'final',
       more: `<div class="gm-more"><h2>Host a quiz night</h2><p>Up to six contestants. The questions go on the TV and the answers stay on your remote.</p>
         <div class="row"><button data-do="nav" data-v="host">Start hosting</button><button data-do="open" data-v="bank">Question sets</button></div></div>
@@ -968,7 +991,7 @@ function drawSolo(a) {
   if (v.phase === 'ready') html = `<p>${v.round === 'sp' ? 'Your specialist subject' : 'Round two'}</p><h1>${esc(v.subject)}</h1><p>${mins(s.cfg[v.round])} on the clock.${v.before != null ? ` You have ${plural(v.before, 'point')} so far.` : ' A pass costs nothing but time.'}</p><div><button class="go" id="soloGo" data-do="act" data-v='{"type":"start"}'>Start the clock</button></div>`;
   if (v.phase === 'playing') html = `<div class="strap"><span>${esc(v.subject)}<br>${plural(v.score, 'point')}, ${plural(v.passes, 'pass')}</span><b class="num" id="soloNum"></b></div><div class="track"><i id="soloBar"></i></div>` +
     (paused ? `<h1 class="qu">Paused</h1><div class="row"><button class="go" id="soloGo" data-do="act" data-v='{"type":"toggle"}'>Carry on</button><button data-do="act" data-v='{"type":"finish"}'>End the round</button></div>`
-      : `<h1 class="qu" aria-live="polite">${esc(E.question(E.current(s)).q)}</h1><form id="soloForm"><input type="text" id="soloText" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go">Answer</button><button type="button" data-do="soloPass">Pass</button>${v.over ? '' : '<button type="button" data-do="act" data-v=\'{"type":"toggle"}\'>Pause</button>'}</form>`) +
+      : `<h1 class="qu" aria-live="polite">${esc(E.question(E.current(s)).q)}</h1><form id="soloForm"><input type="text" id="soloText" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go">Answer</button><button type="button" data-do="soloPass">Pass</button>${v.over || s.seed ? '' : '<button type="button" data-do="act" data-v=\'{"type":"toggle"}\'>Pause</button>'}</form>`) +
     `<p class="say" role="status">${v.over ? 'Time is up, but you can finish this question.' : paused ? '' : esc(soloLine(v))}</p>`;
   if (v.phase === 'roundEnd' || v.phase === 'final') {
     const fin = v.phase === 'final', t = v.table[0], log = fin ? [] : p[v.round].log;
@@ -993,7 +1016,8 @@ function soloAnswer(pass) {
 const newSolo = () => { sound.wake(); one = solo; const s = E.create({ names: ['You'], used }); s.players[0].subject = pick; solo.set(E.reduce(s, { type: 'begin' }, Date.now())); play('intro'); go('solo'); };
 
 /* ---- host remote ---- */
-const tvOn = () => Date.now() - lastSeen < 5000;
+const tvOn = () => Date.now() - lastSeen < 5000 || cast.screens > 0;
+const cast = Party.cast('mastermind-quiz', { heard: m => { if (m) tvSound = !!m.sound; }, changed: () => { sendView(); tickHost(); } });
 const freshHost = names => E.create({ names, used, cfg: store.get('cfg', {}) });
 function drawHost() {
   const s = host.s; if (!s || route !== 'host') return;
@@ -1027,8 +1051,8 @@ function drawHost() {
       <label class="check"><input type="checkbox" id="showQ" ${s.cfg.showQ ? 'checked' : ''}>Show each question on the TV</label>${v.phase === 'final' ? '' : `<div><button data-do="abandon">${armed ? 'Tap again to end this quiz' : 'End this quiz'}</button></div>`}`);
   tickHost();
 }
-function tickHost() { const s = host.s; if (!s) return; if (s.clock) $('hostNum').textContent = mmss(E.left(s, Date.now())); draw($('hostLink'), `<i class="dot ${tvOn() ? 'on' : ''}"></i>${tvOn() ? 'TV connected' : 'TV not open'}<a class="btn" href="${esc(stageHref)}" target="_blank" rel="opener">Open TV view</a>`); }
-const sendView = () => { if (wire && route === 'host' && !rival && host.s) wire.send({ t: 'view', view: E.publicView(host.s, Date.now()) }); };
+function tickHost() { const s = host.s; if (!s) return; if (s.clock) $('hostNum').textContent = mmss(E.left(s, Date.now())); draw($('hostLink'), `<i class="dot ${tvOn() ? 'on' : ''}"></i>${tvOn() ? 'TV connected' : 'TV not open'}<a class="btn" href="${esc(stageHref)}" target="_blank" rel="opener">Open TV view</a>${cast.code ? `<span>On another device, open ${esc(location.host + location.pathname)}, press Multiplayer and type <b>${cast.code}</b> for the big screen.</span>` : '<button data-do="cast">TV on another device</button>'}`); }
+const sendView = () => { if (!wire || route !== 'host' || rival || !host.s) return; const v = E.publicView(host.s, Date.now()); wire.send({ t: 'view', view: v }); if (cast.code) cast.send(v); };
 
 /* ---- TV: knows only the public view it is sent ---- */
 let view = null, viewAt = 0, lastFx = null, lastTick = 0;
@@ -1056,46 +1080,190 @@ function tickStage() {
   if ($('stNum')) $('stNum').textContent = view.phase === 'playing' ? mmss(l) : '';
 }
 
+/* ---- with friends: everyone runs their own round, as in solo, and the host decides which round is on ----
+   party.game  { seed, phase: 'sp' | 'gk' | 'final', ids: [{ id, name, subject, out }], next, verdicts, table }
+               seed picks the questions. The shared clock counts the round, or the wait for the next one once `next` is true
+   mine        { subject, seed, phase, done, sp, gk, passes }
+   say         { asks: [{ ask, k, typed }] }   marked-down answers, for the host to decide. `ask` is "seed phase number"
+   No answer to a question is in any of it, so a big screen never has one to show. */
+const READY = 4000, NEXT = 20000, LENGTH = { sp: 120000, gk: 150000 }, ROUND = { sp: 'Specialist subjects', gk: 'General knowledge' };
+const subjectOf = id => builtIn.specialist.find(s => s.id === id) || builtIn.specialist[0];
+const int = v => Number.isInteger(v) && v > 0 && v < 100 ? v : 0;
+let ours = subjectOf(store.get('ours', pick)).id, asks = {}, lastSeenRow = {}, hurry = false, sent = '';
+const party = Party($('roomMain'), {
+  slug: 'mastermind-quiz', title: 'UK Mastermind Quiz', show, draw: () => drawGroup(), screen: drawScreen,
+  lobby: () => `<label for="mySubject">Your specialist subject<select id="mySubject">${builtIn.specialist.map(s => `<option value="${esc(s.id)}" ${s.id === ours ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}</select></label>`,
+  tag: x => subjectOf(x.data?.subject).title,
+  start(p) {
+    asks = {}; lastSeenRow = {}; sound.wake();
+    p.show({ seed: Math.random().toString(36).slice(2, 10), phase: 'sp', ids: p.players.map(x => ({ id: x.id, name: x.name, subject: subjectOf(x.data?.subject).id })), next: false, verdicts: {}, table: null }, READY + LENGTH.sp);
+  },
+  heard(p, id, said) {
+    const g = game(), x = g?.ids.find(x => x.id === id); if (!x || !Array.isArray(said?.asks)) return;
+    for (const d of said.asks.slice(0, 45)) {
+      if (typeof d?.ask !== 'string' || !d.ask.startsWith(`${g.seed} ${g.phase} `) || d.ask.length > 40) continue;
+      const key = id + ' ' + d.ask, k = String(d.k), [set, n] = k.split(':');
+      if (key in g.verdicts || asks[key] || set !== (g.phase === 'gk' ? 'gk' : x.subject) || !friends.setFor(set).questions[n]) continue;
+      asks[key] = { name: x.name, k, typed: Party.clean(d.typed, 80) };
+    }
+    p.draw();
+  },
+  sync(p) {
+    if (sent !== p.code) { sent = p.code; asks = {}; }
+    follow(p); report(p); if (p.role === 'host') steer(p);
+    $('solo').hidden = !inRound(); $('room').hidden = inRound();
+  }
+});
+function game() { // what the host sent, or null while waiting, or when it makes no sense
+  const g = party.game;
+  return g && typeof g.seed === 'string' && ['sp', 'gk', 'final'].includes(g.phase) && Array.isArray(g.ids) && g.verdicts && (g.phase !== 'final' || Array.isArray(g.table)) ? g : null;
+}
+const playing = g => g.ids.some(x => x.id === party.me);
+const tally = r => group.s?.players[0][r] ? E.count(group.s.players[0], r) : 0;
+
+// Brings this player's own round to where the host is.
+function follow(p) {
+  const g = game(), mine = g?.ids.find(x => x.id === p.me); if (!mine) return;
+  const act = type => { group.s = E.reduce(group.s, { type }, Date.now()); };
+  if (group.s?.seed !== g.seed) {
+    const s = E.create({ names: ['You'] }); s.players[0].subject = subjectOf(mine.subject).id; s.seed = g.seed; s.asked = {};
+    group.s = E.reduce(s, { type: 'begin' }, Date.now()); group.s.startAt = Date.now() + READY; group.save(); play('intro');
+  }
+  const s = group.s, log = s.players[0][s.turn.round]?.log || [];
+  if (s.phase === 'roundEnd') log.forEach((l, i) => { if (l.r === 'wrong' && g.verdicts[`${p.me} ${g.seed} ${s.turn.round} ${i}`] === true) { l.r = 'right'; group.save(); } });
+  if (g.phase !== 'sp' && s.turn.round === 'sp') {
+    if (s.phase === 'ready') act('start'); if (s.phase !== 'roundEnd') act('finish');
+    act('next'); group.s.startAt = Date.now() + READY; group.save(); play('intro');
+  }
+  if (g.phase === 'final' && group.s.phase !== 'roundEnd') { if (group.s.phase === 'ready') act('start'); act('finish'); group.save(); }
+}
+function report(p) {
+  const g = game(), s = group.s;
+  p.mine(!g || !playing(g) ? { subject: ours } : { subject: s.players[0].subject, seed: s.seed, phase: s.turn.round, done: s.phase === 'roundEnd', sp: tally('sp'), gk: tally('gk'), passes: E.allPasses(s.players[0]) });
+}
+function rows(p, g) { // best first. Someone who left keeps what they had
+  return g.ids.map(x => {
+    const now = p.players.find(y => y.id === x.id), d = now?.data?.seed === g.seed ? now.data : now ? {} : x.out || {};
+    return { id: x.id, name: Party.clean(x.name), subject: subjectOf(x.subject).title, sp: int(d.sp), gk: int(d.gk), total: int(d.sp) + int(d.gk), passes: int(d.passes), here: !!now?.here, left: !now, done: !now || d.phase === g.phase && d.done === true };
+  }).sort((a, b) => b.total - a.total || a.passes - b.passes);
+}
+function steer(p) { // the host's phone moves everyone on
+  const g = game(); if (!g || g.phase === 'final') return;
+  const all = rows(p, g), gone = g.ids.filter(x => !x.out && !p.players.some(y => y.id === x.id));
+  all.forEach(x => { if (!x.left) lastSeenRow[x.id] = { sp: x.sp, gk: x.gk, passes: x.passes }; });
+  if (gone.length) return p.show({ ...g, ids: g.ids.map(x => gone.includes(x) ? { ...x, out: lastSeenRow[x.id] || {} } : x) });
+  const ready = all.every(x => x.done) && !waiting(g).length;
+  if (ready !== g.next) return p.show({ ...g, next: ready }, ready ? NEXT : null);
+  if (ready && !p.left()) onward();
+}
+const waiting = g => Object.entries(asks).filter(([key]) => key.includes(` ${g.seed} ${g.phase} `) && !(key in g.verdicts));
+function onward() {
+  const p = party, g = game(); if (p.role !== 'host' || !g || g.phase === 'final') return;
+  if (!g.next && !hurry) { hurry = true; p.draw(); setTimeout(() => { hurry = false; if (route === 'room') p.draw(); }, 4000); return; }
+  hurry = false; asks = {};
+  if (g.phase === 'sp') p.show({ ...g, phase: 'gk', next: false }, READY + LENGTH.gk);
+  else p.show({ ...g, phase: 'final', next: false, table: rows(p, g).map(({ id, name, subject, sp, gk, total, passes }) => ({ id, name, subject, sp, gk, total, passes })) }, null);
+}
+function rule(key, yes) { const g = game(); if (g && asks[key]) { delete asks[key]; party.show({ ...g, verdicts: { ...g.verdicts, [key]: yes } }); } }
+function askAgain() { // until the host has decided
+  const g = game(), s = group.s; if (!g || party.role !== 'player' || s?.seed !== g.seed || s.phase !== 'roundEnd') return;
+  const list = Object.keys(s.asked).filter(ask => ask.startsWith(`${g.seed} ${g.phase} `) && !(`${party.me} ${ask}` in g.verdicts)).map(ask => { const l = s.players[0][s.turn.round].log[ask.split(' ')[2]]; return { ask, k: l.k, typed: l.typed }; });
+  if (list.length) party.say({ asks: list });
+}
+const tableOf = (all, live) => `<table class="pt-table"><thead><tr><th scope="col">Player</th><th scope="col">Specialist</th><th scope="col">General</th><th scope="col">Passes</th><th scope="col">Total</th></tr></thead><tbody>${all.map(x => `<tr class="${x.id === party.me ? 'me' : ''}"><th scope="row">${esc(x.name)}<small>${esc(x.subject)}${!live ? '' : x.left ? ', left' : !x.here ? ', away' : x.done ? ', finished' : ', playing'}</small></th><td>${int(x.sp)}</td><td>${int(x.gk)}</td><td>${int(x.passes)}</td><td><b>${int(x.total)}</b></td></tr>`).join('')}</tbody></table>`;
+const winnersOf = all => { const names = all.filter(x => x.total === all[0].total && x.passes === all[0].passes).map(x => Party.clean(x.name)); return names.length > 2 ? `A ${names.length}-way tie` : names.length > 1 ? names.join(' and ') + ' tie' : names[0] + ' wins'; };
+function drawGroup(a) {
+  const p = party, g = game(), s = group.s; if (a) return p.draw(); // the round itself moved: everything follows from there
+  if (!g) return;
+  const boss = p.role === 'host', leave = `<div class="pt-row"><button type="button" id="gLeave" data-party="leave">${boss ? 'Close the room' : 'Leave the room'}</button></div>`;
+  if (g.phase === 'final') {
+    if (drawn.get(p) !== g.seed) { drawn.set(p, g.seed); play('win'); }
+    return p.put(`<div class="pt-in"><h1>${g.table.length ? esc(winnersOf(g.table)) : 'The end'}</h1>${tableOf(g.table)}<div class="pt-row">${boss ? '<button type="button" class="go" id="gOver" data-do="over">Play again</button>' : `<p role="status">${esc(p.hostName)} can start another game in this room.</p>`}</div>${leave}</div>`, 'final');
+  }
+  const all = rows(p, g), late = all.filter(x => !x.done).map(x => x.name);
+  const wait = g.next ? `${g.phase === 'sp' ? 'General knowledge starts' : 'The final scores come'} in <b id="gNum"></b> seconds.` : late.length ? `Still playing: ${esc(late.join(', '))}.` : 'The host is checking an answer.';
+  if (!playing(g)) return p.put(`<div class="pt-in"><h1>A game is on</h1><p>You are in the room, and will play in the next one.</p>${tableOf(all, true)}${leave}</div>`, 'watch');
+  if (s.phase === 'playing') return drawSolo(drawn.get(group) === s.fx.n ? undefined : (drawn.set(group, s.fx.n), { type: s.turn.over && s.fx.name === 'time' ? 'expire' : 'judge' }));
+  const r = s.turn.round, title = r === 'sp' ? subjectOf(s.players[0].subject).title : ROUND.gk;
+  if (s.phase === 'ready') return p.put(`<div class="pt-in"><p>${r === 'sp' ? 'Your specialist subject' : 'Round two, the same questions for everyone'}</p><h1>${esc(title)}</h1><p>${mins(LENGTH[r] / 1000)} on the clock, starting in <b class="num" id="gNum"></b></p></div>`, 'ready' + r);
+  const log = s.players[0][r].log, pending = boss ? waiting(g) : [];
+  const mark = (l, i) => {
+    const ask = `${g.seed} ${r} ${i}`, said = g.verdicts[`${p.me} ${ask}`];
+    if (l.r !== 'wrong') return { right: 'Correct', pass: 'Pass' }[l.r];
+    if (boss) return 'Wrong' + act({ type: 'overrule', i }, 'Count it');
+    return said === false ? 'Wrong. The host agreed' : s.asked[ask] ? 'Asked the host' : `Wrong<button data-do="ask" data-v="${esc(ask)}">Ask for it to count</button>`;
+  };
+  p.put(`<div class="pt-in"><h1>${esc(title)}: ${plural(tally(r), 'point')}</h1><p role="status">${wait}</p>
+    <div>${pending.length ? `<div class="asks"><h2>Should these count?</h2>${pending.map(([key, x]) => { const q = E.question(x.k); return `<div><p><b>${esc(x.name)}</b> said “${esc(x.typed)}”</p><p>${esc(q.q)} <b>${esc(q.a)}</b></p><div class="pt-row"><button data-do="allow" data-v="${esc(key)}">Count it</button><button data-do="refuse" data-v="${esc(key)}">No</button></div></div>`; }).join('')}</div>` : ''}</div>
+    <div class="pt-row">${boss ? `<button type="button" class="${g.next ? 'go' : ''}" id="gOn" data-do="onward">${g.next ? (g.phase === 'sp' ? 'Start general knowledge now' : 'Show the final scores now') : hurry ? 'Tap again to move everyone on' : 'Move on without waiting'}</button>` : ''}</div>
+    ${tableOf(all, true)}<h2>Your answers</h2>
+    <div>${log.length ? `<ul class="log">${log.map((l, i) => { const q = E.question(l.k); return `<li><span>${esc(q.q)}<b>${esc(q.a)}</b>${l.typed ? `You said: ${esc(l.typed)}` : ''}</span><span class="btns">${mark(l, i)}</span></li>`; }).join('')}</ul>` : '<p>No questions answered this time.</p>'}</div>${leave}</div>`, 'end' + r);
+  tickGroup();
+}
+function tickGroup() {
+  const g = game(), s = group.s; if (!g || !party.ready) return;
+  if (g.phase !== 'final' && playing(g) && s?.phase === 'ready' && s.seed === g.seed && Date.now() >= s.startAt) return group.do({ type: 'start' });
+  if (party.role === 'host') steer(party);
+  if ($('gNum')) $('gNum').textContent = Math.max(0, Math.ceil((s.phase === 'ready' ? s.startAt - Date.now() : party.left()) / 1000));
+}
+function drawScreen(p) { // the big screen
+  if (p.cast) { if (p.cast.fx && Array.isArray(p.cast.table) && p.cast !== view) watch(p.cast); return; }
+  const g = game(); view = null;
+  if (!p.ready) { draw($('stMain'), hero('UK Mastermind Quiz', [p.status])); draw($('stStrip'), ''); return tickStage(); }
+  if (!g) { const n = p.players.map(x => x.name); draw($('stMain'), hero(p.code, [`Open ${location.host + location.pathname} on your phone, press Multiplayer and type this code.`, n.length ? n.join(', ') : 'Waiting for the first player'])); draw($('stStrip'), ''); return tickStage(); }
+  const fin = g.phase === 'final', all = fin ? g.table : rows(p, g);
+  if (!fin) view = { phase: 'playing', left: p.left(), running: true, length: g.next ? NEXT : LENGTH[g.phase] };
+  viewAt = Date.now();
+  draw($('stMain'), `<div class="board"><h2>${fin && all.length ? esc(winnersOf(all)) : ROUND[g.phase] || 'The end'}</h2><div class="r h"><span>Player</span><span>Specialist</span><span>General</span><span>Passes</span><span>Total</span></div>${all.map(x => `<div class="r"><span>${esc(x.name)}</span><span>${int(x.sp)}</span><span>${int(x.gk)}</span><span>${int(x.passes)}</span><b class="num">${int(x.total)}</b></div>`).join('')}</div>`);
+  const busy = all.filter(x => !x.done).length;
+  draw($('stStrip'), fin ? '' : `<div class="strip"><div><b>${g.next ? (g.phase === 'sp' ? 'General knowledge is next' : 'The final scores are next') : busy ? `${busy} still playing` : 'Checking an answer'}</b>Room ${esc(p.code)}</div><div class="n"><span class="num" id="stNum"></span></div></div>`);
+  tickStage();
+}
+
 /* ---- wiring between the two windows ---- */
 const audible = () => sound.on && sound.ctx?.state === 'running';
-const here = t => wire?.send({ t, sound: audible() });
+const here = t => { if (route === 'screen') party.say({ sound: audible() }); else wire?.send({ t, sound: audible() }); };
+const watch = v => { view = v; viewAt = Date.now(); if (lastFx != null && v.fx.n !== lastFx) sound.play(v.fx.name); lastFx = v.fx.n; drawStage(); };
 function onWire(m) {
   if (!m) return;
-  if (route === 'stage' && m.t === 'view') { view = m.view; viewAt = Date.now(); if (lastFx != null && m.view.fx.n !== lastFx) sound.play(m.view.fx.name); lastFx = m.view.fx.n; drawStage(); }
+  if (route === 'stage' && m.t === 'view') watch(m.view);
   if (route === 'stage' && m.t === 'ping') here('here');
   if (route !== 'host') return;
-  if (m.t === 'claim' && m.id !== me) { rival = true; $('rival').hidden = false; }
+  if (m.t === 'claim' && m.id !== me) { rival = true; cast.close(); $('rival').hidden = false; }
   if (m.t === 'hello' || m.t === 'here') { const was = tvOn(); lastSeen = Date.now(); tvSound = m.sound; if (m.t === 'hello' || !was) sendView(); tickHost(); }
   if (m.t === 'bye') { lastSeen = 0; tickHost(); }
 }
-const claim = () => { rival = false; $('rival').hidden = true; if (!host.load()) host.set(freshHost(['Contestant 1', 'Contestant 2'])); wire.send({ t: 'claim', id: me }); wire.send({ t: 'ping' }); drawHost(); sendView(); };
+const claim = () => { rival = false; $('rival').hidden = true; if (!host.load()) host.set(freshHost(['Contestant 1', 'Contestant 2'])); wire.send({ t: 'claim', id: me }); wire.send({ t: 'ping' }); cast.resume(); drawHost(); sendView(); };
 
 /* ---- routes ---- */
 const go = r => { if (location.hash.slice(1) === r) show(); else location.hash = r; };
 function show() {
-  const to = location.hash.slice(1), next = ['daily', 'solo', 'host', 'stage'].includes(to) ? to : '';
+  const to = location.hash.slice(1), next = /^multiplayer(\/|$)/.test(to) ? 'room' : /^screen\//.test(to) ? 'screen' : ['daily', 'solo', 'host', 'stage'].includes(to) ? to : '';
   if (route === 'stage' && next !== 'stage') here('bye');
   if (alone() && next !== route && one.s?.clock?.ends) one.do({ type: 'toggle' });
   if (route === 'host' && next !== 'host' && !rival && host.s?.clock?.ends) host.do({ type: 'toggle' });
-  const was = route; route = next;
-  for (const id of ['home', 'solo', 'host', 'stage']) $(id).hidden = id !== (alone() ? 'solo' : route || 'home');
-  $('stageBtn').hidden = route !== 'stage';
+  if (route === 'host' && next !== 'host') cast.close();
+  if (['room', 'screen'].includes(route) && !['room', 'screen'].includes(next)) party.close();
+  const was = route; route = next; E = ['room', 'screen'].includes(route) ? friends : own;
+  for (const id of ['home', 'solo', 'room', 'host', 'stage']) $(id).hidden = id !== (alone() ? 'solo' : route === 'screen' ? 'stage' : route || 'home');
+  $('stageBtn').hidden = route !== 'stage' && route !== 'screen';
   if ((route === 'host' || route === 'stage') && !wire) { wire = createTransport(); wire.onMessage(onWire); }
   if (route === '') { menu.draw(); if (was) { scrollTo(0, 0); $('menu').querySelector('h1').focus({ preventScroll: true }); } }
   if (route === 'daily') openDaily();
   if (route === 'solo') { one = solo; if (!solo.s) solo.load(); drawSolo(); }
   if (route === 'host') claim();
   if (route === 'stage') { drawStage(); here('hello'); }
+  if (route === 'room' || route === 'screen') { view = null; lastFx = null; if (route === 'room') { one = group; if (!group.s) group.load(); } party.open(location.hash); }
 }
 addEventListener('hashchange', show);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !route) menu.draw(); });
 addEventListener('pagehide', () => { if (route === 'stage') here('bye'); active()?.s && !rival && active().save(); });
 
 setInterval(() => {
-  if (alone()) tickSolo(); if (route === 'host') tickHost(); if (route === 'stage') tickStage();
+  if (alone()) tickSolo(); if (route === 'host') tickHost(); if (route === 'stage' || route === 'screen') tickStage(); if (route === 'room') tickGroup();
   const c = active(); if (c?.s?.phase === 'playing' && c.s.clock.ends && !(route === 'host' && rival) && !E.left(c.s, Date.now())) c.do({ type: 'expire' });
 }, 100);
-setInterval(() => { if (route === 'host' && !rival) wire.send({ t: 'ping' }); const c = active(); if (c?.s?.clock?.ends && !(route === 'host' && rival)) store.set((route) + '_at', Date.now()); }, 1500);
+setInterval(() => { if (route === 'room') askAgain(); if (route === 'screen') here(); if (route === 'host' && !rival) wire.send({ t: 'ping' }); const c = active(); if (c?.s?.clock?.ends && !(route === 'host' && rival)) store.set((route) + '_at', Date.now()); }, 1500);
 
 /* ---- sound and look ---- */
 const ICON = { son: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>', soff: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5m0-5-5 5"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>' };
@@ -1109,7 +1277,7 @@ siteTheme.subscribe(chrome);
 
 /* ---- question sets ---- */
 function useBank(b, custom) {
-  bank = b; E = Quiz.createEngine(b); custom ? store.set('bank', b) : store.del('bank');
+  bank = b; E = own = Quiz.createEngine(b, () => rnd()); custom ? store.set('bank', b) : store.del('bank');
   used = {}; for (const k of ['used', 'solo', 'daily', 'host']) store.del(k);
   for (const c of [solo, daily, host]) { c.s = null; c.hist = []; } pick = b.specialist[0].id; $('bank').close(); toast('Questions loaded'); show();
 }
@@ -1120,10 +1288,13 @@ $('bankFile').onchange = async e => { const f = e.target.files[0]; if (f) $('ban
 const DO = {
   share: () => Results.send(soloText()).then(r => r === 'copied' && toast('Result copied')),
   nav: go, act: v => { if (!(route === 'host' && rival)) active()?.do(JSON.parse(v)); }, undo: () => !rival && host.undo(), claim,
+  ask: v => { group.s.asked = { ...group.s.asked, [v]: true }; group.save(); askAgain(); party.draw(); },
+  allow: v => rule(v, true), refuse: v => rule(v, false), onward, over: () => party.show(null, null),
   soloNew: newSolo, soloPass: () => soloAnswer(true),
   again: () => host.set(freshHost(host.s.players.map(p => p.name))),
   abandon: () => { if (armed) return host.set(freshHost(host.s.players.map(p => p.name))); armed = true; drawHost(); setTimeout(() => { armed = false; drawHost(); }, 4000); },
-  sound: () => { sound.on = !sound.on; store.set('sound', sound.on); chrome(); sound.play('right'); if (route === 'stage') here('here'); },
+  sound: () => { sound.on = !sound.on; store.set('sound', sound.on); chrome(); sound.play('right'); if (route === 'stage' || route === 'screen') here('here'); },
+  cast: () => cast.open().catch(e => toast(e.message)),
   look: () => siteTheme.toggle(),
   open: v => { if (alone() && one.s?.clock?.ends) one.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); if (v === 'stats') drawStats(); $(v).showModal(); }, close: () => document.querySelector('dialog[open]')?.close(),
   full: () => { $('stageBtn').hidden = true; setTimeout(() => here('here'), 200); document.documentElement.requestFullscreen?.().catch(() => {}); },
@@ -1137,6 +1308,7 @@ addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'soloF
 addEventListener('input', e => { if (e.target.dataset.name) { host.do({ type: 'rename', id: +e.target.dataset.name, name: e.target.value }); } });
 addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'mySubject') { ours = t.value; store.set('ours', ours); party.draw(); }
   if (t.dataset.subj) host.do({ type: 'subject', id: +t.dataset.subj, subject: t.value });
   if (t.dataset.cfg) host.do({ type: 'config', key: t.dataset.cfg, value: +t.value });
   if (t.id === 'showQ') host.do({ type: 'config', key: 'showQ', value: t.checked });
@@ -1150,7 +1322,7 @@ addEventListener('keydown', e => {
   if (alone() && k === 'escape') return one.do({ type: 'toggle' });
   if (/^(input|textarea|select)$/i.test(e.target.tagName) && e.target.type !== 'checkbox') return;
   if (k === 'm') return DO.sound(); if (k === 'l') return DO.look(); if (k === '?') { e.preventDefault(); return DO.open('help'); }
-  if (route === 'stage' && k === 'f') return DO.full();
+  if ((route === 'stage' || route === 'screen') && k === 'f') return DO.full();
   if (route !== 'host' || rival) return;
   const p = host.s.phase, map = { c: { type: 'judge', result: 'right' }, x: { type: 'judge', result: 'wrong' }, p: { type: 'judge', result: 'pass' }, r: { type: 'reveal' }, n: { type: 'next' } };
   if (k === ' ' && (p === 'ready' || p === 'playing')) { e.preventDefault(); if (e.target.closest?.('button')) e.target.blur(); host.do({ type: p === 'ready' ? 'start' : 'toggle' }); }

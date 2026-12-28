@@ -9,6 +9,7 @@
 //   room.say(data)      player or stage: to the host. Lost if the connection is down
 //   room.leave()        for good. The host's ends the room for everyone
 //   room.close()        this page only, which can come back
+//   Room.has('chess', 'host', code)   is this browser that room's host, or one of its players?
 //
 // `on` gets the messages listed in services/realtime/worker/room.js, and {t: 'lost'} when the connection drops.
 // It comes back by itself, with another 'welcome'. After 'bye' it doesn't.
@@ -51,6 +52,10 @@
 
   function storeFor(game, role) {
     return 'games_' + game + '_room_' + role;
+  }
+
+  function has(game, role, code) {
+    return !!remembered(storeFor(game, role), code);
   }
 
   function open(game) {
@@ -192,5 +197,5 @@
     };
   }
 
-  window.Room = { open: open, find: find, join: join, WHY: WHY };
+  window.Room = { open: open, find: find, has: has, join: join, WHY: WHY };
 })();

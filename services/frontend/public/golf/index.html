@@ -84,11 +84,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #marks i{display:grid;place-items:center;height:100%;font-size:19px;font-style:normal;line-height:1}
 #marks b{position:absolute;left:21px;top:-8px;display:flex;align-items:center;justify-content:center;gap:2px;height:18px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#10181a;font-size:12px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 #windA{width:13px;height:13px;fill:currentColor}
-#board{position:static;padding:7px 10px;font-size:13px;line-height:1.2;box-shadow:var(--shadow-2);max-width:min(230px,50vw)}
+#board{position:static;padding:7px 10px;font-size:13px;line-height:1.2;box-shadow:var(--shadow-2);}
 .who{table-layout:auto;border-spacing:0 2px}
 .who th,.who td{height:auto;padding:0 0 0 9px;font-size:inherit;color:inherit;text-align:right;white-space:nowrap}
 .who thead th{color:var(--muted);font-weight:500}
-.who tbody th{padding-left:0;text-align:left;width:auto;font-weight:500;overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%}
+.who tbody th{padding-left:2px;text-align:left;width:auto;font-weight:500}
 .who td b{font-weight:700}
 .who i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;box-shadow:0 0 0 1px var(--ink)}
 .who .me th{font-weight:700}
@@ -1048,11 +1048,11 @@ function playLive(code, s) {
 }
 function drawBoard() { // the best score so far is first, then whoever is further round
   $('board').hidden = !G?.live; $('cBoard').hidden = !G?.live; if (!G?.live) return; const all = [{ who: G.who, scores: G.scores, me: true, here: true }, ...[...others].map(([id, d]) => ({ ...d, here: here.includes(id) }))].map(d => ({ ...d, k: d.scores.length, d: sum(d.scores) - sum(G.pars.slice(0, d.scores.length)) })).sort((a, z) => !a.k - !z.k || a.d - z.d || z.k - a.k);
-  const table = l => `<table class="who"><thead><tr><th scope="col" style="text-align:left;padding:0">Player</th><th scope="col">Score</th><th scope="col">Hole</th></tr></thead><tbody>${l.map(d => `<tr class="${d.me ? 'me' : ''}${d.here || d.k === HOLES ? '' : ' away'}"><th scope="row"><i style="background:${d.me ? '#fff' : TINTS[d.who % TINTS.length]}"></i>${NAMES[d.who]}${d.me ? ' (you)' : ''}</th><td><b>${d.k ? vsPar(d.d) : '–'}</b></td><td>${d.k === HOLES ? 'Done' : d.k + 1}</td></tr>`).join('')}</tbody></table>`;
+  const table = l => `<table class="who"><thead><tr><th scope="col" style="text-align:left;padding:0 0 0 2px">Player</th><th scope="col">Score</th><th scope="col">Hole</th></tr></thead><tbody>${l.map(d => `<tr class="${d.me ? 'me' : ''}${d.here || d.k === HOLES ? '' : ' away'}"><th scope="row"><i style="background:${d.me ? '#fff' : TINTS[d.who % TINTS.length]}"></i>${NAMES[d.who]}${d.me ? '<span class="sr"> (you)</span>' : ''}</th><td><b>${d.k ? vsPar(d.d) : '–'}</b></td><td>${d.k === HOLES ? 'Done' : d.k + 1}</td></tr>`).join('')}</tbody></table>`;
   const most = view.w < 700 || view.h < 560 ? 4 : 8, mine = all.findIndex(d => d.me), short = all.length <= most ? all : mine < most ? all.slice(0, most) : [...all.slice(0, most - 1), all[mine]], note = G.gone ? 'This round has closed' : !online ? 'Connecting…' : all.length === 1 ? 'Nobody else yet' : all.length > short.length ? `and ${all.length - short.length} more` : '';
   $('board').innerHTML = table(short) + (note ? `<p>${note}</p>` : ''); $('cBoard').innerHTML = table(all);
 }
-$('cAgain').onclick = () => { const code = G.live; $('card').close(); $('banner').hidden = true; findRound(code); }; $('lAgain').onclick = () => startLive(false); $('lSolo').onclick = () => { location.hash = 'solo'; }; $('lMenu').onclick = () => { stopLive(); location.hash = ''; }; $('lobby').addEventListener('cancel', e => { e.preventDefault(); $('lMenu').click(); });
+$('cAgain').onclick = () => { const code = G.live; G.reopened = false; set('intro'); $('card').close(); $('banner').hidden = true; findRound(code); }; $('lAgain').onclick = () => startLive(false); $('lSolo').onclick = () => { location.hash = 'solo'; }; $('lMenu').onclick = () => { stopLive(); location.hash = ''; }; $('lobby').addEventListener('cancel', e => { e.preventDefault(); $('lMenu').click(); });
 
 /* ---- header and buttons ---- */
 const icon = p => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, bSound = $('bSound'), bLook = $('bLook');
