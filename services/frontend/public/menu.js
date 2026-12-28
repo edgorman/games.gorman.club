@@ -22,11 +22,12 @@
    Menu.today()            the player's own date, as 2026-12-28
    Menu.random(text, at)   repeatable numbers from 0 to 1, for a daily game. Save `at` with the game to carry on after a reload */
 window.Menu = (() => {
-  const root = document.documentElement, ROUTE = /^#(daily|solo|multiplayer)$/;
+  const root = document.documentElement, ROUTE = /^#(daily|solo|multiplayer)$/, ROOM = /^#(multiplayer|screen)\/[a-z]{4}$/i; // party.js's own addresses
+  const modeIn = hash => ROOM.test(hash) ? 'multiplayer' : ROUTE.exec(hash)?.[1] || '';
   let letters = true;
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isOpen = () => root.classList.contains('at-menu');
-  if (document.currentScript?.hasAttribute('data-page') && !ROUTE.test(location.hash)) root.classList.add('at-menu');
+  if (document.currentScript?.hasAttribute('data-page') && !modeIn(location.hash)) root.classList.add('at-menu');
 
   function Menu(el, game) {
     const art = document.getElementById('menu-art');
@@ -58,7 +59,7 @@ window.Menu = (() => {
     el.setAttribute('role', 'main'); link.closest('header').after(el);
     const menu = Menu(el, { ...game, play(next, fresh) { history.pushState(null, '', '#' + next); show(fresh); } });
     function show(fresh = false) {
-      const at = ROUTE.exec(location.hash)?.[1] || '', next = at === 'multiplayer' && !game.view().multiplayer ? '' : at, was = mode; if (next === was) return;
+      const at = modeIn(location.hash), next = at === 'multiplayer' && !game.view().multiplayer ? '' : at, was = mode; if (next === was) return;
       mode = next; document.querySelectorAll('dialog[open]').forEach(d => d.close());
       root.classList.toggle('at-menu', !next); el.hidden = !!next;
       link.href = next ? '#' : '/'; link.title = next ? 'Back to the menu' : 'All games'; link.setAttribute('aria-label', link.title);

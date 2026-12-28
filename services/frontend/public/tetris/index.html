@@ -9,10 +9,14 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/room.js"></script>
+<script src="/party.js"></script>
+<script src="/tetris/engine.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/results.css">
+<link rel="stylesheet" href="/party.css">
 <style>
 /* Shared design tokens for the games suite. Each game inlines this block and
    overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
@@ -149,6 +153,48 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
   .cover{gap:6px;padding:6px}.cover:has([data-do=share]) .pick{display:none}
   .pad [data-act=drop]{order:1;grid-column:2}
 }
+.no-pad .pad{display:none}
+/* a phone held upright without the buttons: the boxes go above the well, which gets the whole width */
+@media(max-width:640px) and (orientation:portrait){
+  .touch.no-pad .table{width:100%;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .touch.no-pad .side{flex-direction:row;align-items:center;height:auto;gap:8px;grid-row:1}
+  .touch.no-pad .side:last-child{grid-column:2}
+  .touch.no-pad .well{grid-row:2;grid-column:1/-1;justify-self:center}
+  .touch.no-pad .side .box{width:auto;flex:none;padding:6px}
+  .touch.no-pad .nums2{flex:1;grid-template-columns:1fr 1fr;gap:2px 8px}
+  .touch.no-pad .nums2 dt{font-size:12px}.touch.no-pad .nums2 .meter{height:4px;margin-top:2px}
+  .touch.no-pad #pause{width:44px;margin:0;flex:none}
+}
+.keyset{min-height:44px;min-width:104px;padding:4px 8px;border:1px solid var(--line);border-radius:var(--r-s);text-align:left}
+.keyset:hover{background:var(--surface)}.keyset.on{background:var(--accent);color:var(--on-accent);font-weight:700}
+dialog .kb>:not(h3){margin-bottom:var(--s-2)}
+dialog .note:empty{display:none}
+
+/* ---- a race ---- */
+#room{flex:1;min-height:0}
+.pt :is(input,select){user-select:text;-webkit-user-select:text}
+.racing #pause{display:none}
+.racing .pt-bar{top:68px;bottom:auto}
+.rivals{display:flex;justify-content:center;gap:8px;max-width:100%}
+.rivals figure,.wells figure{margin:0;display:grid;justify-items:center;gap:3px;text-align:center}
+.rivals figure{flex:0 1 88px}
+.rivals canvas,.wells canvas{display:block;border-radius:4px;background:var(--well)}
+.rivals figcaption{width:100%;font-size:14px;line-height:1.2}
+.rivals b,.rivals small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rivals small{font-size:12px;color:var(--soft)}.rivals small:empty{display:none}
+.rivals .out canvas,.wells .out canvas{opacity:.35}
+.pt .pt-in.wide{width:min(100%,1400px)}
+.wells{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s-5)}
+.wells canvas{box-shadow:0 0 0 4px var(--field)}
+.wells figure{gap:10px}.wells figcaption{font-size:20px;line-height:1.25}.wells b,.wells small{display:block}.wells small{font-size:16px;color:var(--muted)}
+@media(min-width:900px) and (min-height:481px){
+  .racing:not(.touch) main{flex-direction:row;gap:var(--s-5)}
+  .racing:not(.touch) .rivals{order:1;display:grid;grid-auto-flow:row}.rivals.many{grid-template-columns:auto auto}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .rivals{position:fixed;top:50px;left:max(10px,env(safe-area-inset-left));max-width:190px;flex-wrap:wrap;justify-content:flex-start}
+  .rivals figure{flex:none;width:40px}.rivals small{display:none}.rivals figcaption{font-size:12px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}}
 /* a tap anywhere in the track's height counts */
@@ -183,13 +229,14 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
   </div>
 </header>
 
-<main>
+<main id="play">
+  <div class="rivals" id="rivals" hidden></div>
   <div class="table" id="table">
     <div class="side">
-      <button class="box" id="hold" aria-label="Hold piece" title="Hold (C)"><small>Hold</small><canvas id="holdC"></canvas></button>
+      <button class="box" id="hold" aria-label="Hold piece" title="Hold"><small>Hold</small><canvas id="holdC"></canvas></button>
       <dl class="nums2">
         <div><dt>Score</dt><dd id="score">0</dd></div>
-        <div><dt>Best</dt><dd id="best">0</dd></div>
+        <div><dt id="bestT">Best</dt><dd id="best">0</dd></div>
         <div><dt>Level</dt><dd id="level">1</dd><dd class="meter" aria-hidden="true"><i id="meter"></i></dd></div>
         <div><dt>Lines</dt><dd id="lines">0</dd></div>
       </dl>
@@ -209,218 +256,11 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
     <div><button data-act="left" aria-label="Left"><svg class="ico"><use href="#i-left"/></svg></button><button data-act="right" aria-label="Right"><svg class="ico"><use href="#i-right"/></svg></button><button data-act="soft" aria-label="Down"><svg class="ico"><use href="#i-down"/></svg></button></div>
     <div><button data-act="drop" aria-label="Drop"><svg class="ico"><use href="#i-drop"/></svg></button><button data-act="ccw" aria-label="Turn left"><svg class="ico"><use href="#i-ccw"/></svg></button><button data-act="cw" aria-label="Turn right"><svg class="ico"><use href="#i-cw"/></svg></button></div>
   </div>
-  <div class="sr" id="say" aria-live="polite"></div>
-</main>
+  </main>
+<div id="room" role="main" hidden></div>
+<div class="sr" id="say" aria-live="polite"></div>
 <dialog id="dlg" aria-labelledby="dlgT"><div class="in" id="dlgB"></div></dialog>
 <script>
-// The rules: no DOM, no sound, no clock. The app calls the moves and step(ms), then reads `events`.
-const COLS = 10, ROWS = 40, HIDDEN = 20;          // rows above HIDDEN are the unseen space over the well
-const CLEAR_MS = 260, LOCK_MS = 500, MAX_RESETS = 15, SOFT_MS = 40, TOP_LEVEL = 20;
-const UP = 1, RIGHT = 2, DOWN = 4, LEFT = 8;      // which neighbours a cell is joined to
-const KINDS = 'IOTSZJL';
-const BOXES = {
-  I: ['....', 'XXXX', '....', '....'], O: ['XX', 'XX'], T: ['.X.', 'XXX', '...'], S: ['.XX', 'XX.', '...'],
-  Z: ['XX.', '.XX', '...'], J: ['X..', 'XXX', '...'], L: ['..X', 'XXX', '...'],
-};
-// SHAPES[kind][turn] is four [x, y, joins] cells.
-const SHAPES = Object.fromEntries(Object.entries(BOXES).map(([kind, box]) => {
-  const n = box.length;
-  let cells = box.flatMap((row, y) => [...row].flatMap((c, x) => (c === 'X' ? [[x, y]] : [])));
-  const turns = [];
-  for (let t = 0; t < 4; t++) {
-    const has = (x, y) => cells.some(c => c[0] === x && c[1] === y);
-    turns.push(cells.map(([x, y]) => [x, y, has(x, y - 1) * UP | has(x + 1, y) * RIGHT | has(x, y + 1) * DOWN | has(x - 1, y) * LEFT]));
-    cells = cells.map(([x, y]) => [n - 1 - y, x]);
-  }
-  return [kind, turns];
-}));
-// Super Rotation System kicks for a clockwise turn out of each state, y pointing up. Anticlockwise is the same negated.
-const KICKS = [[[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
-  [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]]];
-const KICKS_I = [[[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]], [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
-  [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]], [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]]];
-
-const gravityMs = level => 800 * 0.8 ** (Math.min(level, TOP_LEVEL) - 1);
-
-class Game {
-  constructor({ startLevel = 1, random = Math.random } = {}) {
-    this.random = random;
-    this.events = [];
-    this.s = { grid: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), queue: [], hold: null, held: false,
-      piece: null, startLevel, score: 0, lines: 0, combo: -1, chain: false, clearing: null, clearT: 0,
-      fallT: 0, lockT: 0, resets: 0, lowest: 0, turned: 0, count: 0, over: false };
-    this.spawn();
-  }
-  static load(state, random = Math.random) {
-    const g = Object.create(Game.prototype);
-    g.random = random; g.events = []; g.s = state;
-    return g;
-  }
-  get level() { return this.s.startLevel + Math.floor(this.s.lines / 10); }
-  emit(type, data) { this.events.push({ type, ...data }); }
-
-  fill() {
-    while (this.s.queue.length < 7) {
-      const bag = [...KINDS];
-      for (let i = 6; i > 0; i--) { const j = Math.floor(this.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
-      this.s.queue.push(...bag);
-    }
-  }
-  spawn(kind) {
-    const s = this.s;
-    if (!kind) { this.fill(); kind = s.queue.shift(); this.fill(); }
-    s.piece = { kind, turn: 0, x: kind === 'O' ? 4 : 3, y: HIDDEN - 2 };
-    s.fallT = s.lockT = s.resets = s.turned = 0;
-    s.lowest = s.piece.y;
-    s.count++;
-    if (!this.fits(s.piece)) return this.end();
-    if (this.fits({ ...s.piece, y: s.piece.y + 1 })) s.lowest = ++s.piece.y;
-  }
-  end() { this.s.over = true; this.emit('over'); }
-
-  solid(x, y) { return x < 0 || x >= COLS || y >= ROWS || (y >= 0 && this.s.grid[y][x] !== 0); }
-  fits(p) { return SHAPES[p.kind][p.turn].every(([x, y]) => !this.solid(p.x + x, p.y + y)); }
-  get active() { return !this.s.over && !this.s.clearing; }
-  get grounded() { return !this.fits({ ...this.s.piece, y: this.s.piece.y + 1 }); }
-  ghostY() { const p = { ...this.s.piece }; while (this.fits(p)) p.y++; return p.y - 1; }
-
-  // A move that touches the pile buys more time before the piece sets, up to a limit.
-  place(p, wasGrounded) {
-    const s = this.s;
-    s.piece = p;
-    if (p.y > s.lowest) { s.lowest = p.y; s.resets = 0; s.lockT = 0; }
-    else if ((wasGrounded || this.grounded) && s.resets < MAX_RESETS) { s.resets++; s.lockT = 0; }
-  }
-  shift(dx) {
-    if (!this.active) return false;
-    const p = { ...this.s.piece, x: this.s.piece.x + dx };
-    if (!this.fits(p)) return false;
-    this.place(p, this.grounded);
-    this.s.turned = 0;
-    this.emit('move');
-    return true;
-  }
-  rotate(dir) {
-    if (!this.active) return false;
-    const from = this.s.piece, turn = (from.turn + dir + 4) % 4;
-    const table = from.kind === 'I' ? KICKS_I : KICKS;
-    const kicks = from.kind === 'O' ? [[0, 0]] : dir > 0 ? table[from.turn] : table[turn].map(([x, y]) => [-x, -y]);
-    for (let i = 0; i < kicks.length; i++) {
-      const p = { ...from, turn, x: from.x + kicks[i][0], y: from.y - kicks[i][1] };
-      if (!this.fits(p)) continue;
-      this.place(p, this.grounded);
-      this.s.turned = i + 1;
-      this.emit('rotate');
-      return true;
-    }
-    return false;
-  }
-  fall() {
-    const p = { ...this.s.piece, y: this.s.piece.y + 1 };
-    if (!this.fits(p)) return false;
-    this.place(p, false);
-    this.s.turned = 0;
-    return true;
-  }
-  softStep() {
-    if (!this.active || !this.fall()) return false;
-    this.s.fallT = 0;
-    this.s.score++;
-    return true;
-  }
-  drop() {
-    if (!this.active) return false;
-    const from = this.s.piece.y, to = this.ghostY();
-    if (to > from) this.s.turned = 0;
-    this.s.score += 2 * (to - from);
-    this.s.piece = { ...this.s.piece, y: to };
-    this.emit('drop', { from, piece: this.s.piece });
-    this.lock(true);
-    return true;
-  }
-  hold() {
-    const s = this.s;
-    if (!this.active || s.held) return false;
-    const kind = s.hold;
-    s.hold = s.piece.kind;
-    s.held = true;
-    this.emit('hold');
-    this.spawn(kind);
-    return true;
-  }
-
-  // '' or 'spin' or 'mini', by the three-corner rule.
-  spin() {
-    const { piece: p, turned } = this.s;
-    if (p.kind !== 'T' || !turned) return '';
-    const corner = i => this.solid(p.x + [0, 2, 2, 0][i % 4], p.y + [0, 0, 2, 2][i % 4]);
-    if ([0, 1, 2, 3].filter(corner).length < 3) return '';
-    return (corner(p.turn) && corner(p.turn + 1)) || turned === 5 ? 'spin' : 'mini';
-  }
-  lock(dropped = false) {
-    const s = this.s, p = s.piece, spin = this.spin(), level = this.level;
-    const cells = SHAPES[p.kind][p.turn].map(([x, y, j]) => [p.x + x, p.y + y, j]);
-    for (const [x, y, j] of cells) s.grid[y][x] = KINDS.indexOf(p.kind) + 1 | j << 3;
-    this.emit('lock', { cells, dropped });
-    s.held = false;
-    const rows = s.grid.flatMap((row, y) => (row.every(Boolean) ? [y] : []));
-    const n = rows.length;
-    let points = { '': [0, 100, 300, 500, 800], mini: [100, 200, 400], spin: [400, 800, 1200, 1600] }[spin][n] * level;
-    let backToBack = false;
-    if (n) {
-      const hard = n === 4 || spin !== '';
-      backToBack = hard && s.chain;
-      if (backToBack) points *= 1.5;
-      s.chain = hard;
-      s.combo++;
-      points += 50 * s.combo * level;
-    } else s.combo = -1;
-    const allClear = n > 0 && s.grid.every((row, y) => rows.includes(y) || row.every(c => !c));
-    if (allClear) points += 2000 * level;
-    s.score += points;
-    if (n || spin) this.emit('score', { n, spin, points, backToBack, combo: s.combo, allClear, rows });
-    if (!n && cells.every(([, y]) => y < HIDDEN)) return this.end();
-    if (!n) return this.spawn();
-    s.piece = null;
-    s.clearing = rows;
-    s.clearT = 0;
-  }
-  collapse() {
-    const s = this.s, before = this.level;
-    for (const y of s.clearing) {
-      if (y > 0) s.grid[y - 1] = s.grid[y - 1].map(c => c & ~(DOWN << 3));
-      if (y < ROWS - 1) s.grid[y + 1] = s.grid[y + 1].map(c => c & ~(UP << 3));
-    }
-    s.lines += s.clearing.length;
-    s.grid = s.grid.filter((_, y) => !s.clearing.includes(y));
-    while (s.grid.length < ROWS) s.grid.unshift(Array(COLS).fill(0));
-    s.clearing = null;
-    if (this.level > before) this.emit('level', { level: this.level });
-    this.spawn();
-  }
-
-  step(ms, soft = false) {
-    const s = this.s;
-    if (s.over) return;
-    if (s.clearing) {
-      s.clearT += ms;
-      if (s.clearT >= CLEAR_MS) this.collapse();
-      return;
-    }
-    const every = soft ? Math.min(SOFT_MS, gravityMs(this.level)) : gravityMs(this.level);
-    s.fallT += ms;
-    while (s.fallT >= every) {
-      if (!this.fall()) { s.fallT = 0; break; }
-      s.fallT -= every;
-      if (soft) s.score++;
-    }
-    if (!this.grounded) return;
-    s.fallT = 0;
-    s.lockT += ms;
-    if (s.lockT >= LOCK_MS) this.lock();
-  }
-}
-if (typeof module !== 'undefined') module.exports = { Game, SHAPES, KINDS, COLS, ROWS, HIDDEN, CLEAR_MS, gravityMs };
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('games_tetris_' + k)) ?? d; } catch { return d; } },
@@ -430,18 +270,36 @@ const store = {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const fmt = n => n.toLocaleString('en-GB');
 const PALETTE = {
-  dark: { I: '#ffd23f', O: '#ff7d52', T: '#f56bb8', S: '#4fdc93', Z: '#46b6ff', J: '#a78bff', L: '#eef1f6' },
-  light: { I: '#f2a900', O: '#ee5426', T: '#d62d88', S: '#0f9d5f', Z: '#1583dd', J: '#7449dc', L: '#39404d' },
+  dark: { I: '#ffd23f', O: '#ff7d52', T: '#f56bb8', S: '#4fdc93', Z: '#46b6ff', J: '#a78bff', L: '#eef1f6', X: '#77808f' },
+  light: { I: '#f2a900', O: '#ee5426', T: '#d62d88', S: '#0f9d5f', Z: '#1583dd', J: '#7449dc', L: '#39404d', X: '#9aa3b0' },
 };
 // How long a sideways key is held before it repeats, then the time per step.
 const REPEAT = { Slow: [220, 60], Normal: [150, 30], Fast: [110, 12], Instant: [100, 0] };
 const START_LEVELS = [1, 5, 10, 15];
+const DRAG = { Low: 1.3, Normal: .9, High: .6 };   // cells a finger moves for each step of the piece
+const ACTIONS = { left: 'move left', right: 'move right', soft: 'fall faster', drop: 'drop', cw: 'turn right', ccw: 'turn left', hold: 'hold' };
+const KEYS = { left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], soft: ['ArrowDown', 's'], drop: [' '], cw: ['ArrowUp', 'x', 'w'], ccw: ['z'], hold: ['c', 'Shift'] };
+const TAKEN = { p: 'pause', Escape: 'pause', m: 'sound', l: 'light or dark', '?': 'help', Enter: 'starting a game', Tab: 'moving around the page' };
 const SHARE_URL = location.origin + location.pathname;
 
+const CATCH_UP = 120000;
+let race = false, sentTo = '';
 let game = null, mode = 'menu', daily = false;  // menu, play, count, pause, over
 let startLevel = store.get('start', 1), repeat = store.get('repeat', 'Normal');
 if (!REPEAT[repeat]) repeat = 'Normal';
-let stats = { games: 0, best: 0, level: 0, lines: 0, total: 0, clears: [0, 0, 0, 0], ...store.get('stats', {}) };
+let reach = store.get('drag', 'Normal'), padOn = store.get('pad', true) !== false;
+if (!DRAG[reach]) reach = 'Normal';
+const keysOk = k => k && Object.keys(ACTIONS).every(a => Array.isArray(k[a]) && k[a].length && k[a].every(x => typeof x === 'string'));
+let keys = store.get('keys', null); if (!keysOk(keys)) keys = structuredClone(KEYS);
+let stats = { games: 0, best: 0, level: 0, lines: 0, total: 0, clears: [0, 0, 0, 0], ...store.get('stats', {}) };   // solo games only
+// Points grow with the level, so each start level has a best of its own. stats.best is from before they were kept apart.
+const bests = store.get('bests', {}), lastDaily = store.get('daily_done', null);
+const days = store.get('days', null) ?? (lastDaily?.day ? { [lastDaily.day]: lastDaily.score } : {});   // each daily's score, by date
+const dailyBest = () => Math.max(0, ...Object.values(days));
+const dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+function streak() { let d = Menu.today(), n = 0; if (!(d in days)) d = dayBefore(d); while (d in days) { n++; d = dayBefore(d); } return n; }
+function bestStreak() { let n = 0, top = 0, last = ''; for (const d of Object.keys(days).sort()) { n = dayBefore(d) === last ? n + 1 : 1; top = Math.max(top, n); last = d; } return top; }
+const bestOf = s => s?.day ? dailyBest() : bests[s ? s.startLevel : startLevel] || 0;
 
 /* ---- sound ---- */
 const Snd = {
@@ -475,11 +333,13 @@ const Snd = {
   spin() { this.tone(330, 160, { type: 'triangle', vol: .12, to: 880 }); },
   level() { this.tune([392, 523, 659, 784, 1047], 75, { type: 'triangle', vol: .13 }); },
   over() { this.tune([440, 392, 330, 262, 196], 130, { type: 'triangle', vol: .14 }); },
+  junk() { this.tone(110, 200, { type: 'sawtooth', vol: .07, to: 60 }); },
   tick() { this.tone(660, 50, { type: 'triangle', vol: .09 }); },
 };
 const buzz = ms => { if (Snd.on && matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(ms); };
 
 /* ---- drawing ---- */
+const kindOf = v => v & JUNK ? 'X' : KINDS[(v & 7) - 1];
 const boardC = $('board'), bx = boardC.getContext('2d');
 let cell = 28, px = 28, sprites = new Map(), lineColour = '', flashColour = '';
 const colours = () => PALETTE[siteTheme.get()];
@@ -514,9 +374,9 @@ function sprite(kind, joins, size, ghost) {
   sprites.set(key, c);
   return c;
 }
-function drawMini(canvas, kinds, scale, wide, rowH) {
+function drawMini(canvas, kinds, scale, wide, rowH, across = false) {
   const dpr = devicePixelRatio || 1, s = Math.max(6, Math.floor(cell * scale * dpr));
-  const w = Math.round(s * wide), h = Math.round(s * rowH * Math.max(1, kinds.length));
+  const many = Math.max(1, kinds.length), w = Math.round(s * wide * (across ? many : 1)), h = Math.round(s * rowH * (across ? 1 : many));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; canvas.style.width = w / dpr + 'px'; canvas.style.height = h / dpr + 'px'; }
   const x = canvas.getContext('2d');
   x.clearRect(0, 0, w, h);
@@ -524,7 +384,7 @@ function drawMini(canvas, kinds, scale, wide, rowH) {
     if (!kind) return;
     const cells = SHAPES[kind][0], xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
     const x0 = Math.min(...xs), y0 = Math.min(...ys), pw = Math.max(...xs) - x0 + 1, ph = Math.max(...ys) - y0 + 1;
-    const ox = Math.round((w - pw * s) / 2), oy = Math.round(s * rowH * i + (s * rowH - ph * s) / 2);
+    const ox = Math.round(across ? s * wide * i + (s * wide - pw * s) / 2 : (w - pw * s) / 2), oy = Math.round((across ? 0 : s * rowH * i) + (s * rowH - ph * s) / 2);
     for (const [cx, cy, j] of cells) x.drawImage(sprite(kind, j, s, false), ox + (cx - x0) * s, oy + (cy - y0) * s);
   });
 }
@@ -543,7 +403,7 @@ function draw() {
     const going = clearing.includes(y), dy = (y - HIDDEN) * px - Math.round(slide * (fx.slide?.rows[y] || 0) * px);
     for (let x = 0; x < COLS; x++) {
       const v = s.grid[y][x]; if (!v) continue;
-      const img = sprite(KINDS[(v & 7) - 1], v >> 3, px, false);
+      const img = sprite(kindOf(v), v >> 3 & 15, px, false);
       if (!going) { bx.drawImage(img, x * px, dy); continue; }
       const gone = Math.max(0, Math.min(1, (k - .3 - .4 * Math.abs(x - 4.5) / 4.5) / .3)), size = px * (1 - gone);
       bx.drawImage(img, x * px + (px - size) / 2, dy + (px - size) / 2, size, size);
@@ -552,6 +412,8 @@ function draw() {
       bx.globalAlpha = 1;
     }
   }
+  const coming = s.junk ? s.junk.reduce((n, j) => n + j.n, 0) : 0;
+  if (coming) { bx.fillStyle = '#ff5470'; bx.fillRect(0, h - Math.min(coming, ROWS - HIDDEN) * px, Math.max(4, px * .18), h); }
   if (fx.trail) {
     const a = 1 - fx.trail.t / 160;
     for (const [x, from, to] of fx.trail.cols) {
@@ -588,13 +450,21 @@ function ageFx(ms) {
 }
 function clearFx() { fx.bits = []; fx.trail = fx.lock = fx.slide = null; fx.sweep = 0; }
 
+const upright = () => touch() && !padOn && matchMedia('(max-width:640px) and (orientation:portrait)').matches;
 function layout() {
-  const main = document.querySelector('main'), cs = getComputedStyle(main), table = getComputedStyle($('table'));
+  if ($('play').hidden) return;
+  document.documentElement.classList.toggle('no-pad', !padOn);
+  sizeRivals();
+  const main = $('play'), cs = getComputedStyle(main), table = getComputedStyle($('table'));
   const pad = $('pad'), sideways = getComputedStyle(pad).position === 'fixed', shown = pad.offsetHeight && !sideways;
-  const h = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (shown ? pad.offsetHeight + parseFloat(cs.gap) : 0) - 8;
+  const rivals = $('rivals'), beside = cs.flexDirection === 'row', over = !rivals.hidden && getComputedStyle(rivals).position !== 'fixed', strip = upright();
+  let h = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (shown ? pad.offsetHeight + parseFloat(cs.gap) : 0) - 8;
+  if (over && !beside) h -= rivals.offsetHeight + parseFloat(cs.gap);
+  if (strip) h -= STRIP;
   const narrow = matchMedia('(max-width:640px)').matches || matchMedia('(max-height:480px) and (orientation:landscape)').matches;
-  const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 * parseFloat(table.columnGap);
-  const across = narrow ? (w - 2 * parseFloat(table.getPropertyValue('--side'))) / COLS : w / (COLS + 9.2);
+  let w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 * parseFloat(table.columnGap);
+  if (over && beside) w -= rivals.offsetWidth + parseFloat(cs.gap);
+  const across = strip ? (main.clientWidth - 24) / COLS : narrow ? (w - 2 * parseFloat(table.getPropertyValue('--side'))) / COLS : w / (COLS + 9.2);
   cell = Math.max(10, Math.min(44, Math.floor(Math.min(h / (ROWS - HIDDEN), across))));
   document.documentElement.style.setProperty('--cell', cell + 'px');
   const dpr = devicePixelRatio || 1;
@@ -606,20 +476,23 @@ function layout() {
 }
 
 /* ---- numbers ---- */
+const STRIP = 84;                               // the height of the boxes when they are above the well
 let shownHud = '';
 function hud(force) {
   const s = game?.s, level = game ? game.level : startLevel;
-  const key = s ? [s.score, s.lines, s.hold, s.held, s.count, level].join() : 'none' + level;
+  const key = s ? [s.score, s.lines, s.hold, s.held, s.count, level, sentRows()].join() : 'none' + level;
   if (!force && key === shownHud) return;
   shownHud = key;
   $('score').textContent = fmt(s?.score || 0);
-  $('best').textContent = fmt(Math.max(stats.best, s?.score || 0));
+  $('bestT').textContent = race ? 'Sent' : 'Best';
+  $('best').textContent = fmt(race ? sentRows() : Math.max(bestOf(s), s?.score || 0));
   for (const id of ['score', 'best']) $(id).classList.toggle('long', $(id).textContent.length > 6);
   $('level').textContent = level;
   $('lines').textContent = s?.lines || 0;
-  $('meter').style.width = (s ? s.lines % 10 : 0) * 10 + '%';
+  $('meter').style.width = (!s ? 0 : s.junk ? s.t % RACE_LEVEL_MS / RACE_LEVEL_MS : s.lines % 10 / 10) * 100 + '%';
   $('hold').classList.toggle('used', !!s?.held);
   $('hold').setAttribute('aria-label', s?.hold ? `Hold piece, ${s.hold} held` : 'Hold piece');
+  if (upright()) { const small = 9.2 / cell; drawMini($('holdC'), [s?.hold], small, 4.2, 3.6); return drawMini($('nextC'), s ? s.queue.slice(0, 3) : Array(3).fill(null), small, 4.2, 3.6, true); }
   const inner = $('hold').clientWidth - 12, fit = Math.min(.8, inner / 4.2 / cell);
   drawMini($('holdC'), [s?.hold], fit, 4.2, 2.6);
   const room = (ROWS - HIDDEN) * cell - 110;
@@ -655,7 +528,8 @@ const on = {
     const tally = game.s.tally;
     if (n) { tally.clears[n - 1]++; tally.combo = Math.max(tally.combo, combo); }
     const name = (spin ? (spin === 'mini' ? 'Mini T-spin ' : 'T-spin ') + (n ? WORDS[n].toLowerCase() : '') : WORDS[n]).trim();
-    const extra = [backToBack && 'Back to back', combo > 0 && `Combo ×${combo + 1}`, allClear && 'Well cleared!'].filter(Boolean);
+    const extra = [backToBack && 'Back to back', combo > 0 && `Combo ×${combo + 1}`, allClear && 'Well cleared!', sentTo].filter(Boolean);
+    sentTo = '';
     popup($('pop'), `${allClear ? 'Well cleared!' : name}<small>+${fmt(points)}</small>${extra.filter(e => !allClear || e !== 'Well cleared!').map(e => `<small>${e}</small>`).join('')}`, n === 4 || spin || allClear ? 1300 : 850);
     say(`${[name, ...extra].join(', ')}. ${fmt(points)} points`);
     if (spin) Snd.spin();
@@ -664,7 +538,7 @@ const on = {
     shake([0, 2, 4, 6, 11][n]);
     if (calm.matches) return;
     for (const y of rows) for (let x = 0; x < COLS; x++) {
-      const colour = colours()[KINDS[(game.s.grid[y][x] & 7) - 1]];
+      const colour = colours()[kindOf(game.s.grid[y][x])];
       for (let i = 0; i < (n === 4 ? 3 : 1); i++) fx.bits.push({ x: x + Math.random(), y: y - HIDDEN + Math.random(), vx: (Math.random() - .5) * 14, vy: -Math.random() * 12, s: .1 + Math.random() * .16, t: 0, life: 450 + Math.random() * 350, colour });
     }
   },
@@ -676,39 +550,52 @@ const on = {
     $('level').animate([{ transform: 'none' }, { transform: 'scale(1.3)', transformOrigin: 'left center' }, { transform: 'none' }], { duration: calm.matches ? 0 : 450 });
     say('Level ' + level);
   },
+  send({ rows }) { send(rows); },
+  junk({ rows }) { Snd.junk(); buzz(40); shake(3 + rows); say(rows === 1 ? 'A junk row came up' : `${rows} junk rows came up`); },
   over() { finish(); },
 };
-function flush() { const list = game.events; game.events = []; for (const e of list) on[e.type](e); }
+function flush() { const list = game.events; game.events = []; for (const e of list) if (!quiet || e.type === 'send' || e.type === 'over') on[e.type](e); if (race && list.some(e => e.type === 'lock')) report(); }
 
 /* ---- the clock ---- */
+let quiet = false, lastAt = 0;                   // quiet: going through what a sleeping phone missed
 let last = 0, lastSet = -1e9, countT = 0, countN = 0, soft = false;
 const held = { dir: 0, t: 0 };
 let waiting = [];                               // presses made while a line clears, played on the next piece
+function advance(ms) {
+  if (held.dir) {
+    const [wait, every] = REPEAT[repeat];
+    held.t += ms;
+    while (held.t >= wait) { if (!game.shift(held.dir)) { held.t = wait; break; } held.t -= every; }
+  }
+  const cleared = game.s.clearing, piece = game.s.count;
+  game.step(ms, soft);
+  if (cleared && !game.s.clearing) {
+    const rows = {};
+    for (let y = HIDDEN; y < ROWS; y++) { let from = ROWS - 1, left = ROWS - 1 - y; while (cleared.includes(from) || left-- > 0) from--; rows[y] = y - from; }
+    if (!calm.matches) fx.slide = { t: 0, rows };
+    const list = waiting; waiting = [];
+    list.forEach(press);
+  }
+  if (game.s.count !== piece) drag = null;
+  flush();
+}
 function frame(now) {
   requestAnimationFrame(frame);
-  const ms = Math.min(100, now - last); last = now;
-  if (mode === 'count') {
+  let ms = Math.min(100, now - last); last = now;
+  // A race doesn't wait. A phone that was locked, or a page that was reloaded, catches up without its player.
+  if (race) ms = Math.max(0, Math.min(CATCH_UP, Date.now() - lastAt));
+  lastAt = Date.now();
+  if (mode === 'count' && race) countIn();
+  else if (mode === 'count') {
     countT += ms;
     const n = 3 - Math.floor(countT / 420);
     if (n <= 0) { $('count').hidden = true; mode = 'play'; }
     else if (n !== countN) { countN = n; $('count').textContent = n; Snd.tick(); }
-  } else if (mode === 'play') {
-    if (held.dir) {
-      const [wait, every] = REPEAT[repeat];
-      held.t += ms;
-      while (held.t >= wait) { if (!game.shift(held.dir)) { held.t = wait; break; } held.t -= every; }
-    }
-    const cleared = game.s.clearing, piece = game.s.count;
-    game.step(ms, soft);
-    if (cleared && !game.s.clearing) {
-      const rows = {};
-      for (let y = HIDDEN; y < ROWS; y++) { let from = ROWS - 1, left = ROWS - 1 - y; while (cleared.includes(from) || left-- > 0) from--; rows[y] = y - from; }
-      if (!calm.matches) fx.slide = { t: 0, rows };
-      const list = waiting; waiting = [];
-      list.forEach(press);
-    }
-    if (game.s.count !== piece) drag = null;
-    flush();
+  }
+  if (mode === 'play') {
+    quiet = ms > 1000;
+    for (let left = ms; left > 0 && mode === 'play'; left -= 100) advance(Math.min(100, left));
+    quiet = false;
   }
   if (mode === 'pause' || mode === 'menu') return;
   ageFx(ms); hud(); draw();
@@ -746,22 +633,22 @@ function letGo() { down.clear(); soft = false; held.dir = 0; drag = null; waitin
 
 /* ---- game flow ---- */
 const seg = (list, on, name, label) => `<div class="seg" role="group" aria-label="${label}">${list.map(v => `<button data-${name}="${v}" aria-pressed="${v === on}">${v}</button>`).join('')}</div>`;
-const picker = () => daily ? '' : `<div class="pick"><p>Start at level</p>${seg(START_LEVELS, startLevel, 'level', 'Start at level')}</div>`;
+const picker = () => daily || race ? '' : `<div class="pick"><p>Start at level</p>${seg(START_LEVELS, startLevel, 'level', 'Start at level')}</div>`;
 const touch = () => document.documentElement.classList.contains('touch');
 function cover(html) { for (const id of ['pop', 'lvl']) $(id).getAnimations().forEach(a => a.cancel()); $('cover').innerHTML = html; $('cover').hidden = !html; $('pause').disabled = mode !== 'play'; }
-const slot = () => daily ? 'run_daily' : 'run', dailyBits = s => Menu.random('tetris ' + s.day, s.rolls);
+const slot = () => race ? 'run_race' : daily ? 'run_daily' : 'run', bits = s => Menu.random('tetris ' + (s.day || s.seed), s.rolls);
 const doneToday = () => { const s = store.get('daily_done', null); return s?.day === Menu.today() ? s : null; }; // the daily is one attempt, and this is how it ended
 function saved(name) {
   const s = store.get(name, null);
   if (s?.grid?.length !== ROWS || !s.tally || s.over || name === 'run_daily' && s.day !== Menu.today()) return null;
-  return Game.load(s, s.day ? dailyBits(s) : Math.random);
+  return Game.load(s, s.day || s.seed ? bits(s) : Math.random);
 }
 function start() {
   if (game && !game.s.over) record();
   letGo(); clearFx();
   if (daily) {
     const s = { day: Menu.today(), rolls: { n: 0 } };
-    game = new Game({ random: dailyBits(s) }); Object.assign(game.s, s);
+    game = new Game({ random: bits(s) }); Object.assign(game.s, s);
   } else game = new Game({ startLevel });
   game.s.tally = { clears: [0, 0, 0, 0], combo: 0 };
   store.del(slot());
@@ -769,6 +656,7 @@ function start() {
   hud(true); Snd.wake(); say('Game started');
 }
 function pause() {
+  if (race) return letGo();
   if (mode !== 'play' && mode !== 'count') return;
   letGo(); mode = 'pause'; $('count').hidden = true; save();
   cover(`<h1>Paused</h1><div class="stack"><button class="btn go" data-do="resume">Carry on</button>${daily ? '' : '<button class="btn" data-do="new">New game</button>'}</div>${picker()}`);
@@ -780,24 +668,26 @@ function resume() {
   letGo(); mode = 'count'; countT = countN = 0;
   cover(''); $('pause').disabled = false; $('count').textContent = ''; $('count').hidden = false; hud(true);
 }
-function save() { if (game && !game.s.over && mode !== 'over') store.set(slot(), game.s); }
+function save() { if (game && !game.s.over && mode !== 'over' && mode !== 'menu') { if (race) game.s.savedAt = Date.now(); store.set(slot(), game.s); } }
 function record() {
-  const s = game.s, best = s.score > stats.best && s.score > 0;
-  stats.games++; stats.total += s.score; stats.lines += s.lines;
-  stats.best = Math.max(stats.best, s.score); stats.level = Math.max(stats.level, game.level);
+  const s = game.s, best = s.score > bestOf(s);
+  store.del(slot());
+  if (s.day) { days[s.day] = s.score; store.set('days', days); store.set('daily_done', s); return best; }
+  if (best) { bests[s.startLevel] = s.score; store.set('bests', bests); }
+  stats.games++; stats.total += s.score; stats.lines += s.lines; stats.level = Math.max(stats.level, game.level);
   stats.clears = stats.clears.map((n, i) => n + s.tally.clears[i]);
-  store.set('stats', stats); store.del(slot());
-  if (s.day) store.set('daily_done', s);
+  store.set('stats', stats);
   return best;
 }
 let overAt = 0;
 function finish() {
+  if (race) return knockedOut();
   const best = record();
   letGo(); Snd.over(); buzz(120); shake(6); ended(best);
 }
 function ended(best) {
   mode = 'over'; overAt = performance.now();
-  cover(`<h1>Game over</h1>${best ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(game.s.score)}</div><p>Level ${game.level}, ${game.s.lines} ${game.s.lines === 1 ? 'line' : 'lines'}${best ? '' : `<br>Best ${fmt(stats.best)}`}</p>
+  cover(`<h1>Game over</h1>${best ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(game.s.score)}</div><p>Level ${game.level}, ${game.s.lines} ${game.s.lines === 1 ? 'line' : 'lines'}${best ? '' : `<br>${game.s.day ? 'Daily best' : `Best from level ${game.s.startLevel}`} ${fmt(bestOf(game.s))}`}${game.s.day && streak() > 1 ? `<br>${streak()} days in a row` : ''}</p>
     <div class="stack">${daily ? '<button class="btn go" data-do="solo">Play solo</button>' : '<button class="btn go" data-do="new">Play again</button>'}<button class="btn" data-do="share">${Results.label()}</button></div>${picker()}`);
   // Nobody means to press a button that appears under a thumb mid-game.
   $('cover').style.pointerEvents = 'none'; setTimeout(() => { $('cover').style.pointerEvents = ''; }, 500);
@@ -827,28 +717,70 @@ $('cover').onclick = e => {
 };
 
 /* ---- help, settings and stats ---- */
-const KEYS = [['← →', 'move'], ['↓', 'fall faster'], ['Space', 'drop'], ['↑ X', 'turn right'], ['Z', 'turn left'], ['C', 'hold, or Shift'], ['P', 'pause, or Esc'], ['M', 'sound'], ['L', 'light or dark'], ['?', 'this help']];
+const keyName = k => ({ ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ' ': 'Space' })[k] || (k.length === 1 ? k.toUpperCase() : k);
+const kbds = list => list.map(k => `<kbd>${keyName(k).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</kbd>`).join(' ');
+const sameKeys = () => JSON.stringify(keys) === JSON.stringify(KEYS);
+let asking = '';                                // the action whose new key is awaited
+function drawKeys(note = '') {
+  const held = document.activeElement?.dataset?.key;
+  $('keys').innerHTML = `<dl class="keys">${Object.entries(ACTIONS).map(([a, what]) => `<dt><button class="keyset ${a === asking ? 'on' : ''}" data-key="${a}" aria-label="${a === asking ? `Press a key for ${what}` : `Change the key for ${what}, now ${keys[a].map(keyName).join(' or ').replace(/["&<>]/g, c => `&#${c.charCodeAt(0)};`)}`}">${a === asking ? 'Press a key' : kbds(keys[a])}</button></dt><dd>${what}</dd>`).join('')}
+    ${[[['p', 'Esc'], 'pause'], [['m'], 'sound'], [['l'], 'light or dark'], [['?'], 'this help']].map(([k, what]) => `<dt>${kbds(k)}</dt><dd>${what}</dd>`).join('')}</dl>`;
+  $('keyNote').textContent = note; $('keyReset').hidden = sameKeys();
+  if (held) document.querySelector(`[data-key="${held}"]`).focus({ preventScroll: true });
+}
+function setKey(key) {
+  const action = asking; asking = '';
+  if (key === 'Escape') return drawKeys();
+  if (TAKEN[key]) return drawKeys(`${keyName(key)} is for ${TAKEN[key]}. Choose another key.`);
+  const from = Object.keys(keys).find(a => a !== action && keys[a].includes(key)), was = keys[action];
+  if (from) { keys[from] = keys[from].filter(k => k !== key); if (!keys[from].length) keys[from] = was; }   // nothing is left without a key
+  keys[action] = [key]; store.set('keys', keys); mapKeys();
+  drawKeys(from ? `${keyName(key)} was for ${ACTIONS[from]}, which is now ${keys[from].map(keyName).join(' or ')}.` : '');
+}
 function help() {
+  const played = Object.keys(days).sort(), recent = played.slice(-7).reverse(), short = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  asking = '';
   pause();
   $('dlgB').innerHTML = `<header><h2 id="dlgT">How to play</h2><button class="btn" data-close>Close</button></header>
     <ul><li>Fill a row to clear it. Four at once score the most.</li>
     <li>Every ten lines is a new level, and the blocks fall faster.</li>
-    <li>Hold keeps one piece for later.</li></ul>
-    <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${v}</dd>`).join('')}</dl></div>
+    <li>Hold keeps one piece for later.</li>
+    <li>In a race, two or more rows at once send junk to a rival. Clearing rows also cancels junk coming to you.</li></ul>
+    <div class="kb"><h3>Keyboard shortcuts</h3><p>Press one to change its key.</p><div id="keys"></div><p class="note" id="keyNote" role="status"></p><button class="btn" id="keyReset" data-keys-reset>Go back to the usual keys</button></div>
     <div><h3>Touch</h3><ul><li>Drag sideways to move, and tap to turn.</li>
     <li>Drag down to fall faster, or flick down to drop.</li>
     <li>Swipe up to hold.</li></ul></div>
+    ${touch() ? `<div><h3>Touch sensitivity</h3>${seg(Object.keys(DRAG), reach, 'drag', 'Touch sensitivity')}</div>
+    <div><h3>Buttons under the well</h3>${seg(['Show', 'Hide'], padOn ? 'Show' : 'Hide', 'pad', 'Buttons under the well')}</div>` : ''}
     <div><h3>Sideways speed when held</h3>${seg(Object.keys(REPEAT), repeat, 'repeat', 'Sideways speed when held')}</div>
-    <div><h3>Your stats</h3>${Results.nums([[fmt(stats.best), 'best score'], [stats.level || '–', 'top level'], [stats.games, stats.games === 1 ? 'game' : 'games'], [fmt(stats.games ? Math.round(stats.total / stats.games) : 0), 'average']])}</div>
+    ${played.length ? `<div><h3>Your dailies</h3>${Results.nums([[played.length, 'played'], [streak(), 'streak'], [bestStreak(), 'best streak'], [fmt(dailyBest()), 'best score']])}</div>
+    <div><h3>Last seven dailies</h3>${Results.bars(recent.map(d => [short(d), days[d]]), recent.indexOf(Menu.today()), 'Scores of the last seven dailies')}</div>` : ''}
+    <div><h3>Your solo games</h3>${Results.nums([[stats.games, stats.games === 1 ? 'game' : 'games'], [fmt(stats.games ? Math.round(stats.total / stats.games) : 0), 'average'], [stats.level || '–', 'top level'], [fmt(stats.lines), 'lines']])}</div>
+    <div><h3>Best solo score by start level</h3>${Results.bars(START_LEVELS.map(l => [`Level ${l}`, bests[l] || 0]), START_LEVELS.indexOf(startLevel), 'Best solo score by start level')}${stats.best ? `<p>Your best from before these were kept apart is ${fmt(stats.best)}.</p>` : ''}</div>
     <div><h3>Lines cleared at once</h3>${Results.bars(['One', 'Two', 'Three', 'Four'].map((l, i) => [l, stats.clears[i]]), 3, 'Clears by number of lines')}</div>`;
+  drawKeys();
   $('dlg').showModal();
 }
 $('dlg').onclick = e => {
   if (e.target === $('dlg') || e.target.closest('[data-close]')) return $('dlg').close();
-  const b = e.target.closest('[data-repeat]'); if (!b) return;
-  repeat = b.dataset.repeat; store.set('repeat', repeat);
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.key) { asking = asking === d.key ? '' : d.key; return drawKeys(); }
+  if ('keysReset' in d) { keys = structuredClone(KEYS); store.del('keys'); mapKeys(); asking = ''; drawKeys('The usual keys are back.'); return document.querySelector('[data-key]').focus(); }
+  if (d.repeat) { repeat = d.repeat; store.set('repeat', repeat); }
+  else if (d.drag) { reach = d.drag; store.set('drag', reach); }
+  else if (d.pad) { padOn = d.pad === 'Show'; store.set('pad', padOn); layout(); }
+  else return;
   for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
 };
+// While a new key is awaited, every key is an answer.
+$('dlg').addEventListener('keydown', e => {
+  if (!asking) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!e.repeat && !/^(Control|Alt|AltGraph|Meta|CapsLock|Dead|Unidentified)$/.test(e.key)) { setKey(e.key.length === 1 ? e.key.toLowerCase() : e.key); swallow = true; }
+});
+let swallow = false;                            // letting go of Space would press the button again
+$('dlg').addEventListener('keyup', e => { if (swallow) { swallow = false; e.preventDefault(); } });
 
 /* ---- header ---- */
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
@@ -866,28 +798,30 @@ $('pause').onclick = togglePause;
 siteTheme.subscribe(chrome);
 
 /* ---- keyboard ---- */
-const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'soft', ArrowUp: 'cw', a: 'left', d: 'right', s: 'soft', w: 'cw', x: 'cw', z: 'ccw', ' ': 'drop', c: 'hold', Shift: 'hold' };
+let keyMap = {};
+function mapKeys() { keyMap = Object.fromEntries(Object.entries(keys).flatMap(([a, list]) => list.map(k => [k, a]))); $('hold').title = `Hold (${keyName(keys.hold[0])})`; }
+mapKeys();
 const byCode = new Map();                       // what each held key began, in case Shift changes its letter
 addEventListener('keydown', e => {
   if (e.key === '?' && $('dlg').open) { e.preventDefault(); return $('dlg').close(); }
-  if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || document.querySelector('dialog[open]')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || document.querySelector('dialog[open]') || e.target.closest?.('input,select')) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if ((key === ' ' || key === 'Enter') && e.target.closest?.('button,a')) return;
   const tool = { m: flipSound, l: siteTheme.toggle, '?': help, p: togglePause, Escape: togglePause }[key];
   if (tool) { if (!e.repeat) tool(); e.preventDefault(); return; }
-  if (key === 'Enter' && !e.repeat) {
+  if (key === 'Enter' && !e.repeat && !race) {
     if (mode === 'pause') resume();
     else if (mode === 'over' && performance.now() - overAt > 500) { if (daily) playSolo(); else start(); }
     return;
   }
-  const act = KEYMAP[key]; if (!act) return;
+  const act = keyMap[key]; if (!act) return;
   if (mode === 'play' || mode === 'count') e.preventDefault();
   if (e.repeat || byCode.has(e.code)) return;
   byCode.set(e.code, act); begin(act);
 });
 addEventListener('keyup', e => { const act = byCode.get(e.code); if (act) { byCode.delete(e.code); finishPress(act); } });
 // A clicked button gives focus back, so Space goes on dropping pieces.
-addEventListener('click', e => { if (e.detail && !document.querySelector('dialog[open]')) document.activeElement?.blur(); });
+addEventListener('click', e => { if (e.detail && !$('room').contains(e.target) && !document.querySelector('dialog[open]')) document.activeElement?.blur(); });
 
 /* ---- touch ---- */
 function useTouch() { if (touch()) return; document.documentElement.classList.add('touch'); layout(); }
@@ -909,7 +843,7 @@ $('well').onpointerdown = e => {
 };
 $('well').onpointermove = e => {
   if (!drag || !e.isPrimary || mode !== 'play') return;
-  const now = e.timeStamp, step = cell * .9;
+  const now = e.timeStamp, step = cell * DRAG[reach];
   drag.trace.push([now, e.clientY]); drag.trace = drag.trace.filter(p => now - p[0] < 90);
   if (!drag.way) {
     const dx = Math.abs(e.clientX - drag.x0), dy = e.clientY - drag.y0;
@@ -930,9 +864,177 @@ $('well').onpointerup = e => {
   const [t0, y0] = d.trace[0], speed = (e.clientY - y0) / Math.max(1, now - t0);
   if (!d.way) { if (now - d.t < 400) press('cw'); }
   else if (d.way === 'up') { if (d.y0 - e.clientY > cell) press('hold'); }
-  else if (d.way === 'down' && speed > cell * .022 && e.clientY - d.y0 > 30) press('drop');
+  else if (d.way === 'down' && speed > cell * .022 * DRAG[reach] / DRAG.Normal && e.clientY - d.y0 > 30) press('drop');
 };
 $('well').onpointercancel = () => { drag = null; };
+
+/* ---- a race between friends ----
+   party.game  { seed, level, ids: [{ id, name }], out: [id], table }   the shared clock counts in the start. The host's phone
+               decides who has dropped out and when it is over
+   mine        { seed, pile, lines, sent: { id: rows }, t, over, beat }   sent is the total so far, so a lost message loses nothing.
+               beat changes every few seconds, to show that somebody is still there */
+const READY = 4000, BEAT = 5000, SILENT = 20000;
+let inRoom = false, kept = {}, seen = {}, steered = 0, sentAt = 0, reportT = 0, drawnFor = '';
+const text = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const figure = v => Number.isFinite(v) && v > 0 ? Math.min(Math.round(v), 1e8) : 0;
+const clockOf = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+const nth = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+function sentRows() { return race && game ? Object.values(game.s.sent).reduce((a, b) => a + b, 0) : 0; }
+function raceGame() {   // what the host sent, or null when it makes no sense
+  const g = party.game;
+  return g && typeof g.seed === 'string' && START_LEVELS.includes(g.level) && Array.isArray(g.ids) && Array.isArray(g.out) && (!g.table || Array.isArray(g.table)) ? g : null;
+}
+// Everyone in the race, the last one standing first.
+function standings(g) {
+  if (kept.seed !== g.seed) kept = { seed: g.seed };
+  return g.ids.map(x => {
+    const now = party.players.find(y => y.id === x.id);
+    if (now?.data?.seed === g.seed) kept[x.id] = now.data;
+    const d = kept[x.id] || {}, sent = d.sent && typeof d.sent === 'object' ? d.sent : {};
+    return { id: x.id, name: Party.clean(x.name), pile: typeof d.pile === 'string' && /^[0-8]{0,200}$/.test(d.pile) ? d.pile : '', lines: figure(d.lines), sentTo: sent, sent: Object.values(sent).reduce((a, b) => a + figure(b), 0),
+      t: figure(d.t), beat: `${d.beat} ${d.t}`, here: !!now?.here, over: !now || d.over === true || g.out.includes(x.id) };
+  }).sort((a, b) => a.over - b.over || b.t - a.t);
+}
+const pileOf = s => s.grid.slice(HIDDEN).filter((_, y) => !s.clearing?.includes(y + HIDDEN)).map(r => r.map(v => v & JUNK ? 8 : v & 7).join('')).join('').replace(/^(0{10})+/, '');
+
+// Brings this player's own race to where the host is.
+function follow() {
+  const g = raceGame(), on = !!g && !g.table && g.ids.some(x => x.id === party.me);
+  if (on && (!race || game.s.seed !== g.seed)) {
+    letGo(); clearFx(); race = true; daily = false; sentTo = '';
+    game = saved('run_race'); if (game?.s.seed !== g.seed) game = null;
+    const mine = party.players.find(x => x.id === party.me)?.data;
+    if (!game) {
+      const s = { seed: g.seed, rolls: { n: 0 }, junk: [], taken: {}, sent: {}, t: 0, tally: { clears: [0, 0, 0, 0], combo: 0 } };
+      game = new Game({ startLevel: g.level, random: bits(s) }); Object.assign(game.s, s);
+      if (mine?.seed === g.seed && mine.over) Object.assign(game.s, { over: true, t: figure(mine.t), lines: figure(mine.lines), sent: mine.sent || {} });
+    }
+    lastAt = game.s.savedAt || Date.now(); countN = 0;
+    showPlay(true);
+    if (game.s.over) { mode = 'over'; cover('<h1>You’re out</h1><p>The race is still on.</p>'); }
+    else { mode = 'count'; cover(''); $('count').textContent = ''; $('count').hidden = false; report(true); }
+    hud(true); Snd.wake();
+  }
+  if (!on) { if (race) stopRace(); return showPlay(false); }
+  if (game.s.over) return;
+  if (g.out.includes(party.me)) { game.end(); return flush(); }
+  for (const x of standings(g)) {
+    if (x.id === party.me) continue;
+    const total = figure(x.sentTo[party.me]), n = Math.min(20, total - (game.s.taken[x.id] || 0)); if (n <= 0) continue;
+    game.s.taken[x.id] = total; game.s.junk.push({ n, hole: Math.floor(Math.random() * COLS) });
+  }
+}
+function stopRace() { letGo(); clearTimeout(reportT); reportT = 0; race = false; game = null; mode = 'menu'; store.del('run_race'); $('count').hidden = true; cover(''); }
+function showPlay(on) {   // the well, or the room's own screens
+  const racing = on && race, root = document.documentElement;
+  if ($('play').hidden === !on && root.classList.contains('racing') === racing) return;
+  $('play').hidden = !on; $('room').hidden = on; root.classList.toggle('racing', racing); $('rivals').hidden = !racing;
+  if (on) { drawRivals(); layout(); }
+}
+function countIn() {
+  const n = Math.ceil(party.left() / 1000);
+  if (n <= 0) { $('count').hidden = true; mode = 'play'; }
+  else if (n !== countN) { countN = n; $('count').textContent = n > 3 ? '' : n; if (n <= 3) Snd.tick(); }
+}
+function send(rows) {
+  const g = raceGame(), rivals = g ? standings(g).filter(x => x.id !== party.me && !x.over) : []; if (!rivals.length) return;
+  const to = rivals[Math.floor(Math.random() * rivals.length)];
+  game.s.sent[to.id] = (game.s.sent[to.id] || 0) + rows;
+  if (!quiet) sentTo = `${rows} junk to ${text(to.name)}`;
+  report(true);
+}
+function report(now) {   // at most about once a second, because the free plan counts each one
+  const go = () => {
+    clearTimeout(reportT); reportT = 0; if (!race) return;
+    const s = game.s; sentAt = Date.now(); save();
+    party.mine({ seed: s.seed, pile: pileOf(s), lines: s.lines, sent: s.sent, t: Math.round(s.t), over: s.over, beat: Math.floor(sentAt / BEAT) });
+  };
+  if (now || Date.now() - sentAt >= 1000) go(); else reportT ||= setTimeout(go, sentAt + 1000 - Date.now());
+}
+function knockedOut() {
+  const g = raceGame(), left = g ? standings(g).filter(x => x.id !== party.me && !x.over).length : 0;
+  letGo(); mode = 'over'; overAt = performance.now(); store.del('run_race');
+  Snd.over(); buzz(120); shake(6);
+  cover(`<h1>You’re out</h1>${g?.ids.length > 1 ? `<div class="big">${nth(left + 1)}</div><p>of ${g.ids.length}${left > 1 ? '. The race is still on.' : ''}</p>` : ''}`);
+  say(`You are out, ${nth(left + 1)} of ${g?.ids.length}`); hud(true); report(true);
+}
+function steer() {   // the host's phone keeps the race going
+  const g = raceGame(), now = Date.now(); if (party.role !== 'host' || !g || g.table || party.left()) return;
+  if (now - steered > BEAT) seen = {};   // this phone was asleep, so it can't tell who else was
+  steered = now;
+  const all = standings(g), left = all.filter(x => !x.over);
+  for (const x of left) if (seen[x.id]?.beat !== g.seed + x.beat) seen[x.id] = { beat: g.seed + x.beat, at: now };
+  const gone = left.filter(x => now - seen[x.id].at > SILENT).map(x => x.id);
+  if (gone.length) return party.show({ ...g, out: [...g.out, ...gone] });
+  if (left.length <= (g.ids.length > 1 ? 1 : 0)) party.show({ ...g, table: all.map(({ id, name, t, sent, lines }) => ({ id, name, t, sent, lines })) }, null);
+}
+
+const stateOf = x => x.over ? 'out' : x.here ? '' : 'away';
+function paint(canvas, pile, size) {
+  const dpr = devicePixelRatio || 1, u = Math.max(1, Math.round(size * dpr)), w = u * COLS, h = u * (ROWS - HIDDEN), c = canvas.getContext('2d'), all = pile.padStart(200, '0'), tint = colours();
+  canvas.width = w; canvas.height = h; canvas.style.width = w / dpr + 'px'; canvas.style.height = h / dpr + 'px';
+  for (let i = 0; i < 200; i++) if (all[i] !== '0') { c.fillStyle = tint[all[i] === '8' ? 'X' : KINDS[all[i] - 1]]; c.fillRect(i % 10 * u, Math.floor(i / 10) * u, u - (u > 3), u - (u > 3)); }
+}
+const wells = list => list.map(x => `<figure data-id="${text(x.id)}"><canvas aria-hidden="true"></canvas><figcaption><b>${text(x.name)}</b><small></small></figcaption></figure>`).join('');
+function fillWells(el, all, size, line) {
+  for (const f of el.querySelectorAll('figure')) {
+    const x = all.find(y => y.id === f.dataset.id); if (!x) continue;
+    f.classList.toggle('out', x.over); f.querySelector('small').textContent = line(x); paint(f.querySelector('canvas'), x.pile, size);
+  }
+}
+let rivalSize = 3;
+function sizeRivals() {
+  const el = $('rivals'), g = race && raceGame(); if (el.hidden || !g) return;
+  const n = g.ids.length - 1, main = $('play'), many = n > 3;
+  el.classList.toggle('many', many);
+  rivalSize = getComputedStyle(main).flexDirection === 'row' ? Math.max(3, Math.min(8, Math.floor((main.clientHeight / Math.ceil(n / (many ? 2 : 1)) - 60) / 20))) : 3;
+  drawRivals();
+}
+function drawRivals() {
+  const g = race && raceGame(); if (!g) return;
+  const others = g.ids.filter(x => x.id !== party.me), html = wells(others.map(x => ({ id: x.id, name: Party.clean(x.name) })));
+  if (drawnFor !== g.seed) { drawnFor = g.seed; $('rivals').innerHTML = html; }
+  fillWells($('rivals'), standings(g), rivalSize, stateOf);
+}
+const leave = () => `<div class="pt-row"><button type="button" id="raceLeave" data-party="leave">${party.role === 'host' ? 'Close the room' : 'Leave the room'}</button></div>`;
+function drawResult(g, foot) {
+  const all = g.table.map(x => ({ id: x?.id, name: Party.clean(x?.name), t: figure(x?.t), sent: figure(x?.sent), lines: figure(x?.lines) }));
+  party.put(`<div class="pt-in"><h1>${all.length > 1 ? `${text(all[0].name)} wins` : 'Race over'}</h1>
+    <table class="pt-table"><thead><tr><th scope="col">Player</th><th scope="col">Lasted</th><th scope="col">Junk sent</th><th scope="col">Rows</th></tr></thead><tbody>${all.map((x, i) => `<tr class="${x.id === party.me ? 'me' : ''}"><th scope="row">${nth(i + 1)} ${text(x.name)}</th><td>${clockOf(x.t)}</td><td>${x.sent}</td><td>${x.lines}</td></tr>`).join('')}</tbody></table>${foot}</div>`, 'result' + g.seed);
+}
+function drawWatch(foot = '') {
+  const g = raceGame();
+  if (!party.ready) return party.put(`<div class="pt-in"><h1>Block and Roll</h1><p role="status">${text(party.status)}</p></div>`, 'wait');
+  if (!g) return party.put(`<div class="pt-in"><p>Room code</p><h1 class="pt-code">${text(party.code)}</h1><p>Open ${text(location.host + location.pathname)} on your phone, press Multiplayer and type this code.</p><h2>${party.players.map(x => text(x.name)).join(', ') || 'Waiting for the first player'}</h2></div>`, 'code');
+  if (g.table) return drawResult(g, foot);
+  const all = standings(g), n = g.ids.length;
+  party.put(`<div class="pt-in wide"><h1>${foot ? 'A race is on' : 'Last one standing wins'}</h1>${foot ? '<p>You will be in the next one.</p>' : ''}<div class="wells">${wells(g.ids.map(x => ({ id: x.id, name: Party.clean(x.name) })))}</div>${foot}</div>`, 'watch' + g.seed);
+  const across = Math.min(n, Math.max(1, Math.floor((innerWidth - 32) / 150))), rows = Math.ceil(n / across);
+  fillWells($('room'), all, Math.max(5, Math.min(24, Math.floor(((innerWidth - 32) / across - 24) / COLS), Math.floor(((innerHeight - 220) / rows - 80) / 20))), x => stateOf(x) || `${x.lines} ${x.lines === 1 ? 'row' : 'rows'}, ${x.sent} junk sent`);
+}
+const party = Party($('room'), {
+  slug: 'tetris', title: 'Block and Roll',
+  show() { if (race) stopRace(); showPlay(false); party.open(location.hash); },   // the room has closed
+  lobby: p => p.role === 'host' ? `<label for="raceLevel">Start level<select id="raceLevel">${START_LEVELS.map(n => `<option ${n === startLevel ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p>Everyone gets the same pieces. The level goes up every 45 seconds, and nobody can pause.</p>` : '<p>Everyone gets the same pieces, and nobody can pause.</p>',
+  start(p) { Snd.wake(); p.show({ seed: Math.random().toString(36).slice(2, 10), level: startLevel, ids: p.players.filter(x => x.here).map(({ id, name }) => ({ id, name })), out: [], table: null }, READY); },
+  sync() { follow(); steer(); },
+  draw(p) {
+    const g = raceGame();
+    if (race) return drawRivals();
+    if (g?.table) return drawResult(g, (p.role === 'host' ? '<div class="pt-row"><button type="button" class="go" data-do="again">Play again</button></div>' : `<p role="status">${text(p.hostName)} can start another race in this room.</p>`) + leave());
+    drawWatch(leave());
+  },
+  screen() { drawWatch(); }
+});
+$('room').onclick = e => { if (e.target.closest('[data-do=again]')) party.show(null, null); };
+$('room').onchange = e => { if (e.target.id === 'raceLevel') { startLevel = +e.target.value; store.set('start', startLevel); party.draw(); } };
+setInterval(() => { if (!race && party.role !== 'host') return; if (race && !game.s.over && mode === 'play' && Date.now() - sentAt >= BEAT) report(true); steer(); }, 1000);
+function enterRoom() { pause(); game = null; mode = 'menu'; inRoom = true; showPlay(false); party.open(location.hash); }
+function leaveRoom() {
+  if (!inRoom) return;
+  if (race) { save(); letGo(); clearTimeout(reportT); reportT = 0; race = false; game = null; mode = 'menu'; $('count').hidden = true; }
+  inRoom = false; party.close(); showPlay(true);
+}
 
 /* ---- the page ---- */
 addEventListener('resize', layout);
@@ -948,18 +1050,22 @@ Menu.page({
     return {
       title: 'Drop, turn, clear', text: 'Fill a row right across and it clears. Four at once score the most.',
       sets: [{ name: 'level', title: 'Solo start level', value: startLevel, choices: START_LEVELS.map(n => [n, n]) }],
-      daily: done ? `You scored ${fmt(done.score)} today.` : 'The same pieces in the same order for everyone, from level 1. One go each.',
-      solo: old ? `Random pieces. Your last game is at ${fmt(old.s.score)} points.` : 'Random pieces, for as long as you last.', resume: !!old
+      daily: (done ? `You scored ${fmt(done.score)} today.` : 'The same pieces in the same order for everyone, from level 1. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
+      multiplayer: 'Race friends with a room code. The last one standing wins.',
+      solo: old ? `Random pieces. Your last game is at ${fmt(old.s.score)} points.` : `Random pieces, for as long as you last.${bestOf() ? ` Your best from level ${startLevel} is ${fmt(bestOf())}.` : ''}`, resume: !!old
     };
   },
   choose(_, n) { startLevel = +n; store.set('start', startLevel); },
   play(kind, fresh) {
+    if (kind === 'multiplayer') return enterRoom();
+    leaveRoom();
     const done = kind === 'daily' && doneToday();
     daily = kind === 'daily'; game = done ? Game.load(done) : saved(slot()); clearFx(); layout();
     if (done) ended(false); else if (fresh) start(); else resume();
   },
-  leave() { pause(); mode = 'menu'; }
+  leave() { if (inRoom) return leaveRoom(); pause(); mode = 'menu'; }
 });
+addEventListener('hashchange', () => { if (inRoom) party.open(location.hash); });
 document.fonts?.ready.then(layout);
 requestAnimationFrame(frame);
 </script>

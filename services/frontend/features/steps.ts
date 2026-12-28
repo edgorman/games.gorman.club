@@ -358,3 +358,60 @@ Then('the TV shows {int} votes, but not for what', (world, votes: number) => {
   expect(world.tv().panel).toMatchObject({ votes: null, voted: { length: votes } })
   expect(JSON.stringify(world.tv())).not.toContain('ballots')
 })
+
+const newRace = (seed = 'example') => {
+  const { Game, ROWS } = window.eval(`${readFileSync('public/tetris/engine.js', 'utf8')};({ Game, ROWS })`)
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  const game = new Game({ random: window.eval('Menu').random(seed) })
+  Object.assign(game.s, { junk: [], t: 0 })
+  return { game, ROWS }
+}
+
+When('two players in the same race', (world) => {
+  world.racers = [newRace().game, newRace().game]
+})
+
+When('one drops every piece and the other holds some', (world) => {
+  world.given = world.racers.map((game: ReturnType<typeof newRace>['game'], holds: number) => {
+    const given: string[] = []
+    for (let i = 0; i < 40; i++) {
+      game.s.grid.forEach((row: number[]) => row.fill(0))
+      given.push(game.s.piece.kind)
+      if (holds && i === 5) {
+        game.hold()
+        given.push(game.s.piece.kind)
+      }
+      game.drop()
+    }
+    return given.slice(0, 40)
+  })
+})
+
+Then('both were given the same pieces', (world) => {
+  expect(new Set(world.given[0]).size).toBe(7)
+  expect(world.given[1]).toEqual(world.given[0])
+})
+
+When(/^a player in a race with (no|\d+) junk(?: rows)? on (?:its|their) way$/, (world, coming: string) => {
+  world.race = newRace()
+  if (coming !== 'no') world.race.game.s.junk.push({ n: Number(coming), hole: 0 })
+})
+
+When('they clear {int} rows at once', (world, rows: number) => {
+  const { game, ROWS } = world.race
+  for (let i = 1; i <= rows; i++) game.s.grid[ROWS - i].fill(1, 0, 9)
+  game.s.grid[ROWS - 5][0] = 1
+  game.spawn('I')
+  game.rotate(1)
+  while (game.shift(1));
+  game.drop()
+})
+
+Then('{int} junk rows go to a rival', (world, junk: number) => {
+  const sent = world.race.game.events.filter((event: { type: string }) => event.type === 'send')
+  expect(sent.reduce((sum: number, event: { rows: number }) => sum + event.rows, 0)).toBe(junk)
+})
+
+Then('{int} junk rows are still on their way', (world, left: number) => {
+  expect(world.race.game.s.junk.reduce((sum: number, { n }: { n: number }) => sum + n, 0)).toBe(left)
+})
