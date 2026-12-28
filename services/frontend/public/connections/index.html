@@ -101,6 +101,8 @@ header button,header a.btn{background:none;border-color:transparent;padding:0 11
 .end{display:flex;justify-content:space-between;gap:16px;align-items:center}.end>div:first-child{display:grid;gap:var(--s-3)}
 
 dialog{border:0;border-radius:var(--r-l);padding:0;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 32px));max-height:88vh;box-shadow:var(--shadow-2)}
+/* no keyboard, no shortcuts */
+@media(hover:none){dialog .kb{display:none}}
 dialog::backdrop{background:#0009}
 dialog>div{padding:var(--s-5);display:grid;gap:var(--s-4)}dialog h2{font-size:26px}dialog h3{font-size:18px}
 dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
@@ -146,15 +148,15 @@ dialog h2:focus{outline:0}
 
 <dialog id="help" aria-labelledby="helpH"><div>
   <h2 id="helpH" tabindex="-1" autofocus>How to play</h2>
-  <ul><li>Sort the sixteen words into four groups of four. The words in a group have something in common.</li>
-    <li>Choose four words, then press Submit. Four wrong guesses end the puzzle.</li>
-    <li>Some words seem to fit more than one group, but there is only one way to sort all sixteen.</li>
-    <li>There is a new puzzle each day at midnight, the same for everyone. Choose the date to play one you missed, or try Practice for more.</li>
+  <ul><li>Find four groups of four words that have something in common.</li>
+    <li>Choose four words, then press Submit. Four mistakes end the puzzle.</li>
+    <li>Some words seem to fit more than one group, but only one answer sorts all sixteen.</li>
+    <li>Choose the date to play a day you missed.</li>
     <li>Solve the daily puzzle on its own day to keep your streak.</li></ul>
   <h3>Colours, from easiest to hardest</h3>
   <div class="levels"><span style="--c:var(--g0)">Straightforward</span><span style="--c:var(--g1)">A bit of thought</span><span style="--c:var(--g2)">Tricky</span><span style="--c:var(--g3)">Sneaky</span></div>
-  <h3>Keyboard shortcuts</h3>
-  <div class="sheet">
+  <h3 class="kb">Keyboard shortcuts</h3>
+  <div class="sheet kb">
     <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span><span>Move</span>
     <span><kbd>Space</kbd></span><span>Choose a word, or put it back</span>
     <span><kbd>Enter</kbd></span><span>Submit</span>

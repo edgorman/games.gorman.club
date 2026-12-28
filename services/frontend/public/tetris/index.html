@@ -120,11 +120,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;j
 .touch .pad{display:flex}
 
 dialog{border:0;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0009;user-select:text;-webkit-user-select:text}
+/* no keyboard, no shortcuts */
+@media(hover:none){dialog .kb{display:none}}
 dialog::backdrop{background:#000a}
 dialog .in{padding:var(--s-5);display:grid;gap:var(--s-4)}
 dialog header{display:flex;justify-content:space-between;align-items:center}
 dialog h2{font-size:28px}dialog h3{font-size:18px;margin-bottom:var(--s-2)}
-dialog p+p{margin-top:var(--s-2)}
+dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 dialog .bars{--lab:62px}dialog .seg{max-width:380px}
 .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px var(--s-4);margin:0;align-items:baseline}
 .keys dd{margin:0;color:var(--muted)}
@@ -829,9 +831,13 @@ const KEYS = [['← →', 'move'], ['↓', 'fall faster'], ['Space', 'drop'], ['
 function help() {
   pause();
   $('dlgB').innerHTML = `<header><h2 id="dlgT">How to play</h2><button class="btn" data-close>Close</button></header>
-    <div><p>Fill a row right across and it clears. Four rows at once score the most, and clearing with every piece builds a combo. Every ten lines is a new level, and each level falls faster. Hold keeps one piece for later.</p></div>
-    <div><h3>Keyboard shortcuts</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${v}</dd>`).join('')}</dl></div>
-    <div><h3>Touch</h3><p>On the well, drag sideways to move, tap to turn, drag down to fall faster, flick down to drop and swipe up to hold. The buttons under it do the same, and tapping the Hold box holds.</p></div>
+    <ul><li>Fill a row to clear it. Four at once score the most.</li>
+    <li>Every ten lines is a new level, and the blocks fall faster.</li>
+    <li>Hold keeps one piece for later.</li></ul>
+    <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${v}</dd>`).join('')}</dl></div>
+    <div><h3>Touch</h3><ul><li>Drag sideways to move, and tap to turn.</li>
+    <li>Drag down to fall faster, or flick down to drop.</li>
+    <li>Swipe up to hold.</li></ul></div>
     <div><h3>Sideways speed when held</h3>${seg(Object.keys(REPEAT), repeat, 'repeat', 'Sideways speed when held')}</div>
     <div><h3>Your stats</h3>${Results.nums([[fmt(stats.best), 'best score'], [stats.level || '–', 'top level'], [stats.games, stats.games === 1 ? 'game' : 'games'], [fmt(stats.games ? Math.round(stats.total / stats.games) : 0), 'average']])}</div>
     <div><h3>Lines cleared at once</h3>${Results.bars(['One', 'Two', 'Three', 'Four'].map((l, i) => [l, stats.clears[i]]), 3, 'Clears by number of lines')}</div>`;
