@@ -71,7 +71,7 @@ describe('menu', () => {
 
   it('gives the same numbers for the same day, and carries on from a saved place', () => {
     const Menu = load()
-    const take = (day: string, at = { n: 0 }, count = 6) => { const next = Menu.random(day, at); return Array.from({ length: count }, next) }
+    const take = (day: string, at = { n: 0 }, count = 6) => { const next: () => number = Menu.random(day, at); return Array.from({ length: count }, next) }
     const all = take('2026-12-28')
     expect(take('2026-12-28')).toEqual(all)
     expect(take('2026-12-29')).not.toEqual(all)

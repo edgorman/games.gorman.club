@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { Given, Then, When } from 'quickpickle'
+import { Then, When } from 'quickpickle'
 // @ts-expect-error -- plain JS with no declarations
 import worker from '../worker/index.js'
 
@@ -34,7 +34,7 @@ Then(/^they get (the page|the hub)$/, (world, page: string) => {
   expect(world.served).toBe(page === 'the hub' ? '/' : '/room-demo/')
 })
 
-Given('a game that has opened to its menu', (world) => {
+When('a game that has opened to its menu', (world) => {
   world.played = 'the menu'
   history.replaceState(null, '', '/')
   document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
