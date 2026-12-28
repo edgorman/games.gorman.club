@@ -1,0 +1,9 @@
+/* The look of what results.js draws. A page loads this before its own styles, so it can override them. */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
+.nums b{display:block;font:800 28px/1.1 var(--font-display)}
+.bars{display:grid;gap:5px;width:100%}
+.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
+.bars .on i{background:var(--accent);color:var(--on-accent)}
+.share-box .in{display:grid;gap:16px}
+.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}

@@ -61,6 +61,16 @@ describe('Landing', () => {
       expect(titles()).toEqual(['Draughts'])
     })
 
+    it('opens on the view chosen last time', async () => {
+      const { unmount } = renderWithApp(<Landing games={several} />)
+      await press('Latest')
+      unmount()
+
+      renderWithApp(<Landing games={several} />)
+      expect(screen.getByRole('button', { name: 'Latest' })).toHaveAttribute('aria-pressed', 'true')
+      expect(titles()).toEqual(['Backgammon', 'Draughts', 'Chess'])
+    })
+
     it('searches the names, whatever the case', async () => {
       renderWithApp(<Landing games={several} />)
       await userEvent.type(screen.getByRole('searchbox', { name: 'Search games' }), ' CHE')
