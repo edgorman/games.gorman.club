@@ -42,6 +42,16 @@
 :root[data-look=light]{color-scheme:light}
 :root[data-look=dark]{color-scheme:dark}
 
+/* ---- shared stats and share box (results.js) ---- */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
+.nums b{display:block;font:800 28px/1.1 var(--font-display)}
+.bars{display:grid;gap:5px;width:100%}
+.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
+.bars .on i{background:var(--accent);color:var(--on-accent)}
+.share-box .in{display:grid;gap:16px}
+.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+
 /* ---- UK Mastermind Quiz: its own two colours, then the page ---- */
 :root{--field:light-dark(#ad4316,#7a2c0d);--field-deep:light-dark(#7f2d0c,#431705);--accent:#7fe3d0;--on-accent:#06231d}
 *{box-sizing:border-box;min-width:0}
@@ -173,12 +183,13 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 @media(min-width:1100px){.picks{grid-template-columns:1fr 1fr 1fr}}
 @media(max-width:800px){.cols,.split{grid-template-columns:minmax(0,1fr)}.poster{order:-1;min-height:min(44vh,340px)}}
 @media(max-width:480px){.person{grid-template-columns:minmax(0,1fr) auto}.person select{grid-column:1/-1;order:3}header.bar button{padding:0 8px}.sm-hide{display:none!important}.judge button kbd{display:none}.q{font-size:21px}}
+#statBody{display:grid;gap:var(--s-4)}#statBody p{margin:0}dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}.bars{--lab:84px}
 </style>
 </head>
 <body>
 <div id="home" hidden>
   <header class="bar"><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>UK Mastermind Quiz</b><span class="sp"></span>
-    <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
+    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main class="split">
     <section class="intro">
       <h1>Take the black chair</h1>
@@ -197,7 +208,7 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 
 <div id="solo" hidden>
   <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">UK Mastermind Quiz</b><span class="sp"></span>
-    <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
+    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main id="soloMain" class="field"></main>
 </div>
 
@@ -235,6 +246,8 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
   </div>
   <div><button class="go" data-do="close">Close</button></div>
 </div></dialog>
+
+<dialog id="stats" aria-labelledby="statH"><div class="in"><h2 id="statH">Your solo stats</h2><div id="statBody"></div><div><button class="go" data-do="close">Close</button></div></div></dialog>
 
 <dialog id="bank" aria-labelledby="bankT"><div class="in">
   <h2 id="bankT">Question sets</h2>
@@ -851,8 +864,44 @@ const sound = {
   }
 };
 </script><script>
+/* RESULTS. Stats figures, bars and result sharing, the same in every game.
+   Nothing here saves or sends anything by itself.
+   Results.nums([[figure, label], ...])          up to four headline figures
+   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
+   Results.text(lines, url)                      joins a summary; url is left out when empty
+   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
+const Results = (() => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  let box;
+  function manual(text) { // copying is blocked: show the text so it can be selected
+    if (!box) {
+      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
+      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go main" data-close>Close</button></div>';
+      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+      document.body.append(box);
+    }
+    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
+  }
+  return {
+    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
+    bars(list, on, what) {
+      const top = Math.max(1, ...list.map(r => r[1]));
+      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
+    },
+    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
+    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
+    label: () => phone() ? 'Share result' : 'Copy result',
+    async send(text) {
+      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
+      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
+    }
+  };
+})();
+</script><script>
 /* VIEWS. Reads engine state, draws it, turns taps and keys into engine actions. */
 {
+const SHARE_URL = location.origin + '/mastermind-quiz/'; // added under a shared result
 const stageHref = '#stage';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -928,6 +977,23 @@ function drawHome() {
 }
 
 /* ---- solo ---- */
+const BANDS = [[0, 4], [5, 9], [10, 14], [15, 19], [20, 99]], band = n => BANDS.findIndex(b => n <= b[1]);
+const getStats = () => ({ played: 0, points: 0, passes: 0, dist: [0, 0, 0, 0, 0], ...store.get('stats', {}) });
+function countSolo(t) { // once for each finished game, however often the result is drawn
+  if (solo.s.counted) return; solo.s.counted = true; solo.save();
+  const s = getStats(); s.played++; s.points += t.total; s.passes += t.passes; s.dist[band(t.total)]++; store.set('stats', s);
+}
+function drawStats() {
+  const s = getStats(), b = store.get('best', null), last = solo.s?.counted ? E.publicView(solo.s, Date.now()).table[0].total : null, avg = n => s.played ? (n / s.played).toFixed(1) : '0';
+  $('statBody').innerHTML = Results.nums([[s.played, 'played'], [avg(s.points), 'average'], [b ? b.total : 0, 'best'], [avg(s.passes), 'passes a game']])
+    + Results.bars(BANDS.map(([a, z], i) => [i === 4 ? '20 or more' : `${a} to ${z}`, s.dist[i]]), last === null ? -1 : band(last), 'Games by points scored')
+    + `<p>${b ? `Best game: ${plural(b.total, 'point')} on ${esc(b.subject)}, with ${plural(b.passes, 'pass')}.` : 'Finish a solo game to see your scores.'}</p>`;
+}
+function soloText() { // one square per question, and no answers
+  const t = E.publicView(solo.s, Date.now()).table[0], p = solo.s.players[0], SQ = { right: '🟩', wrong: '🟥', pass: '⬜' };
+  const strip = r => [...(p[r]?.log || [])].reduce((out, l, i) => { if (i % 10 === 0) out.push(''); out[out.length - 1] += SQ[l.r]; return out; }, []);
+  return Results.text([`UK Mastermind Quiz: ${plural(t.total, 'point')}, ${plural(t.passes, 'pass')}`, '', `${t.subject}: ${t.sp}`, ...strip('sp'), `General knowledge: ${t.gk}`, ...strip('gk')], SHARE_URL);
+}
 const soloLine = v => !v.last ? 'Type your answer. Enter on an empty box passes.' : v.last.r === 'right' ? 'Correct: ' + v.last.a : v.last.r === 'pass' ? 'Passed. You will see the answer after the round.' : 'No. The answer was ' + v.last.a;
 function drawSolo(a) {
   const s = solo.s; if (!s) return go('');
@@ -940,7 +1006,8 @@ function drawSolo(a) {
     `<p class="say" role="status">${v.over ? 'Time is up, but you can finish this question.' : paused ? '' : esc(soloLine(v))}</p>`;
   if (v.phase === 'roundEnd' || v.phase === 'final') {
     const fin = v.phase === 'final', t = v.table[0], log = fin ? [] : p[v.round].log;
-    html = fin ? `<h1>You scored ${t.total}</h1><div class="figs"><div><b class="num">${t.sp}</b>${esc(t.subject)}</div><div><b class="num">${t.gk}</b>General knowledge</div><div><b class="num">${t.passes}</b>${t.passes === 1 ? 'Pass' : 'Passes'}</div></div><div class="row"><button class="go" data-do="soloNew">Play again</button><button data-do="nav" data-v="">Choose another subject</button></div>`
+    if (fin) countSolo(t);
+    html = fin ? `<h1>You scored ${t.total}</h1><div class="figs"><div><b class="num">${t.sp}</b>${esc(t.subject)}</div><div><b class="num">${t.gk}</b>General knowledge</div><div><b class="num">${t.passes}</b>${t.passes === 1 ? 'Pass' : 'Passes'}</div></div><div class="row"><button class="go" data-do="soloNew">Play again</button><button data-do="nav" data-v="">Choose another subject</button><button data-do="share">${Results.label()}</button></div>`
       : `<h1>${esc(v.subject)}: ${plural(v.score, 'point')}</h1><div class="row"><button class="go" id="soloGo" data-do="act" data-v='{"type":"next"}'>${v.round === 'sp' ? 'On to general knowledge' : 'See your result'}</button></div>` +
       (log.length ? `<ul class="log">${log.map((l, i) => { const q = E.question(l.k); return `<li><span>${esc(q.q)}<b>${esc(q.a)}</b>${l.typed ? `You said: ${esc(l.typed)}` : ''}</span><span class="btns">${{ right: 'Correct', wrong: 'Wrong', pass: 'Pass' }[l.r]}${l.r === 'pass' ? '' : act({ type: 'overrule', i }, l.r === 'right' ? 'Take off' : 'Count it')}</span></li>`; }).join('')}</ul>` : '<p>No questions answered this time.</p>');
     if (fin) { const b = store.get('best', null); if (!b || t.total > b.total || t.total === b.total && t.passes < b.passes) store.set('best', { total: t.total, passes: t.passes, subject: t.subject }); }
@@ -1083,13 +1150,14 @@ $('bankFile').onchange = async e => { const f = e.target.files[0]; if (f) $('ban
 
 /* ---- taps, typing and keys ---- */
 const DO = {
+  share: () => Results.send(soloText()).then(r => r === 'copied' && toast('Result copied')),
   nav: go, act: v => { if (!(route === 'host' && rival)) active()?.do(JSON.parse(v)); }, undo: () => !rival && host.undo(), claim,
   pick: v => { pick = v; store.set('pick', v); drawHome(); }, soloNew: newSolo, soloResume: () => go('solo'), soloPass: () => soloAnswer(true),
   again: () => host.set(freshHost(host.s.players.map(p => p.name))),
   abandon: () => { if (armed) return host.set(freshHost(host.s.players.map(p => p.name))); armed = true; drawHost(); setTimeout(() => { armed = false; drawHost(); }, 4000); },
   sound: () => { sound.on = !sound.on; store.set('sound', sound.on); chrome(); sound.play('right'); if (route === 'stage') here('here'); },
   look: () => siteTheme.toggle(),
-  open: v => { if (route === 'solo' && solo.s?.clock?.ends) solo.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); $(v).showModal(); }, close: () => document.querySelector('dialog[open]')?.close(),
+  open: v => { if (route === 'solo' && solo.s?.clock?.ends) solo.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); if (v === 'stats') drawStats(); $(v).showModal(); }, close: () => document.querySelector('dialog[open]')?.close(),
   full: () => { $('stageBtn').hidden = true; setTimeout(() => here('here'), 200); document.documentElement.requestFullscreen?.().catch(() => {}); },
   bankLoad: () => { let b; try { b = JSON.parse($('bankText').value); } catch { return $('bankMsg').textContent = 'That is not valid JSON. Check for a missing comma or quote.'; } const e = Quiz.validateBank(b); if (e.length) return $('bankMsg').textContent = e.slice(0, 3).join(' '); useBank(b, true); },
   bankReset: () => useBank(builtIn, false),
