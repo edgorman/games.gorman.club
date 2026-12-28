@@ -44,6 +44,16 @@ test('the theme chosen on the hub carries over to every game and back', async ({
   }
 })
 
+test('a finished daily golf round reopens at its scorecard, and leaving that goes to the menu', async ({ page }) => {
+  await page.goto('/golf/')
+  const day = Number(/Course (\d+)/.exec(await page.locator('#gm-daily').innerText())![1])
+  await page.evaluate((round) => localStorage.setItem('games_golf_round', round), JSON.stringify({ day, scores: Array(9).fill(4), strokes: 0 }))
+  await page.reload()
+  await page.getByRole('button', { name: 'Daily', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Back to the menu' }).click()
+  await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeVisible()
+})
+
 test('a room carries the host and a player to the big screen', async ({ page, browser }) => {
   const phone = async (button: string) => {
     const device = await (await browser.newContext()).newPage()
