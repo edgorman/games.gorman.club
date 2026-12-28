@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sudoku · Gorman Club Games</title>
-<meta name="description" content="A new sudoku every day, plus random easy, medium and hard puzzles.">
+<meta name="description" content="A new sudoku every day, plus random puzzles from easy to expert.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/menu.css">
@@ -121,6 +121,7 @@ header button,header a.btn{background:none;border-color:transparent;padding:0 11
 #pad small{font:500 13px/1 var(--font-body);color:#d9c9f3}
 #pad small i{font-style:normal}
 #pad button.lit{box-shadow:inset 0 0 0 3px var(--accent)}
+#pad button.held,#pad button.held:hover{background:var(--accent);color:var(--on-accent)}#pad .held small{color:inherit}
 #pad.pencil button{font-size:24px;border:2px dashed #fff8}
 #pad button.full{opacity:.45}
 #acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -161,7 +162,8 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
   .card{padding:14px 16px;border-radius:var(--r-m);gap:10px}.card h2{font-size:20px}
 }
 @media(max-width:560px){header{height:48px}header button,header a.btn{padding:0 10px}#board{padding:3px}#cells{gap:1px}
-  .tools{gap:2px}#older,#newer{display:none}.seg button{padding:0 9px;font-size:15px;gap:3px}.seg svg{width:11px;height:11px}.date button{padding:0 6px;font-size:15px;text-decoration:underline;text-underline-offset:4px}#clock{font-size:19px;padding:0 2px}}
+  .tools{gap:2px}#older,#newer{display:none}.seg button{padding:0 9px;font-size:15px;gap:3px}#levels button{padding:0 6px}.seg svg{width:11px;height:11px}.date button{padding:0 6px;font-size:15px;text-decoration:underline;text-underline-offset:4px}#clock{font-size:19px;padding:0 2px}}
+@media(max-width:389px){#levels button{font-size:14px;padding:0 4px}.date #day{font-size:14px;padding:0 2px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:560px){header{gap:0;padding:0 4px}header button,header a.btn{min-width:44px;padding:0}header h1{font-size:16px;padding-left:4px;white-space:normal}}
 .cal{grid-template-columns:repeat(7,minmax(0,1fr))}.month button{min-width:44px}@media(max-width:480px){.cal{gap:0;margin-inline:-16px}}
@@ -204,7 +206,8 @@ dialog h2:focus{outline:0}
     <li>Marks pencils in every number that still fits.</li>
     <li>Solve a daily puzzle on its own day to keep your streak.</li></ul>
   <h3>Settings</h3>
-  <div><label class="check"><input type="checkbox" id="optAuto">Strike out mistakes as I play</label></div>
+  <div><label class="check"><input type="checkbox" id="optAuto">Strike out mistakes as I play</label>
+    <label class="check"><input type="checkbox" id="optFirst">Pick a number, then tap squares</label></div>
   <h3 class="kb">Keyboard shortcuts</h3>
   <div class="sheet kb">
     <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span><span>Move</span>
@@ -218,7 +221,7 @@ dialog h2:focus{outline:0}
   <div><button class="go" data-close>Back to the puzzle</button></div>
 </div></dialog>
 
-<dialog id="stats" aria-labelledby="statH"><div><h2 id="statH">Your daily stats</h2><div id="statBody"></div><button class="go" data-close>Close</button></div></dialog>
+<dialog id="stats" aria-labelledby="statH"><div><h2 id="statH">Your stats</h2><div id="statBody"></div><button class="go" data-close>Close</button></div></dialog>
 
 <dialog id="days" aria-labelledby="daysH"><div>
   <h2 id="daysH">Choose a puzzle</h2>
@@ -240,7 +243,7 @@ const Sudoku = (() => {
   for (let i = 0; i < 81; i++) { UNITS[row(i)].push(i); UNITS[9 + col(i)].push(i); UNITS[18 + box(i)].push(i); }
   const sees = (a, b) => a !== b && (row(a) === row(b) || col(a) === col(b) || box(a) === box(b));
   const PEERS = Array.from({ length: 81 }, (_, i) => Array.from({ length: 81 }, (_, j) => j).filter(j => sees(i, j)));
-  const LEVELS = ['easy', 'medium', 'hard'];
+  const LEVELS = ['easy', 'medium', 'hard', 'expert'];
 
   function random(seed) { // text in, repeatable 0..1 numbers out (FNV-1a, then mulberry32)
     let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -272,7 +275,7 @@ const Sudoku = (() => {
   }
 
   /* The easiest next step a person could take: { kind, rank, cells, units, digits, place: [square, digit] } or { ..., cut: [[square, digit], ...] }.
-     rank 1: only home for a number. 2: only number for a square. 3: box and line. 4: pairs, triples and wings. */
+     rank 1: only home for a number. 2: only number for a square. 3: box and line. 4: pairs, triples and wings. 5: quads, hidden triples, swordfish, skyscrapers and three-number wings. */
   function step(grid, cand) {
     const homes = (u, d) => UNITS[u].filter(i => cand[i] & bit(d));
     const cuts = (cells, mask) => cells.flatMap(i => DIGITS[cand[i] & mask].map(d => [i, d]));
@@ -315,6 +318,32 @@ const Sudoku = (() => {
       const z = cand[a] & cand[b]; if (COUNT[z] !== 1 || z & cand[p] || (cand[a] | cand[b] | cand[p]) !== (cand[p] | z)) continue;
       const cut = cuts(PEERS[a].filter(i => i !== p && sees(i, b)), z); if (cut.length) return { kind: 'ywing', rank: 4, cells: [p, a, b], units: [], digits: DIGITS[z], cut };
     }
+    for (let u = 0; u < 27; u++) {
+      for (const set of pick(UNITS[u].filter(i => cand[i] && COUNT[cand[i]] <= 4), 4)) {
+        const m = set.reduce((a, i) => a | cand[i], 0); if (COUNT[m] !== 4) continue;
+        const cut = cuts(UNITS[u].filter(i => !set.includes(i)), m); if (cut.length) return { kind: 'set', rank: 5, cells: set, units: [u], digits: DIGITS[m], cut };
+      }
+      for (const set of pick(DIGITS[ALL].filter(d => { const n = homes(u, d).length; return n > 1 && n < 4; }), 3)) {
+        const h = UNITS[u].filter(i => set.some(d => cand[i] & bit(d))); if (h.length !== 3) continue;
+        const cut = cuts(h, set.reduce((m, d) => m & ~bit(d), ALL)); if (cut.length) return { kind: 'hidden', rank: 5, cells: h, units: [u], digits: set, cut };
+      }
+    }
+    for (const base of [0, 9]) for (let d = 1; d < 10; d++) {
+      const across = base ? row : col, other = 9 - base, lines = [];
+      for (let u = base; u < base + 9; u++) { const h = homes(u, d); if (h.length === 2 || h.length === 3) lines.push([u, h]); }
+      for (const [[u, h], [v, k]] of pick(lines.filter(l => l[1].length === 2), 2)) for (const [x, y] of [[0, 0], [0, 1], [1, 0], [1, 1]]) if (across(h[x]) === across(k[y])) {
+        const ends = [h[1 - x], k[1 - y]], cut = cuts(PEERS[ends[0]].filter(i => sees(i, ends[1])), bit(d));
+        if (cut.length) return { kind: 'sky', rank: 5, cells: [...h, ...k], units: [u, v], cross: [other + across(h[x])], digits: [d], cut };
+      }
+      for (const three of pick(lines, 3)) {
+        const cells = three.flatMap(l => l[1]), cross = [...new Set(cells.map(i => other + across(i)))].sort((a, b) => a - b); if (cross.length !== 3) continue;
+        const cut = cuts(cross.flatMap(x => UNITS[x]).filter(i => !cells.includes(i)), bit(d)); if (cut.length) return { kind: 'swordfish', rank: 5, cells, units: three.map(l => l[0]), cross, digits: [d], cut };
+      }
+    }
+    for (let p = 0; p < 81; p++) if (COUNT[cand[p]] === 3) for (const [a, b] of pick(pairs.filter(i => sees(i, p) && !(cand[i] & ~cand[p])), 2)) {
+      const z = cand[a] & cand[b]; if (COUNT[z] !== 1) continue;
+      const cut = cuts(PEERS[p].filter(i => sees(i, a) && sees(i, b)), z); if (cut.length) return { kind: 'xyzwing', rank: 5, cells: [p, a, b], units: [], digits: DIGITS[z], cut };
+    }
     return null;
   }
   function pick(a, n) { // every way of choosing n things
@@ -323,7 +352,7 @@ const Sudoku = (() => {
   }
 
   /* The hardest rank of step needed, or 0 when these steps can't finish the grid. */
-  function grade(grid, limit = 4) {
+  function grade(grid, limit = 5) {
     const g = [...grid], cand = candidates(g); let left = g.filter(v => !v).length, top = 0;
     while (left) {
       const s = step(g, cand); if (!s || s.rank > limit) return 0;
@@ -334,9 +363,9 @@ const Sudoku = (() => {
     return top;
   }
 
-  /* Easy: rank 1 only, 36 to 40 clues. Medium: needs rank 2 or 3, about 30 clues. Hard: needs rank 4, as few clues as it takes.
+  /* Easy: rank 1 only, 36 to 40 clues. Medium: needs rank 2 or 3, about 30 clues. Hard and expert: need rank 4 and rank 5, as few clues as it takes.
      Clues sit in a pattern that looks the same upside down. */
-  const WANT = { easy: { clues: 37, ok: r => r === 1 }, medium: { clues: 29, ok: r => r === 2 || r === 3 }, hard: { clues: 0, ok: r => r === 4 } };
+  const WANT = { easy: { clues: 37, ok: r => r === 1 }, medium: { clues: 29, ok: r => r === 2 || r === 3 }, hard: { clues: 0, ok: r => r === 4 }, expert: { clues: 0, ok: r => r === 5 } };
   function make(seed, level) {
     const rnd = random(seed + '/' + level), want = WANT[level];
     for (let tries = 1; ; tries++) {
@@ -346,7 +375,7 @@ const Sudoku = (() => {
         const a = g[i], b = g[j]; g[i] = g[j] = 0;
         if (solve(g).length === 1) clues -= take; else { g[i] = a; g[j] = b; }
       }
-      if (clues <= want.clues + 3 || level === 'hard') if (want.ok(grade(g))) return { grid: g, solution, clues, tries };
+      if (clues <= want.clues + 3 || !want.clues) if (want.ok(grade(g))) return { grid: g, solution, clues, tries };
     }
   }
   return { LEVELS, UNITS, PEERS, DIGITS, COUNT, ALL, bit, row, col, box, sees, random, solve, candidates, step, grade, make };
@@ -396,15 +425,28 @@ const sfx = {
    G: { grid, solution, vals, marks (bit masks), cuts (numbers hints ruled out), undo, redo, ms, hints, checks, done } */
 const DAILY = 'medium'; // the only difficulty a day's puzzle comes in
 let want = store.get('level', DAILY); if (!LEVELS.includes(want)) want = DAILY; // the difficulty chosen for solo
-let day = today(), level = DAILY, extra = false, G, sel = 40, pencil = false, paused = false, hint = null, struck = new Set(), auto = store.get('auto', false), wasToday = today(), lastTick = performance.now();
+let day = today(), level = DAILY, extra = false, G, sel = 40, pencil = false, paused = false, hint = null, struck = new Set(), auto = store.get('auto', false), first = store.get('first', false), held = 0, wasToday = today(), lastTick = performance.now();
 const wins = store.get('wins', {}), starts = store.get('starts', {});
-const slot = () => (extra ? 'random-' : day + '-') + level;
+const solo = store.get('solo', {}); // every solo puzzle solved: { level: [[ms, hints and checks], ...] }
+let friend = null; // the puzzle from a shared link, while it is the one being played
+const slot = () => friend ? 'friend' : (extra ? 'random-' : day + '-') + level;
 const save = () => store.set('g_' + slot(), G);
+/* ---- a link to one puzzle: ?p= is its 81 squares with each run of empty ones as a letter (a = 1), ?t= the seconds to beat ---- */
+const linkTo = () => `${location.origin}/sudoku/?p=${G.grid.join('').replace(/0{1,26}/g, z => String.fromCharCode(96 + z.length))}&t=${Math.floor(G.ms / 1000)}#solo`;
+function linked() {
+  const q = new URLSearchParams(location.search), code = q.get('p') || '', beat = Math.floor(+q.get('t'));
+  const grid = [...code.replace(/[a-z]/g, c => '0'.repeat(c.charCodeAt(0) - 96))].map(Number);
+  if (!/^[1-9a-z]{17,81}$/.test(code) || grid.length !== 81 || grid.filter(Boolean).length < 17) return null;
+  const rank = Sudoku.grade(grid), found = rank ? Sudoku.solve(grid) : []; // graded first, because solving a damaged grid can take minutes
+  return found.length === 1 ? { grid, solution: found[0], level: ['easy', 'medium', 'medium', 'hard', 'expert'][rank - 1], beat: beat > 0 && beat < 360000 ? beat : 0 } : null;
+}
+const savedFriend = f => { const g = store.get('g_friend', null); return g && g.grid.join('') === f.grid.join('') ? g : null; };
+
 function load(fresh) {
-  hint = null; struck = new Set(); paused = false; pencil = false;
-  G = fresh ? null : store.get('g_' + slot(), null);
+  held = 0; hint = null; struck = new Set(); paused = false; pencil = false;
+  G = friend ? savedFriend(friend) : fresh ? null : store.get('g_' + slot(), null);
   if (!G) {
-    const p = Sudoku.make(extra ? 'x' + Math.random() : day, level);
+    const p = friend || Sudoku.make(extra ? 'x' + Math.random() : day, level);
     G = { grid: p.grid, solution: p.solution, vals: [...p.grid], marks: Array(81).fill(0), cuts: Array(81).fill(0), undo: [], redo: [], ms: 0, hints: 0, checks: 0, done: false };
     if (extra) save();
   }
@@ -439,6 +481,13 @@ function press(d, asMark = pencil) {
   }
   if (G.vals[sel] === d) return erase();
   put(sel, d);
+}
+const placed = d => G.vals.filter(v => v === d).length;
+function hold(d) { if (G.done || paused) return; hint = null; held = held === d ? 0 : d; if (held) sfx.mark(d); draw(); say(held ? `Holding ${d}` : 'No number held'); }
+function tapWith(i) { // a square was tapped while a number is held
+  if (G.vals[i] && G.vals[i] !== held) { held = G.vals[i]; return draw(); }
+  if (G.grid[i]) return;
+  press(held); if (!G.done && placed(held) > 8) { held = 0; draw(); }
 }
 function put(i, d) {
   change([[i, d, 0], ...PEERS[i].filter(p => G.marks[p] & bit(d)).map(p => [p, G.vals[p], G.marks[p] & ~bit(d)])]);
@@ -480,15 +529,17 @@ function openHint() {
 }
 function moreHint() { hint.more = true; sfx.hint(); draw(); $('card').querySelector('button').focus({ preventScroll: true }); }
 function hintText() {
-  const h = hint, [d, e] = h.digits, U = h.units.map(unitName), three = h.cells.length === 3;
+  const h = hint, [d] = h.digits, U = h.units.map(unitName), n = h.cells.length, many = ['two', 'three', 'four'][n - 2];
   switch (h.kind) {
     case 'wrong': return ['Something is wrong', `The struck out ${h.cells.length > 1 ? 'numbers do' : 'number does'} not belong. Clear ${h.cells.length > 1 ? 'them' : 'it'} before going on.`, h.cells.length > 1 ? 'Clear them' : 'Clear it'];
     case 'home': return ['Only one home', h.more ? `In ${U[0]}, ${d} fits in just this one square.` : `Look for ${d} in ${U[0]}.`, `Fill in ${d}`];
     case 'only': return ['Only one number', h.more ? `Every number except ${d} is already in this square's row, column or box.` : 'One of these squares has just one number left.', `Fill in ${d}`];
     case 'line': return ['Lined up', h.more ? `In ${U[0]}, ${d} can only go in the ringed squares. They are all in ${U[1]} too, so ${d} can't go anywhere else in ${U[1]}.` : `Look at where ${d} can go in ${U[0]}.`, 'Cross them out'];
-    case 'set': return [three ? 'A triple' : 'A pair', h.more ? `Between them, the ringed squares use up ${list(h.digits)}. Nothing else in ${U[0]} can be ${h.digits.length > 2 ? 'any' : 'either'} of those.` : `${three ? 'Three' : 'Two'} squares in ${U[0]} share the same ${three ? 'three' : 'two'} numbers.`, 'Cross them out'];
-    case 'hidden': return ['A hidden pair', h.more ? `In ${U[0]}, ${d} and ${e} only fit in the ringed squares, so those squares can't be anything else.` : `Two numbers in ${U[0]} only fit in the same two squares.`, 'Cross them out'];
-    case 'xwing': { const c = h.cross.map(unitName); return ['An X-wing', h.more ? `In ${list(U)}, ${d} only fits in the ringed squares. Whichever way round they go, they use up the ${d}s in ${list(c)}.` : `Look at where ${d} can go in ${list(U)}.`, 'Cross them out']; }
+    case 'set': return [['A pair', 'A triple', 'A group of four'][n - 2], h.more ? `Between them, the ringed squares use up ${list(h.digits)}. Nothing else in ${U[0]} can be ${n > 2 ? 'any' : 'either'} of those.` : `${Cap(many)} squares in ${U[0]} share the same ${many} numbers.`, 'Cross them out'];
+    case 'hidden': return [n > 2 ? 'A hidden triple' : 'A hidden pair', h.more ? `In ${U[0]}, ${list(h.digits)} only fit in the ringed squares, so those squares can't be anything else.` : `${Cap(many)} numbers in ${U[0]} only fit in the same ${many} squares.`, 'Cross them out'];
+    case 'xwing': case 'swordfish': return [h.kind === 'xwing' ? 'An X-wing' : 'A swordfish', h.more ? `In ${list(U)}, ${d} only fits in the ringed squares. Whichever way round they go, they use up the ${d}s in ${list(h.cross.map(unitName))}.` : `Look at where ${d} can go in ${list(U)}.`, 'Cross them out'];
+    case 'sky': return ['A skyscraper', h.more ? `In ${list(U)}, ${d} only fits in the ringed squares. The two in ${unitName(h.cross[0])} can't both be ${d}, so at least one of the other two is. A square that sees both of those can't be ${d}.` : `Look at where ${d} can go in ${list(U)}.`, 'Cross them out'];
+    case 'xyzwing': return ['An XYZ-wing', h.more ? `Whichever way round they go, one of the ringed squares must be ${d}. A square that sees all three can't be ${d}.` : 'Three squares that share three numbers work together here.', 'Cross them out'];
     case 'ywing': return ['A Y-wing', h.more ? `Whichever number goes in the square that sees the other two, one of those two must be ${d}. A square that sees both of them can't be ${d}.` : 'Three squares with two numbers each work together here.', 'Cross them out'];
     default: return ['Here is one', 'This is the number for the ringed square.', `Fill in ${d}`];
   }
@@ -510,14 +561,17 @@ function takeHint() {
 function win(from) {
   G.done = true; G.undo = []; G.redo = []; hint = null; struck.clear();
   if (!extra && !wins[slot()]) { wins[slot()] = { ms: Math.round(G.ms), help: G.hints + G.checks, on: today() }; store.set('wins', wins); }
+  if (extra) { (solo[level] ||= []).push([Math.round(G.ms), G.hints + G.checks]); store.set('solo', solo); }
   save(); draw(); cells.forEach((_, i) => anim(i, `flip .5s ${Math.hypot(row(i) - row(from), col(i) - col(from)) * 70}ms both ease-out`)); sfx.win(); $('card').querySelector('button').focus({ preventScroll: true });
 }
 const onDay = () => [...new Set(Object.entries(wins).filter(([k, w]) => k.slice(0, 10) === w.on).map(x => x[1].on))].sort();
 function streak() { const on = new Set(onDay()); let d = today(), n = 0; if (!on.has(d)) d = shift(d, -1); while (on.has(d)) { n++; d = shift(d, -1); } return n; }
 function bestStreak() { let n = 0, top = 0; onDay().forEach((d, i, on) => { n = i && shift(d, -1) === on[i - 1] ? n + 1 : 1; top = Math.max(top, n); }); return top; }
 const helpText = () => G.hints + G.checks ? list([G.hints && plural(G.hints, 'hint'), G.checks && plural(G.checks, 'check')].filter(Boolean)) : 'no hints or checks';
-const resultText = () => Results.text([`Sudoku, ${level}, ${extra ? 'random puzzle' : nice(day)}`, `Solved in ${mmss(G.ms)} with ${helpText()}`], location.origin + '/sudoku/');
-const share = async () => { if (await Results.send(resultText()) === 'copied') toast('Result copied'); };
+const race = () => { if (!friend?.beat) return ''; const by = friend.beat - Math.floor(G.ms / 1000), t = mmss(friend.beat * 1000), gap = mmss(Math.abs(by) * 1000); return by > 0 ? ` You beat ${t} by ${gap}.` : by ? ` That is ${gap} behind the ${t} you were chasing.` : ` That matches the ${t} you were chasing.`; };
+const samePage = () => !extra && day === today(); // today's daily needs no link of its own
+const resultText = () => Results.text([`Sudoku, ${level}, ${extra ? 'random puzzle' : nice(day)}`, `Solved in ${mmss(G.ms)} with ${helpText()}`, ...samePage() ? [] : ['Can you beat it? This link opens the same puzzle.']], samePage() ? location.origin + '/sudoku/' : linkTo());
+const share = async () => { if (await Results.send(resultText()) === 'copied') toast(samePage() ? 'Result copied' : 'Result copied, with a link to this puzzle'); };
 
 /* ---- drawing ---- */
 const cells = [];
@@ -533,14 +587,14 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function anim(i, a) { if (calm.matches) return; const e = cells[i]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = a; }
 const shake = i => anim(i, 'shake .28s');
 function draw() {
-  const lit = hint ? 0 : G.vals[sel], showHint = hint?.more && hint.cand;
+  const lit = hint ? 0 : held || G.vals[sel], showHint = hint?.more && hint.cand;
   const area = new Set(hint ? hint.units.concat(hint.more && hint.cross || []).flatMap(u => UNITS[u]) : []), spot = new Set(hint?.more ? hint.cells : []);
   const cut = new Set(showHint && hint.cut ? hint.cut.map(([i, d]) => i * 10 + d) : []), noted = new Set(hint?.cut && hint.more ? [...hint.cells, ...hint.cut.map(x => x[0])] : []);
   const strike = auto ? new Set(wrongs()) : hint?.kind === 'wrong' ? new Set(hint.cells) : struck;
   cells.forEach((e, i) => {
     const v = G.vals[i], clash = v && PEERS[i].some(p => G.vals[p] === v), ghost = hint?.more && hint.place?.[0] === i;
     const marks = v || ghost ? 0 : noted.has(i) ? hint.cand[i] : G.marks[i];
-    e.className = 'c' + (v && !G.grid[i] ? ' mine' : '') + (G.done ? '' : (i === sel ? ' on' : lit && v === lit ? ' same' : !hint && Sudoku.sees(i, sel) ? ' peer' : '') + (clash ? ' clash' : '') + (strike.has(i) ? ' wrong' : '') + (area.has(i) ? ' area' : '') + (spot.has(i) ? ' spot' : '') + (ghost ? ' ghost' : ''));
+    e.className = 'c' + (v && !G.grid[i] ? ' mine' : '') + (G.done ? '' : (i === sel ? ' on' : lit && v === lit ? ' same' : !hint && !held && Sudoku.sees(i, sel) ? ' peer' : '') + (clash ? ' clash' : '') + (strike.has(i) ? ' wrong' : '') + (area.has(i) ? ' area' : '') + (spot.has(i) ? ' spot' : '') + (ghost ? ' ghost' : ''));
     e.innerHTML = v || ghost ? `<b>${v || hint.place[1]}</b>` : marks ? `<span class="n">${DIGITS[ALL].map(d => `<span class="${!(marks & bit(d)) ? '' : cut.has(i * 10 + d) ? 'cut' : noted.has(i) && spot.has(i) && hint.digits.includes(d) ? 'key' : d === lit ? 'lit' : ''}">${marks & bit(d) ? d : ''}</span>`).join('')}</span>` : '';
     e.tabIndex = i === sel ? 0 : -1; e.setAttribute('aria-selected', i === sel);
     e.setAttribute('aria-label', `Row ${row(i) + 1}, column ${col(i) + 1}, ${v ? v + (G.grid[i] ? ', printed' : '') : marks ? 'marks ' + DIGITS[marks].join(' ') : 'empty'}${clash ? ', clashes' : ''}${strike.has(i) ? ', wrong' : ''}`);
@@ -549,8 +603,9 @@ function draw() {
   $('resume').hidden = !paused; $('pad').classList.toggle('pencil', pencil);
   $('pad').setAttribute('aria-label', pencil ? 'Pencil marks' : 'Numbers');
   for (const b of $('pad').children) {
-    const d = +b.dataset.d, left = 9 - G.vals.filter(v => v === d).length;
-    b.lastChild.innerHTML = left ? `${Math.abs(left)}<i> ${left > 0 ? 'left' : 'too many'}</i>` : 'done'; b.classList.toggle('full', !left); b.classList.toggle('lit', d === lit);
+    const d = +b.dataset.d, left = 9 - placed(d);
+    b.lastChild.innerHTML = left ? `${Math.abs(left)}<i> ${left > 0 ? 'left' : 'too many'}</i>` : 'done'; b.classList.toggle('full', !left); b.classList.toggle('lit', d === lit); b.classList.toggle('held', d === held);
+    if (first) b.setAttribute('aria-pressed', d === held); else b.removeAttribute('aria-pressed');
     b.setAttribute('aria-label', `${d}, ${b.lastChild.textContent}`);
   }
   const act = k => document.querySelector(`[data-act=${k}]`); act('undo').disabled = !G.undo.length; act('pencil').setAttribute('aria-pressed', pencil);
@@ -563,11 +618,11 @@ function drawCard() {
     c.innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row">${hint.more ? `<button data-act="take">${doIt}</button>` : '<button data-act="more">Show me</button>'}<button class="x" data-act="nohint">Close</button></div>`; return;
   }
   const s = streak();
-  c.innerHTML = `<h2>Solved in ${mmss(G.ms)}</h2><p>${Cap(level)}, with ${helpText()}.${!extra && day === today() && s > 1 ? ` That is ${s} days in a row.` : ''}</p><div class="row"><button data-random="${extra ? level : want}">New ${extra ? level : want} puzzle</button><button class="x" data-share>${Results.label()}</button></div>`;
+  c.innerHTML = `<h2>Solved in ${mmss(G.ms)}</h2><p>${Cap(level)}, with ${helpText()}.${!extra && day === today() && s > 1 ? ` That is ${s} days in a row.` : ''}${race()}</p><div class="row"><button data-random="${extra && !friend ? level : want}">New ${extra && !friend ? level : want} puzzle</button><button class="x" data-share>${Results.label()}</button></div>`;
 }
 function drawTools() {
-  $('levels').hidden = !extra; $('levels').innerHTML = LEVELS.map(l => `<button data-level="${l}" aria-pressed="${l === level}">${Cap(l)}</button>`).join('');
-  $('day').textContent = extra ? 'Random' : day === today() ? 'Today' : nice(day);
+  $('levels').hidden = !extra || !!friend; $('levels').innerHTML = LEVELS.map(l => `<button data-level="${l}" aria-pressed="${l === level}">${Cap(l)}</button>`).join('');
+  $('day').textContent = friend ? `${Cap(level)}${friend.beat ? `, beat ${mmss(friend.beat * 1000)}` : ' puzzle'}` : extra ? 'Random' : day === today() ? 'Today' : nice(day);
   $('older').disabled = !extra && day <= FIRST_DAY; $('newer').disabled = extra || day >= today(); drawClock();
 }
 const drawClock = () => { $('clock').textContent = mmss(G.ms); $('clock').disabled = G.done; $('clock').setAttribute('aria-label', `${paused ? 'Carry on' : 'Pause'}, ${mmss(G.ms)}`); };
@@ -580,20 +635,23 @@ function drawHeader() {
 const ICON = { on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>' };
 const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
 
-/* ---- stats: daily puzzles only, worked out from the saved wins and starts ---- */
-const BANDS = { easy: [3, 5, 8, 12], medium: [5, 10, 15, 20], hard: [10, 20, 30, 45] }; // minutes
-let statLevel = level;
-const kinds = () => LEVELS.filter(l => l === DAILY || Object.keys(wins).some(k => k.endsWith(l))); // saved wins can be at any difficulty
-const segOf = (name, on) => kinds().map(l => `<button data-${name}="${l}" aria-pressed="${l === on}">${Cap(l)}</button>`).join('');
+/* ---- stats: the daily ones are worked out from the saved wins and starts, the solo ones from `solo` ---- */
+const BANDS = { easy: [3, 5, 8, 12], medium: [5, 10, 15, 20], hard: [10, 20, 30, 45], expert: [15, 30, 45, 60] }; // minutes
+let statLevel = level, statMode = 'daily';
+const kinds = () => LEVELS.filter(l => statMode === 'solo' || l === DAILY || Object.keys(wins).some(k => k.endsWith(l))); // saved wins can be at any difficulty
+const segOf = (name, on, of, label) => of.length < 2 ? '' : `<div class="seg" role="group" aria-label="${label}">${of.map(l => `<button data-${name}="${l}" aria-pressed="${l === on}">${Cap(l)}</button>`).join('')}</div>`;
 function drawStats() {
+  const daily = statMode === 'daily', b = BANDS[statLevel], now = G.done && level === statLevel && extra !== daily;
+  const mine = daily ? Object.entries(wins).filter(([k]) => k.endsWith(statLevel)).map(([, w]) => [w.ms, w.help]) : solo[statLevel] || [];
+  const band = ms => { const i = b.findIndex(m => ms < m * 6e4); return i < 0 ? b.length : i; }, clean = mine.filter(w => !w[1]).length;
+  const best = mine.length ? mmss(Math.min(...mine.map(w => w[0]))) : '-', average = mine.length ? mmss(mine.reduce((n, w) => n + w[0], 0) / mine.length) : '-';
+  const rows = [`Under ${b[0]} min`, ...b.slice(1).map((m, i) => `${b[i]} to ${m} min`), `Over ${b.at(-1)} min`].map((l, i) => [l, mine.filter(w => band(w[0]) === i).length]);
+  const levels = segOf('stat', statLevel, kinds(), 'Difficulty'), bars = Results.bars(rows, now ? band(G.ms) : -1, `${Cap(statLevel)} puzzles by solving time`);
+  const none = `<p>Solve ${/^[ae]/.test(statLevel) ? 'an' : 'a'} ${statLevel} puzzle to see your times.</p>`;
   const slots = [...new Set([...Object.keys(wins), ...Object.keys(starts)])], over = slots.filter(k => wins[k] || starts[k].on < today()).length, solved = Object.keys(wins).length; // one still in play today is not a miss
-  const mine = Object.entries(wins).filter(([k]) => k.endsWith(statLevel)).map(x => x[1]), b = BANDS[statLevel];
-  const band = ms => { const i = b.findIndex(m => ms < m * 6e4); return i < 0 ? b.length : i; };
-  const rows = [`Under ${b[0]} min`, ...b.slice(1).map((m, i) => `${b[i]} to ${m} min`), `Over ${b.at(-1)} min`].map((l, i) => [l, mine.filter(w => band(w.ms) === i).length]);
-  const now = !extra && wins[day + '-' + statLevel], clean = mine.filter(w => !w.help).length;
-  $('statBody').innerHTML = Results.nums([[solved, 'solved'], [Results.percent(solved, over), 'finished'], [streak(), 'streak'], [bestStreak(), 'best']])
-    + (kinds().length > 1 ? `<div class="seg" role="group" aria-label="Difficulty">${segOf('stat', statLevel)}</div>` : '') + Results.bars(rows, now ? band(now.ms) : -1, `${Cap(statLevel)} puzzles by solving time`)
-    + `<p>${mine.length ? `Best ${mmss(Math.min(...mine.map(w => w.ms)))}, average ${mmss(mine.reduce((n, w) => n + w.ms, 0) / mine.length)}, ${clean} of ${mine.length} with no help.` : `Solve ${statLevel === 'easy' ? 'an' : 'a'} ${statLevel} puzzle to see your times.`}</p>`;
+  $('statBody').innerHTML = segOf('mode', statMode, ['daily', 'solo'], 'Daily or solo') + (daily
+    ? Results.nums([[solved, 'solved'], [Results.percent(solved, over), 'finished'], [streak(), 'streak'], [bestStreak(), 'best']]) + levels + bars + (mine.length ? `<p>Best ${best}, average ${average}, ${clean} of ${mine.length} with no help.</p>` : none)
+    : levels + Results.nums([[mine.length, 'solved'], [best, 'best'], [average, 'average'], [clean, 'no help']]) + bars + (mine.length ? '' : none));
 }
 
 /* ---- timer: runs only while an unfinished puzzle is in view ---- */
@@ -623,26 +681,28 @@ function drawDays() {
 /* ---- buttons ---- */
 const focusCell = () => cells[sel].focus({ preventScroll: true });
 const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.put(5); };
-const go = (d, l, x, fresh) => { keep(); day = d; level = x ? l : DAILY; extra = x; if (x) store.set('level', want = l); Menu.at(x ? 'solo' : 'daily'); load(fresh); focusCell(); };
+const go = (d, l, x, fresh) => { keep(); friend = null; if (location.search) history.replaceState(null, '', location.pathname + location.hash); day = d; level = x ? l : DAILY; extra = x; if (x) store.set('level', want = l); Menu.at(x ? 'solo' : 'daily'); load(fresh); focusCell(); };
 const ACTS = { undo: () => back('undo', 'redo'), redo: () => back('redo', 'undo'), erase, fill: fillMarks, check: () => check(), hint: openHint, more: moreHint, take: takeHint, nohint() { hint = null; draw(); focusCell(); }, pencil() { if (G.done || paused) return; pencil = !pencil; sfx.mark(5); draw(); say(pencil ? 'Pencil on' : 'Pencil off'); } };
 const openDays = () => { const d = dateOf(day); month = [d.getFullYear(), d.getMonth()]; drawDays(); $('days').showModal(); };
+$('cells').addEventListener('click', e => { const c = e.target.closest('.c'); if (c && held && !G.done && !paused) { sel = +c.dataset.i; tapWith(sel); } }); // a click, so that scrolling fills nothing in
 $('cells').addEventListener('pointerdown', e => { const c = e.target.closest('.c'); if (!c || G.done || paused || e.button) return; hint = null; sel = +c.dataset.i; draw(); focusCell(); e.preventDefault(); });
 document.addEventListener('click', e => {
   if (e.target.tagName === 'DIALOG') return e.target.close();
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.close !== undefined) return b.closest('dialog').close();
-  if (d.d) return press(+d.d);
+  if (d.d) return first ? hold(+d.d) : press(+d.d);
   if (d.act) return ACTS[d.act]();
   if (d.level) return go(day, d.level, true);
   if (d.random) { $('days').close(); return go(day, d.random, true, true); }
   if (d.day) { $('days').close(); return go(d.day, level, false); }
   if (d.share !== undefined) return share();
   if (d.stat) { statLevel = d.stat; drawStats(); return $('stats').querySelector(`[data-stat=${d.stat}]`).focus(); }
+  if (d.mode) { statMode = d.mode; statLevel = d.mode === 'solo' ? want : DAILY; drawStats(); return $('stats').querySelector(`[data-mode=${d.mode}]`).focus(); }
   switch (b.id) {
     case 'sound': return flipSound();
     case 'look': return siteTheme.toggle();
     case 'helpBtn': return $('help').showModal();
-    case 'statsBtn': statLevel = DAILY; drawStats(); return $('stats').showModal();
+    case 'statsBtn': statMode = extra && !Menu.open() ? 'solo' : 'daily'; statLevel = statMode === 'solo' ? level : DAILY; drawStats(); return $('stats').showModal();
     case 'clock': case 'resume': return pause();
     case 'day': return openDays();
     case 'older': return go(extra ? day : shift(day, -1), level, false);
@@ -661,25 +721,32 @@ document.addEventListener('keydown', e => {
   if (digit) { e.preventDefault(); return press(digit, e.shiftKey ? !pencil : pencil); }
   if (MOVE[k]) { if (G.done || paused) return; e.preventDefault(); hint = null; sel = (row(sel) + MOVE[k][0] + 9) % 9 * 9 + (col(sel) + MOVE[k][1] + 9) % 9; draw(); return focusCell(); }
   if (KEYS[k]) { e.preventDefault(); if (e.repeat && k !== 'u') return; return ACTS[KEYS[k]](); }
-  if (k === 'Escape' && hint) return ACTS.nohint();
+  if (k === 'Escape' && hint) return ACTS.nohint(); if (k === 'Escape' && held) return hold(held);
   if (k === 'p') return pause(); if (k === 'm') return flipSound(); if (k === 'l') return siteTheme.toggle(); if (k === '?') $('help').showModal();
 });
 $('optAuto').checked = auto; $('optAuto').onchange = e => { auto = e.target.checked; store.set('auto', auto); draw(); };
+$('optFirst').checked = first; $('optFirst').onchange = e => { first = e.target.checked; held = 0; store.set('first', first); draw(); };
 siteTheme.subscribe(drawHeader); drawHeader(); load();
+
+function openLink() {
+  keep(); friend = linked(); if (!friend) { go(today(), want, true); return toast('That link has no puzzle in it, so here is another'); }
+  extra = true; level = friend.level; load(); focusCell();
+  if (friend.beat && !G.ms) toast(`Someone solved this in ${mmss(friend.beat * 1000)}. Can you beat it?`);
+}
 
 /* ---- the menu ---- */
 Menu.page({
   view() {
-    const won = wins[today() + '-' + DAILY], left = store.get('g_random-' + want, null);
+    const won = wins[today() + '-' + DAILY], f = linked(), left = f ? savedFriend(f) : store.get('g_random-' + want, null);
     return {
       title: 'Every number has one home', text: 'Fill the grid so that each row, column and box holds 1 to 9. There are hints that explain themselves if you get stuck.',
       sets: [{ name: 'level', title: 'Solo difficulty', value: want, choices: LEVELS.map(l => [l, Cap(l)]) }],
       daily: won ? `Today's puzzle, solved in ${mmss(won.ms)}.` : `Today's ${DAILY} puzzle, the same for everyone.`,
-      solo: `${want === 'easy' ? 'An' : 'A'} ${want} puzzle at random, as many as you like.`, resume: !!left && !left.done
+      solo: `${/^[ae]/.test(want) ? 'An' : 'A'} ${want} puzzle at random, as many as you like.`, resume: !!left && !left.done
     };
   },
   choose(_, l) { store.set('level', want = l); },
-  play: (mode, fresh) => go(today(), want, mode === 'solo', fresh),
+  play: (mode, fresh) => mode === 'solo' && !fresh && new URLSearchParams(location.search).has('p') ? openLink() : go(today(), want, mode === 'solo', fresh),
   leave: keep
 });
 </script>

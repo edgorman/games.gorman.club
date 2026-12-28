@@ -44,7 +44,7 @@
   {
     "slug": "sudoku",
     "title": "Sudoku",
-    "description": "A new puzzle every day, plus random easy, medium and hard ones.",
+    "description": "A new puzzle every day, plus random ones from easy to expert.",
     "live": true
   },
   {
