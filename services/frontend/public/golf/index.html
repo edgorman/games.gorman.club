@@ -245,7 +245,7 @@ tr.sc td{height:38px;color:var(--ink)}
     <li><b>Putt:</b> pull down and let go. There is no needle. Sliding right turns you right. The dots on the green run downhill, and the ring shows where the ball would stop on flat ground.</li>
     <li>To cancel, slide back up to the ball before letting go. Tap during a shot to speed it up.</li>
     <li>Rough and sand cost distance. Water and out of bounds cost a stroke. Five over par is the most a hole can cost.</li>
-    <li><b>Multiplayer:</b> nine random holes with whoever is playing now, up to eight of you. Everyone plays at their own pace. When somebody is on your hole, you see their ball and their shots, and their cart while you drive yours. If nobody else turns up, bots (🤖) join you, and they make way when the round fills up. If you drop out, choosing Multiplayer again takes you back.</li>
+    <li><b>Multiplayer:</b> nine random holes with whoever is playing now, up to eight of you. Everyone plays at their own pace. When somebody is on your hole, you see their ball and their shots. If nobody else turns up, bots (🤖) join you, and they make way when the round fills up. If you drop out, choosing Multiplayer again takes you back.</li>
     <li>The first nine holes, par 36, are your daily score. The back nine is there if you want the full 18.</li></ul>
   <h3>Shortcuts</h3>
   <div class="keys"><span><kbd>←</kbd> <kbd>→</kbd></span><span>Aim. Hold <kbd>Shift</kbd> for fine steps</span>
@@ -497,13 +497,7 @@ const Cart = (() => {
     if (!c.air && on !== 'water' && (c.safeT -= DT) <= 0 && Golf.at(h.F, h.F.water, c.x, c.z) < -3) { c.safe = [c.x, c.z]; c.safeT = 0.3; }
     return left(c) < ARRIVE ? 'there' : c.t > LIMIT ? 'late' : '';
   }
-  /* drives another player's cart to their ball: round the trees, and to a stop beside it */
-  function autopilot(h, c) {
-    const v = speed(c), l = left(c), turn = a => Math.atan2(Math.sin(a - c.yaw), Math.cos(a - c.yaw)); let want = turn(Math.atan2(c.to.x - c.x, c.to.z - c.z));
-    for (let d = 3; d < Math.min(l, 6 + v * 0.7); d += 3) { const x = c.x + Math.sin(c.yaw) * d, z = c.z + Math.cos(c.yaw) * d; for (const t of h.near.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)) || []) if (Math.hypot(t.x - x, t.z - z) < 2.4) { const side = turn(Math.atan2(t.x - c.x, t.z - c.z)); want = side > 0 ? side - 0.6 : side + 0.6; d = 1e3; break; } }
-    return { steer: clamp(want * 2.5, -1, 1), brake: v > 1 && v * v / 50 > l - 3.5, drift: false };
-  }
-  return { DT, CHARGE, FAST, ARRIVE, start, keepers, keep, step, speed, left, autopilot };
+  return { DT, CHARGE, FAST, start, keepers, keep, step, speed, left };
 })();
 </script><script>
 /* SCENE. Draws the hole in 3D with plain WebGL 2. It reads the game's state and never changes it. */
@@ -630,9 +624,9 @@ const Scene = canvas => {
     gl.uniform1f(u.uFog, 0.35); const [cx, cz] = land.h.cup, cy = meshH(cx, cz), fd = Math.hypot(cx - cam.pos[0], cz - cam.pos[2]), fk = Math.max(1, Math.min(4.5, fd / 55)); one(S.pole, cx, cy + s.flag, cz, fk, white, 0); one(S.cloth, cx, cy + s.flag, cz, fk, white, s.flagYaw);
     for (const q of [-2.6, 2.6]) one(S.ball, q, meshH(q, 1.2) + 0.08, 1.2, 0.14, [1, 0.35, 0.42], 0);
     if (!s.ball.hide) { const d = Math.hypot(s.ball.x - cam.pos[0], s.ball.y - cam.pos[1], s.ball.z - cam.pos[2]), r = Math.max(0.048, d * 0.0042); one(S.ball, s.ball.x, s.ball.y + r * (s.ball.sunk ? 0 : 0.95), s.ball.z, r, [1.25, 1.25, 1.25], 0); }
-    for (const q of s.others) if (!q.cart) { const d = Math.hypot(q.x - cam.pos[0], q.y - cam.pos[1], q.z - cam.pos[2]), r = Math.max(0.048, d * 0.0042); one(S.ball, q.x, q.y + r * 0.95, q.z, r, q.c.map(v => v * 1.2), 0); }
-    for (const c of [s.cart, ...s.others.map(q => q.cart)]) if (c) { // pitch and roll first, then the wheels turn and spin inside that
-      const B = mul(rotX(c.pitch), rotZ(c.roll)), at = (sh, M) => one(sh, c.x, c.y, c.z, 1, c.tint || white, c.yaw, M); at(S.cart, B); at(S.bag, mul(B, mul(move(0.3, 0.55, -0.98), rotX(-0.15)))); at(S.driver, mul(B, mul(move(-0.28, 1.0, -0.26), rotZ(c.lean))));
+    for (const q of s.others) { const d = Math.hypot(q.x - cam.pos[0], q.y - cam.pos[1], q.z - cam.pos[2]), r = Math.max(0.048, d * 0.0042); one(S.ball, q.x, q.y + r * 0.95, q.z, r, q.c.map(v => v * 1.2), 0); }
+    if (s.cart) { // pitch and roll first, then the wheels turn and spin inside that
+      const c = s.cart, B = mul(rotX(c.pitch), rotZ(c.roll)), at = (sh, M) => one(sh, c.x, c.y, c.z, 1, white, c.yaw, M); at(S.cart, B); at(S.bag, mul(B, mul(move(0.3, 0.55, -0.98), rotX(-0.15)))); at(S.driver, mul(B, mul(move(-0.28, 1.0, -0.26), rotZ(c.lean))));
       for (const x of [-0.56, 0.56]) { at(S.wheel, mul(move(x, 0.27, 0.78), mul(rotY(c.steer), rotX(c.spin)))); at(S.wheel, mul(move(x, 0.27, -0.78), rotX(c.spin))); }
     }
     for (const k of s.keepers) { // running legs, waving arms, and a tumble when bonked
@@ -996,7 +990,7 @@ $('card').addEventListener('close', () => { if ($('card').open) return; if (!G.r
 /* ---- multiplayer: a random round with whoever is playing now (docs/decisions/0007-realtime.md). G.live is on during one ---- */
 const HOLES = 9, NAMES = ['Sandy Wedge', 'Tee Rex', 'Birdie Numnum', 'Putter Pan', 'Bogey Nights', 'Chip Shotwell', 'Albert Ross', 'Holly Inwun', 'Doug Divot', 'Captain Hook', 'Fairway Fay', 'Slice Girl', 'Parker Fore', 'Bunker Bill', 'Lob Roy', 'Eagle Edie', 'Links Lawson', 'Gimme Gary', 'Duke of Hazard', 'Mulligan Stu', 'Caddie Mack', 'Dewey Green', 'Rough Ruth', 'Shank Sinatra', 'Hazel Water', 'Ivor Niner', 'Backspin Bea', 'Flop Ella', 'Wedgie Wilma', 'Pin High Pete', 'Drew Fade', 'Mel O. Yips', 'Buggy Holly', 'Tap-in Tina', 'Scratch Sam', 'Dora Draw', 'Nine Iron Mike', 'Paris Three', 'Lee Dabord', 'Greta Greens'];
 const TINTS = ['#ff5c7a', '#3aa0ff', '#ffb02e', '#b06bff', '#28d7c4', '#ff8ad8', '#ffe14d', '#ff7a2e']; // a name's place in the list also picks its colour
-const PUTT = CLUBS.indexOf(PUTTER), TEE = [0.55, -0.55, 1, -1, 1.45, -1.45, 1.9]; // how far to the side of yours the balls waiting on the tee are drawn
+const TEE = [0.55, -0.55, 1, -1, 1.45, -1.45, 1.9]; // how far to the side of yours the balls waiting on the tee are drawn
 let bots = [], botsV = 0, aloneFor = 0, botDue = {}, liveHoles = {}; // the bots, like others; botsV goes up with every change, so the newest wins
 let room = null, me = '', others = new Map(), here = [], online = false, seek = 0, joinT = 0; // others: what each of the other players last sent, and their ball while it flies
 const courseFor = code => 1000000 + [...code].reduce((n, c) => n * 26 + c.charCodeAt(0) - 65, 0);
@@ -1005,7 +999,7 @@ const number = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi, whole
 function checked(d) { // a stranger can send anything, so take only what a round could hold
   if (!d || !whole(d.who, 0, NAMES.length - 1) || !Array.isArray(d.scores) || d.scores.length > HOLES || !d.scores.every(n => whole(n, 1, 10)) || !whole(d.strokes, 0, 12) || !point(d.at)) return null; const s = d.shot;
   const shot = s && whole(s.n, 1, 1e4) && whole(s.hole, 0, HOLES - 1) && point(s.from) && whole(s.club, 0, CLUBS.length - 1) && number(s.heading, -100, 100) && number(s.power, 0, 1) && number(s.miss, -1, 1) && Object.hasOwn(SHOTS, s.shot) && number(s.shape, -1, 1) && point(s.to) ? { ...s, perfect: s.perfect === true, sunk: s.sunk === true } : null;
-  return { who: d.who, scores: d.scores, strokes: d.strokes, at: d.at, shot, cart: d.cart === true, away: d.away === true };
+  return { who: d.who, scores: d.scores, strokes: d.strokes, at: d.at, shot, away: d.away === true };
 }
 function meet(id, data, fly) { // what another player sent. fly: they have just swung, or finished a hole
   meetBots(data?.bots, fly); const d = checked(data), was = others.get(id); if (id === me) return; if (!d) { others.delete(id); return; } others.set(id, d); d.id = id;
@@ -1017,31 +1011,23 @@ function meetBots(m, fly) {
   if (!bots.length && list.length && fly) toast(`${list.length} bots are joining you`, 2200); const old = bots; bots = list; botsV = m.v; for (const d of bots) follow(d, old.find(q => q.who === d.who), fly);
 }
 function follow(d, was, fly) { // goes on showing what they were doing, and starts their new shot
-  d.ball = was?.ball || null; d.trip = was?.trip || null; const s = d.shot; if (!fly || !s || s.n === was?.shot?.n || !hole || s.hole !== G.at) return;
+  d.ball = was?.ball || null; const s = d.shot; if (!fly || !s || s.n === was?.shot?.n || !hole || s.hole !== G.at) return;
   const q = Golf.ball(hole, ...s.from); Golf.hit(hole, q, CLUBS[s.club], s.heading, s.power, s.miss, s.shot, s.perfect, s.shape); d.ball = { q, s, acc: 0, t: 0, end: 0, trail: [] };
-  d.trip = d.cart && s.club !== PUTT && !s.sunk && Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]) > DRIVE_FROM ? { c: Cart.start(hole, ...s.from, { x: s.to[0], z: s.to[1] }), acc: 0, spin: 0 } : null;
 }
 const everyone = () => [...others.values(), ...bots];
 function flyOthers(dt) { // each browser flies the ball by itself, then brings it to where its owner's says it stopped
-  for (const d of everyone()) { const f = d.ball; if (!f) { driveOther(d.trip, dt); continue; } f.t += dt; const q = f.q;
+  for (const d of everyone()) { const f = d.ball; if (!f) continue; f.t += dt; const q = f.q;
     if (!f.end) { f.acc += dt * 1.25; let e = ''; while (f.acc >= DT && !e) { f.acc -= DT; e = Golf.step(hole, q); } const t = f.trail[f.trail.length - 1]; if (!t || Math.hypot(q.x - t[0], q.y - t[1], q.z - t[2]) > 0.3) f.trail.push([q.x, q.y + 0.05, q.z]); if (f.trail.length > 300) f.trail.shift(); if (e || f.t > 40) { f.end = f.t; f.x = q.x; f.z = q.z; if (f.s.sunk) burst(hole.cup[0], Golf.height(hole, ...hole.cup) + 0.1, hole.cup[1], 40, [rgb(d.who), WHITE], 4, 1.2, 0.045, 5); } continue; }
     const k = Math.min(1, (f.t - f.end) / 0.4); q.x = lerp(f.x, f.s.to[0], k); q.z = lerp(f.z, f.s.to[1], k); q.y = Golf.height(hole, q.x, q.z); if (k === 1) d.ball = null; }
 }
-function driveOther(p, dt) { // nobody sends where their cart is, so each browser drives it to the ball by itself
-  if (!p || p.done) return; const c = p.c; p.acc += dt; while (p.acc >= Cart.DT && !p.done) { p.acc -= Cart.DT; Cart.step(hole, c, Cart.autopilot(hole, c)); p.done = c.t > 40 || (Cart.left(c) < Cart.ARRIVE && Cart.speed(c) < 1); } p.spin += Cart.speed(c) * dt / 0.27;
-}
-function cartOf(d, tint) { // on its way, or parked beside the ball
-  const p = d.trip && !(d.trip.done && Cart.left(d.trip.c) > Cart.ARRIVE) ? d.trip : null, [x, z] = d.at; if (!d.cart || (!p && Golf.lie(hole, x, z) === 'green')) return null; const c = p ? p.c : { x: x + 1.8, z, yaw: Math.atan2(hole.cup[0] - x, hole.cup[1] - z), steer: 0 }, f = [Math.sin(c.yaw), Math.cos(c.yaw)], [gx, gz] = Golf.slope(hole, c.x, c.z);
-  return { x: c.x, y: c.air ? c.y : scene.meshH(c.x, c.z), z: c.z, yaw: c.yaw, steer: c.steer * 0.45, pitch: -Math.atan(gx * f[0] + gz * f[1]), roll: Math.atan(gx * f[1] - gz * f[0]), lean: -c.steer * 0.3, spin: p ? p.spin : 0, tint: tint.map(v => 0.45 + v * 0.55) };
-}
-const rgb = who => scene.hex(TINTS[who % TINTS.length]), gather = () => { for (const d of everyone()) d.ball = d.trip = null; };
-function othersHere() { // the others on this hole: their balls while you play, and their carts while you drive yours
+const rgb = who => scene.hex(TINTS[who % TINTS.length]), gather = () => { for (const d of everyone()) d.ball = null; };
+function othersHere() { // the balls of the others on this hole
   const l = []; let tee = 0;
   for (const d of everyone()) { const f = d.ball, c = rgb(d.who), q = { c, css: TINTS[d.who % TINTS.length], trail: [], name: nameOf(d), up: 24 };
     if (f) { l.push({ ...q, x: f.q.x, y: f.q.mode === 'fly' ? f.q.y : scene.meshH(f.q.x, f.q.z), z: f.q.z, trail: f.end ? [] : f.trail }); continue; }
     if (d.scores.length !== G.at || (d.id && !here.includes(d.id)) || (d.shot?.sunk && d.shot.hole === G.at)) continue;
     if (!d.strokes) { const x = TEE[tee % TEE.length]; l.push({ ...q, x, y: scene.meshH(x, 0), z: 0, up: 24 + 28 * tee++ }); continue; }
-    const cart = mode === 'drive' ? cartOf(d, c) : null; l.push(cart ? { ...q, x: cart.x, y: cart.y + 2, z: cart.z, cart } : { ...q, x: d.at[0], y: scene.meshH(...d.at), z: d.at[1] });
+    l.push({ ...q, x: d.at[0], y: scene.meshH(...d.at), z: d.at[1] });
   } return l;
 }
 const nameOf = d => (bots.includes(d) ? '🤖 ' : '') + NAMES[d.who];
@@ -1054,7 +1040,7 @@ function mindBots() {
   if (!G?.live || !hole || !minding()) { aloneFor = 0; return; } const now = Date.now() / 1000, company = playing(), was = bots, wait = (a, b) => now + a + Math.random() * (b - a); let news = false;
   aloneFor = company.length || bots.length ? 0 : aloneFor + TICK; const taken = [G.who, ...[...others.values()].map(d => d.who)].map(w => w % TINTS.length), clear = w => !taken.includes(w % TINTS.length);
   bots = bots.filter(d => clear(d.who)); bots.length = Bots.staying(bots.length, others.size + 1);
-  for (let n = Bots.staying(Bots.joining(aloneFor, G.scores.length), others.size + 1); n > 0; n--) { const free = NAMES.map((_, i) => i).filter(clear), who = free[Math.floor(Math.random() * free.length)]; if (who === undefined) break; taken.push(who % TINTS.length); bots.push({ who, scores: [], strokes: 0, at: [0, 0], shot: null, cart: true }); }
+  for (let n = Bots.staying(Bots.joining(aloneFor, G.scores.length), others.size + 1); n > 0; n--) { const free = NAMES.map((_, i) => i).filter(clear), who = free[Math.floor(Math.random() * free.length)]; if (who === undefined) break; taken.push(who % TINTS.length); bots.push({ who, scores: [], strokes: 0, at: [0, 0], shot: null }); }
   if (bots.length !== was.length) { news = true; if (!was.length) toast(`${bots.length} bots are joining you`, 2200); }
   const real = [{ hole: G.scores.length, strokes: G.ahead ? G.ahead.strokes : G.strokes }, ...company.map(id => others.get(id)).map(d => ({ hole: d.scores.length, strokes: d.strokes }))].filter(p => p.hole < HOLES);
   bots = bots.map(d => { const due = botDue[d.who] ||= { at: wait(2, 9), since: 0 }, at = d.scores.length; if (at >= HOLES) return d;
@@ -1070,7 +1056,7 @@ function playBot(d, at) { // one swing, flown to its end
 }
 setInterval(mindBots, TICK * 1000); document.addEventListener('visibilitychange', () => { if (G?.live) tell(); }); // a phone that is put away stops playing the bots, so it says so
 
-const tell = () => room?.mine({ who: G.who, scores: G.scores, strokes: G.ahead ? G.ahead.strokes : G.strokes, at: G.ahead ? G.ahead.at : spot, shot: G.shot || null, cart: cartOn, away: document.hidden, bots: botsV ? { v: botsV, list: bots.map(({ who, scores, strokes, at, shot, cart }) => ({ who, scores, strokes, at, shot, cart })) } : null });
+const tell = () => room?.mine({ who: G.who, scores: G.scores, strokes: G.ahead ? G.ahead.strokes : G.strokes, at: G.ahead ? G.ahead.at : spot, shot: G.shot || null, away: document.hidden, bots: botsV ? { v: botsV, list: bots.map(({ who, scores, strokes, at, shot }) => ({ who, scores, strokes, at, shot })) } : null });
 function tellShot() { // the ball has been struck: fly a copy to its end now, so that one message says it all and a reload can't undo it
   const q = { ...b }; let e = ''; for (let i = 0; i < 40000 && !e; i++) e = Golf.step(hole, q); const to = [q.x, q.z], lost = e === 'water' || e === 'out';
   G.ahead = { strokes: G.strokes + (lost ? 1 : 0), at: e === 'water' ? Golf.drop(hole, q.x, q.z, from) : e === 'out' ? [from.x, from.z] : to, sunk: e === 'cup' }; G.shot = { n: (G.shot?.n || 0) + 1, hole: G.at, from: [from.x, from.z], club: CLUBS.indexOf(club), heading, power, miss, shot, perfect, shape, to: lost ? G.ahead.at : to, sunk: e === 'cup' }; save(); tell();

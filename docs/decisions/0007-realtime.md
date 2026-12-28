@@ -20,7 +20,7 @@ Some games need several devices to agree: a phone that hosts a quiz on a TV, or 
   - A player who drops out keeps their place. The round closes soon after the last one goes, or empty rounds would use up the cap.
   - Bots keep a golfer company until real players need the space (`public/golf/bots.js`). The relay knows nothing of them, so they never take a player's place.
     - One player's browser plays them and sends them with its own player. When that phone is locked or leaves, another takes over from the last copy.
-  - Nobody sends where their golf cart is, because that would take several messages a second. Each browser drives the others' carts to their balls by itself.
+  - Other players' golf carts aren't drawn, because sending where they are would take several messages a second.
   - The players are strangers, so the game gives them names, has no chat, and checks everything it draws from another player.
 - **Friends' games share their room screens**, `public/party.js`: starting a room, joining with a code, who is here, the big screen and playing again. The host's phone runs the game and also plays.
   - Devices' clocks differ, so the host sends the time left, never a time of day.
