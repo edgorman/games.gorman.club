@@ -24,6 +24,22 @@ describe('games', () => {
     }
   })
 
+  it('has every page that shows stats use the shared code, not a copy of its own', () => {
+    for (const slug of readdirSync('public').filter(page)) {
+      const html = readFileSync(`public/${slug}/index.html`, 'utf8')
+      expect(html).not.toContain('Results = (')
+      if (!html.includes('Results.')) continue
+      expect(html).toContain('<script src="/results.js"></script>')
+      expect(html).toContain('<link rel="stylesheet" href="/results.css">')
+    }
+  })
+
+  it('has every page name its help button the same way', () => {
+    for (const slug of readdirSync('public').filter(page)) {
+      expect(readFileSync(`public/${slug}/index.html`, 'utf8')).toContain('aria-label="Help and keyboard shortcuts" title="Help (?)"')
+    }
+  })
+
   it('gives every game its own Content-Security-Policy', () => {
     const headers = readFileSync('public/_headers', 'utf8')
     for (const { slug } of games) expect(headers).toMatch(new RegExp(`^/${slug}/\\*\\n  ! Content-Security-Policy\\n  Content-Security-Policy: `, 'm'))
