@@ -28,5 +28,11 @@
     "title": "Jigsaw Piece Finder",
     "description": "Find where a real jigsaw piece goes, using your camera.",
     "live": true
+  },
+  {
+    "slug": "letter-rip",
+    "title": "Letter Rip",
+    "description": "Find the daily five-letter word in six guesses.",
+    "live": true
   }
 ]
