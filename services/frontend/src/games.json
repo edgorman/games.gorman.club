@@ -64,5 +64,11 @@
     "title": "Sort It Out",
     "description": "Sort sixteen words into four groups of four, with a new puzzle every day.",
     "live": true
+  },
+  {
+    "slug": "golf",
+    "title": "Daily Golf",
+    "description": "Nine new 3D holes every day: read the wind, swing, putt.",
+    "live": true
   }
 ]
