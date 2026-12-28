@@ -42,6 +42,16 @@
 :root[data-look=light]{color-scheme:light}
 :root[data-look=dark]{color-scheme:dark}
 
+/* ---- shared stats and share box (results.js) ---- */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
+.nums b{display:block;font:800 28px/1.1 var(--font-display)}
+.bars{display:grid;gap:5px;width:100%}
+.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
+.bars .on i{background:var(--accent);color:var(--on-accent)}
+.share-box .in{display:grid;gap:16px}
+.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+
 /* ---- Mind Over Matter-mind ---- */
 :root{--hole:light-dark(#0d3d44,#08262a);--tile:light-dark(#1d6670,#15505a)}
 *{box-sizing:border-box;min-width:0}
@@ -74,7 +84,7 @@ header.bar{display:flex;align-items:center;gap:4px;height:56px;padding:0 max(10p
 header.bar button,header.bar .btn{background:none;border-color:transparent;padding:0 10px}
 header.bar b{min-width:0;padding-left:8px;font:800 17px/1.2 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.bar button,header.bar .btn{flex:none}
-@media(max-width:480px){header.bar b{padding-left:0;font-size:15px}}
+@media(max-width:480px){header.bar{gap:0;padding:0 6px}header.bar button,header.bar .btn{padding:0 9px}header.bar b{padding-left:0;font-size:14px}}
 header.bar .sp{flex:1}
 header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -213,13 +223,14 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 .keysheet{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
 #toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;max-width:calc(100vw - 32px)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#statBody{display:grid;gap:var(--s-4)}#statBody p{margin:0}dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}.bars{--lab:20px}
 </style>
 </head>
 <body>
 <div id="home" hidden>
   <header class="bar">
     <a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>Mind Over Matter-mind</b><span class="sp"></span>
-    <button data-do="sound" data-icon="sound"></button><button data-do="look" data-icon="look"></button>
+    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound" data-icon="sound"></button><button data-do="look" data-icon="look"></button>
     <button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button>
   </header>
   <main class="split">
@@ -288,6 +299,8 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
   </div>
   <button class="go" data-do="close">Close</button>
 </div></dialog>
+
+<dialog id="stats" aria-labelledby="statH"><div class="in"><h2 id="statH">Your solo stats</h2><div id="statBody"></div><button class="go" data-do="close">Close</button></div></dialog>
 
 <dialog id="bank" aria-labelledby="bankT"><div class="in">
   <h2 id="bankT">Question bank</h2>
@@ -717,6 +730,41 @@ const sound = {
   }
 };
 </script><script>
+/* RESULTS. Stats figures, bars and result sharing, the same in every game.
+   Nothing here saves or sends anything by itself.
+   Results.nums([[figure, label], ...])          up to four headline figures
+   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
+   Results.text(lines, url)                      joins a summary; url is left out when empty
+   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
+const Results = (() => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  let box;
+  function manual(text) { // copying is blocked: show the text so it can be selected
+    if (!box) {
+      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
+      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go main" data-close>Close</button></div>';
+      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+      document.body.append(box);
+    }
+    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
+  }
+  return {
+    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
+    bars(list, on, what) {
+      const top = Math.max(1, ...list.map(r => r[1]));
+      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
+    },
+    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
+    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
+    label: () => phone() ? 'Share result' : 'Copy result',
+    async send(text) {
+      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
+      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
+    }
+  };
+})();
+</script><script>
 /* VIEWS. Reads state, draws it, turns taps and keys into engine actions. */
 {
 const stageHref = '#stage';
@@ -766,7 +814,18 @@ const palette = (n, doName, gone = []) => `<div class="palette">${MM.COLORS.slic
 /* ---- solo ---- */
 const newSolo = level => ({ ...MM.newCode(level), hints: 0 });
 let P = store.get('solo', null); if (!P?.cfg || !MM.LEVELS[P.cfg.level]) P = newSolo('classic');
-let stats = store.get('stats', { played: 0, won: 0, streak: 0, best: 0 }), soloFresh = -1;
+let stats = { played: 0, won: 0, streak: 0, best: 0, dist: {}, ...store.get('stats', {}) }; stats.top ??= stats.streak; // dist: wins by number of guesses, for each level
+let statLevel = P.cfg.level, soloFresh = -1;
+const SHARE_URL = location.origin + '/mastermind/'; // added under a shared result
+const LINE = f => '🔴'.repeat(f.exact) + '⚪'.repeat(f.near) + '⚫'.repeat(P.cfg.len - f.exact - f.near); // the marks, never the colours guessed
+const soloText = () => Results.text([`Mind Over Matter-mind, ${MM.LEVELS[P.cfg.level].label}`, `${P.status === 'won' ? `Cracked in ${P.guesses.length} of` : 'Not cracked in'} ${MM.LEVELS[P.cfg.level].rows}, ${P.hints ? P.hints + (P.hints === 1 ? ' clue' : ' clues') : 'no clues'}`, '', ...P.guesses.map(g => LINE(g.fb))], SHARE_URL);
+function drawStats() {
+  const L = MM.LEVELS, d = stats.dist[statLevel] || [], n = d.reduce((a, b) => a + (b || 0), 0), all = Object.values(stats.dist).flat().reduce((a, b) => a + (b || 0), 0);
+  draw($('statBody'), Results.nums([[stats.played, 'played'], [Results.percent(stats.won, stats.played), 'cracked'], [stats.streak, 'streak'], [stats.top, 'best']])
+    + `<div class="seg" role="group" aria-label="Level">${Object.keys(L).map(k => `<button data-do="statLevel" data-v="${k}" aria-pressed="${k === statLevel}">${L[k].label}</button>`).join('')}</div>`
+    + Results.bars(Array.from({ length: L[statLevel].rows }, (_, i) => [i + 1, d[i] || 0]), P.status === 'won' && P.cfg.level === statLevel ? P.guesses.length - 1 : -1, L[statLevel].label + ' codes cracked, by number of guesses')
+    + `<p>${n ? `You take ${(d.reduce((a, b, i) => a + (b || 0) * (i + 1), 0) / n).toFixed(1)} guesses on average.` : `Crack a ${L[statLevel].label} code to fill the chart.`}${all < stats.won ? ' Wins from before this chart was added are not in it.' : ''}</p>`);
+}
 const soloMsg = () => P.status === 'won' ? `Cracked in ${P.guesses.length} ${P.guesses.length === 1 ? 'guess' : 'guesses'}!` : P.status === 'lost' ? 'Out of rows. The code is at the top.' : `${P.cfg.rows - P.guesses.length} ${P.cfg.rows - P.guesses.length === 1 ? 'row' : 'rows'} left`;
 function drawSolo() {
   const over = P.status !== 'play';
@@ -774,7 +833,7 @@ function drawSolo() {
   draw($('solo'), `<div class="solo">${boardHTML(P, { edit: true, showSecret: over, fresh: soloFresh })}${legend}
     <p class="msg" role="status">${soloMsg()}</p>
     ${over ? '' : palette(P.cfg.colors, 'soloPut')}
-    <div class="row">${over ? '<button class="go" data-do="soloNew">New game</button>' : `<button data-do="soloDel">Take back</button><button data-do="soloHint" ${P.hints > 1 || P.cfg.rows - P.guesses.length < 3 ? 'disabled' : ''}>Clue, −1 row</button><button class="go" data-do="soloGo" ${P.draft.includes(null) ? 'disabled' : ''}>Check guess</button>`}</div></div>`);
+    <div class="row">${over ? `<button class="go" data-do="soloNew">New game</button><button data-do="soloShare">${Results.label()}</button>` : `<button data-do="soloDel">Take back</button><button data-do="soloHint" ${P.hints > 1 || P.cfg.rows - P.guesses.length < 3 ? 'disabled' : ''}>Clue, −1 row</button><button class="go" data-do="soloGo" ${P.draft.includes(null) ? 'disabled' : ''}>Check guess</button>`}</div></div>`);
   soloFresh = -1;
   const L = MM.LEVELS;
   draw($('homeSide'), `<div class="seg" role="group" aria-label="Level">${Object.keys(L).map(k => `<button data-do="soloLevel" data-v="${k}" aria-pressed="${P.cfg.level === k}">${L[k].label}</button>`).join('')}</div>
@@ -790,7 +849,7 @@ const solo = {
     soloFresh = P.guesses.length - 1;
     if (P.status !== 'play') {
       stats.played++;
-      if (P.status === 'won') { stats.won++; stats.streak++; stats.best = stats.best ? Math.min(stats.best, P.guesses.length) : P.guesses.length; } else stats.streak = 0;
+      if (P.status === 'won') { stats.won++; stats.streak++; stats.best = stats.best ? Math.min(stats.best, P.guesses.length) : P.guesses.length; stats.top = Math.max(stats.top, stats.streak); const d = stats.dist[P.cfg.level] ||= Array(MM.LEVELS[P.cfg.level].rows).fill(0); d[P.guesses.length - 1]++; } else stats.streak = 0;
       store.set('stats', stats);
     }
     sound.play(P.status === 'won' ? 'win' : P.status === 'lost' ? 'wrong' : 'show');
@@ -1020,7 +1079,9 @@ const common = {
   go(v) { location.hash = v === 'home' ? '' : v; route(); },
   sound() { sound.on = !sound.on; store.set('sound', sound.on); sound.wake(); icons(); },
   look: () => siteTheme.toggle(),
-  open(v) { if (v === 'bank') bankInfo(); $(v).showModal(); },
+  soloShare() { Results.send(soloText()).then(r => r === 'copied' && toast('Result copied.')); },
+  statLevel(v) { statLevel = v; drawStats(); },
+  open(v) { if (v === 'bank') bankInfo(); if (v === 'stats') { statLevel = P.cfg.level; drawStats(); } $(v).showModal(); },
   close() { document.querySelectorAll('dialog[open]').forEach(d => d.close()); },
   full() { const d = document; (d.fullscreenElement ? d.exitFullscreen() : root.requestFullscreen?.())?.catch?.(() => toast('Full screen is blocked here. Use your browser menu.')); $('stageBtn').blur(); },
   act(v) { dispatch(JSON.parse(v)); },

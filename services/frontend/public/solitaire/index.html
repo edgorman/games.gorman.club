@@ -145,6 +145,19 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 
 @media(max-width:420px){.brand svg{display:none}.brand{font-size:17px}.home{gap:0}.nums{gap:12px}.opts{column-gap:10px}.seg button{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* ---- shared stats and share box (results.js) ---- */
+#dlg .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
+#dlg .nums b{display:block;font:800 28px/1.1 var(--font-display)}
+.bars{display:grid;gap:5px;width:100%}
+.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
+.bars .on i{background:var(--accent);color:var(--on-accent)}
+.share-box .in{display:grid;gap:16px}
+.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.bars{--lab:104px}dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}
+#dlg .bars~p{margin:0}
+@media(max-width:420px){.brand{font-size:15px}.tools button{padding:0;min-width:40px;width:40px}}
 </style>
 </head>
 <body>
@@ -178,7 +191,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
     <div class="brand"><svg viewBox="0 0 60 56" aria-hidden="true"><use href="#win"/><use href="#s0" x="16" y="20" width="28" height="28"/></svg>Ace in the Browser</div>
   </div>
   <div class="tools">
-    <button id="snd" title="Sound (M)"></button><button id="look" title="Light or dark (L)"></button><button id="help" aria-label="Help, shortcuts and records" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
+    <button id="stats" aria-label="Your stats" title="Your stats"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button id="snd" title="Sound (M)"></button><button id="look" title="Light or dark (L)"></button><button id="help" aria-label="Help, shortcuts and records" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
   </div>
 </header>
 
@@ -429,8 +442,46 @@ Engines.rng = {
 }
 </script>
 
+<!-- ===== shared/results.js : stats figures and result sharing, the same file in every game ===== -->
+<script>
+/* RESULTS. Stats figures, bars and result sharing, the same in every game.
+   Nothing here saves or sends anything by itself.
+   Results.nums([[figure, label], ...])          up to four headline figures
+   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
+   Results.text(lines, url)                      joins a summary; url is left out when empty
+   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
+const Results = (() => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  let box;
+  function manual(text) { // copying is blocked: show the text so it can be selected
+    if (!box) {
+      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
+      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go main" data-close>Close</button></div>';
+      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+      document.body.append(box);
+    }
+    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
+  }
+  return {
+    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
+    bars(list, on, what) {
+      const top = Math.max(1, ...list.map(r => r[1]));
+      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
+    },
+    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
+    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
+    label: () => phone() ? 'Share result' : 'Copy result',
+    async send(text) {
+      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
+      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
+    }
+  };
+})();
+</script>
 <!-- ===== shared/shell.js : storage, sound, theme, toasts ===== -->
 <script>
+const SHARE_URL = location.origin + '/solitaire/';   // added under a shared result
 const NS = 'games_solitaire_';   // every saved key starts with this
 const $ = id => document.getElementById(id);
 const Store = {
@@ -487,7 +538,7 @@ function toast(text, label, fn) {
 function banner(title, text, ...acts) {
   const b = $('banner'), w = document.createElement('div'), h = document.createElement('h2'), p = document.createElement('p'), a = document.createElement('div');
   h.textContent = title; p.textContent = text; w.append(h, p); a.className = 'acts';
-  acts.forEach(([label, fn], i) => { const x = document.createElement('button'); x.className = 'btn' + (i ? '' : ' go'); x.textContent = label; x.onclick = () => { b.hidden = true; fn(); }; a.append(x); });
+  acts.forEach(([label, fn, stay], i) => { const x = document.createElement('button'); x.className = 'btn' + (i ? '' : ' go'); x.textContent = label; x.onclick = () => { b.hidden = !stay; fn(); }; a.append(x); });
   b.replaceChildren(w, a); b.hidden = false;
 }
 const ico = n => `<svg class="ico"><use href="#i-${n}"/></svg>`;
@@ -631,6 +682,7 @@ const Klondike = (() => {
     clearInterval(busy); busy = 0;
     const sc = K.score(s), best = sc > (stats.best || 0);
     stats.won++; stats.streak++; stats.best = Math.max(stats.best || 0, sc); stats.time = Math.min(stats.time || 1e9, s.seconds);
+    stats.top = Math.max(stats.top, stats.streak); stats.times = stats.times.map((n, i) => n + (i === band(s.seconds)));
     s.recorded = true; saveStats(); save(); Sound.play('win');
     if (!calm()) for (let r = 12; r >= 0; r--) for (let i = 0; i < 4; i++) {
       const c = s.found[i][r], x = colX(3 + i), dx = (Math.random() * 2 - 1.1) * geo.W * .6, fall = innerHeight;
@@ -638,7 +690,16 @@ const Klondike = (() => {
     }
     winBanner(best);
   }
-  function winBanner(best) { banner(best ? 'You won, with a new best!' : 'You won!', `${K.score(s)} points in ${clock(s.seconds)}, ${s.moves} moves.`, ['New deal', () => fresh()], ['Same deal', again]); }
+  function winBanner(best) { banner(best ? 'You won, with a new best!' : 'You won!', `${K.score(s)} points in ${clock(s.seconds)}, ${s.moves} moves.`, ['New deal', () => fresh()], ['Same deal', again], [Results.label(), share, true]); }
+  const BANDS = [3, 5, 10, 15]; // minutes
+  const band = secs => { const i = BANDS.findIndex(m => secs < m * 60); return i < 0 ? BANDS.length : i; };
+  const share = async () => { if (await Results.send(Results.text(['Ace in the Browser: Klondike, draw ' + s.draw, `Won in ${clock(s.seconds)} with ${s.moves} moves`, K.score(s).toLocaleString('en-GB') + ' points'], SHARE_URL)) === 'copied') toast('Result copied.'); };
+  function statsHTML() {
+    const done = stats.played - (s?.counted && !K.won(s) ? 1 : 0), rows = [`Under ${BANDS[0]} min`, ...BANDS.slice(1).map((m, i) => `${BANDS[i]} to ${m} min`), `Over ${BANDS.at(-1)} min`]; // a deal still in play is not a loss
+    return Results.nums([[stats.played, 'played'], [Results.percent(stats.won, done), 'won'], [stats.streak, 'streak'], [stats.top, 'best']])
+      + Results.bars(rows.map((l, i) => [l, stats.times[i]]), s && K.won(s) ? band(s.seconds) : -1, 'Wins by time taken')
+      + `<p>${stats.won ? `Best score ${stats.best.toLocaleString('en-GB')}, fastest win ${clock(stats.time)}.` : 'Win a deal to see your times.'}${stats.times.reduce((a, b) => a + b, 0) < stats.won ? ' Wins from before this chart was added are not in it.' : ''}</p>`;
+  }
 
   function start(state, l) {
     const old = { s, hist, stats: { ...stats }, line };
@@ -742,10 +803,10 @@ const Klondike = (() => {
   document.querySelectorAll('[data-draw]').forEach(b => b.onclick = () => { if (s.draw === +b.dataset.draw) return; Settings.draw = +b.dataset.draw; saveSettings(); fresh(); });
 
   return {
-    onkey, save: () => s && save(),
+    onkey, statsHTML, save: () => s && save(),
     resize() { if (drag) return; measure(); render(); },
     show() {
-      stats ??= { played: 0, won: 0, streak: 0, best: 0, time: 0, ...Store.get('klondike_stats', {}) };
+      stats ??= { played: 0, won: 0, streak: 0, best: 0, time: 0, times: [0, 0, 0, 0, 0], ...Store.get('klondike_stats', {}) }; stats.top ??= stats.streak;
       measure();
       if (!s) { const v = Store.get('klondike_state'); if (v?.s?.tab) { s = v.s; hist = v.hist || []; } else return fresh(); }
       render(); if (K.won(s)) winBanner(false);
@@ -780,12 +841,17 @@ const Klondike = (() => {
     $('dlgX').onclick = () => $('dlg').close();
     $('dlg').showModal();
   }
+  $('stats').onclick = () => {
+    $('dlgB').innerHTML = `<header><h2 id="dlgT">Your Klondike stats</h2><button class="btn" id="dlgX">Close</button></header>${Klondike.statsHTML()}`;
+    $('dlgX').onclick = () => $('dlg').close(); $('dlg').showModal();
+  };
   $('help').onclick = help;
   $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() !== 'z') return; } else if (e.altKey) return;
     if ($('dlg').open) { if (e.key === '?') { $('dlg').close(); e.preventDefault(); } return; }
+    if (document.querySelector('dialog[open]')) return;
     // Leave Space and Enter to whichever button has focus.
     if ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('button,a,input')) return;
     const f = { m: flipSound, l: siteTheme.toggle, '?': help }[e.key.toLowerCase()];

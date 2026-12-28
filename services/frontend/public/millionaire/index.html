@@ -184,6 +184,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-2) var(--s-
 textarea{min-height:130px;font:14px/1.45 ui-monospace,monospace}
 #toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:var(--s-3) var(--s-4);border-radius:var(--r-m);z-index:20;max-width:calc(100vw - 32px);width:max-content}
 
+@media(max-width:480px){.bar{gap:0;padding-inline:var(--s-2)}.bar strong{font-size:14px}}
 @media(max-width:760px){
   .hero{grid-template-columns:1fr;padding-top:var(--s-4)}.hero svg{max-height:34vh}
   .hero div{order:2}
@@ -193,6 +194,17 @@ textarea{min-height:130px;font:14px/1.45 ui-monospace,monospace}
 }
 @media(max-width:560px){.opts{grid-template-columns:1fr}.top{flex-wrap:wrap}.opt>span{min-height:52px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- shared stats and share box (results.js) ---- */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
+.nums b{display:block;font:800 28px/1.1 var(--font-display)}
+.bars{display:grid;gap:5px;width:100%}
+.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
+.bars .on i{background:var(--accent);color:var(--on-accent)}
+.share-box .in{display:grid;gap:16px}
+.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.bars{--lab:64px}dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}
 </style>
 </head>
 <body>
@@ -545,8 +557,46 @@ const Sync = (() => {
 </script>
 
 <script>
+/* RESULTS. Stats figures, bars and result sharing, the same in every game.
+   Nothing here saves or sends anything by itself.
+   Results.nums([[figure, label], ...])          up to four headline figures
+   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
+   Results.text(lines, url)                      joins a summary; url is left out when empty
+   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
+const Results = (() => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  let box;
+  function manual(text) { // copying is blocked: show the text so it can be selected
+    if (!box) {
+      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
+      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go main" data-close>Close</button></div>';
+      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+      document.body.append(box);
+    }
+    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
+  }
+  return {
+    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
+    bars(list, on, what) {
+      const top = Math.max(1, ...list.map(r => r[1]));
+      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
+    },
+    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
+    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
+    label: () => phone() ? 'Share result' : 'Copy result',
+    async send(text) {
+      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
+      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
+    }
+  };
+})();
+</script>
+
+<script>
 /* 4. APP: settings for hosting, sound, views and keys. */
 {
+  const SHARE_URL = location.origin + '/millionaire/';   // added under a shared result
   const SYNC_URL = null;     // set to 'wss://your-relay' to play across devices
   const ROOM = 'main';       // replace with a room code when SYNC_URL is set
   const KEY = 'games_millionaire_';
@@ -647,6 +697,7 @@ const Sync = (() => {
     el.innerHTML = html; if (id) { const f = document.getElementById(id); if (f) f.focus({ preventScroll: true }); }
   };
   const bar = () => `<header class="bar">${route === 'home' ? '<a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>' : '<button class="btn" id="bhome" data-do="home" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'}<strong>Slightly Richer-aire</strong>
+    ${route === 'host' ? '' : '<button class="btn" id="bstats" data-do="stats" aria-label="Your solo stats" title="Your solo stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button>'}
     <button class="btn" id="bsound" data-do="sound" aria-label="Sound" aria-pressed="${soundOn()}" title="Sound ${soundOn() ? 'on' : 'off'} (M)">${soundOn() ? ICON.on : ICON.off}</button>
     <button class="btn" id="blook" data-do="look" aria-label="Switch to ${root.dataset.look === 'dark' ? 'light' : 'dark'} mode" title="Light or dark (L)">${root.dataset.look === 'dark' ? ICON.sun : ICON.moon}</button>
     <button class="btn" id="bhelp" data-do="help" aria-label="Help and keyboard shortcuts" title="Help (?)">${ICON.help}</button></header>`;
@@ -735,12 +786,32 @@ const Sync = (() => {
   function wakeBtn() { const b = $('#wake'); if (!b) return; b.hidden = stageAwake; b.classList.toggle('small', !!view && view.phase !== 'lobby'); }
   function fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else try { const p = root.requestFullscreen && root.requestFullscreen(); if (p) p.catch(() => {}); } catch {} }
 
+  /* Solo stats: counted once when a game ends. Prizes differ by ladder and currency, so the chart uses questions answered. */
+  const soloStats = () => ({ played: 0, right: 0, top: 0, won: 0, dist: [0, 0, 0, 0], most: null, counted: false, ...store.get('solo_stats', {}) });
+  const rightOf = s => s.result.type === 'won' ? 15 : s.level, band = n => Math.floor(n / 5);
+  function countSolo(s) {
+    const t = soloStats(), over = s.phase === 'over'; if (t.counted === over) return;
+    t.counted = over;
+    if (over) {
+      const n = rightOf(s); t.played++; t.right += n; t.top = Math.max(t.top, n); t.dist[band(n)]++; if (n === 15) t.won++;
+      if (!t.most || s.result.amount > t.most.amount) t.most = { amount: s.result.amount, text: Engine.stageView(s).won };
+    }
+    store.set('solo_stats', t);
+  }
+  function soloText(s) {
+    const n = rightOf(s), r = s.result.type, prize = Engine.stageView(s).won, left = Object.values(s.used).filter(u => !u).length;
+    const line = '🟩'.repeat(n) + (r === 'won' ? '' : r === 'walked' ? '🟨' : '🟥'), row = [...line, ...'⬛'.repeat(15 - [...line].length)];
+    return Results.text(['Who Wants to Be a Slightly Richer-aire?', { won: `Won the top prize of ${prize}`, walked: `Walked away with ${prize} at question ${n + 1}`, lost: `Went home with ${prize} after question ${n + 1}`, timeout: `Ran out of time on question ${n + 1} and kept ${prize}` }[r],
+      `Lifelines left: ${left} of 3`, '', row.slice(0, 5).join(''), row.slice(5, 10).join(''), row.slice(10).join('')], SHARE_URL);
+  }
+
   /* Solo */
   function openSolo() {
     applyLook(); engine('solo', true);
     app.innerHTML = `<div id="b"></div><main class="stage solo">${STAGE}</main>`;
     let prev = null;
     const paint = s => {
+      countSolo(s);
       const v = Engine.stageView(s); v.pick = s.phase === 'question' ? s.selected : null; put($('#b'), bar()); drawStage($('.stage'), v, true); Snd.diff(prev, v); prev = v;
       const act = $('.act'); act.hidden = false; let h;
       const b = (d, t, m) => `<button class="btn ${m || ''}" id="s${d}" data-do="${d}">${t}</button>`;
@@ -749,7 +820,7 @@ const Sync = (() => {
       else if (s.phase === 'question') h = s.selected !== null ? `<p>Is ${LET[s.selected]} your final answer?</p>` + b('next', 'Final answer', 'main') : s.panel ? b('closepanel', 'Back to the question', 'main') : '<p>Pick an answer, use a lifeline, or walk away.</p>' + walkBtn(s);
       else if (s.phase === 'locked') h = '<p role="status" style="text-align:center">Locked in…</p>';
       else if (s.phase === 'revealed') h = `<p role="status">${s.selected === s.q.answer ? 'Correct.' : `It was ${esc(s.q.options[s.q.answer])}.`} ${esc(s.q.note)}</p>` + b('next', s.selected === s.q.answer && s.level < 14 ? 'Next' : 'See the result', 'main');
-      else h = b('new', 'Play again', 'main') + (s.q && !s.result.answerShown ? b('correct', 'Show the right answer') : '') + b('settings', 'Settings');
+      else h = b('new', 'Play again', 'main') + b('share', Results.label()) + (s.q && !s.result.answerShown ? b('correct', 'Show the right answer') : '') + b('settings', 'Settings');
       put(act, h);
       if (s.phase === 'locked' && !revealT) revealT = setTimeout(() => { revealT = null; if (route === 'solo') eng.dispatch('REVEAL'); }, 1900);
     };
@@ -809,6 +880,12 @@ const Sync = (() => {
   const show = h => { dlg.innerHTML = h; if (!dlg.open) dlg.showModal(); };
   const draft = { get: k => store.get('draft', {})[k] || '', set(k, v) { store.set('draft', { ...store.get('draft', {}), [k]: v }); } };
   const D = {
+    stats() {
+      const t = soloStats(), s = route === 'solo' && eng.state;
+      show(`<div class="body">${title('Your solo stats')}${Results.nums([[t.played, 'played'], [t.played ? (t.right / t.played).toFixed(1) : 0, 'average right'], [t.top, 'best'], [t.won, 'top prizes']])}
+        ${Results.bars(['0 to 4', '5 to 9', '10 to 14', 'All 15'].map((l, i) => [l, t.dist[i]]), s && s.phase === 'over' ? band(rightOf(s)) : -1, 'Games by questions answered correctly')}
+        <p>${t.most ? `Most won in one game: ${esc(t.most.text)}.` : 'Finish a solo game to see how far you get.'}</p><div class="row"><button class="btn main" data-do="shut">Close</button></div></div>`);
+    },
     name() { show(`<form id="fname">${title('Who is in the chair?')}<label>Contestant name<input id="nm" maxlength="40" autocomplete="off" value="${esc(draft.get('nm'))}"></label><div class="row"><button class="btn main">Start</button><button type="button" class="btn" data-do="shut">Cancel</button></div></form>`); $('#nm').focus(); },
     settings() {
       const s = eng.state.settings, busy = !['lobby', 'over'].includes(eng.state.phase), opt = (v, t, c) => `<option value="${v}" ${String(v) === String(c) ? 'selected' : ''}>${t}</option>`;
@@ -851,7 +928,7 @@ const Sync = (() => {
   const D1 = (t, f = () => ({})) => e => eng.dispatch(t, f(e));
   const tm = (which, op, s) => () => eng.dispatch('TIMER', { which, op, secs: s });
   const DO = {
-    home() { go(''); if (location.hash) location.hash = ''; }, go: e => go(e.dataset.to), look: flipLook, help: () => D.help(), settings: () => D.settings(), bank: () => D.bank(), shut: () => dlg.close(),
+    home() { go(''); if (location.hash) location.hash = ''; }, go: e => go(e.dataset.to), look: flipLook, help: () => D.help(), stats: () => D.stats(), share: () => Results.send(soloText(eng.state)).then(r => r === 'copied' && toast('Result copied.')), settings: () => D.settings(), bank: () => D.bank(), shut: () => dlg.close(),
     sound() { const on = !soundOn(); store.set('sound', on); if (eng) eng.dispatch('SETTINGS', { patch: { sound: on } }); else { app._h = null; if (route === 'home') openHome(); } },
     new() { if (route === 'solo') eng.dispatch('NEW', { name: 'You' }); else D.name(); },
     next: step, all: D1('SHOW_ALL'), pick: D1('SELECT', e => ({ i: +e.dataset.i })), fifty: D1('FIFTY'), audience: D1('AUDIENCE'),
@@ -881,7 +958,7 @@ const Sync = (() => {
   dlg.addEventListener('input', e => { if (e.target.id === 'nm' || e.target.id === 'bk') draft.set(e.target.id, e.target.value); });
   dlg.addEventListener('change', e => { if (e.target.id === 'bf' && e.target.files[0]) e.target.files[0].text().then(loadBank); });
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || dlg.open || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase();
     if (k === 'f') return fullscreen();
     if (k === 'l') return DO.look();
