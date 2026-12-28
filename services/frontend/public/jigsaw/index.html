@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Jigsaw Piece Finder</title>
+<title>Jigsaw Piece Finder · Gorman Club Games</title>
 <meta name="description" content="Find where a real jigsaw piece goes, using your camera.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
@@ -628,6 +628,7 @@ $('helpX').onclick = () => $('help').close();
 $('help').onclick = e => { if (e.target === $('help')) $('help').close(); };
 addEventListener('pointerdown', () => sound.wake(), true); addEventListener('keydown', () => sound.wake(), true);
 addEventListener('keydown', e => {
+  if (e.key === '?' && $('help').open) { e.preventDefault(); return $('help').close(); }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || $('help').open || e.target.id === 'count') return;
   const id = { m: 'sound', l: 'look', '?': 'helpBtn' }[e.key.toLowerCase()];
   if (id) { e.preventDefault(); $(id).click(); }

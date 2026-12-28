@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Letter Rip</title>
+<title>Letter Rip · Gorman Club Games</title>
 <meta name="description" content="Find the daily five-letter word in six guesses.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
@@ -72,6 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 
 header.bar{display:flex;align-items:center;gap:2px;min-height:54px;padding:4px 8px}
 header.bar h1{font-size:24px;flex:1;white-space:nowrap}
+@media(max-width:350px){header.bar h1{font-size:16px}}
 header.bar button,#hub{min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-m);background:none;color:inherit;display:grid;place-items:center;text-decoration:none;font-weight:700}
 header.bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 @media(hover:hover){header.bar button:hover,#hub:hover{background:#ffffff22}}
@@ -591,6 +592,7 @@ $('board').addEventListener('pointerdown', e => {
 });
 addEventListener('keydown', e => {
   if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyM' || e.code === 'KeyL')) { e.preventDefault(); if (!e.repeat) e.code === 'KeyM' ? flipSound() : siteTheme.toggle(); return; }
+  if (e.key === '?' && $('dHelp').open) { e.preventDefault(); return $('dHelp').close(); }
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
   if (e.key === '?') { e.preventDefault(); return openHelp(); }
   const on = document.activeElement, btn = on?.closest?.('button,a');

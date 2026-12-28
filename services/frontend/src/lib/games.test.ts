@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { DEFAULT_SITE_NAME } from './config'
 import { games } from './games'
 
 const page = (slug: string) => existsSync(`public/${slug}/index.html`)
@@ -14,6 +15,12 @@ describe('games', () => {
       const html = readFileSync(`public/${slug}/index.html`, 'utf8')
       expect(html).toContain('<script src="/theme.js"></script>')
       expect(html).toMatch(/<a [^>]*href="\/" aria-label="All games"/)
+    }
+  })
+
+  it('titles every page with the name in games.json, then the site name', () => {
+    for (const { slug, title } of games.filter((game) => game.live)) {
+      expect(readFileSync(`public/${slug}/index.html`, 'utf8')).toContain(`<title>${title} · ${DEFAULT_SITE_NAME}</title>`)
     }
   })
 

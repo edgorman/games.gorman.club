@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Mind Over Matter-mind</title>
+<title>Mind Over Matter-mind · Gorman Club Games</title>
 <meta name="description" content="Crack the hidden colour code.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
@@ -1115,6 +1115,7 @@ document.addEventListener('change', e => {
 $('notes').addEventListener('input', e => store.set('notes', e.target.value));
 
 document.addEventListener('keydown', e => {
+  if (e.key === '?' && $('help').open) { e.preventDefault(); return $('help').close(); }
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select,dialog')) return;
   sound.wake();
   const k = e.key.toLowerCase(), n = +k >= 1 && +k <= 8 ? +k - 1 : null;

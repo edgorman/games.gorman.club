@@ -224,9 +224,9 @@ a.game-card:hover {
   --on-accent: #17200a;
 }
 .game-crossword {
-  --field: light-dark(#2b49d6, #1c2f9c);
-  --accent: #d6f24a;
-  --on-accent: #161c04;
+  --field: light-dark(#b32a86, #64164b);
+  --accent: #7be7f5;
+  --on-accent: #04252b;
 }
 .game-sudoku {
   --field: light-dark(#5d3a8e, #2f1b50);
