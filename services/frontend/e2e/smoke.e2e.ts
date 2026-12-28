@@ -97,13 +97,14 @@ test('two golfers who press Multiplayer play the same round', async ({ page, bro
 })
 
 // One test, because staging allows few rooms at once.
-test('friends play a quiz together, with a big screen', async ({ page, browser }) => {
+test('friends play together, with a big screen', async ({ page, browser }) => {
   const [friend, screen] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
-  const quizzes = [
+  const games = [
     { path: '/mastermind-quiz/', stage: '#stage', begun: (device: typeof page) => device.locator('#soloText') },
     { path: '/millionaire/', stage: '.stage', begun: (device: typeof page) => device.locator('#o0') },
+    { path: '/tetris/', stage: '#room', begun: (device: typeof page) => device.locator('#board') },
   ]
-  for (const { path, stage, begun } of quizzes) {
+  for (const { path, stage, begun } of games) {
     for (const device of [page, friend, screen]) {
       await device.goto(path)
       await device.getByRole('button', { name: 'Multiplayer', exact: true }).click()
