@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="record.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
@@ -77,14 +78,15 @@ button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 
 /* each game: heading and numbers, board, options */
 main{flex:1;display:flex;flex-direction:column}
-section{flex:1;display:flex;flex-direction:column;gap:var(--s-4);width:100%;max-width:1060px;margin:0 auto;padding:var(--s-4)}
-.hud{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3) var(--s-5)}
+section{flex:1;display:grid;grid-template:"hud acts" auto "table table" auto "opts opts" 1fr/minmax(0,1fr) auto;gap:var(--s-4) var(--s-5);width:100%;max-width:1060px;margin:0 auto;padding:var(--s-4)}
+.hud{grid-area:hud;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3) var(--s-5)}
 .hud h1{font-size:clamp(26px,3.4vw,36px);margin-right:auto}
 .tally{display:flex;gap:var(--s-5);margin:0}
 .tally div{display:flex;flex-direction:column-reverse}
 .tally dt{font-size:13px;line-height:1.2;color:var(--on-field-soft)}
 .tally dd{margin:0;font:800 24px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
 .acts{display:flex;gap:var(--s-2)}
+section>.acts{grid-area:acts}#kDraw{display:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);height:44px;padding:0 var(--s-4);border-radius:var(--r-full);background:var(--glass);white-space:nowrap;transition:background .15s,transform .15s}
 .btn:hover{background:var(--glass-2)}.btn:active{transform:scale(.96)}
 .btn:disabled{opacity:.45;cursor:default;transform:none}
@@ -92,9 +94,9 @@ section{flex:1;display:flex;flex-direction:column;gap:var(--s-4);width:100%;max-
 .btn.go:hover{filter:brightness(1.08)}
 .btn[aria-pressed=true]{background:#fff;color:#17181c;font-weight:700}
 .btn .ico{width:19px;height:19px}
-.opts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-4);margin-top:auto;font-size:15px;color:var(--on-field-soft)}
+.opts{grid-area:opts;align-self:end;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-4);font-size:15px;color:var(--on-field-soft)}
 .opts .btn{color:var(--on-field)}
-.opts p{margin:0 auto 0 0}.daily .solo{display:none}
+.opts p{margin:0 auto 0 0}.daily .solo,.daily:not(.practice) #kAgain{display:none}
 .seg{display:flex;padding:3px;border-radius:var(--r-full);background:var(--field-2)}
 .seg button{height:40px;padding:0 var(--s-4);border-radius:var(--r-full);font-size:15px}
 .seg button[aria-pressed=true]{background:#fff;color:#17181c;font-weight:700}
@@ -102,7 +104,7 @@ section{flex:1;display:flex;flex-direction:column;gap:var(--s-4);width:100%;max-
 .check input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 
 /* cards */
-#table{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;--cw:80px}
+#table{grid-area:table;position:relative;z-index:1;touch-action:none;user-select:none;-webkit-user-select:none;--cw:80px}
 .slot,.card{position:absolute;left:0;top:0;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.09)}
 .slot{background:var(--field-2);box-shadow:inset 0 0 0 2px #ffffff26;display:grid;place-items:center;color:#ffffff4d;padding:0}
 .slot svg{width:44%;height:44%}
@@ -156,6 +158,34 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 .bars{--lab:104px}dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}
 #dlg .bars~p{margin:0}
 @media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}}
+/* phones: the buttons sit under the thumb, and the numbers can be read at arm's length. measure() uses the same width */
+@media(max-width:600px){
+  section{grid-template:"hud" auto "table" auto "opts" 1fr "acts" auto/minmax(0,1fr);padding-bottom:0}
+  section>.acts{position:sticky;bottom:0;z-index:2;margin-inline:calc(var(--s-4)*-1);padding:var(--s-2) var(--s-3) var(--s-3);background:var(--field)}
+  .lefty>.acts{flex-direction:row-reverse}
+  section>.acts .btn{flex:1 1 0;flex-direction:column;gap:5px;height:60px;padding:0;border-radius:var(--r-m);font-size:13px}
+  #kDraw{display:inline-flex;order:5}#kNew{order:1}#kHint{order:2}#kUndo{order:3}
+  #kNew{background:var(--glass);color:inherit;font-weight:500}
+  .card .ix{font-size:calc(var(--cw)*.42)}.card .ix svg{width:.7em;height:.7em}
+  .card .art{top:38%;height:58%}.card .pip{top:46%;height:42%}
+  #toast{bottom:92px}
+}
+/* the daily calendar */
+.month{display:flex;align-items:center;justify-content:space-between}.month h3{margin:0}
+.month button,.cal button{min-width:44px;min-height:44px;border-radius:var(--r-s)}
+.month button:hover:enabled,.cal button:hover:enabled{background:var(--surface-2)}
+.month button:disabled{opacity:.3;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal>span{font-size:13px;color:var(--muted)}
+.cal button{min-width:0;padding:0;display:grid;place-items:center;align-content:center;gap:4px}
+.cal button:disabled{cursor:default}.cal .ahead{opacity:.35}
+.cal [aria-current]{box-shadow:inset 0 0 0 2px var(--ink)}
+.cal i,.key i{width:10px;height:10px;border-radius:50%}
+.cal .won i,.key .won{background:light-dark(#1478ad,var(--accent))}
+.cal .late i,.key .late{box-shadow:inset 0 0 0 2px light-dark(#1478ad,var(--accent))}
+.key{display:flex;flex-wrap:wrap;gap:4px var(--s-4);font-size:14px;color:var(--muted)}.key span{display:flex;align-items:center;gap:6px}
+dialog .seg{background:var(--surface-2)}dialog .seg button{flex:1}dialog .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:480px){.cal{gap:0;margin-inline:-12px}}
 /* a tap anywhere in the track's height counts */
 .seg button{position:relative}.seg button::after{content:"";position:absolute;inset:-3px 0}
 </style>
@@ -182,6 +212,8 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12h-2" transform="translate(0 -2)"/></symbol>
+  <symbol id="i-finish" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7"/></symbol>
+  <symbol id="i-draw" viewBox="0 0 24 24"><path d="M9 3h9a2 2 0 0 1 2 2v12M4 9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 17.500a7 7 0 1 1 6 0V19H9zM10 22h4"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></symbol>
 </defs></svg>
@@ -201,19 +233,20 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
     <div class="hud">
       <h1>Klondike</h1>
       <dl class="tally"><div><dt>Score</dt><dd id="kScore">0</dd></div><div><dt>Moves</dt><dd id="kMoves">0</dd></div><div><dt>Time</dt><dd id="kTime">0:00</dd></div></dl>
-      <div class="acts">
-        <button class="btn" id="kFinish" hidden>Finish</button>
-        <button class="btn" id="kUndo" title="Undo (Z)"><svg class="ico"><use href="#i-undo"/></svg><span>Undo</span></button>
-        <button class="btn" id="kHint" title="Hint (H)"><svg class="ico"><use href="#i-hint"/></svg><span>Hint</span></button>
-        <button class="btn go" id="kNew" title="New deal (N)"><svg class="ico"><use href="#i-new"/></svg><span>New deal</span></button>
-      </div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="kFinish" hidden><svg class="ico"><use href="#i-finish"/></svg><span>Finish</span></button>
+      <button class="btn" id="kUndo" title="Undo (Z)"><svg class="ico"><use href="#i-undo"/></svg><span>Undo</span></button>
+      <button class="btn" id="kHint" title="Hint (H)"><svg class="ico"><use href="#i-hint"/></svg><span>Hint</span></button>
+      <button class="btn go" id="kNew" title="New deal (N)"><svg class="ico"><use href="#i-new"/></svg><span>New deal</span></button>
+      <button class="btn go" id="kDraw"><svg class="ico"><use href="#i-draw"/></svg><span></span></button>
     </div>
     <div id="table"></div>
     <div class="opts">
       <p id="kInfo"></p>
       <label class="check solo"><input type="checkbox" id="kWinnable"> Winnable deals</label>
       <div class="seg solo" role="group" aria-label="Cards drawn"><button data-draw="1">Draw 1</button><button data-draw="3">Draw 3</button></div>
-      <button class="btn solo" id="kAgain"><svg class="ico"><use href="#i-redo"/></svg><span>Restart</span></button>
+      <button class="btn" id="kAgain"><svg class="ico"><use href="#i-redo"/></svg><span>Restart</span></button>
     </div>
   </section>
 </main>
@@ -453,7 +486,7 @@ const Store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(NS + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} },
 };
-const Settings = { sound: true, draw: 1, winnable: true, ...Store.get('settings', {}) };
+const Settings = { sound: true, draw: 1, winnable: true, hand: 'right', ...Store.get('settings', {}) };
 const saveSettings = () => Store.set('settings', Settings);
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -514,7 +547,9 @@ const ico = n => `<svg class="ico"><use href="#i-${n}"/></svg>`;
 const Klondike = (() => {
   const K = Engines.klondike, el = $('table'), cards = [], slots = {}, where = [];
   let s, hist = [], line = new Map(), sel = null, busy = 0, hinted = '', drag = null, geo = {};
-  const stats = { played: 0, won: 0, streak: 0, best: 0, time: 0, times: [0, 0, 0, 0, 0], ...Store.get('klondike_stats', {}) }; stats.top ??= stats.streak;
+  let record = Store.get('record', null);
+  const saveRecord = () => Store.set('record', record);
+  if (!record) { const d = Store.get('klondike_daily', null)?.s; record = Record.from(Store.get('klondike_stats', null), d && { ...d, score: K.score(d) }); saveRecord(); }
 
   const L = ['A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'];
   for (const [n, art] of [['stock', 'i-redo'], ['waste', ''], ['f0', 's0'], ['f1', 's1'], ['f2', 's2'], ['f3', 's3'], ...[0, 1, 2, 3, 4, 5, 6].map(i => ['t' + i, ''])]) {
@@ -532,14 +567,14 @@ const Klondike = (() => {
     el.append(d); cards.push(d);
   }
 
-  // Two games are kept, the daily and the solo one. The daily's state carries its day.
-  const slot = daily => daily ? 'klondike_daily' : 'klondike_state', isDaily = () => !!s?.daily;
-  const save = () => Store.set(slot(isDaily()), { s, hist: hist.slice(-150) });
-  const read = daily => { const v = Store.get(slot(daily)); return v?.s?.tab && (!daily || v.s.daily === Menu.today()) ? v : null; };
-  const saveStats = () => Store.set('klondike_stats', stats);
+  // Three games are kept: today's daily, the last missed daily played as practice, and the solo one.
+  const slot = kind => 'klondike_' + kind, kindOf = g => g.practice ? 'practice' : g.daily ? 'daily' : 'state', isDaily = () => !!s?.daily;
+  const save = () => Store.set(slot(kindOf(s)), { s, hist: hist.slice(-150) });
+  const read = (kind, day) => { const v = Store.get(slot(kind)); return v?.s?.tab && v.s.daily === day ? v : null; };
+  const phone = matchMedia('(max-width:600px)');
 
   function measure() {
-    const W = el.clientWidth, H = Math.max(330, innerHeight - (el.getBoundingClientRect().top + scrollY) - document.querySelector('#solSec .opts').offsetHeight - 34);
+    const W = el.clientWidth, H = Math.max(330, innerHeight - (el.getBoundingClientRect().top + scrollY) - document.querySelector('#solSec .opts').offsetHeight - (phone.matches ? document.querySelector('#solSec>.acts').offsetHeight : 0) - 34);
     const cw = Math.floor(Math.min((W - 6 * 5) / 7, 122, Math.max(44, H / 5.8)));
     const gap = Math.min((W - 7 * cw) / 6, cw * .24), ch = cw * 1.4;
     geo = { W, H, cw, ch, gap, x0: (W - 7 * cw - 6 * gap) / 2, ty: ch + Math.max(12, gap) };
@@ -573,12 +608,12 @@ const Klondike = (() => {
     const { cw, ch, gap, ty, H } = geo;
     s.stock.forEach((c, n) => put(c, colX(0), 0, n, false, { p: 's', live: n === s.stock.length - 1 }));
     const fan = s.draw === 3 ? 3 : 1, from = Math.max(0, s.waste.length - fan);
-    s.waste.forEach((c, n) => put(c, colX(1) + (n > from ? n - from : 0) * Math.min(cw * .32, (cw + gap) / 2), 0, n, true, { p: 'w', live: n === s.waste.length - 1 }));
+    s.waste.forEach((c, n) => put(c, colX(1) + (n > from ? n - from : 0) * Math.min(cw * (phone.matches ? .46 : .32), (cw + gap) / 2), 0, n, true, { p: 'w', live: n === s.waste.length - 1 }));
     s.found.forEach((p, i) => p.forEach((c, n) => put(c, colX(3 + i), 0, n, true, { p: 'f', i, live: n === p.length - 1 })));
     let bottom = 0;
     s.tab.forEach((p, i) => {
       const dn = s.down[i], ups = p.length - dn - 1, od = ch * .11;
-      const ou = Math.max(cw * .27, Math.min(ch * .3, (H - ty - ch - dn * od) / Math.max(1, ups)));
+      const ou = Math.max(cw * .27, Math.min(ch * (phone.matches ? .36 : .3), (H - ty - ch - dn * od) / Math.max(1, ups)));
       let y = ty;
       p.forEach((c, n) => { put(c, colX(i), y, n, n >= dn, { p: 't', i, at: n, live: n >= dn }); bottom = Math.max(bottom, y + ch); y += n < dn ? od : ou; });
     });
@@ -587,7 +622,8 @@ const Klondike = (() => {
     $('kScore').textContent = K.score(s); $('kMoves').textContent = s.moves; $('kTime').textContent = clock(s.seconds);
     $('kUndo').disabled = !hist.length || K.won(s);
     $('kFinish').hidden = !K.canFinish(s) || !!busy;
-    $('kInfo').textContent = (s.daily ? 'Daily deal' : `Deal ${s.seed}`) + (s.winnable ? ', can be won' : '');
+    $('kDraw').lastElementChild.textContent = s.stock.length || !s.waste.length ? 'Draw' : 'Turn over'; $('kDraw').disabled = K.won(s) || !(s.stock.length + s.waste.length);
+    $('kInfo').textContent = (s.practice ? `Practice, ${nice(s.daily)}` : s.daily ? 'Daily deal' : `Deal ${s.seed}`) + (s.winnable ? ', can be won' : '');
     document.querySelectorAll('[data-draw]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.draw === s.draw));
     $('kWinnable').checked = Settings.winnable;
   }
@@ -598,7 +634,7 @@ const Klondike = (() => {
     if (!next) return false;
     clearMarks(); sel = null;
     if (keep) hist.push(s);
-    if (!s.counted) { next.counted = true; stats.played++; saveStats(); }
+    if (!s.counted) { next.counted = true; Record.begin(record, s); saveRecord(); }
     const moving = m.t === 'move' ? K.lifted(s, m.from) : [];
     s = next;
     Sound.play(m.t === 'draw' ? 'draw' : m.to.p === 'f' ? 'bank' : 'card', moving.length ? K.rank(moving[0]) : 0);
@@ -649,61 +685,68 @@ const Klondike = (() => {
   }
   function win() {
     clearInterval(busy); busy = 0;
-    const sc = K.score(s), best = sc > (stats.best || 0);
-    stats.won++; stats.streak++; stats.best = Math.max(stats.best || 0, sc); stats.time = Math.min(stats.time || 1e9, s.seconds);
-    stats.top = Math.max(stats.top, stats.streak); stats.times = stats.times.map((n, i) => n + (i === band(s.seconds)));
-    s.recorded = true; saveStats(); save(); Sound.play('win');
+    const best = Record.win(record, s, K.score(s), Menu.today());
+    s.recorded = true; saveRecord(); save(); Sound.play('win');
     if (!calm()) for (let r = 12; r >= 0; r--) for (let i = 0; i < 4; i++) {
       const c = s.found[i][r], x = colX(3 + i), dx = (Math.random() * 2 - 1.1) * geo.W * .6, fall = innerHeight;
       cards[c].animate([{ transform: `translate(${x}px,0)`, zIndex: 300 + r }, { transform: `translate(${x + dx * .5}px,${fall * .25}px) rotate(${dx / 5}deg)`, zIndex: 300 + r, offset: .4 }, { transform: `translate(${x + dx}px,${fall}px) rotate(${dx / 2}deg)`, zIndex: 300 + r }], { duration: 1300, delay: (12 - r) * 90 + i * 40, easing: 'ease-in' });
     }
     winBanner(best);
   }
-  function winBanner(best) { banner(best ? 'You won, with a new best!' : 'You won!', `${K.score(s)} points in ${clock(s.seconds)}, ${s.moves} moves.`, [isDaily() ? 'Play solo' : 'New deal', () => fresh()], ...(isDaily() ? [] : [['Same deal', again]]), [Results.label(), share, true]); }
-  const BANDS = [3, 5, 10, 15]; // minutes
-  const band = secs => { const i = BANDS.findIndex(m => secs < m * 60); return i < 0 ? BANDS.length : i; };
+  function winBanner(best) {
+    const run = s.daily && !s.practice ? Record.daily(record, Menu.today()).streak : 0;
+    const note = s.practice ? ' Practice, so it leaves your streak alone.' : s.replay ? ' You had won this deal before, so it is not in your stats.' : run > 1 ? ` That is ${run} days in a row.` : '';
+    banner(best ? 'You won, with a new best!' : 'You won!', `${K.score(s)} points in ${clock(s.seconds)}, ${s.moves} moves.${note}`, [isDaily() ? 'Play solo' : 'New deal', () => fresh()], ...(isDaily() ? [] : [['Same deal', again]]), [Results.label(), share, true]);
+  }
   const share = async () => { if (await Results.send(Results.text([`Ace in the Browser: ${isDaily() ? 'daily ' + s.daily : 'Klondike, draw ' + s.draw}`, `Won in ${clock(s.seconds)} with ${s.moves} moves`, K.score(s).toLocaleString('en-GB') + ' points'], SHARE_URL)) === 'copied') toast('Result copied.'); };
-  function statsHTML() {
-    const done = stats.played - [read(true), read(false)].filter(v => v?.s.counted && !K.won(v.s)).length, rows = [`Under ${BANDS[0]} min`, ...BANDS.slice(1).map((m, i) => `${BANDS[i]} to ${m} min`), `Over ${BANDS.at(-1)} min`]; // a deal still in play is not a loss
-    return Results.nums([[stats.played, 'played'], [Results.percent(stats.won, done), 'won'], [stats.streak, 'streak'], [stats.top, 'best']])
-      + Results.bars(rows.map((l, i) => [l, stats.times[i]]), s && K.won(s) ? band(s.seconds) : -1, 'Wins by time taken')
-      + `<p>${stats.won ? `Best score ${stats.best.toLocaleString('en-GB')}, fastest win ${clock(stats.time)}.` : 'Win a deal to see your times.'}${stats.times.reduce((a, b) => a + b, 0) < stats.won ? ' Wins from before this chart was added are not in it.' : ''}</p>`;
+  const nice = day => new Date(day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  function statsHTML(tab) {
+    const daily = tab === 'daily', t = daily ? Record.daily(record, Menu.today()) : record[tab], live = read('state')?.s, B = Record.BANDS;
+    const done = daily ? t.over : t.played - (live?.counted && !live.replay && !K.won(live) && Record.kind(live) === tab); // a deal still in play is not a loss
+    const rows = [`Under ${B[0]} min`, ...B.slice(1).map((m, i) => `${B[i]} to ${m} min`), `Over ${B.at(-1)} min`], on = s && K.won(s) && !s.practice && !s.replay && Record.kind(s) === tab;
+    return Results.nums([[t.played, 'played'], [Results.percent(t.won, done), 'won'], [t.streak, daily ? 'day streak' : 'streak'], [t.top, 'best']])
+      + Results.bars(rows.map((l, i) => [l, t.times[i]]), on ? Record.band(s.seconds) : -1, 'Wins by time taken')
+      + `<p>${t.won ? `Best score ${t.best.toLocaleString('en-GB')}, fastest win ${clock(t.time)}.` : 'Win a deal to see your times.'}${t.times.reduce((a, b) => a + b, 0) < t.won ? ' Wins from before this chart was added are not in it.' : ''}</p>`;
   }
 
   function start(state, l) {
-    const old = { s, hist, stats: { ...stats }, line };
+    const old = { s, hist, record: structuredClone(record), line };
     clearInterval(busy); busy = 0; $('banner').hidden = true; clearMarks(); sel = null;
-    if (s && s.counted && !K.won(s)) { stats.streak = 0; saveStats(); }
+    if (s && !K.won(s) && !state.counted) { Record.abandon(record, s); saveRecord(); }
     s = state; hist = []; line = new Map(l || []);
     // Deal out from the stock
     cards.forEach((d, c) => { d.style.transition = 'none'; d._up = undefined; put(c, colX(0), 0, 0, false, { p: 's' }); });
     void el.offsetWidth;
     cards.forEach(d => d.style.transition = '');
     render(); save(); Sound.play('draw');
-    if (old.s && old.s.moves && !K.won(old.s)) toast('New deal.', 'Go back', () => { ({ s, hist, line } = old); Object.assign(stats, old.stats); Menu.at(isDaily() ? 'daily' : 'solo'); clearMarks(); saveStats(); render(); save(); });
+    if (old.s && (old.s.moves || old.s.counted) && !K.won(old.s)) toast('New deal.', 'Go back', () => { ({ s, hist, line, record } = old); clearMarks(); saveRecord(); render(); save(); });
   }
   // Everyone gets the same daily: the first of the day's deals with a proven win. No time limit, so a slow phone finds the same one.
-  function daily() {
-    const day = Menu.today(), r = Menu.random('solitaire ' + day);
+  function daily(day, practice) {
+    const r = Menu.random('solitaire ' + day);
     for (;;) {
       const d = K.deal(Math.floor(r() * 1e6) + 1, 1), l = K.solve(d, Infinity, 12, d.seed);
-      if (l) return start({ ...d, winnable: true, daily: day }, l);
+      if (l) return start({ ...d, winnable: true, daily: day, practice }, l);
     }
   }
   function fresh() {
-    if (isDaily()) { save(); open(false); }
+    if (isDaily()) { save(); open('state'); }
     if (Settings.winnable) { const d = K.dealWinnable(Settings.draw); start(d.state, d.line); }
     else start(K.deal(Engines.rng.seed(), Settings.draw));
   }
-  // Puts one of the two games on the table. False if there is none to go on with.
-  function open(daily) {
-    const v = read(daily);
+  // Puts one of the kept games on the table. False if there is none to go on with.
+  function open(kind, day) {
+    const v = read(kind, day), daily = kind !== 'state';
     clearInterval(busy); busy = 0; $('banner').hidden = $('toast').hidden = true; clearMarks(); sel = drag = null; line = new Map();
     s = v?.s; hist = v?.hist || []; Menu.at(daily ? 'daily' : 'solo');
-    $('solSec').classList.toggle('daily', daily); measure();
+    $('solSec').classList.toggle('daily', daily); $('solSec').classList.toggle('practice', kind === 'practice'); measure();
     return !!s;
   }
-  function again() { if (isDaily()) return toast('The daily is one attempt. Undo as far as you like.'); const n = K.deal(s.seed, s.draw); if (s.winnable) n.winnable = true; start(n); }
+  function again() {
+    if (isDaily() && !s.practice) return toast('The daily is one attempt. Undo as far as you like.');
+    const { winnable, daily, practice, counted } = s, { replay } = Record.restarted(s, K.won(s));
+    start({ ...K.deal(s.seed, s.draw), winnable, daily, practice, counted, replay });
+  }
 
   el.addEventListener('mousedown', e => e.preventDefault()); // keep Space as "draw" after a click
   // Pointer: tap sends a card to its best place, drag puts it where you like.
@@ -784,21 +827,22 @@ const Klondike = (() => {
     if (f) { f(); return true; }
   }
 
-  $('kUndo').onclick = undo; $('kHint').onclick = hint; $('kFinish').onclick = finish; $('kNew').onclick = () => fresh(); $('kAgain').onclick = again;
+  $('kUndo').onclick = undo; $('kHint').onclick = hint; $('kFinish').onclick = finish; $('kNew').onclick = () => fresh(); $('kDraw').onclick = draw; $('kAgain').onclick = again;
   $('kWinnable').onchange = e => { Settings.winnable = e.target.checked; saveSettings(); };
   document.querySelectorAll('[data-draw]').forEach(b => b.onclick = () => { if (s.draw === +b.dataset.draw) return; Settings.draw = +b.dataset.draw; saveSettings(); fresh(); });
 
   return {
-    onkey, statsHTML, save: () => s && save(),
+    onkey, statsHTML, days: () => record.days, streak: () => Record.daily(record, Menu.today()).streak, tab: () => s && !Menu.open() ? Record.kind(s) : 'daily', save: () => s && save(),
     resize() { if (drag || !s || Menu.open()) return; measure(); render(); },
-    play(mode, anew) {
-      const found = open(mode === 'daily');
-      if (mode === 'daily' && !found) return daily();
+    play(mode, anew, day = Menu.today()) { // another day's daily is practice
+      const practice = mode === 'daily' && day !== Menu.today();
+      const found = mode === 'daily' ? open(practice ? 'practice' : 'daily', day) : open('state');
+      if (mode === 'daily' && !found) return daily(day, practice);
       if (mode === 'solo' && (anew || !found || K.won(s))) return fresh();
       render(); if (K.won(s)) winBanner(false);
     },
     leave() { if (busy) { clearInterval(busy); busy = 0; } save(); $('banner').hidden = $('toast').hidden = true; },
-    saved(daily) { const v = read(daily); return v && { won: K.won(v.s), moves: v.s.moves, seconds: v.s.seconds }; },
+    saved() { const v = read('state'); return !!v && v.s.moves > 0 && !K.won(v.s); },
     tick() { if (s && !Menu.open() && s.moves && !K.won(s)) { s.seconds++; $('kTime').textContent = clock(s.seconds); if (s.seconds % 5 === 0) save(); } },
     help: `<ul><li>Build each suit from ace to king on the foundations.</li>
     <li>In the columns, stack cards downwards in alternating colours. Only a king can fill an empty column.</li>
@@ -823,17 +867,44 @@ const Klondike = (() => {
   $('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle;
 
   const row = ([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`;
-  function help() {
-    $('dlgB').innerHTML = `<header><h2 id="dlgT">How to play</h2><button class="btn" id="dlgX">Close</button></header>
-      ${Klondike.help}
-      <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">${[...Klondike.keys, ['M', 'sound'], ['L', 'light or dark'], ['?', 'this help']].map(row).join('')}</dl></div>`;
-    $('dlgX').onclick = () => $('dlg').close();
-    $('dlg').showModal();
-  }
-  $('stats').onclick = () => {
-    $('dlgB').innerHTML = `<header><h2 id="dlgT">Your Klondike stats</h2><button class="btn" id="dlgX">Close</button></header>${Klondike.statsHTML()}`;
-    $('dlgX').onclick = () => $('dlg').close(); $('dlg').showModal();
+  const TABS = [['daily', 'Daily'], ['draw1', 'Draw 1'], ['draw3', 'Draw 3']], FIRST_DAY = '2026-12-01'; // the calendar goes back this far
+  const show = (title, html) => {
+    $('dlgB').innerHTML = `<header><h2 id="dlgT">${title}</h2><button class="btn" id="dlgX">Close</button></header>${html}`;
+    $('dlgX').onclick = () => $('dlg').close(); if (!$('dlg').open) $('dlg').showModal();
   };
+  function stats(tab) {
+    show('Your Klondike stats', `<div class="seg" role="group" aria-label="Kind of game">${TABS.map(([v, l]) => `<button data-tab="${v}" aria-pressed="${v === tab}">${l}</button>`).join('')}</div>${Klondike.statsHTML(tab)}${tab === 'daily' ? '<button class="btn" data-days>Daily calendar</button>' : ''}`);
+  }
+  let month, wanted;
+  function calendar() {
+    const [y, m] = month, first = new Date(y, m, 1), size = new Date(y, m + 1, 0).getDate(), today = Menu.today(), days = Klondike.days(), run = Klondike.streak();
+    const key = n => `${y}-${String(m + 1).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+    const cell = n => {
+      const k = key(n), won = Record.onTime({ days }, k), late = !won && days[k]?.on, out = k > today || k < FIRST_DAY;
+      const what = won ? 'won' : late ? 'won later' : out ? 'not available' : k === today ? 'today, not won yet' : 'missed, play as practice';
+      return `<button data-day="${k}" class="${won ? 'won' : late ? 'late' : out ? 'ahead' : ''}" ${won || late || out ? 'disabled' : ''} ${k === today ? 'aria-current="date"' : ''} aria-label="${n} ${first.toLocaleDateString('en-GB', { month: 'long' })}, ${what}">${n}<i></i></button>`;
+    };
+    show('Daily calendar', `<p>${run ? `Your streak is ${run} ${run === 1 ? 'day' : 'days'}.` : 'Win today’s deal to start a streak.'} Pick a missed day to play it as practice.</p>
+      <div class="month"><button data-step="-1" aria-label="Month before" ${key(1) <= FIRST_DAY ? 'disabled' : ''}>‹</button><h3>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h3><button data-step="1" aria-label="Month after" ${key(size) >= today ? 'disabled' : ''}>›</button></div>
+      <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}${'<span></span>'.repeat((first.getDay() + 6) % 7)}${Array.from({ length: size }, (_, i) => cell(i + 1)).join('')}</div>
+      <div class="key" aria-hidden="true"><span><i class="won"></i>Won on the day</span><span><i class="late"></i>Won later</span></div>`);
+  }
+  const help = () => show('How to play', `${Klondike.help}
+      <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">${[...Klondike.keys, ['M', 'sound'], ['L', 'light or dark'], ['?', 'this help']].map(row).join('')}</dl></div>`);
+  const openDays = () => { const d = new Date(); month = [d.getFullYear(), d.getMonth()]; calendar(); };
+  function playDay(day) {
+    $('dlg').close();
+    if (Menu.open()) { wanted = day; location.hash = 'daily'; } else { Klondike.leave(); Klondike.play('daily', false, day); }
+  }
+  $('dlgB').addEventListener('click', e => {
+    const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
+    if (d.tab) { stats(d.tab); $('dlgB').querySelector(`[data-tab=${d.tab}]`).focus(); }
+    else if ('days' in d) openDays();
+    else if (d.day) playDay(d.day);
+    else if (d.step) { const t = new Date(month[0], month[1] + +d.step, 1); month = [t.getFullYear(), t.getMonth()]; calendar(); const n = $('dlgB').querySelector(`[data-step="${d.step}"]`); (n.disabled ? $('dlgX') : n).focus(); }
+  });
+  $('stats').onclick = () => stats(Klondike.tab());
+  document.addEventListener('click', e => { if (e.target.closest('#menuDays')) openDays(); });
   $('help').onclick = help;
   $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 
@@ -858,19 +929,21 @@ const Klondike = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) Klondike.save(); });
   addEventListener('pagehide', () => Klondike.save());
 
-  chrome();
+  const phone = matchMedia('(max-width:600px)'), hand = () => $('solSec').classList.toggle('lefty', Settings.hand === 'left');
+  chrome(); hand();
   Menu.page({
     view() {
-      const day = Klondike.saved(true), solo = Klondike.saved(false);
+      const day = Klondike.days()[Menu.today()], run = Klondike.streak();
       return {
         title: 'Stack the deck', text: 'Klondike solitaire. Build each suit from ace to king to clear the table.',
-        sets: [{ name: 'draw', title: 'Solo cards drawn', value: Settings.draw, choices: [[1, 'Draw 1'], [3, 'Draw 3']] }],
-        daily: day?.won ? `Today's deal, won in ${clock(day.seconds)} with ${day.moves} moves.` : "Today's deal, the same for everyone. One go, drawing 1 card, and it can be won.",
-        solo: 'A new deal whenever you like.', resume: !!solo?.moves && !solo.won
+        sets: [{ name: 'draw', title: 'Solo cards drawn', value: Settings.draw, choices: [[1, 'Draw 1'], [3, 'Draw 3']] },
+          ...(phone.matches ? [{ name: 'hand', title: 'Buttons placed for', value: Settings.hand, choices: [['right', 'Right hand'], ['left', 'Left hand']] }] : [])],
+        daily: day?.on ? `Today's deal, won in ${clock(day.seconds)} with ${day.moves} moves.${run > 1 ? ` That is ${run} days in a row.` : ''}` : "Today's deal, the same for everyone. One go, drawing 1 card, and it can be won." + (run ? ` Win it to make your streak ${run + 1}.` : ''),
+        solo: 'A new deal whenever you like.', resume: Klondike.saved(), more: '<div class="gm-more"><button type="button" id="menuDays">Daily calendar</button></div>'
       };
     },
-    choose(_, n) { Settings.draw = +n; saveSettings(); },
-    play: Klondike.play, leave: Klondike.leave
+    choose(name, v) { if (name === 'hand') Settings.hand = v; else Settings.draw = +v; saveSettings(); hand(); },
+    play(mode, anew) { const day = wanted; wanted = undefined; Klondike.play(mode, anew, day); }, leave: Klondike.leave
   });
 }
 </script>
