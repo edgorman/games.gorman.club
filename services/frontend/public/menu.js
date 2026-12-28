@@ -1,4 +1,4 @@
-/* MENU. The screen every game opens to: Daily, Solo and Multiplayer, with the game's own choices above them.
+/* MENU. The screen every game opens to: Daily (if the game has one), Solo and Multiplayer, with the game's own choices above them.
    Each game loads this file and menu.css. Nothing here saves anything by itself.
 
    Menu(el, game).draw()   draws the menu inside el, for a page that has routes of its own
@@ -9,7 +9,7 @@
    Menu.open()             is that menu showing? Clocks stop while it is
 
    game.view()             { title, text, sets, daily, solo, resume, multiplayer, another, more }. daily, solo and multiplayer are
-                           a line about each. Without multiplayer that mode is shown as coming soon,
+                           a line about each. Without daily that mode is left out. Without multiplayer it is shown as coming soon,
                            and with multiplayer: false, for a game that will never have it, it is left out. resume says there is a solo
                            game to go back to, and another is the label of a second multiplayer button. more is HTML that goes last.
                            sets: [{ name, title, value, choices: [[value, label], ...] }]
@@ -38,7 +38,7 @@ window.Menu = (() => {
         `<button type="button" data-menu-set="${esc(s.name)}" data-menu-value="${esc(value)}" aria-pressed="${value === s.value}">${esc(label)}</button>`).join('')}</div></div>`;
       const mode = (name, label, note, extra = '', off = '') => `<div class="gm-mode"><button type="button" data-menu-mode="${name}" aria-describedby="gm-${name}" ${off}>${label}</button><div><p id="gm-${name}">${esc(note)}</p>${extra}</div></div>`;
       el.innerHTML = `<div class="gm-in"><h1 tabindex="-1">${esc(v.title)}</h1><p>${esc(v.text)}</p>${(v.sets || []).map(set).join('')}
-        <div class="gm-modes">${mode('daily', 'Daily', v.daily)}${mode('solo', 'Solo', v.solo, v.resume ? '<button type="button" data-menu-mode="resume">Resume last game</button>' : '')}${v.multiplayer === false ? '' : mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled')}</div>${v.more || ''}</div>
+        <div class="gm-modes">${v.daily ? mode('daily', 'Daily', v.daily) : ''}${mode('solo', 'Solo', v.solo, v.resume ? '<button type="button" data-menu-mode="resume">Resume last game</button>' : '')}${v.multiplayer === false ? '' : mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled')}</div>${v.more || ''}</div>
         <div class="gm-art" aria-hidden="true">${art ? art.innerHTML : ''}</div>`;
       if (held?.menuValue) [...el.querySelectorAll('[data-menu-value]')].find(b => b.dataset.menuSet === held.menuSet && b.dataset.menuValue === held.menuValue)?.focus({ preventScroll: true });
     }
@@ -59,7 +59,7 @@ window.Menu = (() => {
     el.setAttribute('role', 'main'); link.closest('header').after(el);
     const menu = Menu(el, { ...game, play(next, fresh) { history.pushState(null, '', '#' + next); show(fresh); } });
     function show(fresh = false) {
-      const at = modeIn(location.hash), next = at === 'multiplayer' && !game.view().multiplayer ? '' : at, was = mode; if (next === was) return;
+      const at = modeIn(location.hash), next = at && at !== 'solo' && !game.view()[at] ? '' : at, was = mode; if (next === was) return;
       mode = next; document.querySelectorAll('dialog[open]').forEach(d => d.close());
       root.classList.toggle('at-menu', !next); el.hidden = !!next;
       link.href = next ? '#' : '/'; link.title = next ? 'Back to the menu' : 'All games'; link.setAttribute('aria-label', link.title);

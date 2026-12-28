@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
+const NO_DAILY = ['mastermind-quiz']
 const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire']
 const NEVER_MULTIPLAYER = ['mastermind']
 
@@ -24,8 +25,10 @@ for (const game of games.filter((g) => g.live)) {
     if (!NO_MENU.includes(game.slug)) {
       if (NEVER_MULTIPLAYER.includes(game.slug)) await expect(page.getByRole('button', { name: 'Multiplayer' })).toHaveCount(0)
       else await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
-      await page.getByRole('button', { name: 'Daily', exact: true }).click()
-      await expect(page).toHaveURL(/#daily$/)
+      const daily = page.getByRole('button', { name: 'Daily', exact: true }), hasDaily = !NO_DAILY.includes(game.slug)
+      await expect(daily).toBeVisible({ visible: hasDaily })
+      await (hasDaily ? daily : page.getByRole('button', { name: 'Solo', exact: true })).click()
+      await expect(page).toHaveURL(hasDaily ? /#daily$/ : /#solo$/)
       await page.reload()
       await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeHidden()
       await page.goBack()
