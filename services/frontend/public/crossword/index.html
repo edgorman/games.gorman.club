@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Daily Crossword · Gorman Club Games</title>
-<meta name="description" content="Three new crosswords every day: small, medium and large.">
+<meta name="description" content="A new crossword every day, plus random small, medium and large ones.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/menu.css">
@@ -209,7 +209,7 @@ dialog h2:focus{outline:0}
 <dialog id="stats" aria-labelledby="statH"><div><h2 id="statH">Your daily stats</h2><div id="statBody"></div><button class="go" data-close>Close</button></div></dialog>
 <dialog id="help" aria-labelledby="helpH"><div>
   <h2 id="helpH" tabindex="-1" autofocus>How to play</h2>
-  <ul><li>Three new puzzles arrive each day at midnight. Everyone gets the same ones.</li>
+  <ul><li>A new medium puzzle arrives each day at midnight, the same for everyone. For more, or for a small or large one, play Solo.</li>
     <li>Letters fill the word and skip squares that are already filled. When a word is full you move to the next clue with gaps.</li>
     <li>Tap a square twice, or tap the clue, to switch between across and down.</li>
     <li>Check strikes out wrong letters and locks right ones. Reveal fills them in and marks the corner.</li>
@@ -235,7 +235,7 @@ dialog h2:focus{outline:0}
   <div class="figs" id="figs"></div>
   <div class="month"><button id="mPrev" aria-label="Month before">‹</button><h3 id="mName"></h3><button id="mNext" aria-label="Month after">›</button></div>
   <div class="cal" id="cal"></div>
-  <p>The three dots are small, medium and large. A filled dot is solved.</p>
+  <p>A filled dot is a day you solved.</p>
   <div class="row"><button class="go" id="extra">Play a random extra puzzle</button><button data-close>Close</button></div>
 </div></dialog>
 <div id="toast" role="status" hidden></div>
@@ -2020,7 +2020,8 @@ const buzz = p => { try { if (touch) navigator.vibrate?.(p); } catch { /* not al
 
 /* ---- state ---- */
 let touch = store.get('keys', matchMedia('(hover:none)').matches), auto = store.get('auto', false);
-let size = store.get('size', 'small'); if (!SIZES.includes(size)) size = 'small';
+const DAILY = 'medium'; // the only size a day's puzzle comes in
+let size = DAILY, want = store.get('size', DAILY); if (!SIZES.includes(want)) want = DAILY; // want is the size chosen for solo
 let day = today(), extra = null; // extra holds the seed of a random puzzle
 let wins = store.get('wins', {}); // "2026-12-28-small": {ms, help, on}
 let starts = store.get('starts', null) || oldStarts(); // "2026-12-28-small": {on, up}; up means the whole grid was revealed
@@ -2048,7 +2049,7 @@ const save = () => { noteStart(); G.at = Date.now(); store.set('game_' + slot(),
 
 function load() {
   closeMenus(); busy = true; paused = false; history = []; jump = null; $('done').hidden = true;
-  store.set('size', size); drawTools();
+  drawTools();
   $('clueText').innerHTML = '<span></span><span>Setting the grid…</span>';
   const mine = slot();
   setTimeout(() => { // lets the message paint first: a large grid can take a moment on a phone
@@ -2090,9 +2091,8 @@ function draw() {
   $('say').textContent = `${w.num} ${w.dir}, ${w.clue}, square ${w.cells.indexOf(G.cur) + 1} of ${w.cells.length}, ${G.fill[G.cur] || 'blank'}${G.flag[G.cur] === 'bad' ? ', wrong' : ''}`;
   drawTools();
 }
-const TICK = '<svg viewBox="0 0 16 16"><path d="m2.5 8.5 3.5 4 7.5-9"/></svg>';
 function drawTools() {
-  $('sizes').innerHTML = SIZES.map(s => `<button data-size="${s}" aria-label="${Cap(s)}${!extra && wins[day + '-' + s] ? ', solved' : ''}" aria-pressed="${s === size}"><span class="long">${Cap(s)}</span><span class="short" aria-hidden="true">${Cap(s)[0]}</span>${!extra && wins[day + '-' + s] ? TICK : ''}</button>`).join('');
+  $('sizes').hidden = !extra; $('sizes').innerHTML = SIZES.map(s => `<button data-size="${s}" aria-label="${Cap(s)}" aria-pressed="${s === size}"><span class="long">${Cap(s)}</span><span class="short" aria-hidden="true">${Cap(s)[0]}</span></button>`).join('');
   $('day').textContent = extra ? 'Extra' : day === today() ? 'Today' : innerWidth < 561 ? nice(day).replace(/^\w+,? /, '') : nice(day);
   $('newer').disabled = !extra && day >= today(); $('older').disabled = !extra && day <= FIRST_DAY;
   $('checkBtn').disabled = $('revealBtn').disabled = busy || G.done || paused;
@@ -2184,9 +2184,9 @@ function finish(from) {
 function streak() { const on = new Set(Object.entries(wins).filter(([k, w]) => k.slice(0, 10) === w.on).map(x => x[1].on)); let d = today(), n = 0; if (!on.has(d)) d = shift(d, -1); while (on.has(d)) { n++; d = shift(d, -1); } return n; }
 function bestStreak() { const on = [...new Set(Object.entries(wins).filter(([k, w]) => k.slice(0, 10) === w.on).map(x => x[1].on))].sort(); let n = 0, top = 0; on.forEach((d, i) => { n = i && shift(d, -1) === on[i - 1] ? n + 1 : 1; top = Math.max(top, n); }); return top; }
 function showDone(fresh) {
-  const left = extra ? [] : SIZES.filter(s => !wins[day + '-' + s] && s !== size), s = streak();
+  const s = streak();
   const how = G.gaveUp ? 'Revealed grids do not count towards your streak.' : (G.help ? `You used check or reveal ${G.help === 1 ? 'once' : G.help + ' times'}.` : 'No checks and no reveals.') + (!extra && day === today() && s > 1 ? ` That is ${s} days in a row.` : '');
-  $('done').innerHTML = `<h2>${G.gaveUp ? 'Here are the answers' : 'Solved in ' + mmss(G.ms)}</h2><p>${how}</p><div class="row">${left.length ? `<button data-size="${left[0]}">Play ${left[0]}</button>` : '<button data-extra>Play an extra puzzle</button>'}${G.gaveUp ? '' : `<button class="x" data-share>${Results.label()}</button>`}</div>`;
+  $('done').innerHTML = `<h2>${G.gaveUp ? 'Here are the answers' : 'Solved in ' + mmss(G.ms)}</h2><p>${how}</p><div class="row"><button data-extra>Play an extra puzzle</button>${G.gaveUp ? '' : `<button class="x" data-share>${Results.label()}</button>`}</div>`;
   $('done').hidden = false; if (fresh) anim($('done'), 'pop .35s var(--ease)');
 }
 /* One square per clue: blue if you got it yourself, yellow if any of its letters were revealed. No answers. */
@@ -2199,6 +2199,7 @@ const share = async () => { if (await Results.send(resultText()) === 'copied') t
 /* ---- stats: daily puzzles only, worked out from the saved wins and starts ---- */
 const BANDS = { small: [2, 4, 6, 10], medium: [5, 10, 15, 20], large: [10, 20, 30, 45] }; // minutes
 let statSize = size;
+const kinds = () => SIZES.filter(s => s === DAILY || Object.keys(wins).some(k => k.endsWith(s))); // saved wins can be of any size
 function drawStats() {
   const slots = [...new Set([...Object.keys(wins), ...Object.keys(starts)])];
   const over = slots.filter(k => wins[k] || starts[k].up || starts[k].on < today()).length, solved = Object.keys(wins).length; // one still in play today is not a miss
@@ -2207,7 +2208,7 @@ function drawStats() {
   const rows = [`Under ${b[0]} min`, ...b.slice(1).map((m, i) => `${b[i]} to ${m} min`), `Over ${b.at(-1)} min`].map((l, i) => [l, mine.filter(w => band(w.ms) === i).length]);
   const now = !extra && wins[day + '-' + statSize], clean = mine.filter(w => !w.help).length;
   $('statBody').innerHTML = Results.nums([[solved, 'solved'], [Results.percent(solved, over), 'finished'], [streak(), 'streak'], [bestStreak(), 'best']])
-    + `<div class="seg" role="group" aria-label="Puzzle size">${SIZES.map(s => `<button data-stat="${s}" aria-pressed="${s === statSize}">${Cap(s)}</button>`).join('')}</div>`
+    + (kinds().length > 1 ? `<div class="seg" role="group" aria-label="Puzzle size">${kinds().map(s => `<button data-stat="${s}" aria-pressed="${s === statSize}">${Cap(s)}</button>`).join('')}</div>` : '')
     + Results.bars(rows, now ? band(now.ms) : -1, `${Cap(statSize)} puzzles by solving time`)
     + `<p>${mine.length ? `Best ${mmss(Math.min(...mine.map(w => w.ms)))}, average ${mmss(mine.reduce((n, w) => n + w.ms, 0) / mine.length)}, ${clean} of ${mine.length} with no help.` : `Solve a ${statSize} puzzle to see your times.`}</p>`;
 }
@@ -2216,7 +2217,7 @@ function drawStats() {
 setInterval(() => {
   const now = performance.now(), dt = Math.min(now - lastTick, 1000); lastTick = now;
   if (!Menu.open() && !busy && !paused && !G.done && !document.hidden && !document.querySelector('dialog[open]') && G.fill.some(Boolean)) { G.ms += dt; drawClock(); }
-  if (wasToday !== today()) { wasToday = today(); drawTools(); toast('New puzzles are ready'); }
+  if (wasToday !== today()) { wasToday = today(); drawTools(); toast('A new puzzle is ready'); }
 }, 250);
 addEventListener('pagehide', () => { if (!busy && G.fill.some(Boolean)) save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !busy && G.fill.some(Boolean)) save(); });
@@ -2224,14 +2225,15 @@ function pause(on = !paused) { if (busy || G.done) return; paused = on; $('cells
 
 /* ---- calendar ---- */
 let month = null;
+const solved = k => SIZES.some(s => wins[k + '-' + s]);
 function drawDays() {
   const [y, m] = month, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
-  const mine = Object.entries(wins), best = mine.filter(([k]) => k.endsWith(size)).map(x => x[1].ms).sort((a, b) => a - b)[0];
-  $('figs').innerHTML = `<div><b class="num">${streak()}</b>day streak</div><div><b class="num">${mine.length}</b>solved</div><div><b class="num">${best ? mmss(best) : '–'}</b>best ${size}</div>`;
+  const mine = Object.entries(wins), best = mine.filter(([k]) => k.endsWith(DAILY)).map(x => x[1].ms).sort((a, b) => a - b)[0];
+  $('figs').innerHTML = `<div><b class="num">${streak()}</b>day streak</div><div><b class="num">${mine.length}</b>solved</div><div><b class="num">${best ? mmss(best) : '–'}</b>best time</div>`;
   $('mName').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   $('mPrev').disabled = keyOf(first) <= FIRST_DAY; $('mNext').disabled = keyOf(new Date(y, m + 1, 1)) > today();
   $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(lead) + Array.from({ length: n }, (_, i) => {
-    const k = keyOf(new Date(y, m, i + 1)); return `<button data-day="${k}" ${k > today() ? 'disabled' : ''} ${k === day && !extra ? 'aria-current="date"' : ''} aria-label="${nice(k)}, ${SIZES.filter(s => wins[k + '-' + s]).length} of 3 solved">${i + 1}<em>${SIZES.map(s => `<i class="${wins[k + '-' + s] ? 'y' : ''}"></i>`).join('')}</em></button>`;
+    const k = keyOf(new Date(y, m, i + 1)); return `<button data-day="${k}" ${k > today() ? 'disabled' : ''} ${k === day && !extra ? 'aria-current="date"' : ''} aria-label="${nice(k)}, ${solved(k) ? 'solved' : 'not solved'}">${i + 1}<em><i class="${solved(k) ? 'y' : ''}"></i></em></button>`;
   }).join('');
 }
 
@@ -2242,9 +2244,12 @@ const idle = () => $('board').classList.toggle('idle', !typing() && !touch);
 document.addEventListener('focusin', idle); document.addEventListener('focusout', () => setTimeout(idle));
 const closeMenus = () => { document.querySelectorAll('.menu>div').forEach(d => { d.hidden = true; d.previousElementSibling.setAttribute('aria-expanded', false); }); $('revealBtn').parentNode.querySelector('[data-reveal=grid]').textContent = 'Whole grid'; };
 const open = id => { closeMenus(); $(id).showModal(); };
-const openStats = () => { statSize = size; drawStats(); open('stats'); };
-const playExtra = () => { extra = 'x' + Math.random().toString(36).slice(2, 9); store.set('extra_' + size, extra); Menu.at('solo'); load(); };
-const setDay = k => { extra = null; day = k; Menu.at('daily'); load(); };
+const openStats = () => { statSize = DAILY; drawStats(); open('stats'); };
+const setWant = s => { want = s; store.set('size', s); };
+const lastExtra = () => { const seed = store.get('extra_' + want, null), g = seed && store.get('game_' + seed + '-' + want, null); return g && !g.done ? seed : null; };
+const goOn = () => { const old = lastExtra(); if (!old) return playExtra(); size = want; extra = old; Menu.at('solo'); load(); };
+const playExtra = () => { size = want; extra = 'x' + Math.random().toString(36).slice(2, 9); store.set('extra_' + size, extra); Menu.at('solo'); load(); };
+const setDay = k => { size = DAILY; extra = null; day = k; Menu.at('daily'); load(); };
 const ICON = { on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>' };
 const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
 function drawHeader() {
@@ -2261,7 +2266,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.menu')) closeMenus();
   if (!b || b.disabled) { if (e.target.tagName === 'DIALOG') e.target.close(); return; }
   if (d.close !== undefined) return b.closest('dialog').close();
-  if (d.size) { size = d.size; return load(); }
+  if (d.size) { if (d.size === size) return; if (!busy && G.fill.some(Boolean)) save(); setWant(d.size); return goOn(); }
   if (d.extra !== undefined || b.id === 'extra') { $('days').close(); return playExtra(); }
   if (d.day) { $('days').close(); return setDay(d.day); }
   if (d.share !== undefined) return share();
@@ -2339,27 +2344,23 @@ $('optKeys').checked = touch; $('optKeys').onchange = e => { touch = e.target.ch
 store.tidy(); drawHeader(); load();
 
 /* ---- the menu ---- */
-let want = size; // the size chosen there, which must not touch the puzzle still loaded
-const lastExtra = () => { const seed = store.get('extra_' + want, null), g = seed && store.get('game_' + seed + '-' + want, null); return g && !g.done ? seed : null; };
 Menu.page({
   letters: false, // M and L are letters here
   view() {
-    const won = wins[today() + '-' + want];
+    const won = wins[today() + '-' + DAILY], up = starts[today() + '-' + DAILY]?.up;
     return {
-      title: 'A clue for every word', text: 'New crosswords every day in three sizes. Check or reveal a letter whenever you need a hand.',
-      sets: [{ name: 'size', title: 'Size', value: want, choices: SIZES.map(s => [s, Cap(s)]) }],
-      daily: won ? `Today's ${want} crossword, solved in ${mmss(won.ms)}.` : `Today's ${want} crossword, the same for everyone.`,
+      title: 'A clue for every word', text: 'A new crossword every day, and as many more as you like. Check or reveal a letter whenever you need a hand.',
+      sets: [{ name: 'size', title: 'Solo size', value: want, choices: SIZES.map(s => [s, Cap(s)]) }],
+      daily: won ? `Today's crossword, solved in ${mmss(won.ms)}.` : up ? 'You revealed the answers today.' : `Today's ${DAILY} crossword, the same for everyone.`,
       solo: `A ${want} crossword at random, as many as you like.`, resume: !!lastExtra()
     };
   },
-  choose(_, s) { want = s; },
+  choose: (_, s) => setWant(s),
   play(mode, fresh) {
-    const old = lastExtra(); size = want;
     if (mode === 'daily') return setDay(today());
-    if (fresh || !old) return playExtra();
-    extra = old; load();
+    if (fresh) playExtra(); else goOn();
   },
-  leave() { closeMenus(); if (!busy && G.fill.some(Boolean)) save(); want = size; }
+  leave() { closeMenus(); if (!busy && G.fill.some(Boolean)) save(); }
 });
 }
 </script></body></html>

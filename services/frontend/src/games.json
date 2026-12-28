@@ -38,13 +38,13 @@
   {
     "slug": "crossword",
     "title": "Daily Crossword",
-    "description": "Three new crosswords every day: small, medium and large.",
+    "description": "A new crossword every day, plus random small, medium and large ones.",
     "live": true
   },
   {
     "slug": "sudoku",
     "title": "Sudoku",
-    "description": "A new easy, medium and hard puzzle every day, plus random ones.",
+    "description": "A new puzzle every day, plus random easy, medium and hard ones.",
     "live": true
   },
   {

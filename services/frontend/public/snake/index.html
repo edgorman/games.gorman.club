@@ -534,9 +534,9 @@ const seg = (list, on, name, label) => `<div class="seg" role="group" aria-label
 const picks = () => daily ? '' : `<div class="picks">${seg(Object.keys(SPEEDS), speed, 'speed', 'Speed')}${seg(Object.keys(EDGES), walls ? 'Walls' : 'Wrap around', 'edge', 'Edges')}</div>`;
 const touch = () => document.documentElement.classList.contains('touch');
 function cover(html) { $('cover').innerHTML = html; $('cover').hidden = !html; $('cover').scrollTop = 0; $('pause').disabled = mode !== 'play' && mode !== 'count'; }
-const choices = () => `<div class="row"><button class="btn go" data-do="resume">Carry on</button><button class="btn" data-do="new">${daily ? 'Start again' : 'New game'}</button></div>${daily ? '' : '<p>For a new game:</p>'}${picks()}`;
+const choices = () => `<div class="row"><button class="btn go" data-do="resume">Carry on</button>${daily ? '' : '<button class="btn" data-do="new">New game</button>'}</div>${daily ? '' : '<p>For a new game:</p>'}${picks()}`;
 const slot = () => daily ? 'run_daily' : 'run', dailyFruit = s => Menu.random('snake ' + s.day, s.rolls);
-const todaysBest = () => { const d = store.get('daily', null); return d?.day === Menu.today() ? d.best : null; };
+const doneToday = () => { const s = store.get('daily_done', null); return s?.day === Menu.today() ? s : null; }; // the daily is one attempt, and this is how it ended
 function saved(name) {
   const s = store.get(name, null);
   if (!s?.body?.length || !SPEEDS[s.speed] || s.over || name === 'run_daily' && s.day !== Menu.today()) return null;
@@ -559,6 +559,7 @@ function pause() {
   cover(`<h1>Paused</h1>${choices()}`);
   say('Paused');
 }
+const playSolo = () => { daily = false; Menu.at('solo'); game = saved('run'); clearFx(); resume(); };
 function resume() {
   if (!game || game.s.over) return start();
   letGo(); mode = 'count'; countT = countN = 0;
@@ -570,16 +571,17 @@ function record() {
   stats.games++; stats.total += s.score; stats.longest = Math.max(stats.longest, s.body.length);
   stats.best[kind(s)] = Math.max(bestOf(s), s.score);
   store.set('stats', stats); store.del(slot());
-  if (s.day) { const d = store.get('daily', null); store.set('daily', { day: s.day, best: Math.max(s.score, d?.day === s.day ? d.best : 0) }); }
+  if (s.day) store.set('daily_done', s);
   return best;
 }
 const setting = s => `${s.speed} speed, ${s.walls ? 'with walls' : 'wrapping around'}`;
 let overAt = 0;
+function ended(best) { result = best; finish(); hud(); }
 function finish() {
   const s = game.s;
   mode = 'over'; overAt = performance.now();
   cover(`<h1>${s.won ? 'You filled the board!' : 'Game over'}</h1>${result ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(s.score)}</div><p>${s.body.length} long${result ? '' : `, best ${fmt(bestOf(s))}`}</p>
-    <div class="row"><button class="btn go" data-do="new">Play again</button><button class="btn" data-do="share">${Results.label()}</button></div>${picks()}`);
+    <div class="row">${daily ? '<button class="btn go" data-do="solo">Play solo</button>' : '<button class="btn go" data-do="new">Play again</button>'}<button class="btn" data-do="share">${Results.label()}</button></div>${picks()}`);
   // Nobody means to press a button that appears under a thumb mid-game.
   $('cover').style.pointerEvents = 'none'; setTimeout(() => { $('cover').style.pointerEvents = ''; }, 350);
   say(`Game over. ${plural(s.score, 'point')}, ${s.body.length} long.${result ? ' New best score.' : ''}`);
@@ -602,7 +604,7 @@ $('cover').onclick = e => {
     for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
     if (!game) hud();
   }
-  ({ new: start, resume, share: () => share(b) })[b.dataset.do]?.();
+  ({ new: start, solo: playSolo, resume, share: () => share(b) })[b.dataset.do]?.();
 };
 
 /* ---- help and stats ---- */
@@ -653,7 +655,7 @@ addEventListener('keydown', e => {
   if (key !== 'Enter' && key !== ' ') return;
   e.preventDefault(); if (e.repeat) return;
   if (mode === 'pause') resume();
-  else if (mode === 'over') { if (performance.now() - overAt > 350) start(); }
+  else if (mode === 'over') { if (performance.now() - overAt > 350) { if (daily) playSolo(); else start(); } }
   else if (key === ' ') pause();
 });
 // A clicked button gives focus back, so Space goes on pausing the game.
@@ -704,17 +706,21 @@ if (matchMedia('(pointer:coarse)').matches) document.documentElement.classList.a
 hud(); chrome(); layout();
 Menu.page({
   view() {
-    const old = saved('run'), best = todaysBest();
+    const old = saved('run'), done = doneToday();
     return {
       title: 'Eat, grow, turn', text: 'Every fruit makes you longer. Every fifth brings a star, if you can reach it in time.',
       sets: [{ name: 'speed', title: 'Solo speed', value: speed, choices: Object.keys(SPEEDS).map(n => [n, n]) },
         { name: 'edge', title: 'Solo edges', value: walls ? 'Walls' : 'Wrap around', choices: Object.keys(EDGES).map(n => [n, n]) }],
-      daily: best === null ? 'The same fruit for everyone, at normal speed with walls.' : `Today's best: ${plural(best, 'point')}. Play it again to beat it.`,
+      daily: done ? `You scored ${plural(done.score, 'point')} today.` : 'The same fruit for everyone, at normal speed with walls. One go each.',
       solo: old ? `Random fruit. Your last game is at ${plural(old.s.score, 'point')}.` : 'Random fruit, at your own speed.', resume: !!old
     };
   },
   choose(name, v) { if (name === 'speed') store.set('speed', speed = v); else store.set('walls', walls = EDGES[v]); },
-  play(kind, fresh) { daily = kind === 'daily'; game = saved(slot()); clearFx(); layout(); if (fresh) start(); else resume(); },
+  play(kind, fresh) {
+    const done = kind === 'daily' && doneToday();
+    daily = kind === 'daily'; game = done ? Game.load(done) : saved(slot()); clearFx(); layout();
+    if (done) ended(false); else if (fresh) start(); else resume();
+  },
   leave() { pause(); mode = 'menu'; }
 });
 document.fonts?.ready.then(layout);

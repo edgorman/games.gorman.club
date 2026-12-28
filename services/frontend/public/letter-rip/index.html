@@ -208,7 +208,7 @@ dialog h2:focus{outline:0}
   </div>
   <p>Tap any letter in your current row to change just that one. Hold delete to clear the row.</p>
   <div><h3>Settings</h3>
-    <label class="set"><input type="checkbox" id="sHard"><span>Hard mode<small id="hardNote">Every clue you find must be used in later guesses.</small></span></label>
+    <label class="set"><input type="checkbox" id="sHard"><span>Hard mode<small id="hardNote">For practice words. Every clue you find must be used in later guesses.</small></span></label>
     <label class="set" id="buzzRow"><input type="checkbox" id="sBuzz"><span>Vibration</span></label></div>
   <div id="short"><h3>Keyboard shortcuts</h3><div class="keys">
     <span><kbd>←</kbd> <kbd>→</kbd></span><span>Move along the row</span>
@@ -326,7 +326,7 @@ function load(m, id) {
   const s = store.get(m, null), list = m === 'daily' ? daily : practice;
   if (id === undefined) id = m === 'daily' ? today() : s ? s.id : Math.floor(Math.random() * practice.length);
   const same = s && s.id === id && Array.isArray(s.rows);
-  g = { mode: m, id, answer: list[mod(id, list.length)], rows: same ? s.rows : [], cur: same && s.cur?.length === LEN ? s.cur : blank(), pos: same ? s.pos | 0 : 0, hard: same ? !!s.hard : hard };
+  g = { mode: m, id, answer: list[mod(id, list.length)], rows: same ? s.rows : [], cur: same && s.cur?.length === LEN ? s.cur : blank(), pos: same ? s.pos | 0 : 0, hard: m !== 'daily' && (same ? !!s.hard : hard) }; // the daily is never on hard, so everyone plays the same game
   mode = m; store.set('mode', m); save(); Menu.at(m === 'daily' ? 'daily' : 'solo');
   run++; revealing = sendNext = false;
   paintAll();
@@ -511,7 +511,7 @@ function submit() {
   if (word.length < LEN) return refuse(word ? 'Not enough letters' : 'Type a five-letter word');
   if (!valid.has(word)) return refuse('Not in the word list');
   if (g.rows.includes(word)) return refuse('You tried that one already');
-  if (!r) g.hard = hard;
+  if (!r) g.hard = hard && g.mode !== 'daily';
   const p = g.hard && hardProblem(word, g.rows, g.answer); if (p) return refuse(p);
   const marks = mark(word, g.answer);
   g.rows.push(word); g.cur = blank(); g.pos = 0; save();
@@ -598,8 +598,8 @@ function openHelp() {
   $('sHard').checked = hard; $('sBuzz').checked = buzzOn; $('buzzRow').hidden = !navigator.vibrate; paintHard();
   $('dHelp').showModal(); store.set('seen', true);
 }
-function paintHard() { $('hardNote').textContent = hard && g.rows.length && !g.hard && !over() ? 'Starts with your next word.' : 'Every clue you find must be used in later guesses.'; }
-function setHard(on) { hard = on; store.set('hard', hard); if (!hard || !g.rows.length) g.hard = hard; save(); }
+function paintHard() { $('hardNote').textContent = hard && g.mode !== 'daily' && g.rows.length && !g.hard && !over() ? 'Starts with your next word.' : 'For practice words. Every clue you find must be used in later guesses.'; }
+function setHard(on) { hard = on; store.set('hard', hard); if (g.mode !== 'daily' && (!hard || !g.rows.length)) g.hard = hard; save(); }
 $('sHard').onchange = e => { setHard(e.target.checked); paintHard(); };
 $('sBuzz').onchange = e => { buzzOn = e.target.checked; store.set('buzz', buzzOn); buzz(20); };
 $('bSound').onclick = () => { flipSound(); $('bSound').blur(); };
@@ -626,7 +626,7 @@ Menu.page({
     const done = dailyDone(), s = store.get('practice', null);
     return {
       title: 'Five letters, six guesses', text: 'Find the hidden word. Every guess shows which letters are right, and which belong somewhere else.',
-      sets: [{ name: 'hard', title: 'Difficulty', value: hard ? 'hard' : 'normal', choices: [['normal', 'Normal'], ['hard', 'Hard']] }],
+      sets: [{ name: 'hard', title: 'Solo difficulty', value: hard ? 'hard' : 'normal', choices: [['normal', 'Normal'], ['hard', 'Hard']] }],
       daily: done === null ? "Today's word, the same for everyone." : done ? `Today's word, found in ${done} of ${ROWS}.` : "Today's word got away. There is a new one at midnight.",
       solo: `A practice word at random.${hard ? ' On hard, every clue you find must be used.' : ''}`, resume: !!s?.rows?.length && !practiceDone(s)
     };

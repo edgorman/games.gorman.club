@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sudoku · Gorman Club Games</title>
-<meta name="description" content="A new easy, medium and hard sudoku every day, plus random puzzles.">
+<meta name="description" content="A new sudoku every day, plus random easy, medium and hard puzzles.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/menu.css">
@@ -197,7 +197,7 @@ dialog h2:focus{outline:0}
 <dialog id="help" aria-labelledby="helpH"><div>
   <h2 id="helpH" tabindex="-1" autofocus>How to play</h2>
   <ul><li>Fill the grid so that every row, column and box of nine has the numbers 1 to 9 once each.</li>
-    <li>There is a new easy, medium and hard puzzle each day at midnight, the same for everyone. For more, choose the date and then a random puzzle.</li>
+    <li>There is a new medium puzzle each day at midnight, the same for everyone. For more, or for an easy or hard one, play Solo.</li>
     <li>Every puzzle has one solution and never needs a guess. Hard ones need pairs, triples or wings, and a hint will explain each one.</li>
     <li>Two of the same number in a row, column or box turn red straight away. Check strikes out any other mistakes.</li>
     <li>Pencil marks tidy themselves as you fill in numbers. The Marks button pencils in everything that still fits.</li>
@@ -224,7 +224,7 @@ dialog h2:focus{outline:0}
   <div class="row" id="randoms"></div>
   <div class="month"><button id="mPrev" aria-label="Month before">‹</button><h3 id="mName"></h3><button id="mNext" aria-label="Month after">›</button></div>
   <div class="cal" id="cal"></div>
-  <p>The three dots are easy, medium and hard. A filled dot is solved.</p>
+  <p>A filled dot is a day you solved.</p>
   <div class="row"><button data-close>Close</button></div>
 </div></dialog>
 <div id="toast" role="status" hidden></div>
@@ -393,13 +393,14 @@ const sfx = {
 
 /* ---- state ----
    G: { grid, solution, vals, marks (bit masks), cuts (numbers hints ruled out), undo, redo, ms, hints, checks, done } */
-let day = today(), level = store.get('level', 'easy'), extra = false, G, sel = 40, pencil = false, paused = false, hint = null, struck = new Set(), auto = store.get('auto', false), wasToday = today(), lastTick = performance.now();
-if (!LEVELS.includes(level)) level = 'easy';
+const DAILY = 'medium'; // the only difficulty a day's puzzle comes in
+let want = store.get('level', DAILY); if (!LEVELS.includes(want)) want = DAILY; // the difficulty chosen for solo
+let day = today(), level = DAILY, extra = false, G, sel = 40, pencil = false, paused = false, hint = null, struck = new Set(), auto = store.get('auto', false), wasToday = today(), lastTick = performance.now();
 const wins = store.get('wins', {}), starts = store.get('starts', {});
 const slot = () => (extra ? 'random-' : day + '-') + level;
 const save = () => store.set('g_' + slot(), G);
 function load(fresh) {
-  store.set('level', level); hint = null; struck = new Set(); paused = false; pencil = false;
+  hint = null; struck = new Set(); paused = false; pencil = false;
   G = fresh ? null : store.get('g_' + slot(), null);
   if (!G) {
     const p = Sudoku.make(extra ? 'x' + Math.random() : day, level);
@@ -530,7 +531,6 @@ $('pad').innerHTML = DIGITS[ALL].map(d => `<button data-d="${d}">${d}<small></sm
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function anim(i, a) { if (calm.matches) return; const e = cells[i]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = a; }
 const shake = i => anim(i, 'shake .28s');
-const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12.5 5.5 6L20 6"/></svg>';
 function draw() {
   const lit = hint ? 0 : G.vals[sel], showHint = hint?.more && hint.cand;
   const area = new Set(hint ? hint.units.concat(hint.more && hint.cross || []).flatMap(u => UNITS[u]) : []), spot = new Set(hint?.more ? hint.cells : []);
@@ -561,11 +561,11 @@ function drawCard() {
     const [title, text, doIt] = hintText();
     c.innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row">${hint.more ? `<button data-act="take">${doIt}</button>` : '<button data-act="more">Show me</button>'}<button class="x" data-act="nohint">Close</button></div>`; return;
   }
-  const next = extra ? null : LEVELS.find(l => l !== level && !wins[day + '-' + l]), s = streak();
-  c.innerHTML = `<h2>Solved in ${mmss(G.ms)}</h2><p>${Cap(level)}, with ${helpText()}.${!extra && day === today() && s > 1 ? ` That is ${s} days in a row.` : ''}</p><div class="row">${next ? `<button data-level="${next}">Play ${next}</button>` : `<button data-random="${level}">New ${level} puzzle</button>`}<button class="x" data-share>${Results.label()}</button></div>`;
+  const s = streak();
+  c.innerHTML = `<h2>Solved in ${mmss(G.ms)}</h2><p>${Cap(level)}, with ${helpText()}.${!extra && day === today() && s > 1 ? ` That is ${s} days in a row.` : ''}</p><div class="row"><button data-random="${extra ? level : want}">New ${extra ? level : want} puzzle</button><button class="x" data-share>${Results.label()}</button></div>`;
 }
 function drawTools() {
-  $('levels').innerHTML = LEVELS.map(l => `<button data-level="${l}" aria-pressed="${l === level}">${Cap(l)}${!extra && wins[day + '-' + l] ? TICK + '<span class="sr">solved</span>' : ''}</button>`).join('');
+  $('levels').hidden = !extra; $('levels').innerHTML = LEVELS.map(l => `<button data-level="${l}" aria-pressed="${l === level}">${Cap(l)}</button>`).join('');
   $('day').textContent = extra ? 'Random' : day === today() ? 'Today' : nice(day);
   $('older').disabled = !extra && day <= FIRST_DAY; $('newer').disabled = extra || day >= today(); drawClock();
 }
@@ -582,7 +582,8 @@ const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
 /* ---- stats: daily puzzles only, worked out from the saved wins and starts ---- */
 const BANDS = { easy: [3, 5, 8, 12], medium: [5, 10, 15, 20], hard: [10, 20, 30, 45] }; // minutes
 let statLevel = level;
-const segOf = (name, on) => LEVELS.map(l => `<button data-${name}="${l}" aria-pressed="${l === on}">${Cap(l)}</button>`).join('');
+const kinds = () => LEVELS.filter(l => l === DAILY || Object.keys(wins).some(k => k.endsWith(l))); // saved wins can be at any difficulty
+const segOf = (name, on) => kinds().map(l => `<button data-${name}="${l}" aria-pressed="${l === on}">${Cap(l)}</button>`).join('');
 function drawStats() {
   const slots = [...new Set([...Object.keys(wins), ...Object.keys(starts)])], over = slots.filter(k => wins[k] || starts[k].on < today()).length, solved = Object.keys(wins).length; // one still in play today is not a miss
   const mine = Object.entries(wins).filter(([k]) => k.endsWith(statLevel)).map(x => x[1]), b = BANDS[statLevel];
@@ -590,7 +591,7 @@ function drawStats() {
   const rows = [`Under ${b[0]} min`, ...b.slice(1).map((m, i) => `${b[i]} to ${m} min`), `Over ${b.at(-1)} min`].map((l, i) => [l, mine.filter(w => band(w.ms) === i).length]);
   const now = !extra && wins[day + '-' + statLevel], clean = mine.filter(w => !w.help).length;
   $('statBody').innerHTML = Results.nums([[solved, 'solved'], [Results.percent(solved, over), 'finished'], [streak(), 'streak'], [bestStreak(), 'best']])
-    + `<div class="seg" role="group" aria-label="Difficulty">${segOf('stat', statLevel)}</div>` + Results.bars(rows, now ? band(now.ms) : -1, `${Cap(statLevel)} puzzles by solving time`)
+    + (kinds().length > 1 ? `<div class="seg" role="group" aria-label="Difficulty">${segOf('stat', statLevel)}</div>` : '') + Results.bars(rows, now ? band(now.ms) : -1, `${Cap(statLevel)} puzzles by solving time`)
     + `<p>${mine.length ? `Best ${mmss(Math.min(...mine.map(w => w.ms)))}, average ${mmss(mine.reduce((n, w) => n + w.ms, 0) / mine.length)}, ${clean} of ${mine.length} with no help.` : `Solve ${statLevel === 'easy' ? 'an' : 'a'} ${statLevel} puzzle to see your times.`}</p>`;
 }
 
@@ -599,7 +600,7 @@ const running = () => !Menu.open() && !paused && !G.done && !document.hidden && 
 setInterval(() => {
   const now = performance.now(), dt = Math.min(now - lastTick, 1000); lastTick = now;
   if (running()) { G.ms += dt; drawClock(); }
-  if (wasToday !== today()) { wasToday = today(); drawTools(); toast('New puzzles are ready'); }
+  if (wasToday !== today()) { wasToday = today(); drawTools(); toast('A new puzzle is ready'); }
 }, 250);
 const keep = () => { if (starts[slot()] || extra) save(); };
 addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
@@ -607,20 +608,21 @@ function pause(on = !paused) { if (G.done) return; paused = on; hint = null; dra
 
 /* ---- calendar ---- */
 let month = null;
+const solved = k => LEVELS.some(l => wins[k + '-' + l]);
 function drawDays() {
   const [y, m] = month, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
   $('randoms').innerHTML = '<span>Random:</span>' + LEVELS.map(l => `<button data-random="${l}">${Cap(l)}</button>`).join('');
   $('mName').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   $('mPrev').disabled = keyOf(first) <= FIRST_DAY; $('mNext').disabled = keyOf(new Date(y, m + 1, 1)) > today();
   $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(lead) + Array.from({ length: n }, (_, i) => {
-    const k = keyOf(new Date(y, m, i + 1)); return `<button data-day="${k}" ${k > today() ? 'disabled' : ''} ${k === day && !extra ? 'aria-current="date"' : ''} aria-label="${nice(k)}, ${LEVELS.filter(l => wins[k + '-' + l]).length} of 3 solved">${i + 1}<em>${LEVELS.map(l => `<i class="${wins[k + '-' + l] ? 'y' : ''}"></i>`).join('')}</em></button>`;
+    const k = keyOf(new Date(y, m, i + 1)); return `<button data-day="${k}" ${k > today() ? 'disabled' : ''} ${k === day && !extra ? 'aria-current="date"' : ''} aria-label="${nice(k)}, ${solved(k) ? 'solved' : 'not solved'}">${i + 1}<em><i class="${solved(k) ? 'y' : ''}"></i></em></button>`;
   }).join('');
 }
 
 /* ---- buttons ---- */
 const focusCell = () => cells[sel].focus({ preventScroll: true });
 const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.put(5); };
-const go = (d, l, x, fresh) => { keep(); day = d; level = l; extra = x; Menu.at(x ? 'solo' : 'daily'); load(fresh); focusCell(); };
+const go = (d, l, x, fresh) => { keep(); day = d; level = x ? l : DAILY; extra = x; if (x) store.set('level', want = l); Menu.at(x ? 'solo' : 'daily'); load(fresh); focusCell(); };
 const ACTS = { undo: () => back('undo', 'redo'), redo: () => back('redo', 'undo'), erase, fill: fillMarks, check: () => check(), hint: openHint, more: moreHint, take: takeHint, nohint() { hint = null; draw(); focusCell(); }, pencil() { if (G.done || paused) return; pencil = !pencil; sfx.mark(5); draw(); say(pencil ? 'Pencil on' : 'Pencil off'); } };
 const openDays = () => { const d = dateOf(day); month = [d.getFullYear(), d.getMonth()]; drawDays(); $('days').showModal(); };
 $('cells').addEventListener('pointerdown', e => { const c = e.target.closest('.c'); if (!c || G.done || paused || e.button) return; hint = null; sel = +c.dataset.i; draw(); focusCell(); e.preventDefault(); });
@@ -630,7 +632,7 @@ document.addEventListener('click', e => {
   if (d.close !== undefined) return b.closest('dialog').close();
   if (d.d) return press(+d.d);
   if (d.act) return ACTS[d.act]();
-  if (d.level) return go(day, d.level, extra);
+  if (d.level) return go(day, d.level, true);
   if (d.random) { $('days').close(); return go(day, d.random, true, true); }
   if (d.day) { $('days').close(); return go(d.day, level, false); }
   if (d.share !== undefined) return share();
@@ -639,7 +641,7 @@ document.addEventListener('click', e => {
     case 'sound': return flipSound();
     case 'look': return siteTheme.toggle();
     case 'helpBtn': return $('help').showModal();
-    case 'statsBtn': statLevel = level; drawStats(); return $('stats').showModal();
+    case 'statsBtn': statLevel = DAILY; drawStats(); return $('stats').showModal();
     case 'clock': case 'resume': return pause();
     case 'day': return openDays();
     case 'older': return go(extra ? day : shift(day, -1), level, false);
@@ -665,20 +667,19 @@ $('optAuto').checked = auto; $('optAuto').onchange = e => { auto = e.target.chec
 siteTheme.subscribe(drawHeader); drawHeader(); load();
 
 /* ---- the menu ---- */
-let want = level; // the difficulty chosen there, which must not touch the puzzle still loaded
 Menu.page({
   view() {
-    const won = wins[today() + '-' + want], left = store.get('g_random-' + want, null);
+    const won = wins[today() + '-' + DAILY], left = store.get('g_random-' + want, null);
     return {
       title: 'Every number has one home', text: 'Fill the grid so that each row, column and box holds 1 to 9. There are hints that explain themselves if you get stuck.',
-      sets: [{ name: 'level', title: 'Difficulty', value: want, choices: LEVELS.map(l => [l, Cap(l)]) }],
-      daily: won ? `Today's ${want} puzzle, solved in ${mmss(won.ms)}.` : `Today's ${want} puzzle, the same for everyone.`,
+      sets: [{ name: 'level', title: 'Solo difficulty', value: want, choices: LEVELS.map(l => [l, Cap(l)]) }],
+      daily: won ? `Today's puzzle, solved in ${mmss(won.ms)}.` : `Today's ${DAILY} puzzle, the same for everyone.`,
       solo: `${want === 'easy' ? 'An' : 'A'} ${want} puzzle at random, as many as you like.`, resume: !!left && !left.done
     };
   },
-  choose(_, l) { want = l; },
+  choose(_, l) { store.set('level', want = l); },
   play: (mode, fresh) => go(today(), want, mode === 'solo', fresh),
-  leave() { keep(); want = level; }
+  leave: keep
 });
 </script>
 </body>

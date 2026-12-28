@@ -94,7 +94,7 @@ section{flex:1;display:flex;flex-direction:column;gap:var(--s-4);width:100%;max-
 .btn .ico{width:19px;height:19px}
 .opts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-4);margin-top:auto;font-size:15px;color:var(--on-field-soft)}
 .opts .btn{color:var(--on-field)}
-.opts p{margin:0 auto 0 0}
+.opts p{margin:0 auto 0 0}.daily .solo{display:none}
 .seg{display:flex;padding:3px;border-radius:var(--r-full);background:var(--field-2)}
 .seg button{height:40px;padding:0 var(--s-4);border-radius:var(--r-full);font-size:15px}
 .seg button[aria-pressed=true]{background:#fff;color:#17181c;font-weight:700}
@@ -210,9 +210,9 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
     <div id="table"></div>
     <div class="opts">
       <p id="kInfo"></p>
-      <label class="check"><input type="checkbox" id="kWinnable"> Winnable deals</label>
-      <div class="seg" role="group" aria-label="Cards drawn"><button data-draw="1">Draw 1</button><button data-draw="3">Draw 3</button></div>
-      <button class="btn" id="kAgain"><svg class="ico"><use href="#i-redo"/></svg><span>Restart</span></button>
+      <label class="check solo"><input type="checkbox" id="kWinnable"> Winnable deals</label>
+      <div class="seg solo" role="group" aria-label="Cards drawn"><button data-draw="1">Draw 1</button><button data-draw="3">Draw 3</button></div>
+      <button class="btn solo" id="kAgain"><svg class="ico"><use href="#i-redo"/></svg><span>Restart</span></button>
     </div>
   </section>
 </main>
@@ -658,7 +658,7 @@ const Klondike = (() => {
     }
     winBanner(best);
   }
-  function winBanner(best) { banner(best ? 'You won, with a new best!' : 'You won!', `${K.score(s)} points in ${clock(s.seconds)}, ${s.moves} moves.`, [isDaily() ? 'Play solo' : 'New deal', () => fresh()], ['Same deal', again], [Results.label(), share, true]); }
+  function winBanner(best) { banner(best ? 'You won, with a new best!' : 'You won!', `${K.score(s)} points in ${clock(s.seconds)}, ${s.moves} moves.`, [isDaily() ? 'Play solo' : 'New deal', () => fresh()], ...(isDaily() ? [] : [['Same deal', again]]), [Results.label(), share, true]); }
   const BANDS = [3, 5, 10, 15]; // minutes
   const band = secs => { const i = BANDS.findIndex(m => secs < m * 60); return i < 0 ? BANDS.length : i; };
   const share = async () => { if (await Results.send(Results.text([`Ace in the Browser: ${isDaily() ? 'daily ' + s.daily : 'Klondike, draw ' + s.draw}`, `Won in ${clock(s.seconds)} with ${s.moves} moves`, K.score(s).toLocaleString('en-GB') + ' points'], SHARE_URL)) === 'copied') toast('Result copied.'); };
@@ -699,9 +699,10 @@ const Klondike = (() => {
     const v = read(daily);
     clearInterval(busy); busy = 0; $('banner').hidden = $('toast').hidden = true; clearMarks(); sel = drag = null; line = new Map();
     s = v?.s; hist = v?.hist || []; Menu.at(daily ? 'daily' : 'solo');
+    $('solSec').classList.toggle('daily', daily); measure();
     return !!s;
   }
-  function again() { const n = K.deal(s.seed, s.draw); if (s.winnable) n.winnable = true; if (s.daily) n.daily = s.daily; start(n); }
+  function again() { if (isDaily()) return toast('The daily is one attempt. Undo as far as you like.'); const n = K.deal(s.seed, s.draw); if (s.winnable) n.winnable = true; start(n); }
 
   el.addEventListener('mousedown', e => e.preventDefault()); // keep Space as "draw" after a click
   // Pointer: tap sends a card to its best place, drag puts it where you like.
@@ -784,13 +785,13 @@ const Klondike = (() => {
 
   $('kUndo').onclick = undo; $('kHint').onclick = hint; $('kFinish').onclick = finish; $('kNew').onclick = () => fresh(); $('kAgain').onclick = again;
   $('kWinnable').onchange = e => { Settings.winnable = e.target.checked; saveSettings(); };
-  document.querySelectorAll('[data-draw]').forEach(b => b.onclick = () => { if (s.draw === +b.dataset.draw && !isDaily()) return; Settings.draw = +b.dataset.draw; saveSettings(); fresh(); });
+  document.querySelectorAll('[data-draw]').forEach(b => b.onclick = () => { if (s.draw === +b.dataset.draw) return; Settings.draw = +b.dataset.draw; saveSettings(); fresh(); });
 
   return {
     onkey, statsHTML, save: () => s && save(),
     resize() { if (drag || !s || Menu.open()) return; measure(); render(); },
     play(mode, anew) {
-      const found = open(mode === 'daily'); measure();
+      const found = open(mode === 'daily');
       if (mode === 'daily' && !found) return daily();
       if (mode === 'solo' && (anew || !found || K.won(s))) return fresh();
       render(); if (K.won(s)) winBanner(false);
@@ -863,7 +864,7 @@ const Klondike = (() => {
       return {
         title: 'Stack the deck', text: 'Klondike solitaire. Build each suit from ace to king to clear the table.',
         sets: [{ name: 'draw', title: 'Solo cards drawn', value: Settings.draw, choices: [[1, 'Draw 1'], [3, 'Draw 3']] }],
-        daily: day?.won ? `Today's deal, won in ${clock(day.seconds)} with ${day.moves} moves.` : "Today's deal, the same for everyone. Draw 1, and it can be won.",
+        daily: day?.won ? `Today's deal, won in ${clock(day.seconds)} with ${day.moves} moves.` : "Today's deal, the same for everyone. One go, drawing 1 card, and it can be won.",
         solo: 'A new deal whenever you like.', resume: !!solo?.moves && !solo.won
       };
     },
