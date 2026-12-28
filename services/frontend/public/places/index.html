@@ -548,19 +548,23 @@ function frame(now) {
   requestAnimationFrame(frame);
   const spin = Menu.open() && document.querySelector('.gm-art .spin');
   if (!spin) { smallAt = now; return globe.draw(now); }
-  if (!small) { small = Globe(smallOn = spin, { colours, still: true }); load('maps/world.json').then(small.world, () => {}); small.space(); }
+  if (!small) { small = Globe(smallOn = spin, { colours, still: true }); load('maps/world.json').then(small.world, () => {}); small.space(); aim(Menu.today()); }
   else if (spin !== smallOn) spin.replaceWith(smallOn); // the menu has drawn itself again, and the globe carries on where it was
+  if (/^\d/.test(aimed) && aimed !== Menu.today()) aim(Menu.today());
   const high = smallOn.clientHeight, low = high < 260 && !closeUp ? -high : 16, step = smallLow === null || calm.matches ? 1 : 1 - Math.exp((smallAt - now) / 160);
   smallLow = (smallLow ?? low) + (low - (smallLow ?? low)) * step; smallAt = now;
   small.room({ top: 16, right: 16, bottom: Math.abs(low - smallLow) < 1 ? low : smallLow, left: 16 }); small.draw(now);
 }
-// A press on a group turns the menu's globe to it. The neighbours of a random country are nowhere yet, so they get the whole globe.
-let closeUp = false;
-async function aim(id) {
-  const { around } = SETS.find(s => s.id === id); let got = null;
-  if (!around) try { got = await load(Places.round(id).map); } catch { /* the whole globe will do */ }
-  if (id !== setId || !small) return;
-  closeUp = !!got && got.view[2] < 90; small.show(got); if (got) small.home(1400); else small.space();
+// The menu's globe shows today's round until a press on a group turns it to that. The neighbours of a random country are nowhere yet, so
+// they get the whole globe. Before a daily with neighbours, only the country itself stands out, because the outlines are part of the game.
+let closeUp = false, aimed = ''; // a group, or the day whose round it is
+async function aim(what) {
+  aimed = what;
+  const group = SETS.find(s => s.id === what), key = group ? !group.around && what : Places.daily(what); let got = null;
+  if (key) try { got = await load(Places.round(key).map); } catch { /* the whole globe will do */ }
+  if (what !== aimed) return;
+  if (got?.home) got = { ...got, land: {}, shapes: { [got.home]: got.shapes[got.home] }, points: { [got.home]: got.points[got.home] } };
+  closeUp = !!got && got.view[2] < 90; small.show(got, id => id === got.home ? 'about' : ''); if (got) small.home(1400); else small.space();
 }
 load('maps/world.json').then(globe.world, () => {}); requestAnimationFrame(frame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
