@@ -46,6 +46,7 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/solitaire/` | Ace in the Browser | Live |
 | `/mastermind-quiz/` | UK Mastermind Quiz | Live |
 | `/jigsaw/` | Jigsaw Piece Finder | Live |
+| `/crossword/` | Daily crossword | Live |
 
 Each game is developed outside this repository for now and [copied in](docs/getting-started.md#4-add-a-game) as a finished page.
 

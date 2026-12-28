@@ -28,5 +28,11 @@
     "title": "Jigsaw Piece Finder",
     "description": "Find where a real jigsaw piece goes, using your camera.",
     "live": true
+  },
+  {
+    "slug": "crossword",
+    "title": "Daily crossword",
+    "description": "Three new crosswords every day: small, medium and large.",
+    "live": true
   }
 ]
