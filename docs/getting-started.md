@@ -50,7 +50,7 @@ A PR that changes infrastructure holds the `infrastructure / applied` check unti
 
 1. Copy its finished page to `services/frontend/public/<game>/index.html`.
 2. In the page, link back to `/` with the same chevron as the other games, load `/theme.js` and use `siteTheme` in place of the game's own light and dark setting, make its TV link `#stage`, and remove what only claude.ai uses (`claude:` meta tags, `<claude-…>` elements and artifact links).
-3. In `services/frontend/src/games.json`, set the game's `live` to `true`. A new game needs an entry at the end of the list, which is how the hub knows it is the latest, its colours in `src/index.css`, and a rule in `public/_headers`.
+3. In `services/frontend/src/games.json`, set the game's `live` to `true`. A new game needs an entry at the end of the list, which is how the hub knows it is the latest, its colours in `src/index.css`, an icon in `src/components/GameIcon.tsx`, and a rule in `public/_headers`.
 4. Update the table in the README.
 
 The tests fail if a page and `games.json` disagree.
