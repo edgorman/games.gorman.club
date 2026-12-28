@@ -3,7 +3,7 @@ import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
 const NO_DAILY = ['mastermind-quiz']
-const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'tetris']
+const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'places', 'tetris']
 const NEVER_MULTIPLAYER = ['mastermind']
 
 test('the hub lists every game', async ({ page }) => {
@@ -131,6 +131,7 @@ test('friends play together, with a big screen', async ({ page, browser }) => {
     { path: '/mastermind-quiz/', stage: '#stage', begun: (device: typeof page) => device.locator('#soloText') },
     { path: '/millionaire/', stage: '.stage', begun: (device: typeof page) => device.locator('#o0') },
     { path: '/tetris/', stage: '#room', begun: (device: typeof page) => device.locator('#board') },
+    { path: '/places/', stage: '#room', begun: (device: typeof page) => device.locator('#answer') },
   ]
   for (const { path, stage, begun } of games) {
     for (const device of [page, friend, screen]) {
