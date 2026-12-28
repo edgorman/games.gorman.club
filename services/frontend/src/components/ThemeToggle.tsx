@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 
 const SunIcon = () => (
@@ -21,17 +20,12 @@ const MoonIcon = () => (
   </svg>
 )
 
-export function NavBar() {
-  const { theme, toggleTheme, config } = useApp()
+export function ThemeToggle() {
+  const { theme, toggleTheme } = useApp()
 
   return (
-    <nav className="nav">
-      <Link to="/" className="nav-brand">
-        {config.siteName}
-      </Link>
-      <button type="button" className="btn-icon" aria-label="Toggle dark mode" onClick={toggleTheme}>
-        {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-      </button>
-    </nav>
+    <button type="button" className="btn-icon" aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} onClick={toggleTheme}>
+      {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+    </button>
   )
 }

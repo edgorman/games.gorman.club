@@ -21,6 +21,18 @@ for (const game of games.filter((g) => g.live)) {
   })
 }
 
+test('the theme chosen on the hub carries over to every game and back', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Use light mode' }).click()
+  for (const game of games.filter((g) => g.live)) {
+    await page.getByRole('link', { name: game.title }).click()
+    await expect(page).toHaveURL(new RegExp(`/${game.slug}/`))
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+    await page.getByRole('link', { name: 'All games' }).click()
+    await expect(page.getByRole('button', { name: 'Use dark mode' })).toBeVisible()
+  }
+})
+
 test('/robots.txt and /sitemap.xml answer', async ({ request }) => {
   expect((await request.get('/robots.txt')).ok()).toBe(true)
   const response = await request.get('/sitemap.xml')

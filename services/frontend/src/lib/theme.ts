@@ -1,32 +1,19 @@
-import { useCallback, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'games_hub_theme'
-
-function withStorage<T>(fn: () => T): T | undefined {
-  try {
-    return fn()
-  } catch {
-    return undefined
+declare global {
+  interface Window {
+    /** Defined by public/theme.js, which every page loads first. */
+    siteTheme: {
+      get: () => Theme
+      toggle: () => void
+      subscribe: (listener: () => void) => () => void
+    }
   }
 }
 
-function currentTheme(): Theme {
-  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
-}
-
 export function useTheme(): { theme: Theme; toggleTheme: () => void } {
-  const [theme, setTheme] = useState<Theme>(currentTheme)
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark'
-      document.documentElement.setAttribute('data-theme', next)
-      withStorage(() => localStorage.setItem(STORAGE_KEY, next))
-      return next
-    })
-  }, [])
-
-  return { theme, toggleTheme }
+  const { get, toggle, subscribe } = window.siteTheme
+  return { theme: useSyncExternalStore(subscribe, get), toggleTheme: toggle }
 }

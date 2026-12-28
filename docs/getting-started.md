@@ -49,7 +49,7 @@ A PR that changes infrastructure holds the `infrastructure / applied` check unti
 ## 4. Add a game
 
 1. Copy its finished page to `services/frontend/public/<game>/index.html`.
-2. In the page, set `HUB_URL` to `'/'`, make its TV link `#stage`, and remove what only claude.ai uses (`claude:` meta tags, `<claude-…>` elements and artifact links).
+2. In the page, link back to `/` with the same chevron as the other games, load `/theme.js` and use `siteTheme` in place of the game's own light and dark setting, make its TV link `#stage`, and remove what only claude.ai uses (`claude:` meta tags, `<claude-…>` elements and artifact links).
 3. In `services/frontend/src/games.json`, set the game's `live` to `true`. A new game needs an entry there, its colours in `src/index.css`, and a rule in `public/_headers`.
 4. Update the table in the README.
 

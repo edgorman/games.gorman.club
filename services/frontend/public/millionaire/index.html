@@ -6,6 +6,7 @@
 <title>Who Wants to Be a Slightly Richer-aire?</title>
 <meta name="description" content="Climb the quiz ladder, with a host and a TV view.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
 <style>
@@ -186,7 +187,6 @@ textarea{min-height:130px;font:14px/1.45 ui-monospace,monospace}
 @media(max-width:760px){
   .hero{grid-template-columns:1fr;padding-top:var(--s-4)}.hero svg{max-height:34vh}
   .hero div{order:2}
-  .bar .word{display:none}
   .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(100%,auto);overflow:auto}.arena{flex:1 0 auto}.arena>svg{height:38vh;flex:none}.wake{left:50%}.wake.small{right:12px}
   .tree{display:none}.strip{display:flex;justify-content:space-between;gap:var(--s-3);font-weight:700;font-size:15px}
   .floor{min-height:100%}
@@ -547,7 +547,6 @@ const Sync = (() => {
 <script>
 /* 4. APP: settings for hosting, sound, views and keys. */
 {
-  const HUB_URL = '/';
   const SYNC_URL = null;     // set to 'wss://your-relay' to play across devices
   const ROOM = 'main';       // replace with a room code when SYNC_URL is set
   const KEY = 'games_millionaire_';
@@ -567,12 +566,10 @@ const Sync = (() => {
   let toastT; const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3200); };
 
   /* ---- light and dark ---- */
-  const sys = matchMedia('(prefers-color-scheme:light)');
-  let look = store.get('look');
+  let look = null;   // the TV window's own choice, made with its L key
   const root = document.documentElement;
-  const systemLook = () => root.dataset.theme || (sys.matches ? 'light' : 'dark');
-  const applyLook = d => { root.dataset.look = look || d || systemLook(); };
-  const flipLook = () => { look = root.dataset.look === 'dark' ? 'light' : 'dark'; if (route !== 'stage') store.set('look', look); applyLook(); };
+  const applyLook = d => { root.dataset.look = look || d || siteTheme.get(); };
+  const flipLook = () => { if (route !== 'stage') return siteTheme.toggle(); look = root.dataset.look === 'dark' ? 'light' : 'dark'; applyLook(); };
 
   /* ---- sound, all synthesised ---- */
   const Snd = {
@@ -649,8 +646,7 @@ const Sync = (() => {
     const id = document.activeElement && el.contains(document.activeElement) && document.activeElement.id;
     el.innerHTML = html; if (id) { const f = document.getElementById(id); if (f) f.focus({ preventScroll: true }); }
   };
-  const bar = () => `<header class="bar"><button class="btn" id="hub" data-do="hub" aria-label="All games">‹ <span class="word">All games</span></button><strong>Slightly Richer-aire</strong>
-    ${route === 'home' ? '' : '<button class="btn" id="bhome" data-do="home">Menu</button>'}
+  const bar = () => `<header class="bar">${route === 'home' ? '<a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>' : '<button class="btn" id="bhome" data-do="home" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'}<strong>Slightly Richer-aire</strong>
     <button class="btn" id="bsound" data-do="sound" aria-label="Sound" aria-pressed="${soundOn()}" title="Sound ${soundOn() ? 'on' : 'off'} (M)">${soundOn() ? ICON.on : ICON.off}</button>
     <button class="btn" id="blook" data-do="look" aria-label="Switch to ${root.dataset.look === 'dark' ? 'light' : 'dark'} mode" title="Light or dark (L)">${root.dataset.look === 'dark' ? ICON.sun : ICON.moon}</button>
     <button class="btn" id="bhelp" data-do="help" aria-label="Help and keyboard shortcuts" title="Help (?)">${ICON.help}</button></header>`;
@@ -706,7 +702,7 @@ const Sync = (() => {
   function close() { if (sync) sync.close(); clearTimeout(revealT); revealT = null; sync = eng = view = null; tvOn = peek = walkAsk = false; offset = () => 0; shownBefore = 0; if (dlg.open) dlg.close(); }
   function open() {
     close(); const h = location.hash.slice(1); route = NAMES.includes(h) ? h : 'home'; app._h = null;
-    look = route === 'stage' ? null : store.get('look');
+    look = null;
     ({ home: openHome, host: openHost, stage: openStage, solo: openSolo })[route]();
   }
 
@@ -741,7 +737,7 @@ const Sync = (() => {
 
   /* Solo */
   function openSolo() {
-    applyLook('dark'); engine('solo', true);
+    applyLook(); engine('solo', true);
     app.innerHTML = `<div id="b"></div><main class="stage solo">${STAGE}</main>`;
     let prev = null;
     const paint = s => {
@@ -855,8 +851,7 @@ const Sync = (() => {
   const D1 = (t, f = () => ({})) => e => eng.dispatch(t, f(e));
   const tm = (which, op, s) => () => eng.dispatch('TIMER', { which, op, secs: s });
   const DO = {
-    hub() { location.href = HUB_URL; },
-    home() { go(''); if (location.hash) location.hash = ''; }, go: e => go(e.dataset.to), look() { flipLook(); repaint(); }, help: () => D.help(), settings: () => D.settings(), bank: () => D.bank(), shut: () => dlg.close(),
+    home() { go(''); if (location.hash) location.hash = ''; }, go: e => go(e.dataset.to), look: flipLook, help: () => D.help(), settings: () => D.settings(), bank: () => D.bank(), shut: () => dlg.close(),
     sound() { const on = !soundOn(); store.set('sound', on); if (eng) eng.dispatch('SETTINGS', { patch: { sound: on } }); else { app._h = null; if (route === 'home') openHome(); } },
     new() { if (route === 'solo') eng.dispatch('NEW', { name: 'You' }); else D.name(); },
     next: step, all: D1('SHOW_ALL'), pick: D1('SELECT', e => ({ i: +e.dataset.i })), fifty: D1('FIFTY'), audience: D1('AUDIENCE'),
@@ -922,7 +917,7 @@ const Sync = (() => {
   }, 200);
 
   addEventListener('hashchange', open);
-  new MutationObserver(() => { if (!look && route !== 'stage' && route !== 'solo') { applyLook(); repaint(); } }).observe(root, { attributeFilter: ['data-theme'] });
+  siteTheme.subscribe(() => { if (route !== 'stage') { applyLook(); repaint(); } });
   open();
 }
 </script>
