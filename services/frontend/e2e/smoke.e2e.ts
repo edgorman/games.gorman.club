@@ -3,7 +3,7 @@ import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
 const NO_DAILY = ['mastermind-quiz']
-const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire']
+const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'tetris']
 const NEVER_MULTIPLAYER = ['mastermind']
 
 test('the hub lists every game', async ({ page }) => {
