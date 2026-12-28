@@ -257,6 +257,11 @@ a.game-card:hover {
   --accent: #c9a2ff;
   --on-accent: #1d0b3a;
 }
+.game-connections {
+  --field: light-dark(#0b6796, #0c4066);
+  --accent: #ffc0ee;
+  --on-accent: #3d0a30;
+}
 
 .site-footer {
   display: flex;

@@ -58,5 +58,11 @@
     "title": "Snake It Off",
     "description": "Eat, grow, and keep out of your own way.",
     "live": true
+  },
+  {
+    "slug": "connections",
+    "title": "Sort It Out",
+    "description": "Sort sixteen words into four groups of four, with a new puzzle every day.",
+    "live": true
   }
 ]
