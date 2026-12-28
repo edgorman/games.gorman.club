@@ -72,6 +72,12 @@
     "live": true
   },
   {
+    "slug": "places",
+    "title": "State the Obvious",
+    "description": "Name every state, country, county or plate on the map before time runs out.",
+    "live": true
+  },
+  {
     "slug": "room-demo",
     "title": "Room Demo",
     "description": "Try a TV, a host and players on different devices. Staging only.",

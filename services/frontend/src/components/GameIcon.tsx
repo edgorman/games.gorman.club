@@ -133,6 +133,15 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="17" cy="48" r="6" fill="#fff" stroke="var(--on-accent)" strokeWidth="1.500" />
     </>
   ),
+  places: (
+    <>
+      <path d="M4 17 23 9l18 8 19-8v42l-19 8-18-8-19 8z" fill="#fff" stroke="var(--on-accent)" strokeWidth="2.500" strokeLinejoin="round" />
+      <path d="M23 9v42M41 17v42" fill="none" stroke="var(--on-accent)" strokeWidth="2.500" opacity=".35" />
+      <path d="m8 48 9-6 6 3 8-4M46 47l10-5" fill="none" stroke="var(--on-accent)" strokeWidth="2.500" strokeLinecap="round" strokeDasharray="4 4" opacity=".55" />
+      <path d="M36 47C27 35 23 29 23 21a13 13 0 0 1 26 0c0 8-4 14-13 26z" fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="2.500" strokeLinejoin="round" />
+      <circle cx="36" cy="21" r="5" fill="#fff" />
+    </>
+  ),
   'room-demo': (
     <>
       <rect x="4" y="6" width="44" height="31" rx="5" fill="#fff" />

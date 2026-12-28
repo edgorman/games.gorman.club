@@ -426,3 +426,43 @@ Then('{int} junk rows go to a rival', (world, junk: number) => {
 Then('{int} junk rows are still on their way', (world, left: number) => {
   expect(world.race.game.s.junk.reduce((sum: number, { n }: { n: number }) => sum + n, 0)).toBe(left)
 })
+
+const loadPlaces = () => {
+  for (const file of ['sets', 'rules']) window.eval(readFileSync(`public/places/${file}.js`, 'utf8'))
+  return window.eval('Places')
+}
+
+When(/^a round of (\S+)$/, (world, key: string) => {
+  world.places = loadPlaces()
+  world.round = world.places.round(key)
+  world.named = []
+})
+
+When(/^the player has named (\S+)$/, (world, id: string) => {
+  world.named.push(id)
+})
+
+When(/^the player types "([^"]*)"( and presses Enter)?$/, (world, text: string, enter?: string) => {
+  world.counted = world.places[enter ? 'entered' : 'typed'](world.round, text, world.named).found?.name ?? 'nothing'
+})
+
+Then(/^(.+) counts$/, (world, place: string) => {
+  expect(world.counted).toBe(place)
+})
+
+When(/^the dailies of (\d+) days from (\S+)$/, (world, days: string, first: string) => {
+  const { daily } = (world.places = loadPlaces())
+  world.dailies = Array.from({ length: Number(days) }, (_, i) => daily(new Date(Date.parse(first) + i * 864e5).toISOString().slice(0, 10)))
+})
+
+Then('no day has the same round as the day before', (world) => {
+  world.dailies.slice(1).forEach((key: string, i: number) => expect(key).not.toBe(world.dailies[i]))
+})
+
+Then('every whole group comes up', (world) => {
+  for (const { id, around } of world.places.SETS) if (!around) expect(world.dailies).toContain(id)
+})
+
+Then('{int} of them are about one country', (world, count: number) => {
+  expect(world.dailies.filter((key: string) => key.includes('/'))).toHaveLength(count)
+})

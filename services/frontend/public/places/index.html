@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>State the Obvious · Gorman Club Games</title>
+<meta name="description" content="Name every state, country, county or plate on the map before time runs out.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<link rel="stylesheet" href="/party.css">
+<script src="/menu.js" data-page></script>
+<script src="/results.js"></script>
+<script src="/room.js"></script>
+<script src="/party.js"></script>
+<script src="sets.js"></script>
+<script src="rules.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/results.css">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* the in-page toggle wins over the viewer's theme */
+:root[data-look=light]{color-scheme:light}
+:root[data-look=dark]{color-scheme:dark}
+/* ---- State the Obvious ---- */
+:root{--field:light-dark(#e8d5ac,#54432a);--on-field:light-dark(#2a1f0c,#ffffff);--accent:#f2602b;--on-accent:#1f0a02;
+  --land:light-dark(#fffaf0,#947c57);--rest:light-dark(#d9c293,#665234);--coast:light-dark(#8d7443,#33270f);
+  --missed:light-dark(#2f4858,#d3e6f2);--on-missed:light-dark(#ffffff,#10222e);--about:light-dark(#6d5526,#221808);--soft:light-dark(#5a4824,#eadfca)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--field);color:var(--on-field);font:16px/1.45 var(--font-body);-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--font-display);font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:500 16px/1.2 var(--font-body);color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+.top{background:var(--bg);color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-2) var(--s-4);padding:var(--s-2) var(--s-4)}
+.home{display:flex;align-items:center;gap:var(--s-2)}
+.home a{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-m);color:var(--muted)}
+.brand{font:800 18px/1.1 var(--font-display)}
+.tools{display:flex}
+.tools button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:var(--r-m);color:var(--muted)}
+.tools button:hover,.home a:hover{background:var(--surface);color:var(--ink)}
+
+main{flex:1;min-height:0;overflow:auto;padding:0 var(--s-4) max(var(--s-4),env(safe-area-inset-bottom));display:grid;grid-template:auto max-content 1fr/minmax(0,1fr);gap:var(--s-3)}
+#room{flex:1;min-height:0}
+#room .big{font:800 clamp(56px,13vw,150px)/1 var(--font-display)}
+/* The answer box stays in view while the map scrolls beneath a phone's keyboard. */
+.bar{position:sticky;top:0;z-index:2;background:var(--field);display:grid;gap:var(--s-2);padding:var(--s-3) 0 var(--s-2)}
+.line{display:flex;align-items:center;gap:var(--s-4)}
+.line h1{flex:1;font-size:20px;outline:0}
+.num{font-variant-numeric:tabular-nums}
+#count,#clock{font:800 26px/1 var(--font-display);white-space:nowrap}
+#clock.low{color:var(--on-accent);background:var(--accent);border-radius:var(--r-s);padding:3px 8px;margin:-3px -8px}
+#ask{display:flex;gap:var(--s-2)}
+#answer{flex:1;height:52px;padding:0 var(--s-4);border:2px solid var(--coast);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:500 20px/1 var(--font-body)}
+#answer::placeholder{color:var(--muted);opacity:1}
+#answer:focus{outline:3px solid var(--accent);outline-offset:0}
+#answer.no{animation:no .3s}
+@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#say{min-height:22px;font-weight:500;line-height:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 18px;border-radius:var(--r-m);background:var(--surface-2);color:var(--ink);font-weight:700}
+.btn:hover{filter:brightness(1.07)}
+.btn.go{background:var(--accent);color:var(--on-accent)}
+.row{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+#rivals{display:flex;flex-wrap:wrap;gap:2px var(--s-4);font-weight:500}
+#rivals b{font-weight:800}
+
+.map{position:relative;align-self:start;border-radius:var(--r-m)}
+.map svg{display:block;width:100%;height:auto;margin:auto;overflow:hidden;border-radius:var(--r-s)}
+.map path{fill:var(--land);stroke:var(--coast);stroke-width:calc(1.200*var(--u));stroke-linejoin:round;transition:fill .25s}
+.map .rest{fill:var(--rest);stroke-width:calc(.7*var(--u))}
+.map .lines{fill:none;stroke-width:calc(.8*var(--u));pointer-events:none;opacity:.7}
+.map path.about{fill:var(--about)}
+.map :is(path,circle).got{fill:var(--accent);stroke:var(--on-accent)}
+.map :is(path,circle).missed{fill:var(--missed);stroke:var(--field)}
+.map circle{fill:none;stroke:var(--on-field);stroke-width:calc(1.500*var(--u))}
+.map circle.got{fill:var(--accent)}.map circle.missed{fill:var(--missed)}
+.map text{font-family:var(--font-body);font-weight:700;font-size:calc(12.500*var(--u));text-anchor:middle;dominant-baseline:central;fill:var(--on-accent);pointer-events:none}
+.map text.missed{fill:var(--on-missed)}.map text.about{fill:#fff}
+.map :is(.got,.missed,.about):not(text){cursor:pointer}
+.cover{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:var(--s-3);padding:var(--s-3);border-radius:var(--r-m);background:var(--bg);color:var(--ink);text-align:center;overflow:auto}
+.cover h2{font-size:clamp(24px,5vw,40px);outline:0}
+.cover p{max-width:40ch;color:var(--muted);text-wrap:balance}
+.cover .btn{min-height:52px;padding-inline:28px;font-size:18px}
+.cover .big{font:800 96px/1 var(--font-display);color:var(--ink)}
+.names{align-self:start}
+.names h2{font-size:18px;margin-bottom:var(--s-2)}
+.names ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.names li{padding:3px 10px;border-radius:var(--r-s);background:var(--accent);color:var(--on-accent);font-weight:500}
+.names li.missed{background:var(--missed);color:var(--on-missed)}
+.names li button{padding:0;font:inherit}
+.names div+div{margin-top:var(--s-4)}
+
+@media(min-width:900px){main{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 270px;column-gap:var(--s-5);overflow:hidden}.bar{grid-column:1/-1}.map,#draw{height:100%;min-height:0}.map svg{height:100%}.names{height:100%;overflow:auto}}
+@media(max-width:899px){.map{min-height:230px}}
+@media(max-width:640px){main{padding-inline:var(--s-3)}.line h1{font-size:17px}#count,#clock{font-size:22px}.line{gap:var(--s-3)}}
+
+dialog{border:0;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0009}
+@media(hover:none){dialog .kb{display:none}} /* no keyboard, no shortcuts */
+dialog::backdrop{background:#000a}
+dialog .in{padding:var(--s-5);display:grid;gap:var(--s-4)}
+dialog header{display:flex;justify-content:space-between;align-items:center}
+dialog h2{font-size:28px;outline:0}dialog h3{font-size:18px;margin-bottom:var(--s-2)}
+dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
+dialog .bars{--lab:76px;--bar:light-dark(#6d5526,#7a6340)}
+dialog small{color:var(--muted);font-size:14px}
+.bests{width:100%;border-collapse:collapse}.bests th,.bests td{padding:8px 0;border-top:1px solid var(--line);text-align:right;font-weight:500}.bests th:first-child{text-align:left}.bests thead th{border:0;color:var(--muted);font-size:14px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px var(--s-4);margin:0;align-items:baseline}
+.keys dd{margin:0;color:var(--muted)}
+kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;background:var(--surface-2);font:700 14px/1.2 var(--font-body);text-align:center}
+@media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><path d="M4 17 23 9l18 8 19-8v42l-19 8-18-8-19 8z" fill="#fff" stroke="var(--on-accent)" stroke-width="2.500" stroke-linejoin="round"></path><path d="M23 9v42M41 17v42" fill="none" stroke="var(--on-accent)" stroke-width="2.500" opacity=".35"></path><path d="m8 48 9-6 6 3 8-4M46 47l10-5" fill="none" stroke="var(--on-accent)" stroke-width="2.500" stroke-linecap="round" stroke-dasharray="4 4" opacity=".55"></path><path d="M36 47C27 35 23 29 23 21a13 13 0 0 1 26 0c0 8-4 14-13 26z" fill="var(--accent)" stroke="var(--on-accent)" stroke-width="2.500" stroke-linejoin="round"></path><circle cx="36" cy="21" r="5" fill="#fff"></circle></svg></template>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l5 5M22 9.500l-5 5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="home">
+    <a href="/" aria-label="All games" title="All games"><svg class="ico"><use href="#i-back"/></svg></a>
+    <div class="brand">State the Obvious</div>
+  </div>
+  <div class="tools">
+    <button id="stats" aria-label="Your stats" title="Your stats"><svg class="ico"><use href="#i-stats"/></svg></button>
+    <button id="snd"></button><button id="look"></button><button id="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
+  </div>
+</header>
+
+<main id="play">
+  <div class="bar">
+    <div class="line"><h1 id="title" tabindex="-1"></h1><span id="count" class="num"></span><span id="clock" class="num" role="timer"></span></div>
+    <form id="ask"><input id="answer" type="text" aria-label="Name a place" placeholder="Type a name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button type="button" class="btn" id="stop">Give up</button></form>
+    <div id="after" class="row" hidden></div>
+    <p id="say" role="status"></p>
+    <div id="rivals" hidden></div>
+  </div>
+  <div class="map" id="map"><div id="draw"></div><div class="cover" id="cover" hidden></div></div>
+  <div class="names" id="names"></div>
+</main>
+<div id="room" role="main" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgT"><div class="in" id="dlgB"></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('games_places_' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('games_places_' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('games_places_' + k); } catch {} },
+};
+const text = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const figure = v => Number.isFinite(v) && v > 0 ? Math.min(Math.round(v), 1e7) : 0;
+const clockOf = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const SHARE_URL = location.origin + location.pathname;
+const { SETS } = Places, PACES = Object.keys(Places.PACES), PAUSE = 700; // ms before a name that begins another one, as Niger does, counts
+const COUNT_IN = 3000, SETTLE = 1500;                // ms at the start of a race, and for the last answers to arrive at its end
+
+/* ---- the round being played ----
+   run   { key, pace, done: [id], left, over, day, seed }   left is in ms. day is the date of a daily, and seed belongs to a race */
+let run = null, round = null, mode = 'menu'; // menu, ready, play, over
+let map = null, setId = store.get('set', ''), pace = store.get('pace', 'Normal'), waitT = 0, rest = null, sure = 0, tickAt = 0, ticked = 0;
+if (!SETS.some(s => s.id === setId)) setId = SETS[0].id;
+if (!PACES.includes(pace)) pace = 'Normal';
+const days = store.get('days', {});                                     // { '2026-12-28': { key, n, of, left, done } }
+const stats = { rounds: 0, share: 0, all: 0, bars: [0, 0, 0, 0, 0], best: {}, ...store.get('stats', {}) }; // best: { 'us-states:Normal': { n, left } }
+const slot = r => r.seed ? 'run_race' : r.day ? 'run_daily' : 'run_solo';
+const saved = (name, day) => { const r = store.get(name, null); return r && !r.over && Array.isArray(r.done) && PACES.includes(r.pace) && Places.round(r.key) && r.day === day ? r : null; };
+const save = () => { if (run && !run.over) store.set(slot(run), run); };
+const fresh = (key, atPace, more) => ({ key, pace: atPace, done: [], left: Places.seconds(Places.round(key), atPace) * 1000, over: false, ...more });
+const dayBefore = day => { const d = new Date(day + 'T12:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+function streak() { let d = Menu.today(), n = 0; if (!(d in days)) d = dayBefore(d); while (d in days) { n++; d = dayBefore(d); } return n; }
+
+/* ---- sound ---- */
+const Snd = {
+  on: store.get('sound', true), ctx: null,
+  wake() {
+    if (!this.on) return null;
+    try { this.ctx ??= new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  tone(freq, ms, { type = 'triangle', vol = .12, at = 0, to = freq } = {}) {
+    const c = this.wake(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at / 1000, end = t + ms / 1000;
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, end);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, end);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(end);
+  },
+  tune(notes, gap, o) { notes.forEach((n, i) => this.tone(n, gap * 2.2, { ...o, at: i * gap })); },
+  yes(n) { const f = 392 * 2 ** ([0, 2, 4, 7, 9][n % 5] / 12); this.tone(f, 90, { vol: .13 }); this.tone(f * 1.5, 130, { vol: .1, at: 60 }); },
+  no() { this.tone(170, 160, { type: 'square', vol: .04, to: 120 }); },
+  tick() { this.tone(880, 40, { vol: .06 }); },
+  end() { this.tune([392, 330, 262], 130); },
+  win() { this.tune([523, 659, 784, 1047, 1319], 100, { vol: .15 }); },
+};
+
+/* ---- the map ---- */
+const SMALL = 7; // a place with no room for a circle of this many pixels gets a ring round it
+let mapFor = '';
+async function loadMap() {
+  const key = round.key; if (mapFor === key && map) return true;
+  mapFor = key; map = null; $('draw').innerHTML = '';
+  try {
+    const answer = await fetch(round.map); if (!answer.ok) throw new Error(answer.status);
+    const got = await answer.json(); if (mapFor !== key) return false; map = got;
+  } catch { if (mapFor === key) { mapFor = ''; return null; } return false; }
+  const all = Object.entries(map.shapes);
+  $('draw').innerHTML = `<svg viewBox="0 0 ${map.w} ${map.h}" role="img" aria-label="Map: ${text(round.title)}">${map.land ? `<path class="rest" d="${map.land}"/>` : ''}
+    ${all.map(([id, d]) => `<path data-id="${id}" fill-rule="evenodd" d="${d}"/>`).join('')}${map.lines ? `<path class="lines" d="${map.lines}"/>` : ''}<g id="rings"></g><g id="labels"></g></svg>`;
+  return true;
+}
+const nameOf = id => id === map?.home ? round.about : round.answers.find(p => p.id === id)?.name;
+const stateOf = id => id === map.home ? 'about' : run.done.includes(id) ? 'got' : run.over ? 'missed' : '';
+function paint() {
+  const svg = $('draw').firstElementChild; if (!svg || !run || !map) return;
+  const box = svg.getBoundingClientRect(), scale = Math.min(box.width / map.w, box.height / map.h); if (!scale) return;
+  svg.style.setProperty('--u', 1 / scale + 'px');
+  for (const p of svg.querySelectorAll('[data-id]')) p.setAttribute('class', stateOf(p.dataset.id));
+  const spots = Object.entries(map.points).filter(([id]) => id !== map.home || map.points[id][2] * scale > SMALL);
+  $('rings').innerHTML = spots.filter(([, p]) => p[2] * scale < SMALL).map(([id, [x, y]]) => `<circle data-id="${id}" class="${stateOf(id)}" cx="${x}" cy="${y}" r="${SMALL / scale}"/>`).join('');
+  // A name shows where there is room for it. The list has them all.
+  $('labels').innerHTML = spots.filter(([id, p]) => stateOf(id) && nameOf(id).length * 6.6 < p[2] * scale * 2.7).map(([id, [x, y]]) => `<text class="${stateOf(id)}" x="${x}" y="${y}">${text(nameOf(id))}</text>`).join('');
+}
+function show(id) { // brings a place into view above a phone's keyboard
+  const main = $('play'), svg = $('draw').firstElementChild, spot = map?.points[id]; if (!spot || !svg || main.scrollHeight <= main.clientHeight) return;
+  const box = svg.getBoundingClientRect(), y = box.top + spot[1] * box.height / map.h, top = main.firstElementChild.getBoundingClientRect().bottom, bottom = Math.min(innerHeight, (visualViewport?.height ?? innerHeight) + (visualViewport?.offsetTop ?? 0));
+  if (y < top + 24 || y > bottom - 24) main.scrollBy({ top: y - (top + bottom) / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/* ---- the words round it ---- */
+const tell = words => { $('say').textContent = words; };
+function head() {
+  if (!run) return;
+  $('title').textContent = round.title;
+  $('count').textContent = `${run.done.length}/${round.answers.length}`; $('count').setAttribute('aria-label', `${run.done.length} of ${round.answers.length} named`);
+  const left = Math.max(0, run.left); $('clock').textContent = clockOf(left); $('clock').classList.toggle('low', mode === 'play' && left <= 10000);
+}
+function names() {
+  const list = (all, kind) => `<ul>${all.map(p => `<li class="${kind}"><button type="button" data-show="${p.id}">${text(p.name)}</button></li>`).join('')}</ul>`;
+  const by = id => round.answers.find(p => p.id === id), got = run.done.map(by).filter(Boolean).reverse(), missed = round.answers.filter(p => !run.done.includes(p.id));
+  $('names').innerHTML = (run.over && missed.length ? `<div><h2>You missed ${missed.length}</h2>${list(missed, 'missed')}</div>` : '') + (got.length ? `<div><h2>You named ${got.length}</h2>${list(got, 'got')}</div>` : '');
+}
+const cover = html => { $('cover').innerHTML = html; $('cover').hidden = !html; };
+function draw() { head(); names(); paint(); }
+
+/* ---- playing ---- */
+// The map stays covered while the clock is stopped, so stopping it is no help.
+async function ready() {
+  clearTimeout(waitT); rest = null; mode = 'ready'; $('ask').hidden = false; $('after').hidden = true; $('answer').value = ''; $('answer').disabled = $('stop').disabled = true; unsure(); tell('');
+  const began = run.done.length || run.left < Places.seconds(round, run.pace) * 1000;
+  const put = (words, button) => cover(`<h2 tabindex="-1">${text(round.title)}</h2><p>${words}</p>${button}`);
+  const facts = began ? `${run.done.length} of ${round.answers.length} named, with ${clockOf(run.left)} left.` : `${round.answers.length} to name in ${clockOf(run.left)}. ${text(round.note)}`;
+  put(facts, '<button class="btn go" disabled>Loading the map…</button>'); draw();
+  const now = run, ok = await loadMap(); if (now !== run || mode !== 'ready' || ok === false) return;
+  put(ok ? facts : 'The map could not be loaded. Check the connection and try again.', `<button class="btn go" data-do="${ok ? 'begin' : 'retry'}">${ok ? (began ? 'Carry on' : 'Start the clock') : 'Try again'}</button>`);
+  draw(); if (document.activeElement === document.body && !document.querySelector('dialog[open]')) $('cover').querySelector('button').focus({ preventScroll: true });
+}
+function begin() {
+  mode = 'play'; tickAt = Date.now(); ticked = 0; cover(''); $('answer').disabled = $('stop').disabled = false; $('ask').hidden = false; $('after').hidden = true;
+  $('answer').focus({ preventScroll: true }); $('play').scrollTop = 0; Snd.wake(); draw();
+}
+function pause() { if (mode !== 'play' || run.seed) return; tick(); if (mode !== 'play') return; save(); ready(); }
+function tick() {
+  if (run?.seed) return raceTick();
+  if (mode !== 'play') return;
+  const now = Date.now(); run.left -= now - tickAt; tickAt = now; clock();
+}
+function clock() {
+  if (run.left <= 0) { run.left = 0; settle(); if (mode === 'play') finish(); return; }
+  const s = Math.ceil(run.left / 1000); if (s <= 10 && s !== ticked) { ticked = s; Snd.tick(); }
+  head();
+}
+function add(p) { run.done.push(p.id); if (run.seed) run.at = whole(run) - run.left; }
+function accept(p, slip) {
+  clearTimeout(waitT); waitT = 0; $('answer').value = '';
+  add(p); tell(slip ? `Close enough: ${p.name}.` : `${p.name}.`); draw(); show(p.id); save();
+  if (run.done.length === round.answers.length) return finish();
+  Snd.yes(run.done.length); if (run.seed) report();
+}
+function onType() {
+  clearTimeout(waitT); waitT = 0; if (mode !== 'play') return;
+  const value = $('answer').value;
+  // Somebody still typing "and Herzegovina" after "Bosnia" counted
+  if (rest?.includes(Places.plain(value)) && value.trim()) { $('answer').value = ''; return; }
+  const now = Places.typed(round, value, run.done);
+  if (now.found) { accept(now.found); rest = now.rest; } else if (now.wait) waitT = setTimeout(() => accept(now.wait), PAUSE);
+}
+function onEnter() {
+  clearTimeout(waitT); waitT = 0; if (mode !== 'play') return;
+  const value = $('answer').value, now = Places.entered(round, value, run.done); if (!value.trim()) return;
+  if (now.found) { rest = null; return accept(now.found, now.slip); }
+  tell(now.again ? `You already have ${now.again.name}.` : now.other ? `${now.other.name} isn't one of these.` : `“${value.trim()}” isn't one of these.`);
+  if (now.again || now.other) $('answer').value = '';
+  $('answer').classList.remove('no'); void $('answer').offsetWidth; $('answer').classList.add('no'); Snd.no();
+}
+function settle() { // a name typed in full as the clock ran out still counts
+  const now = Places.typed(round, $('answer').value, run.done), p = now.wait || now.found; if (p) { add(p); $('answer').value = ''; }
+}
+function unsure() { clearTimeout(sure); sure = 0; $('stop').textContent = 'Give up'; }
+function giveUp() {
+  if (mode !== 'play') return;
+  if (!sure) { $('stop').textContent = 'Sure?'; sure = setTimeout(unsure, 3000); return; }
+  finish();
+}
+function finish() {
+  clearTimeout(waitT); unsure(); run.over = true; mode = 'over'; if (run.seed) store.set('run_race', run); else store.del(slot(run));
+  const n = run.done.length, of = round.answers.length, all = n === of, best = keep(n, of, all);
+  if (run.day) { days[run.day] = { key: run.key, n, of, left: run.left, done: run.done }; store.set('days', days); }
+  if (all) Snd.win(); else Snd.end();
+  ended(best); if (run.seed) report();
+}
+function keep(n, of, all) { // for the stats, and true for a new best
+  const key = `${run.key}:${run.pace}`, was = stats.best[key], share = n / of;
+  stats.rounds++; stats.share += share; stats.all += all; stats.bars[Math.min(4, Math.floor(share * 5))]++;
+  const better = n > (was?.n ?? 0) || !!was && n === was.n && all && run.left > was.left;
+  if (better) stats.best[key] = { n, left: all ? run.left : 0 };
+  store.set('stats', stats); return better && !!was;
+}
+function ended(best) {
+  mode = 'over'; const n = run.done.length, of = round.answers.length, all = n === of, set = SETS.find(s => s.id === round.set);
+  cover(''); $('ask').hidden = true; $('after').hidden = !!run.seed; $('answer').blur();
+  $('after').innerHTML = `${run.day ? '<button class="btn go" data-do="solo">Play a solo round</button>' : `<button class="btn go" data-do="again">${set.around ? 'Another country' : 'Play again'}</button>`}<button class="btn" data-do="share">${Results.label()}</button>`;
+  tell(`${all ? `All ${of}, with ${clockOf(run.left)} left.` : `${n} of ${of} ${round.what}.`}${best ? ' That is your best yet.' : ''}${run.seed ? ' The race is still on.' : ' Tap a place to see its name.'}`);
+  draw(); $('play').scrollTop = 0; if (!run.seed) $('title').focus({ preventScroll: true });
+}
+const summary = () => {
+  const n = run.done.length, of = round.answers.length, full = Math.floor(n / of * 10), when = run.day && new Date(run.day + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return Results.text([`State the Obvious${when ? `, ${when}` : ''}`, `${round.title}: ${n} of ${of}`, '🟧'.repeat(full) + '⬜'.repeat(10 - full), ...(n === of ? [`${clockOf(run.left)} left`] : [])], SHARE_URL);
+};
+async function share(button) { const how = await Results.send(summary()); if (how === 'copied') { button.textContent = 'Copied'; setTimeout(() => { button.textContent = Results.label(); }, 2000); } }
+function start(next) { run = next; round = Places.round(run.key); ready(); }
+const newSolo = not => fresh(Places.pick(setId, not), pace);
+
+const DO = {
+  begin, retry: ready, share,
+  again() { start(newSolo(run.key)); },
+  solo() { Menu.at('solo'); start(newSolo()); },
+};
+$('play').addEventListener('click', e => {
+  const b = e.target.closest('[data-do]'), at = e.target.closest('[data-show]')?.dataset.show || e.target.closest('[data-id]')?.dataset.id;
+  if (b) return DO[b.dataset.do](b);
+  if (at && run && map && stateOf(at)) { tell(`${nameOf(at)}.`); if (e.target.closest('[data-show]')) flash(at); }
+  else if (mode === 'play' && !e.target.closest('button,input')) $('answer').focus({ preventScroll: true });
+});
+function flash(id) { show(id); for (const el of $('draw').querySelectorAll(`[data-id="${id}"]`)) el.animate?.([{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 350, iterations: 2 }); }
+$('ask').onsubmit = e => { e.preventDefault(); onEnter(); };
+$('answer').oninput = onType;
+$('stop').onclick = giveUp;
+
+/* ---- a race between friends ----
+   party.game  { seed, key, pace, ids: [{ id, name }], table }   the shared clock counts the start in too
+   mine        { seed, n, at, over }                            at is how much of the clock had gone at the last name */
+let inRoom = false, kept = {}, lastRace = null, reportT = 0, sentAt = 0, endT = 0, raceSet = setId, racePace = pace;
+function raceGame() { // what the host sent, or null when it makes no sense
+  const g = party.game;
+  return g && typeof g.seed === 'string' && typeof g.key === 'string' && PACES.includes(g.pace) && Array.isArray(g.ids) && (!g.table || Array.isArray(g.table)) && Places.round(g.key) ? g : null;
+}
+const whole = g => Places.seconds(Places.round(g.key), g.pace) * 1000;
+function standings(g) { // the most names first, then whoever got there sooner
+  if (kept.seed !== g.seed) kept = { seed: g.seed };
+  const most = Places.round(g.key).answers.length;
+  return g.ids.map(x => {
+    const now = party.players.find(y => y.id === x?.id); if (now?.data?.seed === g.seed) kept[x.id] = now.data;
+    const d = kept[x?.id] || {};
+    return { id: x?.id, name: Party.clean(x?.name), n: Math.min(most, figure(d.n)), at: figure(d.at), over: d.over === true };
+  }).sort((a, b) => b.n - a.n || a.at - b.at);
+}
+function report(now) { // at most once a second, because the relay counts each one
+  const go = () => { clearTimeout(reportT); reportT = 0; if (!run?.seed) return; sentAt = Date.now(); save(); party.mine({ seed: run.seed, n: run.done.length, at: run.at || 0, over: run.over }); };
+  if (now || run.over || Date.now() - sentAt >= 1000) go(); else reportT ||= setTimeout(go, sentAt + 1000 - Date.now());
+}
+function follow() { // brings this player's own race to where the host is
+  const g = raceGame(), on = !!g && !g.table && g.ids.some(x => x?.id === party.me);
+  if (!on) { if (run?.seed) stopRace(); return; }
+  if (run?.seed === g.seed) return;
+  const old = store.get('run_race', null), mine = party.players.find(x => x.id === party.me)?.data;
+  run = old?.seed === g.seed && Array.isArray(old.done) ? old : fresh(g.key, g.pace, { seed: g.seed, at: 0 }); round = Places.round(g.key);
+  if (mine?.seed === g.seed && mine.over) run.over = true;
+  mode = 'ready'; showPlay(true); $('ask').hidden = false; $('after').hidden = true; $('answer').value = ''; tell('');
+  const now = run; loadMap().then(ok => { if (now !== run) return; if (ok === null) tell('The map could not be loaded, but you can still name places.'); draw(); });
+  if (run.over) return ended();
+  $('answer').disabled = $('stop').disabled = true; cover(`<h2>${text(round.title)}</h2><p class="big num" id="in"></p><p>${text(round.note)}</p>`); draw(); report(true); raceTick();
+}
+function raceTick() {
+  if (!run?.seed || run.over || !party.up && !party.left()) return;
+  const left = party.left(), all = whole(run);
+  if (left > all) { const n = String(Math.ceil((left - all) / 1000)); if ($('in') && $('in').textContent !== n) { $('in').textContent = n; Snd.tick(); } return; }
+  if (mode === 'ready') begin();
+  run.left = left; clock();
+}
+function stopRace() { lastRace = { seed: run.seed, missed: round.answers.filter(p => !run.done.includes(p.id)).map(p => p.name) }; clearTimeout(reportT); clearTimeout(waitT); reportT = 0; store.del('run_race'); run = null; mode = 'menu'; showPlay(false); }
+function steer() { // the host's phone ends the race
+  const g = raceGame(); if (party.role !== 'host' || !g || g.table) return;
+  const all = standings(g), over = all.every(x => x.over);
+  if (!over && party.left()) { endT = 0; return; }
+  endT ||= Date.now(); if (Date.now() - endT < SETTLE && !over) return;
+  endT = 0; party.show({ ...g, table: all.map(({ id, name, n, at }) => ({ id, name, n, at })) }, null);
+}
+function showPlay(on) { $('play').hidden = !on; $('room').hidden = on; $('rivals').hidden = !run?.seed; }
+function drawRivals() { const g = raceGame(); if (g) $('rivals').innerHTML = standings(g).filter(x => x.id !== party.me).map(x => `<span>${text(x.name)} <b class="num">${x.n}</b></span>`).join(''); }
+const table = (all, g) => `<table class="pt-table"><thead><tr><th scope="col">Player</th><th scope="col">Named</th><th scope="col">Last one at</th></tr></thead><tbody>${all.map(x => `<tr class="${x.id === party.me ? 'me' : ''}"><th scope="row">${text(x.name)}</th><td><b>${x.n}</b> of ${Places.round(g.key).answers.length}</td><td>${x.n ? clockOf(x.at) : '–'}</td></tr>`).join('')}</tbody></table>`;
+const leaveButton = () => `<div class="pt-row"><button type="button" id="raceLeave" data-party="leave">${party.role === 'host' ? 'Close the room' : 'Leave the room'}</button></div>`;
+function drawWatch(foot = '') {
+  const g = raceGame();
+  if (!party.ready) return party.put(`<div class="pt-in"><h1>State the Obvious</h1><p role="status">${text(party.status)}</p></div>`, 'wait');
+  if (!g) return party.put(`<div class="pt-in"><p>Room code</p><h1 class="pt-code">${text(party.code)}</h1><p>Open ${text(location.host + location.pathname)} on your phone, press Multiplayer and type this code.</p><h2>${party.players.map(x => text(x.name)).join(', ') || 'Waiting for the first player'}</h2></div>`, 'code');
+  const title = Places.round(g.key).title;
+  if (g.table) {
+    const all = g.table.map(x => ({ id: x?.id, name: Party.clean(x?.name), n: figure(x?.n), at: figure(x?.at) })), [a, b] = all, tie = b && a.n === b.n && a.at === b.at;
+    const missed = lastRace?.seed === g.seed && lastRace.missed.length ? `<div><h2>You missed</h2><p>${lastRace.missed.map(text).join(', ')}</p></div>` : '<div></div>';
+    return party.put(`<div class="pt-in"><h1>${!b ? 'Race over' : tie ? 'A tie' : `${text(a.name)} wins`}</h1><p>${text(title)}</p>${table(all, g)}${missed}${foot}</div>`, 'result' + g.seed);
+  }
+  party.put(`<div class="pt-in"><h1>${text(title)}</h1><p class="big num" role="timer">${clockOf(Math.min(party.left(), whole(g)))}</p>${foot ? '<p>A race is on. You will be in the next one.</p>' : ''}${table(standings(g), g)}${foot}</div>`, 'watch' + g.seed);
+}
+const party = Party($('room'), {
+  slug: 'places', title: 'State the Obvious',
+  show() { if (run?.seed) stopRace(); showPlay(false); party.open(location.hash); }, // the room has closed
+  lobby(p) {
+    const pick = (id, label, all, on) => `<label for="${id}">${label}<select id="${id}">${all.map(([v, name]) => `<option value="${v}" ${v === on ? 'selected' : ''}>${text(name)}</option>`).join('')}</select></label>`;
+    return p.role === 'host' ? `<div class="pt-two">${pick('raceSet', 'Places', SETS.map(s => [s.id, s.title]), raceSet)}${pick('racePace', 'Time', PACES.map(x => [x, x]), racePace)}</div><p>Everyone names the same places at once. The most names wins.</p>` : '<p>Everyone names the same places at once. The most names wins.</p>';
+  },
+  start(p) {
+    Snd.wake(); endT = 0; const key = Places.pick(raceSet, raceGame()?.key);
+    p.show({ seed: Math.random().toString(36).slice(2, 10), key, pace: racePace, ids: p.players.filter(x => x.here).map(({ id, name }) => ({ id, name })), table: null }, whole({ key, pace: racePace }) + COUNT_IN);
+  },
+  sync() { follow(); steer(); },
+  draw(p) {
+    const g = raceGame(); if (run?.seed) return drawRivals();
+    drawWatch((g?.table ? (p.role === 'host' ? '<div class="pt-row"><button type="button" class="go" data-race="again">Play again</button></div>' : `<p role="status">${text(p.hostName)} can start another race in this room.</p>`) : '') + leaveButton());
+  },
+  screen() { drawWatch(); }
+});
+$('room').addEventListener('click', e => { if (e.target.closest('[data-race=again]')) party.show(null, null); });
+$('room').addEventListener('change', e => { if (e.target.id === 'raceSet') raceSet = e.target.value; if (e.target.id === 'racePace') racePace = e.target.value; });
+setInterval(() => { if (!inRoom) return; steer(); const g = raceGame(); if (g && !g.table && !run?.seed) party.draw(); }, 1000);
+setInterval(tick, 200);
+function enterRoom() { pause(); run = null; mode = 'menu'; inRoom = true; raceSet = setId; racePace = pace; showPlay(false); party.open(location.hash); }
+function leaveRoom() { if (!inRoom) return; if (run?.seed) save(); clearTimeout(reportT); reportT = 0; run = null; mode = 'menu'; inRoom = false; party.close(); showPlay(true); }
+
+/* ---- help and stats ---- */
+const KEYS = [['Enter', 'Try what you have typed'], ['M', 'Sound, when not typing'], ['L', 'Light or dark, when not typing'], ['?', 'This help']];
+function dialog(title, html) {
+  pause(); $('dlgB').innerHTML = `<header><h2 id="dlgT" tabindex="-1" autofocus>${title}</h2><button class="btn" data-close>Close</button></header>${html}`;
+  $('dlg').showModal(); $('dlg').scrollTop = 0;
+}
+function help() {
+  dialog('How to play', `<ul><li>Type every name you can before the time runs out, in any order.</li><li>A name counts as soon as it is complete. Capitals and accents don't matter.</li>
+    <li>Not sure of the spelling? Press Enter, and a letter or two wrong still counts.</li><li>A ring marks a place too small to see.</li></ul>
+    <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></div>
+    <small>Maps, simplified: <a href="https://www.naturalearthdata.com/">Natural Earth</a>; US Census Bureau; plates from Peter Bird (2003), <a href="https://github.com/fraxen/tectonicplates">converted by Hugo Ahlenius, Nordpil</a>, under <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By</a>.</small>`);
+}
+function showStats() {
+  const done = Object.keys(days).length, rows = SETS.filter(s => !s.around).map(s => [s, PACES.map(p => stats.best[`${s.id}:${p}`])]).filter(([, b]) => b.some(Boolean)), of = s => Places.round(s.id).answers.length;
+  dialog('Your stats', stats.rounds ? `${Results.nums([[stats.rounds, stats.rounds === 1 ? 'round' : 'rounds'], [Results.percent(stats.share, stats.rounds), 'named'], [stats.all, 'complete'], [streak(), 'daily streak']])}
+    <div><h3>How much you named</h3>${Results.bars(['0–19%', '20–39%', '40–59%', '60–79%', '80–100%'].map((l, i) => [l, stats.bars[i]]), -1, 'Rounds by how much you named')}</div>
+    ${rows.length ? `<div><h3>Your best</h3><table class="bests"><thead><tr><th></th>${PACES.map(p => `<th scope="col">${p}</th>`).join('')}</tr></thead><tbody>${rows.map(([s, b]) => `<tr><th scope="row">${s.title}</th>${b.map(x => `<td>${!x ? '–' : x.n === of(s) ? `All, ${clockOf(x.left)} left` : `${x.n} of ${of(s)}`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
+    ${done ? `<p>You have played ${done === 1 ? 'one daily' : `${done} dailies`}.</p>` : ''}` : '<p>Finish a round and your stats will be here.</p>');
+}
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg') || e.target.closest('[data-close]')) $('dlg').close(); });
+
+/* ---- the page ---- */
+const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
+function chrome() {
+  const dark = siteTheme.get() === 'dark', label = (id, words, key) => { $(id).setAttribute('aria-label', words); $(id).title = `${words} (${key})`; };
+  $('snd').innerHTML = icon(Snd.on ? 'i-on' : 'i-off'); label('snd', Snd.on ? 'Turn sound off' : 'Turn sound on', 'M');
+  $('look').innerHTML = icon(dark ? 'i-sun' : 'i-moon'); label('look', dark ? 'Use light mode' : 'Use dark mode', 'L');
+}
+function flipSound() { Snd.on = !Snd.on; store.set('sound', Snd.on); chrome(); if (Snd.on) Snd.yes(0); }
+$('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle; $('help').onclick = help; $('stats').onclick = showStats;
+siteTheme.subscribe(chrome); chrome();
+addEventListener('keydown', e => {
+  if (e.key === '?') { e.preventDefault(); return $('dlg').open ? $('dlg').close() : help(); }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('dialog[open]') || e.target.matches?.('input,select')) return;
+  if (/^m$/i.test(e.key)) flipSound(); else if (/^l$/i.test(e.key)) siteTheme.toggle();
+});
+new ResizeObserver(paint).observe($('map'));
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('pagehide', () => { pause(); save(); });
+addEventListener('hashchange', () => { if (inRoom) party.open(location.hash); });
+
+Menu.page({
+  view() {
+    const old = saved('run_solo'), today = Menu.today(), done = days[today], half = saved('run_daily', today), day = Places.round(Places.daily(today)), set = SETS.find(s => s.id === setId), one = Places.round(Places.pick(setId)), best = stats.best[`${setId}:${pace}`];
+    return {
+      title: 'Name them all', text: 'Type every place you can think of and watch the map fill up, before the time runs out.',
+      sets: [{ name: 'set', title: 'Solo places', value: setId, choices: SETS.map(s => [s.id, s.title]) }, { name: 'pace', title: 'Solo time', value: pace, choices: PACES.map(p => [p, p]) }],
+      daily: (done ? `You named ${done.n} of ${done.of} today.` : half ? `You are at ${half.done.length} of ${day.answers.length}, with ${clockOf(half.left)} left.` : `Today: ${day.about ? day.title[0].toLowerCase() + day.title.slice(1) : day.what}. The same for everyone, and one go each.`) + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
+      solo: (set.around ? 'Name the neighbours of a random country.' : `${one.answers.length} to name in ${clockOf(Places.seconds(one, pace) * 1000)}.${best ? ` Your best is ${best.n}.` : ''}`) + (old ? ` Your last round, ${Places.round(old.key).title}, is at ${old.done.length}.` : ''), resume: !!old,
+      multiplayer: 'Race friends with a room code. The most names wins.',
+    };
+  },
+  choose(name, v) { if (name === 'set') store.set('set', setId = v); else store.set('pace', pace = v); },
+  play(kind, isFresh) {
+    if (kind === 'multiplayer') return enterRoom();
+    leaveRoom(); showPlay(true);
+    if (kind === 'solo') return start(!isFresh && saved('run_solo') || newSolo());
+    const day = Menu.today(), done = days[day];
+    if (!done) return start(saved('run_daily', day) || fresh(Places.daily(day), 'Normal', { day }));
+    run = { key: done.key, pace: 'Normal', done: done.done, left: done.left, over: true, day }; round = Places.round(run.key); mode = 'over'; ended(); loadMap().then(draw);
+  },
+  leave() { if (inRoom) return leaveRoom(); pause(); save(); run = null; mode = 'menu'; }
+});
+</script>
+</body>
+</html>
