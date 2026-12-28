@@ -69,7 +69,9 @@ input[type=text],textarea,select{width:100%;min-height:44px;font-size:16px;paddi
 .stack{display:grid;gap:var(--s-3);align-content:start}
 header.bar{display:flex;align-items:center;gap:4px;height:56px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bg)}
 header.bar button,header.bar .btn{background:none;border-color:transparent;padding:0 10px}
-header.bar b{padding-left:8px;font:800 17px/1 var(--font-display);white-space:nowrap}
+header.bar b{padding-left:8px;min-width:0;font:800 17px/1.2 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.bar button,header.bar .btn{flex:none}
+@media(max-width:480px){header.bar b{padding-left:4px;font-size:15px}}
 header.bar .sp{flex:1}
 header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chair{display:block;overflow:visible;width:100%;height:100%}
@@ -176,7 +178,7 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 <body>
 <div id="home" hidden>
   <header class="bar"><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>UK Mastermind Quiz</b><span class="sp"></span>
-    <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
+    <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main class="split">
     <section class="intro">
       <h1>Take the black chair</h1>
@@ -195,14 +197,14 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 
 <div id="solo" hidden>
   <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">UK Mastermind Quiz</b><span class="sp"></span>
-    <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
+    <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main id="soloMain" class="field"></main>
 </div>
 
 <div id="host" hidden>
   <div id="rival" class="warn" hidden>Another window is now the host remote. <button data-do="claim">Take control here</button></div>
   <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Host remote</b><span class="sp"></span>
-    <button data-do="undo" id="undo">Undo</button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
+    <button data-do="undo" id="undo">Undo</button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main class="cols">
     <div class="stack"><div id="hostClock" class="clock" hidden><b class="num" id="hostNum"></b><span id="hostWho"></span><button data-do="act" data-v='{"type":"toggle"}' id="hostToggle"></button></div>
       <div id="hostMain" class="stack"></div></div>
@@ -213,8 +215,8 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 <div id="stage" hidden><svg id="rim" aria-hidden="true"><rect width="100%" height="100%" pathLength="1"/></svg><div id="stMain"></div><div id="stStrip"></div></div>
 <button id="stageBtn" class="go" data-do="full" hidden>Full screen with sound</button>
 
-<dialog id="help"><div class="in">
-  <h2>How to play</h2>
+<dialog id="help" aria-labelledby="helpT"><div class="in">
+  <h2 id="helpT">How to play</h2>
   <ul><li>Each contestant answers on a specialist subject, then on general knowledge. A correct answer scores one point.</li>
     <li>A pass costs no points, but passes decide a tie: the fewest wins. Passed answers are read out at the end of the round.</li>
     <li>A question that has started when time runs out can still be answered.</li>
@@ -234,8 +236,8 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
   <div><button class="go" data-do="close">Close</button></div>
 </div></dialog>
 
-<dialog id="bank"><div class="in">
-  <h2>Question sets</h2>
+<dialog id="bank" aria-labelledby="bankT"><div class="in">
+  <h2 id="bankT">Question sets</h2>
   <p id="bankInfo" class="muted"></p>
   <p>To use your own questions, copy the current set, edit it, then paste it here or choose a .json file. Loading a set ends any game in progress.</p>
   <label for="bankText">Question set as JSON</label>
