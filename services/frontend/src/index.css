@@ -262,6 +262,12 @@ a.game-card:hover {
   --accent: #ffc0ee;
   --on-accent: #3d0a30;
 }
+.game-golf {
+  --field: light-dark(#8fd0f5, #3b2b63);
+  --on-field: light-dark(#10253a, #ffffff);
+  --accent: #c8f04a;
+  --on-accent: #1a2400;
+}
 
 .site-footer {
   display: flex;

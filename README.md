@@ -52,6 +52,7 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/tetris/` | Block and Roll | Live |
 | `/snake/` | Snake It Off | Live |
 | `/connections/` | Sort It Out | Live |
+| `/golf/` | Daily Golf | Live |
 
 Each game is developed outside this repository for now and [copied in](docs/getting-started.md#4-add-a-game) as a finished page.
 
