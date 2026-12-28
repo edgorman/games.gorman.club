@@ -223,6 +223,11 @@ a.game-card:hover {
   --accent: #c6f135;
   --on-accent: #17200a;
 }
+.game-crossword {
+  --field: light-dark(#2b49d6, #1c2f9c);
+  --accent: #d6f24a;
+  --on-accent: #161c04;
+}
 
 .site-footer {
   display: flex;

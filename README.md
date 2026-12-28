@@ -47,6 +47,7 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/mastermind-quiz/` | UK Mastermind Quiz | Live |
 | `/jigsaw/` | Jigsaw Piece Finder | Live |
 | `/letter-rip/` | Letter Rip | Live |
+| `/crossword/` | Daily crossword | Live |
 
 Each game is developed outside this repository for now and [copied in](docs/getting-started.md#4-add-a-game) as a finished page.
 

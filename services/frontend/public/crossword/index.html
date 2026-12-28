@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily crossword</title>
+<meta name="description" content="Three new crosswords every day: small, medium and large.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+
+/* ---- Daily crossword: its own two colours, then the page ---- */
+:root{--field:light-dark(#2b49d6,#1c2f9c);--field-deep:light-dark(#14247c,#0b1450);--accent:#d6f24a;--on-accent:#161c04;
+  --paper:light-dark(#ffffff,#e6eafc);--word:light-dark(#c2ceff,#a6b6fa);--pen:#0f1438;--pen-ok:#1a37c9;--pen-bad:#c2152d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.num{font-family:var(--font-display);font-weight:800;line-height:1.1}
+.num{font-variant-numeric:tabular-nums}
+button,a.btn{font:700 16px/1.2 var(--font-body);min-height:44px;padding:0 var(--s-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:hover{background:var(--surface-2)}button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+.go,.go:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+:focus-visible{outline:3px solid light-dark(#2b49d6,var(--accent));outline-offset:2px}
+.play :focus-visible{outline-color:#fff}
+kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+#app{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;align-items:center;gap:4px;height:56px;padding:0 10px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;padding-left:8px;white-space:nowrap}header .sp{flex:1}
+header button,header a.btn{background:none;border-color:transparent;padding:0 11px}
+header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* the blue table the puzzle sits on */
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.play{background:var(--field);color:#fff;padding:var(--s-4);display:flex;flex-direction:column;align-items:center;gap:var(--s-3)}
+.tools{width:min(100%,680px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.play button{background:#0000;border-color:#fff5;color:#fff}.play button:hover{background:#fff2}
+.play .go,.play .go:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.seg{display:flex;background:var(--field-deep);border-radius:var(--r-m);padding:3px}
+.seg button{border:0;min-height:40px;padding:0 14px;border-radius:11px}
+.seg button[aria-pressed=true]{background:#fff;color:#14247c}
+.seg svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.date{display:flex}.date button{border-color:transparent;padding:0 10px}.date button:not(#day){font-size:22px;width:44px}
+#clock{font-size:22px;border-color:transparent;padding:0 8px;min-width:4.2ch}
+.menu{position:relative}.menu>div{position:absolute;z-index:5;right:0;top:calc(100% + 6px);display:grid;background:var(--bg);border-radius:var(--r-m);box-shadow:var(--shadow-2);padding:6px;width:max-content;min-width:150px}
+.menu>div button{border:0;color:var(--ink);justify-content:flex-start}.menu>div button:hover{background:var(--surface-2)}
+
+.short{display:none}.menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* clue strip */
+.clue{width:min(100%,680px);display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:stretch;background:var(--accent);color:var(--on-accent);border-radius:var(--r-m);min-height:64px}
+.clue button,.clue button:hover{border:0;color:inherit;background:none;padding:0;font-size:24px}
+.clue #clueText{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;justify-content:start;text-align:left;font:700 18px/1.25 var(--font-body);padding:8px 4px}
+.clue .num{font-size:24px}.clue small{font-size:15px;font-weight:500;white-space:nowrap}
+
+/* the grid. --n is squares per side */
+.fit{width:100%;flex:1;display:grid;place-items:center;align-content:center;min-height:0}
+#board{--side:min(100%,calc(100vh - 250px));--side:min(100%,calc(100dvh - 250px));width:var(--side);max-width:680px;aspect-ratio:1;container-type:inline-size;background:var(--field-deep);border-radius:12px;padding:6px;outline-offset:4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#board:focus-visible{outline:0}
+#cells{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;height:100%;font-size:calc(100cqw/var(--n))}
+.c{position:relative;background:var(--paper);color:var(--pen);border-radius:3px;display:grid;place-items:center;aspect-ratio:1;cursor:pointer;transition:background .12s}
+.c b{font:800 .58em/1 var(--font-display);padding-top:.12em}
+.c i{position:absolute;left:.09em;top:.07em;font:700 .22em/1 var(--font-body);color:#3c4574}
+.c i{left:9%;top:7%;font-size:max(9px,.22em)}
+.c.in{background:var(--word)}
+.c.on{background:var(--accent);z-index:2;box-shadow:0 0 0 3px #fff,0 3px 14px #0008}
+.idle .c.on{background:var(--word);box-shadow:0 0 0 3px var(--accent)}
+.c.ok b{color:var(--pen-ok)}.c.bad b{color:var(--pen-bad)}
+.c.bad::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,#0000 47%,var(--pen-bad) 47% 53%,#0000 53%);opacity:.75;pointer-events:none}
+.c.shown::before{content:"";position:absolute;right:0;top:0;border:.13em solid var(--pen-ok);border-left-color:#0000;border-bottom-color:#0000;border-top-right-radius:3px}
+.c.win{background:var(--accent);color:var(--on-accent);box-shadow:none}.c.win b{color:inherit}.c.win.in{background:#fff}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.22)}100%{transform:none}}
+@keyframes ripple{40%{transform:translateY(-14%) scale(1.06);background:#fff}}
+@keyframes flip{0%{transform:none;background:var(--paper)}50%{transform:rotateX(90deg) scale(1.1)}100%{transform:none}}
+@keyframes shake{25%{transform:translateX(-7%)}50%{transform:translateX(6%)}75%{transform:translateX(-3%)}}
+@keyframes bump{40%{transform:translate(calc(var(--dx)*5px),calc(var(--dy)*5px))}}
+@keyframes slide{from{opacity:.2;transform:translateX(10px)}}
+
+/* result */
+#done{width:min(100%,680px);background:var(--accent);color:var(--on-accent);border-radius:var(--r-l);padding:var(--s-4) var(--s-5);display:grid;gap:var(--s-3)}
+#done h2{font-size:30px}#done button:not(.x){background:var(--on-accent);border-color:var(--on-accent);color:#fff}
+#done .x{border-color:var(--on-accent);color:inherit}
+
+/* touch keyboard */
+#keys{width:min(100%,560px);display:grid;gap:6px;touch-action:manipulation}
+#keys div{display:flex;gap:5px;justify-content:center}
+#keys button{flex:1 1 0;max-width:56px;min-height:46px;padding:0;border:0;border-radius:8px;background:#fff;color:#0f1438;font:700 20px/1 var(--font-display);box-shadow:0 2px 0 var(--field-deep);transition:background .25s}
+#keys button.wide{flex:1.55 1 0;max-width:86px;background:#c2ceff}
+#keys button.hit{background:var(--accent);transform:translateY(2px) scale(.94);box-shadow:none;transition:none}
+#keys svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* clue lists */
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);padding:var(--s-4) var(--s-4) 0}
+.lists h2{font-size:22px;padding:0 10px 8px}
+.lists section{display:flex;flex-direction:column}
+.lists ol{list-style:none;margin:0;padding:0 0 var(--s-5)}
+.lists button{width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:10px;background:none;display:grid;grid-template-columns:1.6em minmax(0,1fr);justify-content:start;text-align:left;font-weight:500;line-height:1.3}
+.lists button:hover{background:var(--surface-2)}
+.lists button span:first-child{font-weight:700}
+.lists .full{color:var(--muted)}
+.lists .cross{box-shadow:inset 0 0 0 2px var(--line)}
+.lists .now,.lists .now:hover{background:var(--accent);color:var(--on-accent)}
+
+dialog{border:0;border-radius:var(--r-l);padding:0;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 32px));max-height:88vh;box-shadow:var(--shadow-2)}
+dialog::backdrop{background:#0009}
+dialog>div{padding:var(--s-5);display:grid;gap:var(--s-4)}dialog h2{font-size:26px}dialog h3{font-size:18px}
+dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.sheet{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:baseline}
+.check{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700}.check input{width:22px;height:22px;accent-color:#2b49d6}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.figs .num{display:block;font-size:34px}
+.month{display:flex;align-items:center;justify-content:space-between}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal button{padding:0;border-color:transparent;flex-direction:column;gap:3px;min-height:48px}
+.cal button[aria-current]{border-color:var(--ink)}
+.cal em{display:flex;gap:3px;height:6px}.cal em i{width:6px;height:6px;border-radius:50%;background:var(--line)}.cal em i.y{background:light-dark(#2b49d6,var(--accent))}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
+.touch~#toast{bottom:auto;top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media(min-width:901px){#app{height:100dvh}main{min-height:0}.lists{min-height:0}.lists section{min-height:0}.lists ol{overflow-y:auto;overscroll-behavior:contain}.play{min-height:0;overflow-y:auto}}
+.touch #board{--side:min(100%,calc(100vh - 436px));--side:min(100%,calc(100dvh - 436px))}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);align-content:start}.fit{flex:none}}
+@media(max-width:560px){
+  header{height:48px}.play{padding:8px;gap:8px}.tools{gap:4px;flex-wrap:nowrap}.long{display:none}.short{display:block}#older,#newer{display:none}
+  .seg button{padding:0;width:36px;gap:1px;min-height:38px;font-size:15px}.seg svg{width:11px;height:11px}.date button{padding:0 6px;min-height:44px;text-decoration:underline;text-underline-offset:4px}#clock{font-size:20px;padding:0 2px}.tools .row{gap:4px;flex-wrap:nowrap}
+  .menu>button{padding:0;width:44px}
+  #board{padding:4px;--side:min(100%,calc(100dvh - 194px));min-width:240px}#cells{gap:1.5px}
+  .touch #board{--side:min(100%,calc(100dvh - 346px))}
+  .clue{min-height:56px;order:1;border-radius:10px}.clue #clueText{font-size:16px}
+  #keys{order:2}#done{order:1;padding:14px 16px}
+  .lists{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Daily crossword</h1><span class="sp"></span>
+  <button id="sound"></button><button id="look"></button><button id="helpBtn" aria-label="Help and settings" title="Help and settings (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg></button></header>
+<main>
+  <div class="play" id="play">
+    <div class="tools">
+      <div class="seg" id="sizes" role="group" aria-label="Puzzle size"></div>
+      <button id="clock" class="num" title="Pause or carry on"></button>
+      <div class="date"><button id="older" aria-label="Day before">‹</button><button id="day" title="Choose a day"></button><button id="newer" aria-label="Day after">›</button></div>
+      <div class="row">
+        <div class="menu"><button id="checkBtn" aria-haspopup="true" aria-expanded="false" aria-label="Check"><span class="long">Check</span><svg class="short" viewBox="0 0 24 24"><path d="m4 12.5 5.5 6L20 6"/></svg></button><div hidden><button data-check="letter">This letter</button><button data-check="word">This word</button><button data-check="grid">Whole grid</button></div></div>
+        <div class="menu"><button id="revealBtn" aria-haspopup="true" aria-expanded="false" aria-label="Reveal"><span class="long">Reveal</span><svg class="short" viewBox="0 0 24 24"><path d="M2 12c2.5-4.5 6-7 10-7s7.5 2.5 10 7c-2.5 4.5-6 7-10 7s-7.5-2.5-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button><div hidden><button data-reveal="letter">This letter</button><button data-reveal="word">This word</button><button data-reveal="grid">Whole grid</button></div></div>
+      </div>
+    </div>
+    <div class="clue" id="clue"><button id="prev" aria-label="Previous clue">‹</button><button id="clueText" title="Switch between across and down"></button><button id="next" aria-label="Next clue">›</button></div>
+    <div id="done" role="status" hidden></div>
+    <div class="fit"><div id="board" tabindex="0" role="application" aria-label="Crossword grid. Type letters, use the arrow keys to move, Tab for the next clue, Escape to leave the grid."><div id="cells" aria-hidden="true"></div></div></div>
+    <div id="keys" aria-label="Letter keys" role="group" hidden></div>
+  </div>
+  <div class="lists"><section><h2>Across</h2><ol id="across"></ol></section><section><h2>Down</h2><ol id="down"></ol></section></div>
+</main>
+</div>
+<p id="say" class="sr" aria-live="polite"></p>
+
+<dialog id="help"><div>
+  <h2>How to play</h2>
+  <ul><li>Three new puzzles arrive each day at midnight. Everyone gets the same ones.</li>
+    <li>Letters fill the word and skip squares that are already filled. When a word is full you move to the next clue with gaps.</li>
+    <li>Tap a square twice, or tap the clue, to switch between across and down.</li>
+    <li>Check strikes out wrong letters and locks right ones. Reveal fills them in and marks the corner.</li>
+    <li>Solve any one puzzle on its own day to keep your streak. Revealing the whole grid does not count.</li></ul>
+  <h3>Settings</h3>
+  <div><label class="check"><input type="checkbox" id="optAuto">Check letters as I type</label>
+    <label class="check"><input type="checkbox" id="optKeys">Show on-screen keyboard</label></div>
+  <h3>Keys</h3>
+  <div class="sheet">
+    <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span><span>Turn, then move</span>
+    <span><kbd>Tab</kbd> or <kbd>Enter</kbd></span><span>Next clue. Add <kbd>Shift</kbd> for the previous one</span>
+    <span><kbd>Space</kbd></span><span>Switch between across and down</span>
+    <span><kbd>Home</kbd> <kbd>End</kbd></span><span>Start or end of the word</span>
+    <span><kbd>Ctrl</kbd> <kbd>Z</kbd></span><span>Undo</span>
+    <span><kbd>Esc</kbd></span><span>Leave the grid, so that the letter shortcuts below work</span>
+    <span><kbd>M</kbd> <kbd>L</kbd> <kbd>?</kbd></span><span>Sound, light or dark, this help. In the grid, hold <kbd>Alt</kbd> with M or L</span>
+  </div>
+  <div><button class="go" data-close>Back to the puzzle</button></div>
+</div></dialog>
+
+<dialog id="days"><div>
+  <h2>Choose a puzzle</h2>
+  <div class="figs" id="figs"></div>
+  <div class="month"><button id="mPrev" aria-label="Month before">‹</button><h3 id="mName"></h3><button id="mNext" aria-label="Month after">›</button></div>
+  <div class="cal" id="cal"></div>
+  <p>The three dots are small, medium and large. A filled dot is solved.</p>
+  <div class="row"><button class="go" id="extra">Play a random extra puzzle</button><button data-close>Close</button></div>
+</div></dialog>
+<div id="toast" role="status" hidden></div>
+<!-- CLUES: one per line, ANSWER|clue. Spaces in an answer become the (3,5) style word lengths. Changing this list changes puzzles nobody has opened yet. -->
+<script type="text/plain" id="clue-bank">
+ACE|Serve nobody returns
+ACT|Part of a play
+ADD|Do a sum
+AGE|Number on a birthday card
+AIR|What tyres are filled with
+ALE|Pub pint
+ANT|Tiny colony worker
+APE|Gorilla or gibbon
+APP|Phone download
+ARC|Part of a circle
+ARM|It bends at the elbow
+ART|Gallery contents
+ASH|What a fire leaves behind
+ASK|Pose a question
+AWE|Sense of wonder
+AXE|Lumberjack's tool
+BAG|Handy holdall
+BAR|Place to order a drink
+BAT|Nocturnal flyer
+BAY|Horseshoe-shaped bit of coast
+BED|Place to sleep
+BEE|Honey maker
+BIN|Rubbish container
+BOW|Archer's need
+BOX|Cardboard container
+BUD|Flower-to-be
+BUN|Burger holder
+BUS|Double-decker, perhaps
+CAB|Taxi
+CAN|Tin for beans
+CAP|Peaked hat
+CAR|Garage occupant
+CAT|Pet that purrs
+COD|Fish in a chippy
+COW|Dairy animal
+CUB|Young bear
+CUE|Snooker stick
+CUP|Saucer's partner
+CUT|Use scissors
+DAM|Beaver's construction
+DAY|Twenty-four hours
+DEN|Lion's lair
+DEW|Morning moisture on the grass
+DIG|Use a spade
+DIP|Hummus, for example
+DOG|Man's best friend
+DOT|Top of an i
+DRY|Like a desert
+DYE|Change the colour of cloth
+EAR|Drum's place in the body
+EAT|Have a meal
+EEL|Slippery, snake-like fish
+EGG|Omelette ingredient
+ELF|Santa's helper
+ELK|Large deer
+ELM|Tree hit by a Dutch disease
+END|Finish
+ERA|Long period of history
+EVE|Day before a festival
+EWE|Female sheep
+EYE|Storm's calm centre
+FAN|Devoted supporter
+FIG|Fruit in a biscuit roll
+FIN|Shark's giveaway
+FIR|Evergreen with cones
+FLY|Travel by air
+FOG|Thick mist
+FOX|Bushy-tailed animal
+FUN|Enjoyment
+FUR|Mink's coat
+GAP|Mind this on the Tube
+GAS|Oxygen or helium
+GEM|Ruby or emerald
+GIN|Tonic's partner
+GUM|It holds your teeth
+GYM|Place for a workout
+HAM|Meat in a ploughman's
+HAT|Bowler or trilby
+HAY|Food for horses
+HEN|Egg layer
+HIP|Joint that may be replaced
+HIT|Chart success
+HOP|Move on one leg
+HOT|Like a vindaloo
+HUG|Friendly squeeze
+HUT|Simple wooden shelter
+ICE|Frozen water
+INK|Printer's need
+INN|Traveller's stopover
+IVY|Climbing plant
+JAM|Traffic problem
+JAR|Pickle container
+JAW|Chewing bone
+JET|Fast plane
+JOB|Paid work
+JOG|Run gently
+JOY|Great happiness
+JUG|Milk pourer
+KEY|Lock opener
+KID|Young goat
+KIT|Footballer's outfit
+LAP|Circuit of the track
+LAW|Judge's subject
+LEG|Table support
+LID|Pan cover
+LIP|Edge of a cup
+LOG|Piece of firewood
+MAP|Walker's aid
+MAT|Yoga need
+MOP|Floor cleaner
+MUD|Wellies get covered in it
+MUG|Tea holder
+NAP|Forty winks
+NET|Goalkeeper's concern
+NIL|No score
+NUT|Bolt's partner
+OAK|Acorn's tree
+OAR|Rower's need
+OAT|Porridge grain
+ODD|Like 1, 3 and 5
+OIL|Salad dressing ingredient
+OLD|Getting on in years
+ONE|Lowest whole score
+ORE|Metal-bearing rock
+OUR|Belonging to us
+OWL|Hooting bird
+OWN|Have in your possession
+PAN|Frying need
+PAW|Dog's foot
+PEA|Pod vegetable
+PEN|Biro, for example
+PET|Hamster, perhaps
+PIE|Shepherd's dish
+PIG|Farm animal in a sty
+PIN|Sharp sewing aid
+PIT|Racing driver's stop
+POD|Group of dolphins
+POT|Sink a snooker ball
+PUB|The Red Lion, perhaps
+RAM|Male sheep
+RAT|Sewer rodent
+RAW|Uncooked
+RAY|Beam of sunshine
+RED|Stop light colour
+RIB|Bone in a cage
+ROW|Line of seats
+RUG|Hearth covering
+RUM|Pirate's drink
+RUN|Single score in cricket
+RYE|Type of whisky or bread
+SAD|Feeling blue
+SAW|Toothed tool
+SEA|Baltic or Black
+SET|Tennis unit
+SEW|Use a needle and thread
+SHY|Bashful
+SIP|Drink a little
+SIX|Half a dozen
+SKI|Travel downhill in the snow
+SKY|Where clouds are
+SON|Male child
+SPA|Pampering place
+SPY|James Bond, for one
+SUM|Total
+SUN|Our nearest star
+TAP|Water source in the kitchen
+TAR|Sticky road material
+TAX|Chancellor's income
+TEA|Four o'clock drink
+TEN|Downing Street number
+TIE|Neckwear
+TIN|Baked bean container
+TIP|Waiter's extra
+TOE|Foot digit
+TOP|Highest point
+TOY|Teddy or train set
+TUB|Ice cream container
+TUG|Boat that pulls bigger ones
+TWO|Pair
+URN|Large tea-maker
+USE|Put to work
+VAN|White vehicle, often
+VET|Animal doctor
+WAR|Peace's opposite
+WAX|Candle material
+WEB|Spider's trap
+WET|Soaked through
+WIG|Judge's hairpiece
+WIN|Come first
+YAK|Shaggy Himalayan beast
+YES|Positive reply
+ZIP|Fly fastener
+ZOO|Place for penguins and pandas
+ABLE|Having the skill
+ACHE|Dull pain
+ACID|Lemon juice, for one
+ACRE|Area of farmland
+AREA|Length times width
+ARMY|Soldiers as a group
+ATOM|Tiny particle
+AUNT|Uncle's wife, perhaps
+AVID|Very keen
+AWAY|Not a home game
+BABY|Pram passenger
+BAKE|Cook a cake
+BALL|Formal dance
+BAND|Group of musicians
+BANK|River's edge
+BARK|Tree's outer layer
+BARN|Farm building
+BATH|Roman city in Somerset
+BEAK|Bird's bill
+BEAN|Runner in the garden
+BEAR|Grizzly animal
+BEEF|Sunday roast, perhaps
+BEER|Lager or stout
+BELL|Big Ben, for example
+BELT|Trouser supporter
+BIKE|Two-wheeler
+BIRD|Robin or raven
+BLUE|Cambridge or Oxford colour
+BOAT|Ferry or dinghy
+BOIL|Heat to 100 degrees
+BOLD|Fearless
+BOLT|Sprinter Usain
+BOMB|Blast maker
+BONE|Dog's treat
+BOOK|Library loan
+BOOT|Luggage space in a car
+BOSS|Person in charge
+BOWL|Send down an over
+BULB|Tulip's beginning
+BULL|Fifty points at darts
+CAFE|Place for a fry-up
+CAGE|Budgie's home
+CAKE|Victoria sponge, perhaps
+CALF|Back of the lower leg
+CAMP|Pitch a tent
+CAPE|Superhero's garment
+CARD|Birthday post
+CART|Horse's burden
+CASE|Detective's job
+CAVE|Stalactite's place
+CHEF|Restaurant worker
+CHIN|Beard's place
+CHIP|Fried piece of potato
+CITY|Leeds or Lincoln
+CLAY|Potter's material
+CLUB|Golfer's need
+COAL|Miner's haul
+COAT|Winter wear
+CODE|Enigma output
+COIN|It's tossed before a match
+COLD|Reason to sneeze
+COOK|Prepare dinner
+CORK|Bottle stopper
+CORN|Cob covering
+CRAB|Sideways walker
+CROP|Farmer's harvest
+CROW|Black bird of murders
+CUBE|Six-sided solid
+CURE|Doctor's hoped-for find
+DARK|Without light
+DART|Item thrown at the oche
+DATE|Romantic meeting
+DAWN|Break of day
+DEAF|Unable to hear
+DEEP|Like the ocean
+DEER|Bambi, for one
+DESK|Office furniture
+DICE|Monopoly rollers
+DIET|Slimmer's regime
+DISH|Satellite receiver
+DIVE|Enter the pool head first
+DOOR|Knocker's place
+DOVE|Bird of peace
+DRAW|One-all, perhaps
+DRUM|It's beaten in a band
+DUCK|Batsman's embarrassment
+DUNE|Sandy hill
+DUST|Hoover's target
+DUTY|Customs charge
+EACH|Apiece
+EARN|Bring home the bacon
+EAST|Sunrise direction
+EASY|Like a doddle
+ECHO|Sound that comes back
+EDGE|Border
+EDIT|Tidy up some text
+EPIC|Like a very long film
+EURO|Dublin money
+EVEN|Like 2, 4 and 6
+EXAM|Student's ordeal
+EXIT|Way out
+FACE|Clock's front
+FACT|True statement
+FAIR|Place for dodgems
+FALL|Autumn in America
+FAME|Celebrity's status
+FARM|Old MacDonald's place
+FAST|Go without food
+FEAR|Phobia
+FEET|Yard's trio
+FERN|Plant with fronds
+FILM|Cinema showing
+FIRE|Brigade's concern
+FISH|Chip's partner
+FIST|Clenched hand
+FLAG|Union Jack, for one
+FLAT|Block unit
+FLEA|Circus performer that bites
+FOAM|Cappuccino topping
+FOLK|Morris dancer's type of music
+FOOD|Hamper contents
+FOOT|Twelve inches
+FORK|Knife's partner
+FORT|Soldiers' stronghold
+FOUR|Boundary score
+FROG|Tadpole, later
+FUEL|Petrol or diesel
+GAME|Chess or Cluedo
+GATE|Garden entrance
+GERM|Tiny cause of illness
+GIFT|Christmas present
+GLUE|Sticky stuff
+GOAL|Striker's aim
+GOAT|Billy or nanny
+GOLD|First-place medal
+GOLF|Sport with birdies
+GOWN|Graduate's garment
+GREY|Cloudy colour
+GRIN|Smile broadly
+GULF|Mexico's bay
+GULL|Seaside chip thief
+HAIR|Comb's target
+HALF|Fifty per cent
+HALL|Room by the front door
+HAND|Cards dealt to a player
+HARE|Tortoise's rival
+HARP|Irish emblem with strings
+HAWK|Bird of prey
+HEAD|Lead teacher
+HEAR|Use your ears
+HEAT|Early race in a contest
+HEEL|Achilles' weak spot
+HERB|Basil or thyme
+HERO|Brave person
+HILL|Jack and Jill's climb
+HIVE|Buzzing home
+HOLE|Doughnut's centre
+HOME|Where the heart is
+HOOK|Peter Pan's enemy
+HOPE|Faith and charity's partner
+HORN|Car's warning
+HOUR|Sixty minutes
+HULL|Ship's body
+HYMN|Church song
+ICON|Desktop symbol
+IDEA|Brainwave
+IDLE|Doing nothing
+IRIS|Coloured part of the eye
+IRON|Shirt smoother
+ITEM|Thing on an agenda
+JAIL|Monopoly corner
+JAZZ|Music of Miles Davis
+JOKE|Cracker contents
+JUDO|Sport with black belts
+JUMP|Leap
+JUNE|Wimbledon's starting month
+KEEN|Enthusiastic
+KERB|Pavement's edge
+KILT|Highland dress
+KIND|Good-hearted
+KING|Chess piece in check
+KITE|Flyer on a string
+KIWI|Flightless bird of New Zealand
+KNEE|Middle of the leg
+KNOT|Scout's skill
+LACE|Trainer's tie
+LAKE|Windermere, for one
+LAMB|Mint sauce's partner
+LAMP|Aladdin's find
+LANE|Narrow country road
+LAST|Like Z in the alphabet
+LAVA|Volcano's flow
+LAWN|Mower's target
+LAZY|Not inclined to work
+LEAD|Dog walker's need
+LEAF|Autumn faller
+LEEK|Welsh emblem
+LENS|Camera part
+LIAR|Pinocchio, for one
+LIME|Green citrus fruit
+LINE|Fisherman's need
+LION|Pride member
+LIST|Shopper's aid
+LOAF|Bread unit
+LOAN|Bank's offer
+LOCK|Canal feature
+LOFT|Room under the roof
+LONG|Like a giraffe's neck
+LOOP|Bow part
+LOVE|Zero, in tennis
+LUCK|Four-leaf clover's gift
+LUNG|Breathing organ
+MAIL|Postman's delivery
+MALT|Whisky variety
+MASK|Superhero's disguise
+MATH|American sums
+MAZE|Hampton Court puzzle
+MEAL|Lunch or dinner
+MENU|Waiter's handout
+MILE|1,760 yards
+MILK|White stuff in tea
+MINT|Lamb sauce ingredient
+MOAT|Castle's water feature
+MOLE|Lawn-spoiling digger
+MOON|Armstrong's walking place
+MOSS|What a rolling stone doesn't gather
+MOTH|Insect drawn to light
+NAIL|Hammer's target
+NAME|John or Jane
+NAVY|Dark blue
+NECK|Scarf's place
+NEST|Home in a tree
+NEWS|Broadcast at ten
+NOON|Midday
+NOSE|Glasses rest on it
+NOTE|Do, re or mi
+OATH|Witness's promise
+OBOE|Woodwind instrument
+OPEN|Golf's oldest major, with "the"
+OPAL|October's birthstone
+OVAL|Egg-shaped
+OVEN|Roasting place
+OVER|Six balls
+PACK|Fifty-two cards
+PAGE|Book part
+PAIN|Ouch!
+PALM|Coconut tree
+PARK|Place for swings
+PATH|Garden walkway
+PEAR|Conference fruit
+PEEL|Banana's cover
+PIER|Brighton landmark
+PILE|Heap
+PINE|Tree with needles
+PINK|Colour of a flamingo
+PINT|Milkman's delivery
+PIPE|Plumber's concern
+PLAN|Architect's drawing
+PLAY|Hamlet, for example
+PLUG|It stops the bath emptying
+PLUM|Cluedo professor
+PLUS|And, in sums
+POEM|Work of Wordsworth
+POET|Rhyme writer
+POLO|Sport on horseback
+POND|Home for koi
+PONY|Child's mount
+POOL|Place for lengths
+PORT|Left, on board
+POST|Royal Mail's load
+RACE|Grand National, for one
+RAFT|Simple floating platform
+RAIN|Reason for an umbrella
+REEF|Coral formation
+RENT|Tenant's payment
+REST|Snooker player's aid
+RICE|Risotto ingredient
+RICH|Rolling in it
+RING|Wedding day gift
+RISK|Take a chance
+ROAD|Highway
+ROCK|Seaside sweet stick
+ROLE|Actor's part
+ROOF|Tiler's workplace
+ROOM|Study or lounge
+ROOT|Underground part of a plant
+ROPE|Climber's need
+ROSE|England's emblem
+RUBY|Fortieth anniversary gem
+RUGBY|Six Nations sport
+RULE|Something to obey
+RUST|Iron's enemy
+SAFE|Valuables keeper
+SAGA|Long story
+SAGE|Onion's stuffing partner
+SAIL|Yacht's need
+SALE|January event in shops
+SALT|Pepper's partner
+SAND|Castle material
+SCAR|Lion King villain
+SEAL|Animal that balances a ball
+SEAT|Chair or bench
+SEED|Gardener's purchase
+SHED|Garden building
+SHIP|Titanic, for one
+SHOE|Cobbler's concern
+SHOP|Place with a till
+SHOW|Chelsea flower event
+SIGN|Leo or Libra
+SILK|Worm's output
+SINK|Washing-up place
+SKIN|Largest organ of the body
+SLOW|Like a snail
+SNOW|White Christmas need
+SOAP|EastEnders, for one
+SOCK|One often lost in the wash
+SODA|Fizzy water
+SOFA|Living room seat
+SOIL|Plant's bed
+SOLO|Without company
+SONG|Eurovision entry
+SOUP|Minestrone, for one
+SPOT|Leopard's mark
+STAR|Bethlehem guide
+STEM|Wine glass part
+STEP|Ladder part
+SUIT|Hearts or spades
+SURF|Ride the waves
+SWAN|Ugly duckling, later
+SWIM|Do the front crawl
+TAIL|Kite's trailing part
+TALE|Story
+TALL|Like a skyscraper
+TANK|Goldfish's home
+TAPE|Sticky stuff on a roll
+TAXI|Knowledge driver's vehicle
+TEAM|Side of eleven, perhaps
+TENT|Glastonbury sleeping place
+TERM|School year part
+TIDE|Moon-driven movement
+TILE|Scrabble piece
+TIME|Clock's display
+TIRED|Ready for bed
+TOAD|Warty hopper
+TOAST|Best man's proposal
+TOWN|Smaller than a city
+TRAM|Blackpool transport
+TRAP|Mouse catcher
+TRAY|Butler's carrier
+TREE|Partridge's place
+TRIO|Musketeers, for example
+TUBA|Large brass instrument
+TUBE|London's Underground
+TUNA|Sandwich fish
+TUNE|Whistler's output
+TWIN|One of two born together
+TYRE|Spare in the boot
+UNIT|Gram or metre
+VASE|Flower holder
+VEIL|Bride's face covering
+VEST|Undergarment
+VIEW|Hotel room bonus
+VINE|Grape grower
+VOTE|Put a cross on a ballot
+WALL|Banksy's canvas
+WAND|Harry Potter's need
+WASP|Unwelcome picnic guest
+WAVE|Hand gesture of goodbye
+WEEK|Seven days
+WELL|Wishing place
+WEST|Sunset direction
+WHIP|Lion tamer's prop
+WIFE|Married woman
+WILD|Not tame
+WIND|Kite flyer's need
+WINE|Merlot or Malbec
+WING|Plane part
+WOLF|Red Riding Hood's foe
+WOOD|Carpenter's material
+WOOL|Knitter's need
+WORM|Early bird's catch
+YARD|Three feet
+YEAR|Twelve months
+YOGA|Exercise with a downward dog
+YOLK|Yellow part of an egg
+ZERO|Nought
+ZEST|Lemon peel
+ACORN|Oak tree's seed
+ACTOR|Oscar hopeful
+ALARM|Morning waker
+ALBUM|Abbey Road, for one
+ALIEN|E.T., for example
+ALLEY|Ten-pin bowling place
+ANGEL|Christmas tree topper
+ANGRY|Seeing red
+ANKLE|Joint above the foot
+APPLE|Newton's inspiration
+APRIL|Month that starts with fools
+APRON|Baker's cover-up
+ARENA|Gladiator's place
+ARROW|Robin Hood's missile
+ATLAS|Book of maps
+ATTIC|Place for old boxes
+BACON|Fry-up rasher
+BADGE|Scout's reward
+BADGER|Black and white sett dweller
+BAGEL|Bread roll with a hole
+BAKER|Loaf maker
+BEACH|Place for a towel and a tan
+BEARD|Santa's facial feature
+BEAST|Beauty's partner
+BENCH|Park seat
+BERRY|Holly's red fruit
+BIRTH|Midwife's event
+BISON|Shaggy American grazer
+BLACK|Highest value ball in snooker
+BLADE|Razor part
+BLAZE|Big fire
+BLIND|Window shade
+BLOOD|Vampire's drink
+BOARD|Surfer's need
+BOOTH|Place to vote
+BRAIN|Mastermind's need
+BRAKE|Car's slowing pedal
+BRAVE|Lion-hearted
+BREAD|Sandwich need
+BRICK|Lego piece
+BRIDE|Aisle walker
+BROOM|Witch's transport
+BRUSH|Painter's need
+BUNNY|Easter egg bringer
+CABIN|Log-built home
+CABLE|Electrician's need
+CAMEL|Ship of the desert
+CANAL|Venice waterway
+CANDY|American sweets
+CANOE|Paddler's craft
+CARGO|Ship's load
+CAROL|Silent Night, for one
+CHAIR|Musical party game item
+CHALK|Blackboard need
+CHARM|Bracelet attachment
+CHART|Pop music ranking
+CHEEK|Blusher's place
+CHESS|Game with bishops and pawns
+CHEST|Pirate's treasure holder
+CHIEF|Head of the tribe
+CHILD|Son or daughter
+CHILI|Spicy "con carne" dish, in America
+CHOIR|Group of carol singers
+CIDER|Apple drink from Somerset
+CIVIC|Of a town or city
+CLEAN|Spick and span
+CLIFF|White feature of Dover
+CLOCK|Grandfather, perhaps
+CLOTH|Snooker table covering
+CLOUD|Silver lining's place
+CLOWN|Red-nosed circus act
+COACH|Team trainer
+COAST|Seaside
+COBRA|Hooded snake
+COMET|Halley's sight in the sky
+COMIC|The Beano, for one
+CORAL|Barrier reef material
+COUCH|Potato's place
+COUGH|Tickly throat's result
+COURT|Place for a judge or Wimbledon player
+CRANE|Building site lifter
+CREAM|Scone topping
+CRIME|Agatha Christie's subject
+CRISP|Walkers snack
+CROWN|King's headgear
+CRUMB|Toaster tray find
+CRUST|Pizza edge
+CURRY|Korma or jalfrezi
+CYCLE|Ride in the Tour de France
+DAILY|Like a morning newspaper
+DAIRY|Cheese-making place
+DAISY|Flower for making chains
+DANCE|Do the tango
+DELAY|Reason for a late train
+DEVON|County of Exeter and Plymouth
+DIARY|Pepys's work
+DINER|Restaurant customer
+DOUBT|Lack of certainty
+DOUGH|Bread before baking
+DOZEN|Egg box number, often
+DRAIN|Plughole's destination
+DRAMA|Theatre studies
+DREAM|Night-time vision
+DRESS|Bride's big purchase
+DRINK|Squash or cola
+DRIVE|Pass a test to do this
+EAGLE|Two under par
+EARLY|Ahead of time
+EARTH|Third planet from the sun
+EASEL|Artist's stand
+EIGHT|Number of legs on a spider
+ELBOW|Funny bone's place
+EMAIL|Inbox item
+EMPTY|With nothing inside
+ENJOY|Take pleasure in
+ENTER|Go in
+EQUAL|Exactly the same in value
+ERROR|Mistake
+ESSAY|Student's written work
+EXTRA|Film crowd member
+FAIRY|Tooth collector
+FAITH|Religious belief
+FENCE|Garden boundary
+FERRY|Isle of Wight transport
+FEVER|High temperature
+FIELD|Cow's place
+FIFTY|Half a century
+FINAL|Last match in a cup
+FLAME|Candle's light
+FLASH|Lightning's burst
+FLOOD|Noah's problem
+FLOOR|Storey
+FLOUR|Miller's product
+FLUTE|James Galway's instrument
+FORTY|Life begins at this age, they say
+FRAME|Picture surround
+FRESH|Not stale
+FROST|Icy windscreen coating
+FRUIT|Mango or melon
+FUNNY|Making you laugh
+GHOST|Haunted house resident
+GIANT|Beanstalk dweller
+GLASS|Window material
+GLOBE|Shakespeare's theatre
+GLOVE|Boxer's need
+GOOSE|Golden egg layer
+GRAPE|Wine fruit
+GRASS|Wimbledon surface
+GRAVY|Roast dinner sauce
+GREEN|Putting place
+GRILL|Cook under high heat
+GROUP|Oasis or Blur
+GUARD|Buckingham Palace sentry
+GUEST|Hotel visitor
+GUIDE|Museum tour leader
+HABIT|Nun's outfit
+HAPPY|Like one of the seven dwarfs
+HEART|Pumping organ
+HEDGE|Privet boundary
+HELLO|Phone greeting
+HONEY|Pooh's favourite food
+HORSE|Racecourse runner
+HOTEL|Fawlty Towers, for one
+HOUSE|Estate agent's sale
+HUMAN|Person
+HUMID|Like the air in a jungle
+IGLOO|House of snow
+IMAGE|Picture
+INDEX|Finger next to the thumb
+INDIA|Taj Mahal's country
+IRISH|Like Guinness
+ISSUE|Magazine edition
+ITALY|Boot-shaped country
+IVORY|Tusk material
+JEANS|Denim trousers
+JELLY|Wobbly party food
+JEWEL|Crown's sparkler
+JUDGE|Bake Off's Paul, for one
+JUICE|Breakfast orange drink
+KAYAK|Boat spelt the same backwards
+KNIFE|Butcher's need
+KNOCK|Start of a doorstep joke
+KOALA|Eucalyptus eater
+LABEL|Clothing tag
+LAGER|Pale beer
+LARGE|T-shirt size
+LAUGH|Comedian's reward
+LAYER|Part of an onion or a cake
+LEMON|Pancake Day fruit
+LEVEL|Video game stage
+LIGHT|Not heavy
+LINEN|Table cloth fabric
+LLAMA|Woolly Peruvian
+LOCAL|From round here
+LORRY|HGV
+LOYAL|Faithful
+LUCKY|Like seven, they say
+LUNCH|Midday meal
+MAGIC|Paul Daniels's skill
+MANGO|Chutney fruit
+MAPLE|Syrup tree
+MARCH|Soldier's walk
+MATCH|Football fixture
+MAYOR|Town's chain wearer
+MEDAL|Olympian's prize
+MELON|Fruit with parma ham
+METAL|Zinc or tin
+METRE|Just over a yard
+MINCE|Festive pie filling
+MODEL|Catwalk worker
+MONEY|Notes and coins
+MONTH|March or May
+MOTEL|Roadside stopover
+MOTOR|Engine
+MOUSE|Computer pointer
+MOUTH|River's end
+MOVIE|Hollywood production
+MUSIC|Food of love, to Shakespeare
+NIECE|Brother's daughter
+NIGHT|Time for stars
+NINTH|Like September in the year
+NOISE|Neighbour's nuisance
+NORTH|Compass needle's direction
+NOVEL|Emma, for one
+NURSE|Hospital worker
+OCEAN|Atlantic or Arctic
+OFFER|Buy one get one free, perhaps
+OLIVE|Martini garnish
+ONION|Tear-jerking vegetable
+OPERA|Tosca or Carmen
+ORBIT|Go round the Earth
+ORGAN|Church instrument
+OTTER|Riverbank swimmer
+PAINT|Decorator's need
+PANDA|Bamboo eater
+PANIC|Mr Mainwaring was told not to do this
+PAPER|Scissors beat it
+PARIS|Eiffel Tower's city
+PARTY|Birthday bash
+PASTA|Penne or fusilli
+PATIO|Barbecue place
+PEACH|Fuzzy fruit
+PEARL|Oyster's treasure
+PEDAL|Cyclist's push
+PENNY|Copper coin
+PERCH|Parrot's place
+PETAL|Flower part
+PHONE|Pocket ringer
+PHOTO|Album picture
+PIANO|Elton John's instrument
+PIECE|Jigsaw bit
+PILOT|Cockpit worker
+PIZZA|Margherita, for one
+PLANE|Heathrow sight
+PLANT|Garden centre purchase
+PLATE|Dinner's place
+POINT|Compass needle's tip
+POLAR|Like an Arctic bear
+POPPY|Remembrance flower
+POUND|Hundred pence
+PRICE|What's on the tag
+PRIDE|Lion family
+PRINT|Finger's mark
+PRISM|Rainbow-making glass
+PRIZE|Raffle winner's reward
+PROOF|Mathematician's demonstration
+PROUD|Like a peacock
+PUPIL|School attender
+PUPPY|Young labrador
+PURSE|Place for loose change
+QUEEN|Most powerful chess piece
+QUICK|Speedy
+QUIET|Library request
+QUILT|Patchwork bed cover
+RADAR|Air traffic controller's screen
+RADIO|Archers medium
+RAVEN|Tower of London bird
+RELAY|Race with a baton
+RIVER|Thames or Tyne
+ROAST|Sunday lunch
+ROBIN|Batman's sidekick
+ROBOT|R2-D2, for one
+ROUND|Drinks order for friends
+ROYAL|Of the king or queen
+RULER|Twelve-inch measurer
+SALAD|Greek or Caesar dish
+SAUCE|Ketchup, for one
+SCALE|Mountaineer's verb
+SCARF|Football fan's neckwear
+SCONE|Cream tea item
+SCORE|Two-one, perhaps
+SEVEN|Number of deadly sins
+SHADE|Parasol's provision
+SHAPE|Square or circle
+SHARK|Jaws, for one
+SHEEP|Insomniac's counted animal
+SHELF|Library book's place
+SHELL|Tortoise's home
+SHIRT|Top with collar and cuffs
+SHORE|Where waves break
+SHOUT|Raise your voice
+SIREN|Ambulance noise
+SKATE|Glide on ice
+SKILL|Juggling, perhaps
+SKIRT|Mini garment
+SLEEP|Bedtime activity
+SLICE|Piece of cake
+SMALL|S on a label
+SMILE|Photographer's request
+SMOKE|Chimney output
+SNAIL|Slow garden pest
+SNAKE|Ladder's partner in a board game
+SOLAR|Of the sun
+SOUTH|Penguin's pole
+SPACE|Astronaut's destination
+SPADE|Sandcastle builder's need
+SPICE|Posh or Scary, for example
+SPOON|Pudding need
+SPORT|Boxing or badminton
+STAGE|Actor's workplace
+STAIR|Step up to bed
+STAMP|Envelope sticker
+STEAK|Meat with peppercorn sauce
+STEAM|Kettle's output
+STEEL|Sheffield's metal
+STONE|Fourteen pounds
+STOOL|Bar seat
+STORK|Baby-delivering bird
+STORM|Thunder and lightning event
+STORY|Bedtime reading
+STOUT|Dark beer
+SUGAR|Tea sweetener
+SWEET|Pudding
+SWORD|Excalibur, for one
+TABLE|Place to dine
+TEETH|Dentist's concern
+THEME|Fancy dress party idea
+THIEF|Stolen goods taker
+THORN|Rose's sharp bit
+THREE|Hat-trick's number
+THUMB|Hitchhiker's need
+TIGER|Striped big cat
+TITLE|Sir or Dame
+TOOTH|Fairy's collection
+TORCH|Light for campers
+TOTAL|Sum
+TOWEL|Pool-side dryer
+TOWER|Pisa's leaner
+TRAIN|King's Cross sight
+TREAT|Trick's alternative
+TRUCK|American lorry
+TRUTH|Dare's partner
+TULIP|Dutch bloom
+UNCLE|Bob, in a saying
+UNDER|Beneath
+VIDEO|YouTube upload
+VIOLA|Slightly larger relative of the violin
+VISIT|Go and see
+VOICE|Singer's asset
+WAIST|Belt's place
+WALES|Snowdonia's country
+WATCH|Wrist timepiece
+WATER|H2O
+WHALE|Moby Dick, for one
+WHEAT|Flour source
+WHEEL|Unicycle's single part
+WHITE|Cue ball colour
+WINDY|Good for kite flying
+WITCH|Macbeth trio member
+WOMAN|Emmeline Pankhurst, for one
+WORLD|Atlas subject
+WRIST|Bracelet's place
+WRITE|Use a pen
+WRONG|Marked with a cross
+YACHT|Millionaire's boat
+YOUNG|Like a kitten
+ZEBRA|Type of road crossing
+AFRICA|Kenya's continent
+ALMOND|Marzipan nut
+ANCHOR|Ship's stopper
+ANIMAL|Muppet drummer
+ANSWER|What you write in this grid
+ANTLER|Stag's horn
+ARCTIC|Polar bear's region
+ARTIST|Monet or Manet
+AUGUST|Bank holiday month
+AUTUMN|Conker season
+BAKERY|Bread shop
+BALLET|Swan Lake, for one
+BANANA|Slippery skinned fruit
+BANKER|City worker
+BARBER|Short back and sides provider
+BASKET|Picnic carrier
+BATTLE|Hastings event
+BEAUTY|Black horse in a novel
+BEETLE|Ladybird, for one
+BICEPS|Arm muscle
+BISHOP|Diagonal mover
+BORDER|Collie's type
+BOTTLE|Message holder at sea
+BOUNCE|Tigger's movement
+BRANCH|Bird's perch
+BREEZE|Light wind
+BRIDGE|Forth crossing
+BRONZE|Third-place medal
+BUBBLE|Squeak's partner
+BUCKET|Spade's beach partner
+BUTLER|Downton's Carson, for one
+BUTTER|Toast spread
+BUTTON|Shirt fastener
+CACTUS|Prickly desert plant
+CAMERA|Photographer's need
+CANARY|Yellow bird once taken down mines
+CANDLE|Birthday cake topper
+CANVAS|Oil painter's surface
+CARBON|Element in diamonds
+CAREER|Working life
+CARPET|Aladdin's transport
+CARROT|Bugs Bunny's snack
+CASINO|Roulette place
+CASTLE|Windsor landmark
+CATTLE|Rancher's herd
+CELERY|Waldorf salad stalk
+CEREAL|Breakfast in a bowl
+CHEESE|Cheddar, for example
+CHERRY|Bakewell tart topper
+CHORUS|Song's repeated part
+CHURCH|Vicar's workplace
+CINEMA|Popcorn place
+CIRCLE|Shape with a radius
+CIRCUS|Big top show
+COFFEE|Latte or espresso
+COLLAR|Dog's neckwear
+COOKIE|American biscuit
+COPPER|Penny's metal
+CORNER|Boxer's place
+COTTON|T-shirt material
+COUSIN|Aunt's child
+CREDIT|Type of card
+CRUISE|Holiday at sea
+CUSTARD|Yellow sauce for crumble
+DAGGER|Cloak's partner
+DANGER|Mouse of cartoon fame
+DECADE|Ten years
+DESERT|Sahara, for one
+DINNER|Evening meal
+DOCTOR|Surgery worker
+DONKEY|Blackpool beach ride
+DRAGON|Saint George's foe
+DRAWER|Sock's place
+EDITOR|Newspaper boss
+EIGHTY|Four score
+ELEVEN|Football team's number
+ENGINE|Thomas the Tank, for one
+ENERGY|What a runner needs
+ESCAPE|Houdini's speciality
+EUROPE|Spain's continent
+EXPERT|Person who really knows
+FABRIC|Tailor's need
+FAMILY|Relatives
+FARMER|Tractor driver
+FATHER|Third Sunday in June honouree
+FLIGHT|Set of stairs
+FLOWER|Florist's sale
+FOREST|Sherwood, for one
+FREEZE|Turn to ice
+FRENCH|Like croissants
+FRIDAY|Crusoe's companion
+FRIDGE|Milk's place
+FRIEND|Ross or Rachel
+FUTURE|Time to come
+GALAXY|Milky Way, for one
+GARAGE|MOT place
+GARDEN|Place for gnomes
+GARLIC|Vampire repellent
+GENIUS|Einstein, for one
+GINGER|Biscuit spice
+GOALIE|Player who wears gloves
+GOBLET|Harry Potter's fiery cup
+GRAVEL|Driveway material
+GROUND|Football stadium
+GUITAR|Brian May's instrument
+HAMMER|Nail hitter
+HAMLET|Prince of Denmark
+HARBOUR|Safe place for boats
+HEALTH|Doctor's concern
+HEAVEN|Seventh place of bliss
+HELMET|Cyclist's head protector
+HERMIT|Crab living in borrowed shells
+HOCKEY|Sport with a stick
+HUNGRY|Ready for lunch
+INSECT|Six-legged creature
+ISLAND|Jersey or Guernsey
+JACKET|Type of baked potato
+JERSEY|Channel island or jumper
+JIGSAW|Puzzle in pieces
+JOCKEY|Frankie Dettori, for one
+JUMPER|Knitted Christmas wear
+JUNGLE|Tarzan's home
+KENNEL|Dog's house
+KETTLE|Tea-maker's boiler
+KITTEN|Young cat
+LADDER|Window cleaner's need
+LAWYER|Court worker
+LEADER|Person at the front
+LEGEND|King Arthur's story, for one
+LEMONADE|Fizzy citrus drink
+LESSON|School period
+LETTER|A, B or C
+LITTER|Park bin's contents
+LIZARD|Gecko, for one
+LONDON|Big Ben's city
+MAGNET|Fridge door item
+MARBLE|Statue stone
+MARKET|Place for stalls
+MASCOT|Team's lucky character
+MEADOW|Wild flower field
+MEMORY|Elephant's asset
+MIDDLE|Centre
+MIRROR|Snow White's wall item
+MODERN|Up to date
+MONDAY|Start of the working week
+MONKEY|Organ grinder's pet
+MOTHER|March Sunday honouree
+MURDER|Group of crows
+MUSEUM|Dinosaur bones place
+MUSCLE|Bodybuilder's pride
+NAPKIN|Lap protector at dinner
+NATURE|David Attenborough's subject
+NEEDLE|Haystack's hidden item
+NEPHEW|Sister's son
+NORWAY|Land of fjords
+NOTICE|Item on a board
+NUMBER|Bingo caller's cry
+OFFICE|Place for a water cooler
+ORANGE|Marmalade fruit
+ORCHID|Exotic bloom
+OXYGEN|Diver's need
+OYSTER|London travel card
+PALACE|Buckingham residence
+PARADE|Procession through town
+PARROT|Pirate's pet
+PARSNIP|Pale roast root
+PASTRY|Pie's crust
+PEANUT|Butter nut
+PEBBLE|Brighton beach stone
+PENCIL|HB item
+PEOPLE|Folk
+PEPPER|Salt's partner
+PICKLE|Cheese sandwich extra
+PICNIC|Outdoor meal
+PIGEON|Trafalgar Square bird
+PILLOW|Head's rest
+PIRATE|Long John Silver, for one
+PLANET|Mars or Mercury
+POCKET|Snooker table's target
+POETRY|Verse
+POISON|Arsenic, for one
+POLICE|Sting's old band
+POTATO|King Edward, for one
+PRINCE|Cinderella's dancing partner
+PRISON|Dartmoor or Wormwood Scrubs
+PUDDLE|Peppa Pig's jumping place
+PUPPET|Punch or Judy
+PURPLE|Red and blue mixed
+PUZZLE|Sudoku or crossword
+RABBIT|Warren dweller
+RACKET|Tennis player's need
+RAISIN|Dried grape
+RIBBON|Gift wrapper's need
+ROCKET|Bonfire Night flyer
+RUBBER|Pencil mistake remover
+SADDLE|Rider's seat
+SAILOR|Popeye, for one
+SALMON|Pink fish
+SANDAL|Summer shoe
+SATURN|Planet with rings
+SCHOOL|Group of fish
+SCREEN|Laptop part
+SECRET|Something not to tell
+SHADOW|Peter Pan lost his
+SHOWER|Short spell of rain
+SILVER|Second-place medal
+SINGER|Adele, for one
+SISTER|Female sibling
+SPIDER|Web designer
+SPIRIT|Vodka or gin
+SPRING|Season of daffodils
+SQUARE|Trafalgar, for one
+STABLE|Nativity setting
+STATUE|Nelson's likeness, on a column
+STRING|Violin part
+STREET|Coronation, for one
+SUMMER|Season of Wimbledon
+SUNDAY|Day of rest
+SUNSET|Romantic end to the day
+SUPPER|Light evening meal
+SWITCH|Light controller
+TABLET|iPad, for one
+TAILOR|Savile Row worker
+TEAPOT|Mad Hatter's vessel
+TEMPLE|Greek ruin, perhaps
+TENNIS|Andy Murray's game
+THREAD|Needle's need
+THRONE|King's seat
+TICKET|Traffic warden's gift
+TIMBER|Lumberjack's cry
+TISSUE|Sneezer's need
+TOMATO|Ketchup fruit
+TONGUE|Taster in the mouth
+TRAVEL|See the world
+TROPHY|Winner's cup
+TUNNEL|Channel crossing
+TURKEY|Three strikes in a row at bowling
+TURTLE|Ninja of cartoon fame
+VELVET|Soft, plush fabric
+VIOLET|African bloom
+VIOLIN|Nigel Kennedy's instrument
+VOLUME|Remote control button
+VOYAGE|Long trip by sea
+WAITER|Restaurant worker
+WALNUT|Whip-topping nut
+WALRUS|Tusked sea animal
+WARDEN|Traffic officer
+WEALTH|Riches
+WEASEL|"Pop!" goes this animal
+WINDOW|View provider
+WINNER|First past the post
+WINTER|Season of snowmen
+WIZARD|Gandalf, for one
+YELLOW|Booking card's colour
+YOGURT|Greek dairy food
+ZOMBIE|Walking dead character
+ACROBAT|Circus tumbler
+AIRPORT|Gatwick, for one
+AMAZING|Astonishing
+AMERICA|Fifty states
+ANCIENT|Very, very old
+ANTIQUE|Roadshow item
+APRICOT|Orange stone fruit
+ARCHERY|Bullseye sport
+AVOCADO|Trendy toast topper
+AWKWARD|Clumsy or embarrassing
+BALANCE|Tightrope walker's need
+BALCONY|Juliet's place
+BALLOON|Party inflatable
+BANQUET|Lavish feast
+BARGAIN|Shopper's delight
+BATTERY|Remote control's need
+BEDROOM|Place for pyjamas
+BICYCLE|Bradley Wiggins's transport
+BISCUIT|Tea dunker
+BLANKET|Linus's comforter
+BLOSSOM|Cherry tree's spring show
+BOWLING|Sport with pins
+BRACKET|Shelf support
+BROTHER|Liam to Noel
+BUFFALO|Mozzarella source
+BUILDER|Bob, for one
+BURGLAR|House breaker
+CABBAGE|Coleslaw vegetable
+CABINET|Prime minister's team
+CAPTAIN|Armband wearer
+CARAVAN|Towed holiday home
+CARTOON|Tom and Jerry, for one
+CEILING|Sistine Chapel feature
+CENTURY|Hundred runs
+CHAPTER|Novel's section
+CHARIOT|Boadicea's vehicle
+CHEETAH|Fastest land animal
+CHICKEN|Nugget meat
+CHIMNEY|Santa's entrance
+CLARITY|Clearness
+CLIMATE|Greta Thunberg's concern
+COCKPIT|Pilot's place
+COLLEGE|Eton or Balliol
+COMPASS|Hiker's direction finder
+CONCERT|Royal Albert Hall event
+COOKERY|Delia Smith's subject
+COTTAGE|Thatched home, perhaps
+COUNTRY|Dolly Parton's music
+CRICKET|Lord's game
+CROQUET|Lawn game with hoops
+CRYSTAL|Ball for a fortune teller
+CULTURE|Boy George's club
+CUPCAKE|Small iced treat
+CURTAIN|Theatre stage divider
+CUSHION|Snooker table edge
+CUTLERY|Knives and forks
+DENTIST|Drill user
+DESSERT|Tiramisu, for one
+DIAMOND|Girl's best friend
+DISCO|Mirror ball place
+DOLPHIN|Flipper, for one
+DRESSER|Kitchen crockery holder
+DRUMMER|Ringo Starr, for one
+ECLIPSE|Sun-blocking event
+ELASTIC|Waistband material
+EMERALD|Green gem
+EMPEROR|Largest penguin
+ENGLAND|Three Lions team
+EVENING|Time for a gown
+EXPLORE|Do as Columbus did
+FACTORY|Willy Wonka's place
+FASHION|Vogue's subject
+FEATHER|Pillow filler
+FICTION|Library section of stories
+FIREMAN|Sam, for one
+FISHING|Angler's hobby
+FLANNEL|Face washer
+FOREIGN|From abroad
+FORTUNE|Teller's prediction
+FREEDOM|Mandela's long walk destination
+GALLERY|Tate Modern, for one
+GAZELLE|Graceful African antelope
+GIRAFFE|Long-necked animal
+GLACIER|Slow-moving river of ice
+GORILLA|King Kong, for one
+GRAVITY|Newton's discovery
+HAMMOCK|Bed between two trees
+HAMSTER|Wheel runner
+HARVEST|Autumn festival
+HEROINE|Lara Croft, for one
+HISTORY|Subject full of dates
+HOLIDAY|Travel agent's sale
+HUNDRED|C, in Roman numerals
+HUSBAND|Groom, later
+ICEBERG|Titanic's downfall
+IMAGINE|John Lennon hit
+IRELAND|Shamrock's country
+JAMAICA|Usain Bolt's country
+JANUARY|Month of resolutions
+JASMINE|Fragrant climbing plant
+JOURNEY|Trip
+JUGGLER|Multiple ball handler
+JUSTICE|Blindfolded lady with scales
+KETCHUP|Red burger sauce
+KINGDOM|United part of the UK
+KITCHEN|Room with a cooker
+LANTERN|Halloween pumpkin
+LASAGNE|Garfield's favourite food
+LEATHER|Biker's jacket material
+LEOPARD|Spotted cat
+LETTUCE|Iceberg, for one
+LIBRARY|Quiet place for books
+LOBSTER|Pot-caught crustacean
+LUGGAGE|Carousel contents
+MACHINE|Coin-operated device
+MAESTRO|Orchestra leader
+MAMMOTH|Woolly prehistoric beast
+MANSION|Stately home
+MEASURE|Use a ruler
+MERMAID|Ariel, for one
+MESSAGE|Text
+MILLION|One followed by six zeros
+MINERAL|Type of bottled water
+MIRACLE|Water into wine, for one
+MISSION|Tom Cruise's impossible task
+MONSTER|Loch Ness resident
+MORNING|Breakfast time
+MUSTARD|Cluedo colonel
+MYSTERY|Hercule Poirot's challenge
+NATURAL|Not artificial
+NETWORK|Connected computers
+NOTHING|Zilch
+NOVELTY|Fun but short-lived item
+OCTOBER|Halloween month
+OCTOPUS|Eight-armed sea creature
+ORCHARD|Apple-growing place
+OSTRICH|Largest living bird
+OUTSIDE|In the open air
+PACKAGE|Type of holiday
+PADDOCK|Horse's enclosure
+PAINTER|Van Gogh, for one
+PANCAKE|Shrove Tuesday treat
+PANTHER|Pink film character
+PARSLEY|Garnish herb
+PASSION|Fruit or strong feeling
+PATTERN|Dressmaker's guide
+PEACOCK|Bird with a showy tail
+PELICAN|Bird with a big pouch
+PENGUIN|Chocolate biscuit bird
+PENSION|Retired person's income
+PICTURE|It's worth a thousand words
+PILGRIM|Canterbury traveller
+PLASTER|Cut cover
+PLUMBER|Super Mario's trade
+POPCORN|Cinema snack
+POPULAR|Well liked
+PORTRAIT|Mona Lisa, for one
+POSTMAN|Pat, for one
+POTTERY|Stoke-on-Trent speciality
+PRESENT|Now
+PRINTER|Paper-jamming machine
+PROBLEM|Agony aunt's concern
+PROMISE|Word to be kept
+PUDDING|Yorkshire roast extra
+PUMPKIN|Cinderella's coach
+PYRAMID|Giza sight
+QUARTER|Fifteen minutes
+RAILWAY|Children's story setting by E. Nesbit
+RAINBOW|Pot of gold's place
+RECORDS|LPs and singles
+REFEREE|Whistle blower
+RESCUED|Saved
+RHUBARB|Pink crumble filling
+ROOSTER|Dawn crower
+SAILING|Rod Stewart hit
+SANDWICH|BLT, for one
+SAUSAGE|Toad in the hole need
+SCIENCE|Physics or biology
+SEAGULL|Brighton footballer
+SEASIDE|Bucket and spade place
+SERPENT|Garden of Eden tempter
+SILENCE|Golden quietness
+SNOWMAN|Carrot-nosed figure
+SOLDIER|Toast strip for a boiled egg
+SPANISH|Like paella
+SPANNER|Mechanic's tool
+SPARROW|Small brown garden bird
+SPINACH|Popeye's food
+STADIUM|Wembley, for one
+STATION|Paddington Bear's finding place
+STUDENT|University attender
+SUCCESS|Triumph
+SUNBURN|Result of forgetting the lotion
+SURGEON|Theatre worker with a scalpel
+SWALLOW|Summer visitor from Africa
+SWIMMER|Adam Peaty, for one
+TEACHER|Homework setter
+THEATRE|West End attraction
+THIRSTY|Needing a drink
+THUNDER|Lightning's follower
+TOASTER|Kitchen browner
+TORNADO|Dorothy's transport to Oz
+TOURIST|Holiday visitor
+TRACTOR|Farm vehicle
+TRAFFIC|Jam on the roads
+TRAINER|Gym shoe
+TREACLE|Dark sticky pudding syrup
+TRIDENT|Neptune's three-pronged spear
+TROUBLE|Hot water
+TRUMPET|Louis Armstrong's instrument
+TUESDAY|Pancake day
+TWELVES|Dozens
+UNICORN|Scotland's national animal
+UNIFORM|Police officer's clothes
+UMPIRES|Men and women in white coats at Lord's
+VAMPIRE|Dracula, for one
+VANILLA|Plain ice cream flavour
+VEHICLE|Car, van or truck
+VICTORY|V sign's meaning
+VILLAGE|Place with a green
+VILLAIN|Panto baddie
+VINEGAR|Chip shop sprinkling
+VISITOR|Guest
+VOLCANO|Etna, for one
+WARRIOR|Samurai, for one
+WEATHER|Michael Fish's subject
+WEBSITE|Internet place
+WEDDING|Confetti event
+WEEKEND|Saturday and Sunday
+WHISKEY|Jameson, for one
+WHISPER|Speak very softly
+WHISTLE|Kettle's sound
+WITNESS|Court speaker
+WRITING|Author's work
+AIR FORCE|RAF part
+AEROPLANE|Wright brothers' invention
+ADVENTURE|Indiana Jones's experience
+ALPHABET|Twenty-six letters
+AQUARIUM|Fish-watching place
+ASTRONAUT|Tim Peake, for one
+ATHLETICS|Mo Farah's sport
+AUDIENCE|Theatre crowd
+AUSTRALIA|Ashes rivals
+BACKPACK|Hiker's bag
+BALLROOM|Strictly dancing place
+BARBECUE|Burger-cooking event
+BASEBALL|Babe Ruth's sport
+BIRTHDAY|Annual cake day
+BLACKBIRD|Pie ingredient in a nursery rhyme
+BLUEBELL|Woodland spring flower
+BLUEBERRY|Muffin fruit
+BREAKFAST|First meal of the day
+BROCCOLI|Green florets
+BULLDOZER|Earth-moving machine
+BUTTERFLY|Caterpillar, later
+CALENDAR|Advent countdown
+CAMPFIRE|Marshmallow toaster
+CARDIGAN|Buttoned woolly
+CARNIVAL|Notting Hill event
+CATHEDRAL|Saint Paul's, for one
+CELLPHONE|American's mobile
+CHAMPAGNE|Bubbly
+CHAMPION|Title holder
+CHILDREN|Playground users
+CHOCOLATE|Easter egg material
+CHRISTMAS|Season of crackers
+CINNAMON|Bun spice
+CLASSROOM|Teacher's workplace
+COCKTAIL|Mojito, for one
+COMPUTER|Alan Turing's subject
+CORKSCREW|Wine opener
+CROCODILE|Snappy swimmer
+CROISSANT|French breakfast pastry
+CUCUMBER|Pimm's garnish
+CUPBOARD|Old Mother Hubbard's was bare
+CUSTOMER|One who's always right
+DAFFODIL|Yellow Welsh emblem
+DAUGHTER|Cordelia to Lear
+DECEMBER|Advent's month
+DETECTIVE|Sherlock Holmes, for one
+DIAMONDS|Red suit
+DINOSAUR|T. rex, for one
+DISCOVER|Find for the first time
+DOMINOES|Pub game with spots
+DOUGHNUT|Homer Simpson's treat
+DRAGONFLY|Pond-side darting insect
+DUCKLING|Ugly bird of a fairy tale
+EDUCATION|Schooling
+ELECTRIC|Like a Tesla
+ELEPHANT|Trunk owner
+EMERGENCY|Reason to dial 999
+ENVELOPE|Letter holder
+EVEREST|Hillary and Tenzing's climb
+EVERGREEN|Like holly, all year
+EXERCISE|Star jumps, for example
+FESTIVAL|Glastonbury, for one
+FIREPLACE|Christmas stocking's place
+FIREWORK|Catherine wheel, for one
+FLAMINGO|Pink bird on one leg
+FOOTBALL|The beautiful game
+FOOTPRINT|Beach walker's mark
+FOUNTAIN|Trevi, for one
+GARDENER|Monty Don, for one
+GLADIATOR|Russell Crowe film
+GOLDFISH|Bowl swimmer
+GRANDMA|Mum's mum
+GREYHOUND|Racing dog
+GUITARIST|Eric Clapton, for one
+HAMBURGER|Fast food in a bun
+HEADLINE|Front page feature
+HEDGEHOG|Prickly garden visitor
+HOMEWORK|Dog's supposed snack
+HOSPITAL|Casualty setting
+HURRICANE|Snooker's Alex Higgins
+ICE CREAM|Mr Whippy's product
+INTERNET|Tim Berners-Lee's web place
+INVENTOR|James Dyson, for one
+JELLYFISH|Stinging sea creature
+JEWELLERY|Hatton Garden wares
+KANGAROO|Skippy, for one
+KEYBOARD|QWERTY item
+KNITTING|Hobby with needles
+LADYBIRD|Spotted garden beetle
+LANDLORD|Pub boss
+LAVENDER|Purple plant with a calming scent
+LIGHTNING|Flash before the thunder
+LIPSTICK|Make-up on a collar
+LIVERPOOL|The Beatles' city
+MAGAZINE|Hello!, for one
+MAGICIAN|Merlin, for one
+MARATHON|26.2 miles
+MARMALADE|Paddington's favourite sandwich
+MEDICINE|A spoonful of sugar helps it go down
+MIDNIGHT|Cinderella's deadline
+MILKSHAKE|Thick drink through a straw
+MOONLIGHT|Beethoven sonata
+MOSQUITO|Malaria carrier
+MOUNTAIN|Ben Nevis, for one
+MOUSETRAP|Agatha Christie's record-breaking play, with "The"
+MOUSTACHE|Hercule Poirot's facial feature
+MUSHROOM|Portobello, for one
+MUSICIAN|Orchestra member
+NECKLACE|String of pearls
+NEWSPAPER|The Guardian, for one
+NIGHTMARE|Bad dream on Elm Street
+NOTEBOOK|Reporter's need
+NOVEMBER|Bonfire month
+OLYMPICS|Five-ringed event
+OMELETTE|You can't make one without breaking eggs
+ORCHESTRA|Conductor's group
+ORNAMENT|Mantelpiece item
+PAINTING|The Hay Wain, for one
+PALM TREE|Desert island sight
+PANTOMIME|"He's behind you!" show
+PARACHUTE|Skydiver's need
+PARAKEET|Small green parrot
+PASSPORT|Border control need
+PHEASANT|Game bird
+PINEAPPLE|Controversial pizza topping
+PLATYPUS|Duck-billed animal
+POLAR BEAR|White Arctic animal
+POSTCARD|"Wish you were here" item
+PRESIDENT|White House resident
+PRINCESS|Pea-detecting sleeper
+QUESTION|To be or not to be, for one
+RACEHORSE|Red Rum, for one
+RASPBERRY|Rude noise or red fruit
+REINDEER|Rudolph, for one
+SAPPHIRE|Blue gem
+SATURDAY|Match of the Day day
+SAXOPHONE|Lisa Simpson's instrument
+SCARECROW|Worzel Gummidge, for one
+SCISSORS|Rock's victim
+SCORPION|Creature with a sting in its tail
+SCOTLAND|Haggis country
+SCULPTURE|Rodin's art
+SEAHORSE|Small fish that swims upright
+SEPTEMBER|Back-to-school month
+SHOELACE|Something to tie in a bow
+SHOULDER|Parrot's place on a pirate
+SKELETON|Closet secret
+SNOWFLAKE|Unique winter faller
+SOMERSET|Glastonbury's county
+SPAGHETTI|Bolognese need
+SQUIRREL|Acorn hoarder
+STARFISH|Five-armed sea creature
+SUBMARINE|Yellow Beatles vessel
+SUITCASE|Packer's need
+SUNFLOWER|Van Gogh's vase bloom
+SUNSHINE|Morecambe and Wise's bringer
+SURPRISE|Unexpected party
+SWIMMING|Pool activity
+SWORDFISH|Pointy-nosed swimmer
+TELEPHONE|Alexander Graham Bell's invention
+TELESCOPE|Stargazer's need
+THIRTEEN|Baker's dozen
+THURSDAY|Election day
+TOBOGGAN|Snowy hill racer
+TOMORROW|Annie's song about the next day
+TORTOISE|Hare's slow rival
+TREASURE|X marks its spot
+TRIANGLE|Percussion with three sides
+TROMBONE|Brass instrument with a slide
+TROUSERS|Wallace and Gromit's wrong garment
+UMBRELLA|Mary Poppins's transport
+UNIVERSE|Everything there is
+VALENTINE|February card sender
+VEGETABLE|Sprout or swede
+VOLCANIC|Like Iceland's landscape
+WARDROBE|Way into Narnia
+WATERFALL|Niagara, for one
+WEDNESDAY|Addams Family daughter
+WEREWOLF|Full moon howler
+WOODLAND|Bluebell's place
+XYLOPHONE|Instrument with wooden bars
+YESTERDAY|McCartney ballad
+YORKSHIRE|Pudding county
+</script>
+<script>
+/* ENGINE. Builds crosswords from the clue bank. No page code here.
+   Everything is driven by a text seed, so the same date gives the same puzzle on every device.
+   Changing the bank, SIZES or this file changes future puzzles; saved games keep their own copy. */
+const Crossword = (() => {
+  const SIZES = {
+    small: { n: 7, blocks: [2, 6], words: [7, 10] },
+    medium: { n: 9, blocks: [4, 10], words: [12, 17] },
+    large: { n: 13, blocks: [12, 24], words: [26, 36] }
+  };
+  function rng(text) { // text seed -> repeatable random numbers from 0 to 1
+    let h = 1779033703 ^ text.length;
+    for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+    return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  const shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function parseBank(text) {
+    return text.trim().split('\n').map(line => { const [answer, clue] = line.trim().split('|'); return { word: answer.replace(/ /g, ''), clue, parts: answer.split(' ').map(p => p.length) }; });
+  }
+
+  // Words in a grid. open[i] is true for a white square. Null if the shape breaks a crossword rule.
+  function slotsOf(open, n) {
+    const slots = [], inWord = new Uint8Array(n * n);
+    let num = 0;
+    for (let i = 0; i < n * n; i++) {
+      if (!open[i]) continue;
+      const row = Math.floor(i / n), col = i % n; let used = false;
+      for (const dir of ['across', 'down']) {
+        const step = dir === 'across' ? 1 : n, pos = dir === 'across' ? col : row;
+        if (pos && open[i - step]) continue;
+        const cells = []; for (let k = i, p = pos; p < n && open[k]; k += step, p++) cells.push(k);
+        if (cells.length === 1) continue;
+        if (cells.length === 2 || cells.length > 9) return null;
+        if (!used) { num++; used = true; }
+        cells.forEach(k => inWord[k] = 1); slots.push({ num, dir, cells });
+      }
+    }
+    for (let i = 0; i < n * n; i++) if (open[i] && !inWord[i]) return null;
+    // every word must connect to the rest
+    const first = open.indexOf(true), seen = new Set([first]), todo = [first];
+    while (todo.length) { const i = todo.pop(), c = i % n; for (const j of [c ? i - 1 : -1, c < n - 1 ? i + 1 : -1, i - n, i + n]) if (open[j] && !seen.has(j)) { seen.add(j); todo.push(j); } }
+    return seen.size === open.filter(Boolean).length ? slots : null;
+  }
+
+  // British-style lattice: words on alternate lines, extra blocks added in symmetrical pairs.
+  function shape(size, r) {
+    const { n, blocks, words } = SIZES[size];
+    for (let t = 0; t < 4000; t++) {
+      const open = Array.from({ length: n * n }, (_, i) => !(Math.floor(i / n) % 2 && i % n % 2));
+      const want = blocks[0] + Math.floor(r() * (blocks[1] - blocks[0] + 1));
+      for (let b = 0; b < want;) { const i = Math.floor(r() * n * n); if (!open[i]) { b += .1; continue; } open[i] = open[n * n - 1 - i] = false; b += 2; }
+      const slots = slotsOf(open, n);
+      if (slots && slots.length >= words[0] && slots.length <= words[1] && slots.filter(s => s.cells.length === 3).length <= slots.length * .3) return { open, slots };
+    }
+    return null;
+  }
+
+  // Fill the hardest word first, back up when stuck. Counts steps, not time, so it stays repeatable.
+  function fill({ slots }, bank, r, fresh, n) {
+    const byLen = {}, order = shuffle(bank.map((_, i) => i), r).sort((a, b) => fresh(b) - fresh(a));
+    for (const i of order) (byLen[bank[i].word.length] ||= []).push(i);
+    const letters = Array(n * n).fill(''), used = new Set(), pick = Array(slots.length).fill(-1); let steps = 0;
+    const options = s => { const known = s.cells.map((c, k) => [k, letters[c]]).filter(x => x[1]); return (byLen[s.cells.length] || []).filter(i => !used.has(i) && known.every(([k, l]) => bank[i].word[k] === l)); };
+    const go = () => {
+      let best = -1, list = null;
+      for (let s = 0; s < slots.length; s++) if (pick[s] < 0) { const o = options(slots[s]); if (!list || o.length < list.length) { best = s; list = o; } if (!o.length) return false; }
+      if (best < 0) return true;
+      for (const i of list) {
+        if (++steps > 400) return false;
+        const cells = slots[best].cells, before = cells.map(c => letters[c]);
+        cells.forEach((c, k) => letters[c] = bank[i].word[k]); used.add(i); pick[best] = i;
+        if (go()) return true;
+        cells.forEach((c, k) => letters[c] = before[k]); used.delete(i); pick[best] = -1;
+      }
+      return false;
+    };
+    return go() ? pick : null;
+  }
+
+  // turn: every word sits at a fixed point on a wheel, and a daily puzzle tries the words just ahead of
+  // the wheel's pointer first. The pointer moves on each day, which keeps answers from repeating soon.
+  function make(size, seed, bank, turn = null) {
+    const n = SIZES[size].n, at = bank.map(b => rng('deal ' + b.word)());
+    const fresh = i => turn === null ? 0 : -Math.floor((at[i] - turn + 2) % 1 * 24);
+    for (let k = 0; k < 500; k++) {
+      const r = rng(seed + ' ' + size + ' ' + k), s = shape(size, r); if (!s) continue;
+      const pick = fill(s, bank, r, fresh, n); if (!pick) continue;
+      const solution = Array(n * n).fill('');
+      const words = s.slots.map((slot, i) => { const b = bank[pick[i]]; slot.cells.forEach((c, j) => solution[c] = b.word[j]); return { num: slot.num, dir: slot.dir, cells: slot.cells, clue: b.clue, parts: b.parts }; });
+      return { size, n, seed, solution, words, tries: k + 1 };
+    }
+    return null;
+  }
+  const dayNumber = key => { const [y, m, d] = key.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+  const daily = (size, key, bank) => make(size, 'day ' + key, bank, (dayNumber(key) * .382 + Object.keys(SIZES).indexOf(size) / 3) % 1);
+  return { SIZES, parseBank, slotsOf, make, daily, dayNumber };
+})();
+</script><script>
+/* PAGE. Draws the puzzle, turns keys and taps into moves, and saves as you go. */
+{
+const FIRST_DAY = '2026-01-01'; // the calendar goes back this far
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('games_crossword_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('games_crossword_' + k, JSON.stringify(v)); } catch { /* private window: play on without saving */ } },
+  tidy() { try { const old = Object.keys(localStorage).filter(k => k.startsWith('games_crossword_game_')); if (old.length > 60) old.map(k => [JSON.parse(localStorage[k]).at || 0, k]).sort((a, b) => a[0] - b[0]).slice(0, -60).forEach(x => localStorage.removeItem(x[1])); } catch { /* same */ } }
+};
+const bank = Crossword.parseBank($('clue-bank').textContent);
+const SIZES = Object.keys(Crossword.SIZES), Cap = s => s[0].toUpperCase() + s.slice(1);
+const keyOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => keyOf(new Date());
+const shift = (k, n) => { const d = dateOf(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const nice = k => dateOf(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const mmss = ms => { const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return (m > 59 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+let toastT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3200); };
+
+/* ---- sound: short plucks whose pitch climbs along the word ---- */
+let soundOn = store.get('sound', true), ac = null;
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+function tone(semi, { at = 0, len = .16, vol = .16, type = 'triangle' } = {}) {
+  if (!soundOn) return;
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = 392 * 2 ** (semi / 12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02);
+  } catch { /* no audio here */ }
+}
+const sfx = {
+  type: p => { tone(SCALE[p % 10]); tone(SCALE[p % 10] + 12, { vol: .04, len: .05, type: 'square' }); },
+  move: () => tone(-5, { vol: .045, len: .05, type: 'sine' }),
+  clear: () => tone(-10, { vol: .12, len: .1 }),
+  edge: () => tone(-22, { vol: .16, len: .09 }),
+  word: () => [7, 12, 16].forEach((s, i) => tone(s, { at: .05 + i * .055, vol: .1, len: .3 })),
+  wrong: () => { tone(-9, { vol: .16, len: .16 }); tone(-13, { at: .1, vol: .16, len: .26 }); },
+  right: () => { tone(9, { vol: .1 }); tone(16, { at: .07, vol: .1, len: .3 }); },
+  shown: () => tone(2, { vol: .12, len: .3, type: 'sine' }),
+  win: () => [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => { tone(s, { at: i * .09, vol: .15, len: .55 }); tone(s - 12, { at: i * .09, vol: .07, len: .5, type: 'sine' }); })
+};
+const buzz = p => { try { if (touch) navigator.vibrate?.(p); } catch { /* not allowed */ } };
+
+/* ---- state ---- */
+let touch = store.get('keys', matchMedia('(hover:none)').matches), auto = store.get('auto', false);
+let size = store.get('size', 'small'); if (!SIZES.includes(size)) size = 'small';
+let day = today(), extra = null; // extra holds the seed of a random puzzle
+let wins = store.get('wins', {}); // "2026-12-28-small": {ms, help, on}
+let P, G, cells = [], at = {}, history = [], jump = null, paused = false, released = false, lastTick = 0, busy = false, wasToday = today();
+const slot = () => (extra || day) + '-' + size;
+const word = () => P.words[at[G.dir][G.cur]];
+const locked = i => G.flag[i] === 'ok' || G.flag[i] === 'shown';
+const filled = w => w.cells.every(c => G.fill[c]);
+const save = () => { G.at = Date.now(); store.set('game_' + slot(), G); };
+
+function load() {
+  closeMenus(); busy = true; paused = false; history = []; jump = null; $('done').hidden = true;
+  store.set('size', size); drawTools();
+  $('clueText').innerHTML = '<span></span><span>Setting the grid…</span>';
+  const mine = slot();
+  setTimeout(() => { // lets the message paint first: a large grid can take a moment on a phone
+    if (mine !== slot()) return;
+    G = store.get('game_' + mine, null);
+    if (!G?.puzzle?.words) {
+      const puzzle = extra ? Crossword.make(size, extra, bank) : Crossword.daily(size, day, bank);
+      G = { puzzle, fill: puzzle.solution.map(() => ''), flag: puzzle.solution.map(() => ''), ms: 0, help: 0, cur: puzzle.words[0].cells[0], dir: puzzle.words[0].dir, done: false };
+    }
+    P = G.puzzle; at = { across: {}, down: {} }; P.words.forEach((w, i) => w.cells.forEach(c => at[w.dir][c] = i));
+    busy = false; build(); draw(); if (G.done) showDone(); focusBoard();
+  }, 20);
+}
+
+/* ---- drawing ---- */
+function build() {
+  const nums = {}; P.words.forEach(w => nums[w.cells[0]] = w.num);
+  $('cells').style.setProperty('--n', P.n);
+  $('cells').innerHTML = P.solution.map((s, i) => s ? `<div class="c" data-i="${i}">${nums[i] ? `<i>${nums[i]}</i>` : ''}<b></b></div>` : '<span></span>').join('');
+  cells = []; document.querySelectorAll('.c').forEach(e => cells[e.dataset.i] = e);
+  for (const dir of ['across', 'down']) $(dir).innerHTML = P.words.map((w, i) => w.dir === dir ? `<li><button data-w="${i}" tabindex="-1"><span>${w.num}</span><span>${esc(w.clue)} (${w.parts.join(',')})</span></button></li>` : '').join('');
+}
+let shownWord = -1;
+function draw() {
+  if (busy) return;
+  const wi = at[G.dir][G.cur], w = P.words[wi], ci = at[G.dir === 'across' ? 'down' : 'across'][G.cur];
+  cells.forEach((e, i) => {
+    e.lastChild.textContent = G.fill[i];
+    e.className = 'c' + (w.cells.includes(i) ? ' in' : '') + (i === G.cur && !G.done ? ' on' : '') + (G.flag[i] ? ' ' + G.flag[i] : '') + (G.done ? ' win' : '');
+  });
+  document.querySelectorAll('.lists button').forEach(b => { const i = +b.dataset.w; b.className = i === wi ? 'now' : (filled(P.words[i]) ? 'full' : '') + (i === ci ? ' cross' : ''); });
+  if (shownWord !== wi + slot()) {
+    shownWord = wi + slot();
+    $('clueText').innerHTML = `<span class="num">${w.num}${w.dir === 'across' ? 'A' : 'D'}</span><span>${esc(w.clue)} <small>(${w.parts.join(',')})</small></span>`;
+    anim($('clueText').lastChild, 'slide .16s ease-out');
+    const b = document.querySelector('.lists .now'), ol = b.closest('ol'); // scrolls the list, never the page
+    if (ol.scrollHeight > ol.clientHeight) { const y = b.parentNode.offsetTop - ol.offsetTop; if (y < ol.scrollTop || y + b.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTo({ top: y - ol.clientHeight / 2 }); }
+  }
+  $('say').textContent = `${w.num} ${w.dir}, ${w.clue}, square ${w.cells.indexOf(G.cur) + 1} of ${w.cells.length}, ${G.fill[G.cur] || 'blank'}${G.flag[G.cur] === 'bad' ? ', wrong' : ''}`;
+  drawTools();
+}
+const TICK = '<svg viewBox="0 0 16 16"><path d="m2.5 8.5 3.5 4 7.5-9"/></svg>';
+function drawTools() {
+  $('sizes').innerHTML = SIZES.map(s => `<button data-size="${s}" aria-label="${Cap(s)}${!extra && wins[day + '-' + s] ? ', solved' : ''}" aria-pressed="${s === size}"><span class="long">${Cap(s)}</span><span class="short" aria-hidden="true">${Cap(s)[0]}</span>${!extra && wins[day + '-' + s] ? TICK : ''}</button>`).join('');
+  $('day').textContent = extra ? 'Extra' : day === today() ? 'Today' : innerWidth < 561 ? nice(day).replace(/^\w+,? /, '') : nice(day);
+  $('newer').disabled = !extra && day >= today(); $('older').disabled = !extra && day <= FIRST_DAY;
+  $('checkBtn').disabled = $('revealBtn').disabled = busy || G.done || paused;
+  $('clue').hidden = !busy && G.done; $('keys').hidden = !touch || (!busy && G.done);
+  $('app').classList.toggle('touch', touch); drawClock();
+}
+const drawClock = () => { $('clock').textContent = paused ? 'Paused' : mmss(busy ? 0 : G.ms); $('clock').setAttribute('aria-label', (paused ? 'Carry on, ' : 'Pause, ') + mmss(busy ? 0 : G.ms)); };
+function anim(e, css) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = css; }
+const ripple = w => w.cells.forEach((c, k) => anim(cells[c], `ripple .34s ${k * 32}ms ease-out`));
+
+/* ---- moving ---- */
+function goTo(i, dir = G.dir) { jump = null; if (at[dir][i] === undefined) dir = dir === 'across' ? 'down' : 'across'; G.cur = i; G.dir = dir; draw(); }
+function goWord(wi, quiet) { const w = P.words[wi]; goTo(w.cells.find(c => !G.fill[c]) ?? w.cells.find(c => G.flag[c] === 'bad') ?? w.cells[0], w.dir); if (!quiet) sfx.move(); }
+function stepWord(by) { const n = P.words.length; goWord((at[G.dir][G.cur] + by + n) % n); }
+const nextGap = () => { const n = P.words.length, from = at[G.dir][G.cur]; for (let k = 1; k < n; k++) if (!filled(P.words[(from + k) % n])) return (from + k) % n; return -1; };
+function turn() { const other = G.dir === 'across' ? 'down' : 'across'; if (at[other][G.cur] === undefined) return edge(0, 0); G.dir = other; jump = null; draw(); sfx.move(); }
+function edge(dx, dy) { const e = cells[G.cur]; e.style.setProperty('--dx', dx); e.style.setProperty('--dy', dy); anim(e, dx || dy ? 'bump .16s' : 'shake .22s'); sfx.edge(); }
+function arrow(dx, dy) {
+  const dir = dx ? 'across' : 'down';
+  if (dir !== G.dir && at[dir][G.cur] !== undefined) return turn();
+  let x = G.cur % P.n + dx, y = Math.floor(G.cur / P.n) + dy;
+  while (x >= 0 && y >= 0 && x < P.n && y < P.n) { const i = y * P.n + x; if (P.solution[i]) { goTo(i, dir); return sfx.move(); } x += dx; y += dy; }
+  edge(dx, dy);
+}
+
+/* ---- typing ---- */
+const remember = list => { history.push({ was: list.map(i => [i, G.fill[i], G.flag[i]]), cur: G.cur, dir: G.dir }); if (history.length > 300) history.shift(); };
+function put(ch) {
+  if (busy || G.done || paused) return;
+  const w = word(), i = G.cur, p = w.cells.indexOf(i), before = new Set(P.words.filter(filled)), had = G.fill[i]; let landed = i;
+  jump = null;
+  if (locked(i)) anim(cells[i], 'shake .22s');
+  else {
+    remember([i]); G.fill[i] = ch; G.flag[i] = '';
+    if (auto) { if (ch === P.solution[i]) G.flag[i] = 'ok'; else { G.flag[i] = 'bad'; G.help++; } }
+  }
+  const made = P.words.filter(v => filled(v) && !before.has(v));
+  const gap = had ? undefined : w.cells.slice(p + 1).find(c => !G.fill[c]) ?? w.cells.find(c => !G.fill[c]);
+  if (gap !== undefined) G.cur = gap;
+  else if (made.includes(w) || (had && p === w.cells.length - 1 && filled(w))) { const n = nextGap(); if (n >= 0) { const from = { cur: i, dir: G.dir }; goWord(n, true); jump = from; } }
+  else if (p < w.cells.length - 1) G.cur = w.cells[p + 1];
+  draw(); anim(cells[landed].lastChild, 'pop .2s ease-out'); buzz(8);
+  if (G.flag[i] === 'bad') { sfx.wrong(); anim(cells[i], 'shake .22s'); } else sfx.type(p);
+  if (made.length) { made.forEach(ripple); }
+  if (P.solution.every((s, k) => !s || G.fill[k])) finish(i); else if (made.length && G.flag[i] !== 'bad') sfx.word();
+  save();
+}
+function rub(stay) {
+  if (busy || G.done || paused) return;
+  if (jump && !stay) { G.cur = jump.cur; G.dir = jump.dir; jump = null; } // straight after an automatic move, go back to the letter just typed
+  else if (!stay && (!G.fill[G.cur] || locked(G.cur))) { const w = word(), p = w.cells.indexOf(G.cur); if (!p) return edge(w.dir === 'across' ? -1 : 0, w.dir === 'down' ? -1 : 0); G.cur = w.cells[p - 1]; }
+  if (G.fill[G.cur] && !locked(G.cur)) { remember([G.cur]); G.fill[G.cur] = ''; G.flag[G.cur] = ''; }
+  draw(); sfx.clear(); buzz(5); save();
+}
+function undo() {
+  if (busy || G.done || paused) return; const h = history.pop(); if (!h) return toast('Nothing to undo');
+  h.was.forEach(([i, f, g]) => { if (!locked(i)) { G.fill[i] = f; G.flag[i] = g; } }); G.cur = h.cur; G.dir = h.dir; jump = null; draw(); sfx.clear(); save();
+}
+
+/* ---- check and reveal ---- */
+const scope = what => what === 'letter' ? [G.cur] : what === 'word' ? word().cells : P.solution.map((s, i) => s ? i : -1).filter(i => i >= 0);
+function check(what) {
+  const list = scope(what).filter(i => G.fill[i] && !locked(i)); if (!list.length) return toast(scope(what).some(i => G.fill[i]) ? 'Already checked' : 'Nothing to check yet');
+  G.help++; const bad = list.filter(i => G.fill[i] !== P.solution[i]);
+  list.forEach(i => G.flag[i] = G.fill[i] === P.solution[i] ? 'ok' : 'bad'); draw();
+  bad.forEach(i => anim(cells[i], 'shake .3s')); if (!bad.length) list.forEach((c, k) => anim(cells[c], `ripple .34s ${Math.min(k * 24, 500)}ms ease-out`));
+  bad.length ? sfx.wrong() : sfx.right(); toast(bad.length ? bad.length + (bad.length === 1 ? ' letter is' : ' letters are') + ' wrong' : what === 'letter' ? 'That letter is right' : 'All right so far'); save();
+}
+function reveal(what) {
+  const list = scope(what).filter(i => !locked(i)); if (!list.length) return toast('Nothing left to reveal here');
+  G.help++; if (what === 'grid') G.gaveUp = true; jump = null;
+  list.forEach(i => { G.flag[i] = G.fill[i] === P.solution[i] ? 'ok' : 'shown'; G.fill[i] = P.solution[i]; });
+  draw(); list.forEach((c, k) => anim(cells[c], `flip .4s ${Math.min(k * 40, 800)}ms`)); sfx.shown();
+  if (P.solution.every((s, k) => !s || G.fill[k])) finish(G.cur); save();
+}
+
+/* ---- finishing ---- */
+function finish(from) {
+  const wrong = P.solution.filter((s, i) => s && G.fill[i] !== s).length;
+  if (wrong) { sfx.wrong(); return toast(`Grid full, but ${wrong === 1 ? 'one letter is' : wrong + ' letters are'} wrong`); }
+  G.done = true; jump = null;
+  if (!G.gaveUp && !extra) { if (!wins[slot()]) wins[slot()] = { ms: Math.round(G.ms), help: G.help, on: today() }; store.set('wins', wins); }
+  save(); const id = slot(); draw();
+  if (G.gaveUp) return showDone();
+  const fx = from % P.n, fy = Math.floor(from / P.n);
+  cells.forEach((e, i) => anim(e, `flip .5s ${Math.hypot(i % P.n - fx, Math.floor(i / P.n) - fy) * 75}ms both ease-out`));
+  sfx.win(); buzz([20, 40, 20, 40, 60]); setTimeout(() => { if (id === slot() && G.done) showDone(true); }, 900);
+}
+function streak() { const on = new Set(Object.entries(wins).filter(([k, w]) => k.slice(0, 10) === w.on).map(x => x[1].on)); let d = today(), n = 0; if (!on.has(d)) d = shift(d, -1); while (on.has(d)) { n++; d = shift(d, -1); } return n; }
+function showDone(fresh) {
+  const left = extra ? [] : SIZES.filter(s => !wins[day + '-' + s] && s !== size), s = streak();
+  const how = G.gaveUp ? 'Revealed grids do not count towards your streak.' : (G.help ? `You used check or reveal ${G.help === 1 ? 'once' : G.help + ' times'}.` : 'No checks and no reveals.') + (!extra && day === today() && s > 1 ? ` That is ${s} days in a row.` : '');
+  $('done').innerHTML = `<h2>${G.gaveUp ? 'Here are the answers' : 'Solved in ' + mmss(G.ms)}</h2><p>${how}</p><div class="row">${left.length ? `<button data-size="${left[0]}">Play ${left[0]}</button>` : '<button data-extra>Play an extra puzzle</button>'}${G.gaveUp ? '' : '<button class="x" data-share>Copy result</button>'}</div>`;
+  $('done').hidden = false; if (fresh) anim($('done'), 'pop .35s var(--ease)');
+}
+function share() {
+  const text = `Daily crossword, ${extra ? 'extra' : nice(day)}, ${size}: solved in ${mmss(G.ms)}${G.help ? '' : ' with no help'}`;
+  Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => toast('Result copied'), () => toast(text));
+}
+
+/* ---- timer: runs only while the grid is in view and unfinished ---- */
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(now - lastTick, 1000); lastTick = now;
+  if (!busy && !paused && !G.done && !document.hidden && !document.querySelector('dialog[open]') && G.fill.some(Boolean)) { G.ms += dt; drawClock(); }
+  if (wasToday !== today()) { wasToday = today(); drawTools(); toast('New puzzles are ready'); }
+}, 250);
+addEventListener('pagehide', () => { if (!busy && G.fill.some(Boolean)) save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !busy && G.fill.some(Boolean)) save(); });
+function pause(on = !paused) { if (busy || G.done) return; paused = on; $('cells').style.filter = on ? 'blur(14px)' : ''; $('clueText').style.visibility = on ? 'hidden' : ''; document.querySelector('.lists').style.visibility = on ? 'hidden' : ''; drawTools(); if (!on) focusBoard(); }
+
+/* ---- calendar ---- */
+let month = null;
+function drawDays() {
+  const [y, m] = month, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+  const mine = Object.entries(wins), best = mine.filter(([k]) => k.endsWith(size)).map(x => x[1].ms).sort((a, b) => a - b)[0];
+  $('figs').innerHTML = `<div><b class="num">${streak()}</b>day streak</div><div><b class="num">${mine.length}</b>solved</div><div><b class="num">${best ? mmss(best) : '–'}</b>best ${size}</div>`;
+  $('mName').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  $('mPrev').disabled = keyOf(first) <= FIRST_DAY; $('mNext').disabled = keyOf(new Date(y, m + 1, 1)) > today();
+  $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(lead) + Array.from({ length: n }, (_, i) => {
+    const k = keyOf(new Date(y, m, i + 1)); return `<button data-day="${k}" ${k > today() ? 'disabled' : ''} ${k === day && !extra ? 'aria-current="date"' : ''} aria-label="${nice(k)}, ${SIZES.filter(s => wins[k + '-' + s]).length} of 3 solved">${i + 1}<em>${SIZES.map(s => `<i class="${wins[k + '-' + s] ? 'y' : ''}"></i>`).join('')}</em></button>`;
+  }).join('');
+}
+
+/* ---- buttons ---- */
+const focusBoard = () => { released = false; $('board').focus({ preventScroll: true }); idle(); };
+const typing = () => document.activeElement === $('board') || (document.activeElement === document.body && !released);
+const idle = () => $('board').classList.toggle('idle', !typing() && !touch);
+document.addEventListener('focusin', idle); document.addEventListener('focusout', () => setTimeout(idle));
+const closeMenus = () => { document.querySelectorAll('.menu>div').forEach(d => { d.hidden = true; d.previousElementSibling.setAttribute('aria-expanded', false); }); $('revealBtn').parentNode.querySelector('[data-reveal=grid]').textContent = 'Whole grid'; };
+const open = id => { closeMenus(); $(id).showModal(); };
+const playExtra = () => { extra = 'x' + Math.random().toString(36).slice(2, 9); load(); };
+const setDay = k => { extra = null; day = k; load(); };
+const ICON = { on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>' };
+const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+function drawHeader() {
+  const dark = siteTheme.get() === 'dark';
+  $('sound').innerHTML = svg(soundOn ? ICON.on : ICON.off); $('sound').title = `Sound ${soundOn ? 'on' : 'off'} (M)`; $('sound').setAttribute('aria-label', 'Sound'); $('sound').setAttribute('aria-pressed', soundOn);
+  $('look').innerHTML = svg(dark ? ICON.dark : ICON.light); $('look').title = 'Light or dark (L)'; $('look').setAttribute('aria-label', dark ? 'Switch to light' : 'Switch to dark');
+}
+const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.right(); };
+const flipLook = siteTheme.toggle; siteTheme.subscribe(drawHeader);
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'), d = b?.dataset;
+  if (!e.target.closest('.menu')) closeMenus();
+  if (!b || b.disabled) { if (e.target.tagName === 'DIALOG') e.target.close(); return; }
+  if (d.close !== undefined) return b.closest('dialog').close();
+  if (d.size) { size = d.size; return load(); }
+  if (d.extra !== undefined || b.id === 'extra') { $('days').close(); return playExtra(); }
+  if (d.day) { $('days').close(); return setDay(d.day); }
+  if (d.share !== undefined) return share();
+  if (d.w && !busy) { goWord(+d.w); if (innerWidth <= 900) $('play').scrollIntoView({ block: 'start' }); return focusBoard(); }
+  if (d.check) { closeMenus(); check(d.check); return focusBoard(); }
+  if (d.reveal) {
+    if (d.reveal === 'grid' && b.textContent !== 'Sure? Show all') { b.textContent = 'Sure? Show all'; return; }
+    closeMenus(); reveal(d.reveal); return focusBoard();
+  }
+  if (b.parentNode.className === 'menu') { const m = b.nextElementSibling, was = m.hidden; closeMenus(); m.hidden = !was; b.setAttribute('aria-expanded', was); return; }
+  if (d.key) { if (!e.detail) press(d.key); return; } // taps act on pointerdown; this is for assistive clicks
+  switch (b.id) {
+    case 'sound': return flipSound();
+    case 'look': return flipLook();
+    case 'helpBtn': return open('help');
+    case 'clock': return pause();
+    case 'older': return setDay(extra ? day : shift(day, -1));
+    case 'newer': return setDay(extra ? day : shift(day, 1));
+    case 'day': { const t = dateOf(day); month = [t.getFullYear(), t.getMonth()]; drawDays(); return open('days'); }
+    case 'mPrev': case 'mNext': { const t = new Date(month[0], month[1] + (b.id === 'mNext' ? 1 : -1), 1); month = [t.getFullYear(), t.getMonth()]; return drawDays(); }
+  }
+  if (busy || paused) return;
+  if (b.id === 'prev') { stepWord(-1); focusBoard(); } if (b.id === 'next') { stepWord(1); focusBoard(); } if (b.id === 'clueText') { turn(); focusBoard(); }
+});
+$('board').addEventListener('pointerdown', e => {
+  if (e.button) return; if (paused) { e.preventDefault(); return pause(false); }
+  const c = e.target.closest('.c'); if (!c || busy) return; e.preventDefault(); focusBoard();
+  const i = +c.dataset.i; if (i === G.cur) turn(); else { goTo(i); sfx.move(); }
+});
+
+/* ---- on-screen keys ---- */
+$('keys').innerHTML = ['QWERTYUIOP', 'ASDFGHJKL', '<ZXCVBNM>'].map(r => '<div>' + [...r].map(k => k === '<' ? '<button class="wide" data-key="turn" aria-label="Switch between across and down"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></button>' : k === '>' ? '<button class="wide" data-key="rub" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg></button>' : `<button data-key="${k}">${k}</button>`).join('') + '</div>').join('');
+function press(k) { if (busy || paused) return; k === 'rub' ? rub() : k === 'turn' ? turn() : put(k); }
+let holdT; const letGo = () => { clearTimeout(holdT); document.querySelectorAll('.hit').forEach(b => b.classList.remove('hit')); };
+$('keys').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return; e.preventDefault(); letGo(); b.classList.add('hit'); press(b.dataset.key);
+  if (b.dataset.key === 'rub') { const again = () => { press('rub'); holdT = setTimeout(again, 110); }; holdT = setTimeout(again, 420); } // hold to keep deleting
+});
+for (const x of ['pointerup', 'pointercancel']) addEventListener(x, () => setTimeout(letGo, 70));
+addEventListener('blur', letGo);
+
+/* ---- keyboard ---- */
+document.addEventListener('keydown', e => {
+  const modal = document.querySelector('dialog[open]'), k = e.key;
+  if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyM' || e.code === 'KeyL')) { e.preventDefault(); return e.code === 'KeyM' ? flipSound() : flipLook(); }
+  if (k === '?') { e.preventDefault(); return modal ? modal.close() : open('help'); }
+  const here = !modal && !busy && !paused && typing();
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && here) { e.preventDefault(); return undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'Escape' && !modal) { const m = document.querySelector('.menu>div:not([hidden])'); if (m) { closeMenus(); m.previousElementSibling.focus(); return; } released = true; $('board').blur(); return idle(); }
+  if (here) {
+    const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    let used = true;
+    if (arrows[k]) arrow(...arrows[k]);
+    else if (k === 'Tab' || k === 'Enter') { if (G.done) used = false; else stepWord(e.shiftKey ? -1 : 1); }
+    else if (k === ' ') { if (!e.repeat) turn(); }
+    else if (k === 'Home') { goTo(word().cells[0]); sfx.move(); }
+    else if (k === 'End') { goTo(word().cells.at(-1)); sfx.move(); }
+    else if (k === 'Backspace') rub();
+    else if (k === 'Delete') rub(true);
+    else if (/^[a-z]$/i.test(k) && !G.done) { if (!e.repeat) put(k.toUpperCase()); }
+    else used = false;
+    if (used) return e.preventDefault();
+  }
+  if (e.repeat || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox') return;
+  if (k === 'm' || k === 'M') flipSound(); if (k === 'l' || k === 'L') flipLook();
+});
+for (const id of ['help', 'days']) $(id).addEventListener('close', () => { if (!busy) focusBoard(); });
+$('optAuto').checked = auto; $('optAuto').onchange = e => { auto = e.target.checked; store.set('auto', auto); };
+$('optKeys').checked = touch; $('optKeys').onchange = e => { touch = e.target.checked; store.set('keys', touch); drawTools(); };
+
+store.tidy(); drawHeader(); load();
+}
+</script></body></html>
