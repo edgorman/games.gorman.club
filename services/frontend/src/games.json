@@ -34,5 +34,11 @@
     "title": "Letter Rip",
     "description": "Find the daily five-letter word in six guesses.",
     "live": true
+  },
+  {
+    "slug": "crossword",
+    "title": "Daily crossword",
+    "description": "Three new crosswords every day: small, medium and large.",
+    "live": true
   }
 ]
