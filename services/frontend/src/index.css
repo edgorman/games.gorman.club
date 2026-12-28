@@ -84,6 +84,51 @@ a {
   padding: var(--s-5) 0;
 }
 
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+.controls input {
+  flex: 1 1 240px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 var(--s-4);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  font: inherit;
+}
+.controls input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.views {
+  display: flex;
+  flex: 0 1 auto;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+}
+.views button {
+  height: 40px;
+  padding: 0 var(--s-4);
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: var(--r-full);
+  font: inherit;
+  cursor: pointer;
+}
+.views button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--ink);
+  font-weight: 700;
+}
+
 .games {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
@@ -93,6 +138,7 @@ a {
   list-style: none;
 }
 .games li {
+  position: relative;
   display: grid;
 }
 .game-card {
@@ -106,6 +152,36 @@ a {
   background: var(--field);
   border-radius: var(--r-l);
   text-decoration: none;
+}
+.game-card h2 {
+  padding-right: 36px;
+}
+.favourite {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--on-field);
+  background: none;
+  border: 0;
+  border-radius: var(--r-full);
+  cursor: pointer;
+}
+.favourite:hover {
+  background: color-mix(in srgb, var(--on-field) 14%, transparent);
+}
+.favourite svg {
+  fill: none;
+}
+.favourite[aria-pressed='true'] {
+  color: var(--accent);
+}
+.favourite[aria-pressed='true'] svg {
+  fill: currentColor;
 }
 a.game-card:hover {
   box-shadow: var(--shadow-2);
