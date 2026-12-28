@@ -187,10 +187,11 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
   function find(x, y) {
     if (!group) return null;
     const spots = Object.entries(group.points).map(([id, [lon, lat, r]]) => { const [a, b, z] = put(arrow(lon, lat)); return { id, d: z > 0 ? Math.hypot(a - x, b - y) : 1e9, small: r * RAD * k < dot() }; });
-    const near = spots.filter(s => s.small && s.d < 18).sort((a, b) => a.d - b.d)[0]; if (near) return near.id;
-    const at = under(x, y); if (!at) return null; at[0] = ((at[0] + 540) % 360 + 360) % 360 - 180;
+    const near = spots.filter(s => s.small && s.d < 18).sort((a, b) => a.d - b.d)[0]?.id;
+    const at = under(x, y); if (!at) return near || null; at[0] = ((at[0] + 540) % 360 + 360) % 360 - 180;
     const inside = ({ flat }) => { let is = false; for (let i = 0, j = flat.length - 1; i < flat.length; j = i++) { const [a, b] = flat[i], [m, n] = flat[j]; if (b > at[1] !== n > at[1] && at[0] < (m - a) * (at[1] - b) / (n - b) + a) is = !is; } return is; };
-    return group.places.find(s => s.rings.filter(inside).length % 2)?.id || null;
+    const on = group.places.find(s => s.rings.filter(inside).length % 2)?.id;
+    return near && (state(near) || !state(on)) ? near : on || null; // a dot not named yet doesn't hide a named place beside it
   }
   const mid = () => { const all = [...fingers.values()]; return [all.reduce((s, q) => s + q[0], 0) / all.length, all.reduce((s, q) => s + q[1], 0) / all.length, all.length > 1 ? Math.hypot(all[0][0] - all[1][0], all[0][1] - all[1][1]) : 0]; };
   const hold = () => { from = mid(); trail = []; };
