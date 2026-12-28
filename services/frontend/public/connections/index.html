@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sort It Out · Gorman Club Games</title>
+<meta name="description" content="Sort sixteen words into four groups of four. A new puzzle every day.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+
+/* ---- shared stats and share box (results.js) ---- */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
+.nums b{display:block;font:800 28px/1.1 var(--font-display)}
+.bars{display:grid;gap:5px;width:100%}
+.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
+.bars .on i{background:var(--accent);color:var(--on-accent)}
+.share-box .in{display:grid;gap:16px}
+.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+
+/* ---- Sort It Out: its own colours, then the page ---- */
+:root{--field:light-dark(#646d17,#2e3410);--field-deep:light-dark(#454c0e,#1c2008);--accent:#d9c5ff;--on-accent:#22124a;
+  --tile:light-dark(#ffffff,#4b5421);--tile-ink:light-dark(#1d2106,#ffffff);--tile-edge:light-dark(#3b410c,#171a06);
+  --g0:#ffdc5c;--g1:#86e3a1;--g2:#94c5ff;--g3:#ff9f9b;--g-ink:#191a08}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.num{font-family:var(--font-display);font-weight:800;line-height:1.1}
+.num{font-variant-numeric:tabular-nums}
+button,a.btn{font:700 16px/1.2 var(--font-body);min-height:44px;padding:0 var(--s-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:hover{background:var(--surface-2)}button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default}
+.go,.go:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+:focus-visible{outline:3px solid light-dark(#646d17,var(--accent));outline-offset:2px}
+.play :focus-visible{outline-color:#fff}
+kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+#app{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;align-items:center;gap:4px;height:56px;padding:0 10px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;padding-left:8px;white-space:nowrap}header .sp{flex:1}
+header button,header a.btn{background:none;border-color:transparent;padding:0 11px}
+
+.play{background:var(--field);color:#fff;padding:var(--s-4);display:grid;grid-template-columns:min(100%,680px);justify-content:center;align-content:center;gap:var(--s-4)}
+.play button:not(.t){background:#0000;border-color:#fff7;color:#fff}.play button:not(.t):hover{background:#fff2}
+.play .go:not(.t),.play .go:not(.t):hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tools{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.seg{display:flex;background:var(--field-deep);border-radius:var(--r-m);padding:3px}
+.play .seg button{border:0;padding:0 16px;border-radius:11px}
+.play .seg button[aria-pressed=true],.play .seg button[aria-pressed=true]:hover{background:#fff;color:#2b300a}
+.play .date{display:flex}.play .date button{border-color:transparent;padding:0 10px}.date button:not(#day){font-size:22px;width:44px}
+
+#board{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(64px,calc((100dvh - 286px)/4),112px);gap:8px}
+.t{container-type:inline-size;display:block;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:var(--r-m);background:var(--tile);color:var(--tile-ink);box-shadow:0 4px 0 var(--tile-edge);transition:background .12s,color .12s,translate .12s var(--ease),box-shadow .12s}
+.t:hover{background:light-dark(#f4f6e2,#5a6429)}
+.t:active{transform:none;translate:0 3px;box-shadow:0 1px 0 var(--tile-edge)}
+.t span{padding:0 5px;display:grid;place-items:center;height:100%;text-align:center;font:700 min(23px,calc(88cqw/(var(--n)*.74)))/1.05 var(--font-body)}
+.t[aria-pressed=true],.t[aria-pressed=true]:hover{background:var(--accent);color:var(--on-accent);translate:0 -3px;box-shadow:0 7px 0 var(--tile-edge),inset 0 0 0 3px #fff}
+.g{grid-column:1/-1;border-radius:var(--r-m);background:var(--c);color:var(--g-ink);display:grid;align-content:center;justify-items:center;text-align:center;gap:3px;padding:4px 44px;position:relative;line-height:1.2}
+.g h2{font-size:clamp(17px,4.4vw,21px)}.g p{font-size:clamp(13px,3.6vw,16px);font-weight:500}
+.g .pips{position:absolute;left:14px;top:50%;translate:0 -50%;display:grid;grid-template-columns:repeat(2,7px);gap:4px}.pips i{width:7px;height:7px;border-radius:50%;background:var(--g-ink)}.pips i.no{background:none;box-shadow:inset 0 0 0 1.5px #191a0866}
+.g.missed{background:repeating-linear-gradient(135deg,var(--c) 0 12px,color-mix(in srgb,var(--c) 92%,#000) 12px 24px)}
+
+.lives{display:flex;gap:8px;justify-content:center;align-items:center;font-weight:500}
+.lives i{width:16px;height:16px;border-radius:50%;background:var(--accent);transition:scale .3s,background .3s}
+.lives i.gone{background:none;box-shadow:inset 0 0 0 2px #fff8;scale:.7}
+#acts{display:flex;gap:8px;justify-content:center}#acts button{padding:0 20px;min-height:50px;border-radius:var(--r-full)}#acts .go{min-width:124px}
+.card{background:var(--accent);color:var(--on-accent);border-radius:var(--r-l);padding:var(--s-4) var(--s-5);display:grid;gap:var(--s-3)}
+.card h2{font-size:26px}.play .card button,.play .card button:hover{background:var(--on-accent);border-color:var(--on-accent);color:#fff}
+.play .card .x,.play .card .x:hover{background:none;color:inherit}
+.play .card :focus-visible{outline-color:var(--on-accent)}
+.trail{display:grid;gap:3px;justify-content:start}.trail div{display:flex;gap:3px}.trail i{width:18px;height:18px;border-radius:5px;background:var(--c);box-shadow:inset 0 0 0 1px #0004}
+.end{display:flex;justify-content:space-between;gap:16px;align-items:center}.end>div:first-child{display:grid;gap:var(--s-3)}
+
+dialog{border:0;border-radius:var(--r-l);padding:0;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 32px));max-height:88vh;box-shadow:var(--shadow-2)}
+dialog::backdrop{background:#0009}
+dialog>div{padding:var(--s-5);display:grid;gap:var(--s-4)}dialog h2{font-size:26px}dialog h3{font-size:18px}
+dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
+#statBody{display:grid;gap:var(--s-4);--lab:92px;--bar:light-dark(#646d17,#6b752a)}
+.levels{display:grid;gap:6px}.levels span{background:var(--c);color:var(--g-ink);border-radius:var(--r-s);padding:6px 14px;font-weight:700}
+.sheet{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:baseline}
+.month{display:flex;align-items:center;justify-content:space-between}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal button{padding:0;border-color:transparent;flex-direction:column;gap:3px;min-height:48px}
+.cal button[aria-current]{border-color:var(--ink)}
+.cal em{height:8px;display:grid;place-items:center}.cal em.y::before{content:"";width:8px;height:8px;border-radius:50%;background:light-dark(#646d17,var(--accent))}.cal em.n::before{content:"";width:8px;height:3px;background:var(--muted)}
+#toast{position:fixed;left:50%;top:64px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
+.sr{position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media(max-width:560px){header{height:48px}header button,header a.btn{padding:0 10px}.play{padding:10px 8px;align-content:start;gap:12px}#board{gap:6px;grid-auto-rows:clamp(60px,calc((100dvh - 262px)/4),96px)}.t{border-radius:10px}
+  .play .seg button{padding:0 12px;font-size:15px}#older,#newer{display:none}.play .date button{text-decoration:underline;text-underline-offset:4px}#acts button{padding:0 16px}.g{padding:4px 36px}.g .pips{left:10px}.card{padding:14px 16px}#toast{top:54px}}
+@media(max-height:480px) and (orientation:landscape){header{height:44px}.play{padding:6px 12px;gap:6px 14px;grid-template-columns:minmax(0,1fr) 170px;align-content:start}#board{grid-row:1/4;grid-auto-rows:calc((100dvh - 80px)/4)}.tools{flex-direction:column;gap:2px}#acts{flex-direction:column}#acts button{min-height:44px}#older,#newer{display:none}.lives span{display:none}.card{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Sort It Out</h1><span class="sp"></span>
+  <button id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button id="sound"></button><button id="look"></button><button id="helpBtn" aria-label="Help" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg></button></header>
+<main class="play">
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Kind of puzzle"><button data-mode="daily">Daily</button><button data-mode="practice">Practice</button></div>
+    <div class="date"><button id="older" aria-label="Day before">‹</button><button id="day"></button><button id="newer" aria-label="Day after">›</button></div>
+  </div>
+  <div id="board" role="group" aria-label="Words"></div>
+  <div class="lives" id="lives" role="img"></div>
+  <div id="acts"><button data-act="shuffle" title="Shuffle (S)">Shuffle</button><button data-act="clear" title="Deselect (Esc)">Deselect</button><button class="go" data-act="submit" title="Submit (Enter)">Submit</button></div>
+  <div id="card" class="card" hidden></div>
+</main>
+</div>
+<p id="say" class="sr" aria-live="polite"></p>
+
+<dialog id="help" aria-labelledby="helpH"><div>
+  <h2 id="helpH">How to play</h2>
+  <ul><li>Sort the sixteen words into four groups of four. The words in a group have something in common.</li>
+    <li>Choose four words, then press Submit. Four wrong guesses end the puzzle.</li>
+    <li>Some words seem to fit more than one group, but there is only one way to sort all sixteen.</li>
+    <li>There is a new puzzle each day at midnight, the same for everyone. Choose the date to play one you missed, or try Practice for more.</li>
+    <li>Solve the daily puzzle on its own day to keep your streak.</li></ul>
+  <h3>Colours, from easiest to hardest</h3>
+  <div class="levels"><span style="--c:var(--g0)">Straightforward</span><span style="--c:var(--g1)">A bit of thought</span><span style="--c:var(--g2)">Tricky</span><span style="--c:var(--g3)">Sneaky</span></div>
+  <h3>Keys</h3>
+  <div class="sheet">
+    <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span><span>Move</span>
+    <span><kbd>Space</kbd></span><span>Choose a word, or put it back</span>
+    <span><kbd>Enter</kbd></span><span>Submit</span>
+    <span><kbd>S</kbd> <kbd>Esc</kbd></span><span>Shuffle, deselect</span>
+    <span><kbd>M</kbd> <kbd>L</kbd> <kbd>?</kbd></span><span>Sound, light or dark, this help</span>
+  </div>
+  <div><button class="go" data-close>Back to the puzzle</button></div>
+</div></dialog>
+
+<dialog id="stats" aria-labelledby="statH"><div><h2 id="statH">Your daily stats</h2><div id="statBody"></div><button class="go" data-close>Close</button></div></dialog>
+
+<dialog id="days" aria-labelledby="daysH"><div>
+  <h2 id="daysH">Choose a day</h2>
+  <div class="month"><button id="mPrev" aria-label="Month before">‹</button><h3 id="mName"></h3><button id="mNext" aria-label="Month after">›</button></div>
+  <div class="cal" id="cal"></div>
+  <p>A dot means solved. A dash means not solved.</p>
+  <div class="row"><button data-close>Close</button></div>
+</div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+/* RESULTS. Stats figures, bars and result sharing, the same in every game.
+   build.sh puts this file and results.css into the page. Nothing here saves or sends anything by itself.
+   Results.nums([[figure, label], ...])          up to four headline figures
+   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
+   Results.text(lines, url)                      joins a summary; url is left out when empty
+   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
+const Results = (() => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  let box;
+  function manual(text) { // copying is blocked: show the text so it can be selected
+    if (!box) {
+      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
+      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go main" data-close>Close</button></div>';
+      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+      document.body.append(box);
+    }
+    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
+  }
+  return {
+    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
+    bars(list, on, what) {
+      const top = Math.max(1, ...list.map(r => r[1]));
+      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
+    },
+    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
+    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
+    label: () => phone() ? 'Share result' : 'Copy result',
+    async send(text) {
+      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
+      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
+    }
+  };
+})();
+</script><script>
+// One puzzle a line, easiest group first: theme=four words|... Daily ones run in calendar order: add at the end, never reorder.
+const DAILY = `Breakfast foods=CEREAL,PORRIDGE,KIPPERS,TOAST|Said when clinking glasses=CHEERS,SKOL,PROST,SLAINTE|Philosophers=BACON,LOCKE,HUME,MILL|___stone=LIME,SAND,KEY,BRIM
+Parts of a tree=BARK,BRANCH,ROOT,LEAF|Dog noises=GROWL,YAP,HOWL,WOOF|Luggage=CASE,HOLDALL,RUCKSACK,TRUNK|Bank ___=BALANCE,HOLIDAY,STATEMENT,MANAGER
+Shades of blue=NAVY,SKY,ROYAL,MIDNIGHT|Spice Girls=BABY,SPORTY,GINGER,POSH|UK TV channels=DAVE,GOLD,QUEST,ALIBI|___ fingers=FISH,BUTTER,LADY,STICKY
+Card games=SNAP,RUMMY,BRIDGE,WHIST|Break=CRACK,FRACTURE,SHATTER,SPLIT|Dental work=CROWN,FILLING,BRACES,VENEER|Royal regalia=ORB,SCEPTRE,THRONE,ROBE
+Fruit=LIME,PEAR,FIG,DATE|Lengths of time=DAY,MONTH,YEAR,WEEK|Trees=ASH,ELM,OAK,BEECH|Sound like parts of the body=HARE,TOW,HEAL,MUSSEL
+Chess pieces=KING,ROOK,PAWN,BISHOP|British bands=QUEEN,OASIS,BLUR,PULP|Corvids=CROW,RAVEN,MAGPIE,JAY|Comedians=CARR,MILLICAN,KAY,GERVAIS
+Pasta=PENNE,FUSILLI,ORZO,RIGATONI|Currencies=POUND,EURO,YEN,RAND|Hit=PUNCH,SLAP,THUMP,BELT|Strong desire=ITCH,URGE,CRAVING,HUNGER
+Planets=MERCURY,MARS,VENUS,SATURN|Chocolate bars=TWIX,BOUNTY,GALAXY,TWIRL|Chemical elements=IRON,NEON,TIN,COPPER|Slang for the police=BOBBY,PEELER,FUZZ,ROZZER
+Car makes=FIAT,KIA,SKODA,MINI|Cuts of beef=RUMP,SIRLOIN,BRISKET,FILLET|Late=OVERDUE,TARDY,DELAYED,BEHIND|Bottom=BUM,SEAT,REAR,TUSH
+British rivers=THAMES,SEVERN,TRENT,MERSEY|Brought to your door=POST,PARCEL,PIZZA,NEWSPAPER|Types of tooth=MOLAR,INCISOR,WISDOM,MILK|End in a number=BONE,FREIGHT,LISTEN,CANINE
+Ballroom and Latin dances=TANGO,WALTZ,FOXTROT,JIVE|Dips=HUMMUS,GUACAMOLE,TZATZIKI,SALSA|Entertainment awards=TONY,BAFTA,GRAMMY,EMMY|Radio alphabet=ROMEO,OSCAR,DELTA,VICTOR
+Playground rides=SWING,SLIDE,SEESAW,ROUNDABOUT|Kitchen utensils=WHISK,SPATULA,LADLE,PEELER|Music genres=JAZZ,SOUL,FUNK,BLUES|Found on a road=JUNCTION,BEND,BRIDGE,FORK
+Types of shoe=TRAINER,LOAFER,BROGUE,CLOG|Jars in the pantry=MARMALADE,CHUTNEY,PICKLE,CURD|People who teach=TUTOR,MENTOR,GUIDE,COACH|Get in the way of=OBSTRUCT,IMPEDE,HINDER,JAM
+Big cats=LION,TIGER,LEOPARD,JAGUAR|Parts of a fish=FIN,GILL,TAIL,ROE|Signs of the zodiac=CRAB,RAM,SCALES,TWINS|Paper ___=CLIP,ROUND,PLATE,PLANE
+Weather=RAIN,SNOW,HAIL,FOG|Greet=WAVE,NOD,SALUTE,WELCOME|In the hair salon=CURL,RINGLET,PERM,BOB|___ coat=TRENCH,DUFFEL,PEA,OVER
+Board games=CLUEDO,RISK,MONOPOLY,SCRABBLE|Danger=PERIL,HAZARD,THREAT,MENACE|Places to live=VILLAGE,TOWN,PARISH,HAMLET|Shakespeare plays=OTHELLO,MACBETH,CORIOLANUS,CYMBELINE
+Herbs=SAGE,DILL,MINT,CHIVES|One who knows a lot=GURU,PUNDIT,EXPERT,MASTER|Fawlty Towers characters=BASIL,SYBIL,POLLY,MANUEL|A lot of money=BOMB,PACKET,PILE,BUNDLE
+Young animals=CUB,CALF,FAWN,PUP|Golf clubs=IRON,WOOD,PUTTER,DRIVER|Doing the laundry=WASH,FOLD,RINSE,SPIN|Types of heel=STILETTO,KITTEN,BLOCK,WEDGE
+Cheeses=BRIE,FETA,STILTON,CHEDDAR|Furniture=DESK,CABINET,SOFA,WARDROBE|Shapes=OVAL,CIRCLE,DIAMOND,CRESCENT|Another word backwards=EDAM,DRAWER,STAR,LIAR
+Clothes=SKIRT,JUMPER,VEST,JEANS|Skin care=LOTION,BALM,SERUM,TONER|First rate=TOP,PRIME,CREAM,ELITE|Famous Georges=BEST,MICHAEL,CLOONEY,ORWELL
+Bird sounds=TWEET,CHIRP,CHEEP,HOOT|Poker moves=FOLD,CALL,RAISE,CHECK|Fabric patterns=STRIPE,TARTAN,PAISLEY,GINGHAM|Homes for animals=PEN,CORRAL,STY,KENNEL
+Beatles, past ones included=PAUL,GEORGE,RINGO,PETE|Boggy ground=MARSH,SWAMP,FEN,MIRE|Overwhelm=FLOOD,DELUGE,ENGULF,BURY|Toilet=LOO,BOG,JOHN,KHAZI
+London football clubs and a Liverpool one=ARSENAL,EVERTON,CHELSEA,FULHAM|Things to read=NOVEL,COMIC,ATLAS,DIARY|Buns=BATH,ICED,BURGER,CINNAMON|Places for storing weapons=ARMOURY,MAGAZINE,DEPOT,CACHE
+Mythical creatures=DRAGON,UNICORN,PHOENIX,GRIFFIN|Something burning=INFERNO,BLAZE,FLAME,BONFIRE|US state capitals=BOSTON,DENVER,AUSTIN,SALEM|___fly=BUTTER,HOUSE,HORSE,FIRE
+Circus performers=CLOWN,JUGGLER,ACROBAT,RINGMASTER|Orchestral instruments=HARP,CELLO,VIOLA,OBOE|Drinking glasses=FLUTE,TUMBLER,GOBLET,SNIFTER|Twelfth Night characters=ORSINO,OLIVIA,MALVOLIO,FESTE
+Months=MAY,APRIL,JUNE,AUGUST|Tools=HAMMER,SPANNER,DRILL,CHISEL|Cocktails=MOJITO,DAIQUIRI,NEGRONI,BELLINI|Done by soldiers in formation=MARCH,PARADE,SALUTE,INSPECTION
+Run=SPRINT,BOLT,RACE,TEAR|Fall=TUMBLE,PLUNGE,TOPPLE,SPILL|Steal=NICK,SWIPE,LIFT,POCKET|A little bit=DROP,DASH,PINCH,TOUCH
+Water birds=SWAN,GOOSE,HERON,STORK|Fasteners=BUTTON,ZIP,VELCRO,POPPER|Nothing=NIL,ZERO,NOUGHT,DUCK|Mushrooms=OYSTER,PORCINI,SHIITAKE,PORTOBELLO
+Nuts=ALMOND,CASHEW,PECAN,WALNUT|Beans=PINTO,KIDNEY,RUNNER,BROAD|Coastal water=COVE,INLET,GULF,LAGOON|Horse colours=BAY,ROAN,PALOMINO,CHESTNUT
+Bones=SKULL,FEMUR,TIBIA,ULNA|For sewing=NEEDLE,THREAD,THIMBLE,BOBBIN|Found on the internet=FORUM,POST,BLOG,FEED|Tease=RIB,RAG,JOSH,KID
+Make-up=BLUSHER,MASCARA,LIPSTICK,BRONZER|Boats=FERRY,YACHT,LINER,TUG|Pull=YANK,LUG,HEAVE,TOW|Smoke=PUFF,INHALE,DRAG,VAPE
+Tennis shots=LOB,VOLLEY,SMASH,SLICE|James Bond actors=MOORE,CRAIG,DALTON,BROSNAN|Scientists=BOHR,CURIE,RUTHERFORD,FARADAY|Sculptors=RODIN,HEPWORTH,GORMLEY,DONATELLO
+Breads=BAGUETTE,SOURDOUGH,CIABATTA,RYE|Biscuits=DIGESTIVE,HOBNOB,GARIBALDI,SHORTBREAD|Combine ingredients=STIR,WHISK,FOLD,BEAT|Kinds of whisky=SCOTCH,BOURBON,MALT,BLEND
+Rooms=KITCHEN,LOUNGE,BATHROOM,HALL|Get ready for an exam=REVISE,CRAM,SWOT,STUDY|Take it easy=LAZE,LOLL,REST,RECLINE|Sound like colours=WIGHT,BLEW,READ,ROWS
+Emotions=ANGER,JOY,FEAR,DISGUST|Good-natured=LOVELY,KIND,SWEET,FRIENDLY|Virtues that are also names=HOPE,FAITH,PATIENCE,GRACE|Said differently with a capital=POLISH,NICE,READING,AUGUST
+Weights=TON,POUND,OUNCE,STONE|Kinds of rock, by size=BOULDER,PEBBLE,COBBLE,GRAVEL|Puzzle=BAFFLE,PERPLEX,CONFUSE,BEMUSE|Cricket terms=OVER,WICKET,BAILS,STUMP
+Fish=COD,HALIBUT,PLAICE,BREAM|Weapons on a pole=SPEAR,LANCE,HALBERD,JAVELIN|Famous Toms=HANKS,CRUISE,HARDY,DALEY|Dad's Army characters=PIKE,JONES,MAINWARING,GODFREY
+Ways to cook=BOIL,ROAST,GRILL,POACH|Skin complaints=SPOT,PIMPLE,WART,BLISTER|Ask for answers=QUIZ,PUMP,QUESTION,PROBE|Catch sight of=SEE,NOTICE,CLOCK,SPY
+Get in touch by phone=RING,CALL,BUZZ,TEXT|Parts of a clock=HANDS,FACE,DIAL,PENDULUM|For fishing=ROD,LINE,REEL,BAIT|Stand up to=BRAVE,DEFY,OPPOSE,TACKLE
+Rain=DRIZZLE,DOWNPOUR,DELUGE,SPIT|Get clean=SHOWER,SOAK,SCRUB,RINSE|Novelists=DICKENS,AUSTEN,HARDY,BRONTE|Small English cities=BATH,WELLS,RIPON,TRURO
+Pirate things=PARROT,CUTLASS,EYEPATCH,PLANK|Exercises=SQUAT,LUNGE,BURPEE,CRUNCH|Primates=GIBBON,BABOON,LEMUR,MANDRILL|Imitate=ECHO,MIMIC,COPY,APE
+Horses=COB,SHIRE,MARE,FOAL|Impressive=SPLENDID,MAJESTIC,STATELY,IMPOSING|Slang amounts of money=FIVER,TENNER,GRAND,PONY|Sea creatures missing a first letter=QUID,HARK,LAM,KATE
+Snow White's dwarfs=HAPPY,SLEEPY,GRUMPY,DOC|Worn out=DROWSY,WEARY,SHATTERED,BUSHED|Easily annoyed=CRABBY,TETCHY,RATTY,SURLY|Broken=SMASHED,BUST,KAPUT,CRACKED
+Sandwich fillings=TUNA,HAM,CHEESE,EGG|Men=BLOKES,GEEZERS,GUYS,LADS|Cowboy gear=LASSO,STETSON,SADDLE,CHAPS|Encourage, perhaps sharply=GOAD,SPUR,PROD,NUDGE
+Containers=JAR,TUB,CARTON,TIN|Parts of a book=SPINE,COVER,INDEX,CHAPTER|Fingers=RING,MIDDLE,LITTLE,THUMB|Courage=NERVE,PLUCK,BOTTLE,GUTS
+In the supermarket=TROLLEY,TILL,BASKET,SHELF|In a church=NAVE,ALTAR,AISLE,PULPIT|Change=ADAPT,MODIFY,ADJUST,REVISE|End in a hole in the ground=ARMPIT,COCKPIT,SANDPIT,CESSPIT
+Solid shapes=CUBE,SPHERE,CYLINDER,PYRAMID|Ice cream orders=CONE,TUB,WAFER,LOLLY|Money=DOSH,BREAD,DOUGH,WONGA|___nut=PEA,COCO,HAZEL,WAL
+Supermarkets=ALDI,LIDL,TESCO,ICELAND|Tube lines=CENTRAL,JUBILEE,NORTHERN,CIRCLE|Places to sit at the theatre=STALLS,GALLERY,BALCONY,BOX|Fight=SPAR,WRESTLE,DUEL,BRAWL
+Dog breeds=BOXER,PUG,POODLE,BEAGLE|Sports people=JOCKEY,SPRINTER,GOLFER,ROWER|A win=TRIUMPH,SUCCESS,CONQUEST,WALKOVER|Famous ships=VICTORY,TITANIC,ENDEAVOUR,BOUNTY
+Vegetables=LEEK,CARROT,TURNIP,SWEDE|Incentive=BRIBE,LURE,REWARD,BONUS|Europeans=DANE,FINN,POLE,SCOT|Sound like letters=PEA,TEA,SEA,QUEUE
+Walks without hurrying=STROLLS,AMBLES,SAUNTERS,WANDERS|Legwear=JEANS,SLACKS,CORDS,LEGGINGS|Wastes time=LOAFS,LAZES,SKIVES,DAWDLES|Start with part of the face=CHINOS,LIPSTICK,CHEEKY,BROWNIE
+They cut=SCISSORS,KNIFE,SAW,RAZOR|Films with sequels=ALIEN,ROCKY,SHREK,JAWS|Shellfish=COCKLE,WINKLE,CLAM,WHELK|Wise words=ADAGE,MAXIM,MOTTO,SAYING
+Flowers=ROSE,LILY,IRIS,DAISY|Red wines=MERLOT,RIOJA,SHIRAZ,MALBEC|Parts of the eye=PUPIL,LENS,RETINA,CORNEA|Went up=STOOD,CLIMBED,ASCENDED,SOARED
+Slow animals=SNAIL,SLOTH,TORTOISE,SLUG|Groups of animals=HERD,FLOCK,SWARM,PACK|Deadly sins=ENVY,PRIDE,LUST,WRATH|Ammunition=PELLET,SHELL,ROUND,CARTRIDGE
+Hats=BOWLER,TRILBY,BERET,FEZ|Underwear=BRA,VEST,THONG,KNICKERS|On the cricket pitch=BATTER,KEEPER,SLIP,UMPIRE|Moroccan cities=RABAT,TANGIER,AGADIR,CASABLANCA
+On a video recorder=PLAY,REWIND,RECORD,EJECT|Stop=HALT,CEASE,QUIT,PAUSE|Expensive=PRICEY,STEEP,COSTLY,LAVISH|Sound like animals=DEAR,HOARSE,BARE,WAIL
+For a camping trip=TENT,STOVE,TORCH,PEG|Burn=SCORCH,CHAR,SINGE,SEAR|Tea, informally=CUPPA,BREW,ROSIE,BUILDER'S|Short for Margaret=MAGGIE,MEG,RITA,GRETA
+Homes=FLAT,COTTAGE,BUNGALOW,MANSION|Intelligent=BRIGHT,CLEVER,QUICK,ASTUTE|In written music=SHARP,NATURAL,CLEF,STAVE|___ pie=APPLE,FISH,PORK,STARGAZY
+Birds of prey=KITE,EAGLE,FALCON,BUZZARD|Golf scores=BIRDIE,PAR,BOGEY,ALBATROSS|Four-sided shapes=SQUARE,RHOMBUS,TRAPEZIUM,OBLONG|Old-fashioned=STUFFY,DATED,FUSTY,PASSE
+Road vehicles=BUS,TRAM,LORRY,COACH|Mock from the crowd=HISS,JEER,HECKLE,CATCALL|At a football club=MANAGER,PHYSIO,SCOUT,CAPTAIN|To Kill a Mockingbird characters=ATTICUS,JEM,BOO,DILL
+Drinks=WATER,MILK,JUICE,COFFEE|Winter wear=SCARF,GLOVES,MITTENS,PARKA|Exploit=USE,ABUSE,BLEED,FLEECE|___ table=POOL,TIMES,TURN,ROUND
+In space=STAR,MOON,COMET,PLANET|Santa's reindeer=DASHER,CUPID,BLITZEN,PRANCER|Celebrity=LEGEND,IDOL,ICON,NAME|Female animals=VIXEN,EWE,HIND,SOW
+Metals=LEAD,TIN,ZINC,NICKEL|For a dog=MUZZLE,BOWL,BASKET,BONE|American money=DIME,CENT,QUARTER,DOLLAR|Parts of a shirt=COLLAR,CUFF,POCKET,SLEEVE
+Toys=YOYO,DOLL,TEDDY,MARBLES|Go for a long walk=TREK,RAMBLE,TRAMP,MARCH|They go up and down=LIFT,SEESAW,TIDE,ESCALATOR|Raise=HOIST,ELEVATE,BOOST,HIKE
+Ways to have eggs=FRIED,POACHED,BOILED,SCRAMBLED|Stolen=NICKED,SWIPED,PINCHED,LIFTED|Muddled=JUMBLED,MIXED,GARBLED,CONFUSED|Kinds of rice=PILAU,BASMATI,ARBORIO,STICKY
+Insects=BEETLE,MOTH,WASP,FLEA|For playing sport=RACKET,HELMET,CUE,NET|Loud noise=DIN,ROW,CLAMOUR,RUCKUS|Superheroes without "man"=BAT,SPIDER,ANT,IRON
+In a beehive=WORKER,HONEY,QUEEN,DRONE|Titled women=EMPRESS,DUCHESS,BARONESS,COUNTESS|Low, steady sound=HUM,THRUM,PURR,WHIRR|They have teeth=COMB,SAW,ZIP,COG
+Cakes=SPONGE,GATEAU,BROWNIE,MUFFIN|Rodents=RAT,VOLE,HAMSTER,SQUIRREL|Scouting and guiding groups=CUB,BEAVER,GUIDE,RAINBOW|Scrounge=CADGE,BUM,BEG,MOOCH
+Very loud=DEAFENING,BOOMING,BLARING,THUNDEROUS|Car damage or its cause=KNOCK,BASH,PRANG,DENT|Mr Men=TICKLE,BUMP,NOISY,GREEDY|Amuse=ENTERTAIN,DELIGHT,DIVERT,CHEER
+Scottish things=KILT,HAGGIS,BAGPIPES,TARTAN|Stationery=RUBBER,RULER,STAPLER,BIRO|Monarchs=SULTAN,TSAR,EMPEROR,SHAH|Skirts=MINI,PENCIL,TUTU,SARONG
+Small boats=CANOE,DINGHY,PUNT,RAFT|Bet=WAGER,STAKE,GAMBLE,FLUTTER|Bad for vampires=GARLIC,CROSS,SUNLIGHT,HOLY WATER|The same backwards=LEVEL,KAYAK,RADAR,CIVIC
+Colours=PINK,ORANGE,GREEN,PURPLE|Army ranks=PRIVATE,GENERAL,CORPORAL,COLONEL|British prime ministers=BROWN,MAY,BLAIR,MAJOR|Secret=HIDDEN,COVERT,UNDERCOVER,STEALTHY
+Family=AUNT,COUSIN,UNCLE,NIECE|At Halloween=GHOST,PUMPKIN,SKELETON,VAMPIRE|Furniture=DRESSER,CHEST,BED,STOOL|In titles of Narnia books=LION,WITCH,WARDROBE,NEPHEW
+At the seaside=PIER,DONKEY,SANDCASTLE,ARCADE|Look=GAZE,PEEK,STARE,GLANCE|Where the shops are=MALL,MARKET,PARADE,PRECINCT|Shrek characters=FIONA,FARQUAAD,PUSS,DRAGON
+Keys on a keyboard=ENTER,SHIFT,ESCAPE,TAB|Move a little=BUDGE,STIR,NUDGE,JOSTLE|Run away=BOLT,SCARPER,LEG IT,ABSCOND|Adds up what you owe=INVOICE,RECEIPT,CHECK,TALLY
+Illnesses=COLD,FLU,MUMPS,MEASLES|To do with a TV=SCREEN,AERIAL,SPEAKER,STAND|Unfriendly=ICY,ALOOF,CHILLY,FROSTY|Far away=REMOTE,OUTLYING,DISTANT,ISOLATED
+Bears=POLAR,GRIZZLY,BROWN,SUN|British newspapers=TIMES,MIRROR,GUARDIAN,EXPRESS|One who looks after=WARDEN,KEEPER,MINDER,CUSTODIAN|___ train=SLEEPER,STEAM,FREIGHT,BULLET
+Snakes=ADDER,PYTHON,BOA,VIPER|Youngster=KID,TOT,NIPPER,BAIRN|Yoga poses=COBRA,TREE,WARRIOR,CHILD|Programming languages=JAVA,RUBY,SWIFT,RUST
+Parts of a chicken=WING,BREAST,THIGH,DRUMSTICK|Parts of a plane=COCKPIT,TAIL,RUDDER,FUSELAGE|Sweets=HUMBUG,SHERBET,FUDGE,TOFFEE|A Christmas Carol characters=CRATCHIT,MARLEY,SCROOGE,FEZZIWIG
+Fruit=APPLE,MANGO,KIWI,BANANA|Flightless birds=EMU,OSTRICH,PENGUIN,RHEA|Tech companies=ORACLE,INTEL,DELL,META|They see the future=SEER,PROPHET,SIBYL,AUGUR
+Coffees=MOCHA,LATTE,ESPRESSO,AMERICANO|Islands=JAVA,BALI,CRETE,MALTA|Kinds of poem=SONNET,HAIKU,ODE,LIMERICK|Con___=TENT,CERT,VERSE,SERVE
+Gemstones=OPAL,TOPAZ,GARNET,AMETHYST|Group of trees=COPSE,GROVE,THICKET,SPINNEY|Shades of green=EMERALD,FOREST,BOTTLE,LIME|They have a neck=GIRAFFE,GUITAR,BANJO,VASE
+Fictional detectives=MORSE,POIROT,HOLMES,MARPLE|Something to solve=RIDDLE,MYSTERY,POSER,TEASER|Heavyweight boxers=FURY,TYSON,BRUNO,FRAZIER|Codes=BINARY,BRAILLE,CIPHER,ENIGMA
+On a bed=SHEET,PILLOW,DUVET,MATTRESS|Beers=STOUT,BITTER,LAGER,ALE|Hotel staff=PORTER,CHEF,MAID,CONCIERGE|Amounts of paper=REAM,PAGE,QUIRE,FOLIO
+Playing card suits=HEARTS,CLUBS,SPADES,DIAMONDS|Places for a night out=BARS,DISCOS,PUBS,CASINOS|Garden tools=HOES,FORKS,TROWELS,SHOVELS|Scoundrels=CADS,ROGUES,RAKES,SCAMPS
+Spirits=WHISKY,GIN,VODKA,COGNAC|Ghosts=PHANTOM,WRAITH,SPOOK,APPARITION|Strange=RUM,ODD,PECULIAR,WEIRD|James Bond films=SPECTRE,SKYFALL,GOLDFINGER,MOONRAKER
+In a maths lesson=SUM,ANGLE,FRACTION,PRODUCT|Tiny piece=SLIVER,SHRED,SCRAP,CRUMB|Point of view=STANCE,SLANT,POSITION,OPINION|Fight=MELEE,TUSSLE,SCUFFLE,FRACAS
+Jump=LEAP,HOP,SKIP,VAULT|Fail to do=MISS,OMIT,NEGLECT,FORGET|Where rubbish goes=BIN,CADDY,LANDFILL,TIP|For keeping valuables=SAFE,STRONGBOX,LOCKER,COFFER
+In the kitchen=TOASTER,FRIDGE,OVEN,HOB|Spirits=VODKA,RUM,TEQUILA,BRANDY|Drums=SNARE,BASS,KETTLE,BONGO|Traps=GIN,AMBUSH,PITFALL,WEB
+Cats=TABBY,PERSIAN,SIAMESE,MANX|Seabirds=PUFFIN,GANNET,TERN,GULL|Trick=DUPE,CON,FOOL,HOODWINK|Carpets=TURKISH,AXMINSTER,WILTON,BERBER`.split("\n");
+const PRACTICE = `On the tea tray=SAUCER,CUP,POT,SPOON|Prizes=SHIELD,MEDAL,ROSETTE,PLATE|Protect=GUARD,DEFEND,SHELTER,COVER|To do with snooker=CUE,BREAK,CUSHION,CHALK
+Pets=DOG,CAT,RABBIT,BUDGIE|Fuels=COAL,PETROL,DIESEL,PEAT|Follow=TAIL,TRACK,STALK,SHADOW|Talk=CHAT,NATTER,GAS,WITTER
+US states=TEXAS,OHIO,MAINE,UTAH|What happens in the end=RESULT,OUTCOME,UPSHOT,PAYOFF|They carry messages=POSTMAN,PIGEON,ENVOY,HERALD|Fonts=ARIAL,IMPACT,GEORGIA,COURIER
+Parts of the face=NOSE,CHIN,EYE,CHEEK|Greek letters=ALPHA,BETA,DELTA,OMEGA|Watches=ROLEX,CASIO,SWATCH,TISSOT|Parts of a river=MOUTH,SOURCE,BANK,ESTUARY
+Wild weather=HURRICANE,TYPHOON,GALE,SQUALL|Party games=SARDINES,CHARADES,TWISTER,LIMBO|Royal houses=TUDOR,STUART,WINDSOR,YORK|British-built aircraft=SPITFIRE,HARRIER,LANCASTER,CONCORDE
+For a baby=COT,PRAM,DUMMY,BIB|Fool=PLONKER,WALLY,MUPPET,NITWIT|In a rugby match=SCRUM,RUCK,MAUL,LINEOUT|Have a go=STAB,CRACK,BASH,TRY
+Oceans=ATLANTIC,PACIFIC,INDIAN,ARCTIC|Takeaways=CHINESE,THAI,KEBAB,PIZZA|Peaceful=CALM,SERENE,TRANQUIL,PLACID|Cold=FREEZING,NIPPY,CHILLY,BITTER
+In the garden shed=HOSE,RAKE,SHEARS,FORK|Legwear=TIGHTS,STOCKINGS,SOCKS,LEGGINGS|Slim=LEAN,SLENDER,SKINNY,TRIM|Cut=SNIP,CLIP,CROP,LOP
+In the bathroom=SINK,BATH,TOILET,MIRROR|Kinds of dancing=BALLET,TAP,BALLROOM,LINE|Neat rows=ROW,RANK,FILE,COLUMN|Go down=SET,DROP,DIP,FALL
+The Simpsons=MARGE,LISA,BART,MAGGIE|Spread on toast=BUTTER,MARMITE,HONEY,NUTELLA|Terms of endearment=PET,DUCK,LOVE,SUGAR|Called in tennis=DEUCE,ADVANTAGE,ACE,LET
+Yorkshire cities=LEEDS,YORK,SHEFFIELD,BRADFORD|Parts of a ship=HULL,DECK,KEEL,RUDDER|Tall and thin=TOWER,STEEPLE,SKYSCRAPER,MAST|Hit hard=FLOOR,CLOUT,WALLOP,LAMP
+They give light=LAMP,TORCH,LANTERN,CANDLE|Worn on the head=CROWN,TIARA,TURBAN,HELMET|Footwear=WELLY,SANDAL,SLIPPER,MULE|Parts of a car=BONNET,BOOT,BUMPER,CLUTCH
+Fabrics=COTTON,SILK,LINEN,DENIM|Over quickly=BRIEF,QUICK,FLEETING,SNAPPY|In court=COUNSEL,ADVOCATE,LAWYER,JUDGE|EastEnders families=MITCHELL,FOWLER,BEALE,SLATER
+Battles in history=TRAFALGAR,HASTINGS,AGINCOURT,BOSWORTH|Signs of an emergency=FLARE,MAYDAY,SIREN,ALARM|London bridges=TOWER,WATERLOO,LAMBETH,PUTNEY|ABBA songs=FERNANDO,CHIQUITITA,SOS,MAMMA MIA
+Meats=LAMB,PORK,VENISON,BEEF|Freshwater fish=TROUT,PERCH,ROACH,TENCH|Game birds=PHEASANT,PARTRIDGE,QUAIL,WOODCOCK|Complain=MOAN,GROUSE,CARP,WHINGE
+Sweet things=SYRUP,HONEY,TREACLE,AGAVE|Heavenly=CHERUB,SAINT,SERAPH,HALO|Tube stations=ANGEL,BANK,OVAL,MONUMENT|Famous Alans=SUGAR,TITCHMARSH,CARR,SHEARER
+Cereal crops=WHEAT,BARLEY,OATS,MAIZE|Puzzles=MAZE,JIGSAW,CROSSWORD,SUDOKU|For getting online=MODEM,CABLE,SERVER,FIREWALL|Power tools=SANDER,DRILL,ROUTER,PLANER
+Grandmother=GRAN,GRANNY,NAN,GRANDMA|Angry=LIVID,IRATE,FURIOUS,FUMING|Punches=JAB,UPPERCUT,CROSS,HAYMAKER|Peter Pan characters=HOOK,WENDY,SMEE,NANA
+In a salad=LETTUCE,CUCUMBER,CELERY,ROCKET|Red things=TOMATO,POSTBOX,STRAWBERRY,LOBSTER|Sent into space=SHUTTLE,PROBE,SATELLITE,CAPSULE|For weaving=LOOM,WEFT,WARP,YARN
+Parts of the body=LEG,FOOT,HEAD,NECK|In charge=BOSS,CHIEF,DIRECTOR,PRINCIPAL|Kiss=SNOG,PECK,SMOOCH,CANOODLE|___chair=ARM,WHEEL,DECK,HIGH
+At a wedding=BOUQUET,CAKE,VEIL,GROOM|From the baker=ECLAIR,CROISSANT,DOUGHNUT,PASTY|Smell=SCENT,AROMA,PERFUME,FRAGRANCE|Hide=MASK,CLOAK,SHROUD,CONCEAL
+Kinds of music=ROCK,POP,METAL,FOLK|Dad=FATHER,PA,DADDY,PAPA|People=HUMANS,PUBLIC,MASSES,MORTALS|Move unsteadily=WOBBLE,TILT,LURCH,REEL
+Prepare vegetables=PEEL,CHOP,DICE,GRATE|Fast food=BURGER,NUGGETS,SHAKE,HOT DOG|In a casino=ROULETTE,CHIPS,CROUPIER,CARDS|Annoy=IRK,VEX,RILE,RANKLE
+Ways to show information=CHART,DIAGRAM,GRAPH,TABLE|Natural ability=TALENT,GIFT,FLAIR,KNACK|Musical directions=FORTE,ALLEGRO,ADAGIO,LEGATO|They have keys=PIANO,MAP,LAPTOP,JAILER`.split("\n");
+</script><script>
+/* APP. The puzzle is `P`, the player's progress is `G`, and `shown` is the groups on screen, which trails G while a reveal plays. */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('games_connections_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('games_connections_' + k, JSON.stringify(v)); } catch { /* private window or full: play on without saving */ } }
+};
+const FIRST_DAY = '2026-12-28', LIVES = 4, SQUARE = ['🟨', '🟩', '🟦', '🟥'], plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
+const keyOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => keyOf(new Date());
+const shift = (k, n) => { const d = dateOf(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const nice = k => dateOf(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayNumber = k => Math.round((Date.parse(k) - Date.parse(FIRST_DAY)) / 864e5);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let toastT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600); };
+const say = m => { $('say').textContent = m; };
+
+/* ---- sound: soft plucks that climb as words are chosen ---- */
+let soundOn = store.get('sound', true), ac = null;
+function tone(semi, { at = 0, len = .25, vol = .15, type = 'triangle', to } = {}) {
+  if (!soundOn) return;
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(), hz = s => 262 * 2 ** (s / 12);
+    o.type = type; o.frequency.setValueAtTime(hz(semi), t); if (to !== undefined) o.frequency.exponentialRampToValueAtTime(hz(to), t + len);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02);
+  } catch { /* no audio here */ }
+}
+const sfx = {
+  pick: n => tone([0, 4, 7, 11, 12][n], { len: .16 }),
+  drop: () => tone(-3, { len: .1, vol: .1 }),
+  shuffle: () => [5, 9, 2, 12, 7].forEach((s, i) => tone(s, { at: i * .035, len: .06, vol: .07 })),
+  hop: i => tone(i * 2, { at: i * .08, len: .1, vol: .07, type: 'sine' }),
+  wrong: () => { tone(-9, { len: .22, to: -13 }); tone(-10, { at: .14, len: .3, to: -17 }); },
+  group: n => [0, 4, 7, 12].forEach((s, i) => tone(s + n * 2, { at: i * .06, len: .45, vol: .13 })),
+  reveal: n => tone(-5 - n * 2, { len: .35, vol: .1 }),
+  win: () => [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => { tone(s, { at: i * .09, len: .6 }); tone(s - 12, { at: i * .09, len: .5, vol: .06, type: 'sine' }); })
+};
+
+/* ---- state ----
+   G: { order (words still loose), found (groups in the order solved), guesses (four words each), done: '' | 'won' | 'lost' } */
+let mode = 'daily', day = today(), P, G, shown = [], sel = [], busy = false, run = 0, wasToday = today();
+const days = store.get('days', {});
+const read = line => line.split('|').map(g => { const [theme, words] = g.split('='); return { theme, words: words.split(',') }; });
+const slot = () => mode === 'daily' ? day : 'practice';
+const save = () => store.set('g_' + slot(), G);
+const groupOf = w => P.findIndex(g => g.words.includes(w));
+const misses = () => G.guesses.filter(g => new Set(g.map(groupOf)).size > 1).length;
+function mix(list, rnd = Math.random) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function seeded(n) { return () => { n = n + 0x6d2b79f5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const blank = (p, rnd) => ({ order: mix(p.flatMap(g => g.words), rnd), found: [], guesses: [], done: '' });
+const fits = (g, p) => g && [...g.order, ...g.found.flatMap(i => p[i]?.words)].sort().join() === p.flatMap(x => x.words).sort().join(); // a saved game whose puzzle has since been edited starts again
+
+function load(next) {
+  run++; busy = false; sel = [];
+  if (mode === 'daily') {
+    const n = dayNumber(day); P = read(DAILY[n % DAILY.length]); G = store.get('g_' + day, null);
+    if (!fits(G, P)) G = blank(P, seeded(n + 1));
+  } else {
+    let n = store.get('practice_now', -1); G = store.get('g_practice', null);
+    if (next || !PRACTICE[n] || !fits(G, read(PRACTICE[n]))) {
+      let seen = store.get('practice_seen', []); if (seen.length >= PRACTICE.length) seen = [n]; // all played: go round again, but not the same one twice running
+      n = mix(PRACTICE.map((_, i) => i).filter(i => !seen.includes(i)))[0]; store.set('practice_seen', [...seen, n]); store.set('practice_now', n);
+      P = read(PRACTICE[n]); G = blank(P); save();
+    } else P = read(PRACTICE[n]);
+  }
+  shown = G.done ? [...G.found, ...[0, 1, 2, 3].filter(i => !G.found.includes(i))] : [...G.found];
+  tiles.clear(); $('board').replaceChildren(); draw();
+}
+
+/* ---- playing ---- */
+function toggle(w) {
+  if (busy || G.done) return;
+  if (sel.includes(w)) { sel = sel.filter(x => x !== w); sfx.drop(); }
+  else if (sel.length < 4) { sel.push(w); sfx.pick(sel.length - 1); }
+  else { toast('Four words at a time'); return nudge(tiles.get(w)); }
+  draw();
+}
+function shuffle() {
+  if (busy || G.done) return;
+  sfx.shuffle(); glide(() => { G.order = mix(G.order); save(); draw(); });
+}
+function clear() { if (busy || !sel.length) return; sel = []; sfx.drop(); draw(); }
+async function submit() {
+  if (busy || G.done) return;
+  if (sel.length < 4) return toast(sel.length ? `Choose ${4 - sel.length} more` : 'Choose four words');
+  const same = [...sel].sort().join();
+  if (G.guesses.some(g => [...g].sort().join() === same)) { toast('You have tried those four'); return sel.forEach(w => nudge(tiles.get(w))); }
+
+  // everything is decided and saved first, so leaving halfway through an animation loses nothing
+  const guess = G.order.filter(w => sel.includes(w)), hits = P.map(g => g.words.filter(w => guess.includes(w)).length), g = hits.indexOf(4);
+  G.guesses.push(guess); const missed = misses();
+  if (g >= 0) { G.found.push(g); G.order = G.order.filter(w => !guess.includes(w)); }
+  if (G.found.length === 4) G.done = 'won'; else if (missed >= LIVES) G.done = 'lost';
+  if (G.done && mode === 'daily' && !days[day]) { days[day] = { won: G.done === 'won', misses: missed, on: today() }; store.set('days', days); }
+  save();
+
+  const mine = ++run, gone = () => mine !== run; busy = true; drawActs();
+  guess.forEach((w, i) => { sfx.hop(i); move(tiles.get(w), [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], { duration: 220, delay: i * 80, easing: 'ease-out' }); });
+  await wait(calm.matches ? 0 : 520); if (gone()) return;
+  if (g >= 0) {
+    sel = []; await reveal(g, guess, () => sfx.group(shown.length)); if (gone()) return;
+    say(`Correct: ${spoken(P[g].theme)}`);
+  } else {
+    sfx.wrong(); drawLives(); guess.forEach(w => nudge(tiles.get(w)));
+    const left = LIVES - missed; say(`Wrong. ${hits.includes(3) ? 'One word away. ' : ''}${plural(left, 'mistake')} left`); if (hits.includes(3)) toast('One word away');
+    await wait(calm.matches ? 0 : 450); if (gone()) return;
+    if (G.done) {
+      sel = []; draw(); await wait(500); if (gone()) return;
+      for (const i of [0, 1, 2, 3]) if (!shown.includes(i)) { await reveal(i, P[i].words, () => sfx.reveal(i)); if (gone()) return; await wait(calm.matches ? 0 : 350); if (gone()) return; }
+    }
+  }
+  busy = false; draw();
+  if (!G.done) return g >= 0 && !coarse.matches ? focusTile(G.order[0]) : undefined;
+  if (G.done === 'won') { sfx.win(); [...$('board').children].forEach((e, i) => move(e, [{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.02)' }, { transform: 'none' }], { duration: 420, delay: i * 90, easing: 'ease-out' })); }
+  $('card').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); $('card').querySelector('button').focus({ preventScroll: true });
+}
+async function reveal(g, words, sound) {
+  const mine = run, loose = view().filter(w => !words.includes(w));
+  glide(() => layout([...words, ...loose])); await wait(calm.matches ? 0 : 400); if (mine !== run) return;
+  shown.push(g); sound(); layout(loose);
+  const bar = $('board').children[shown.length - 1]; if (bar) move(bar, [{ transform: 'scale(.94)', opacity: .6 }, { transform: 'scale(1.04)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+}
+
+/* ---- drawing ---- */
+const tiles = new Map(), calm = matchMedia('(prefers-reduced-motion:reduce)'), coarse = matchMedia('(pointer:coarse)');
+const move = (e, frames, o) => { if (e && !calm.matches) e.animate(frames, o); };
+const nudge = e => move(e, [0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 360 });
+const view = () => [...$('board').querySelectorAll('.t')].map(e => e.dataset.w);
+const spoken = t => t.replace('___', 'blank ');
+function glide(change) { // slide each tile from where it was to where it is now
+  const was = new Map([...tiles].map(([w, e]) => [w, e.getBoundingClientRect()])); change();
+  for (const [w, e] of tiles) { const a = was.get(w), b = e.getBoundingClientRect(); if (a && (a.x !== b.x || a.y !== b.y)) move(e, [{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.9,.3,1)' }); }
+}
+function tile(w) {
+  if (!tiles.has(w)) {
+    const e = document.createElement('button'); e.className = 't'; e.dataset.w = w; e.innerHTML = '<span></span>'; e.firstChild.textContent = w;
+    e.firstChild.style.setProperty('--n', Math.max(5, ...w.split(' ').map(x => x.length + .4 * (x.match(/[MW]/g) || []).length))); tiles.set(w, e);
+  }
+  return tiles.get(w);
+}
+function bar(g) {
+  const e = document.createElement('div'); e.className = 'g' + (G.found.includes(g) ? '' : ' missed'); e.dataset.g = g; e.style.setProperty('--c', `var(--g${g})`);
+  e.innerHTML = `<span class="pips" role="img" aria-label="Difficulty ${g + 1} of 4">${[0, 1, 2, 3].map(i => `<i class="${i > g ? 'no' : ''}"></i>`).join('')}</span><h2></h2><p></p>`;
+  e.children[1].textContent = P[g].theme; if (P[g].theme.includes('___')) e.children[1].setAttribute('aria-label', spoken(P[g].theme)); e.children[2].textContent = P[g].words.join(', '); return e;
+}
+function layout(words) {
+  const board = $('board'), held = document.activeElement?.dataset?.w;
+  for (const [w, e] of tiles) if (!words.includes(w)) { e.remove(); tiles.delete(w); }
+  const old = [...board.querySelectorAll('.g')], want = [...shown.map(g => old.find(e => +e.dataset.g === g) || bar(g)), ...words.map(tile)];
+  if (want.some((e, i) => board.children[i] !== e)) board.replaceChildren(...want);
+  if (held && held !== document.activeElement?.dataset?.w) (tiles.get(held) || tiles.get(words[0]))?.focus({ preventScroll: true });
+}
+function draw() {
+  layout(G.done && shown.length < 4 ? view() : G.done ? [] : G.order);
+  const at = tiles.has(document.activeElement?.dataset?.w) ? document.activeElement.dataset.w : view()[0];
+  for (const [w, e] of tiles) { e.setAttribute('aria-pressed', sel.includes(w)); e.tabIndex = w === at ? 0 : -1; }
+  drawLives(); drawActs(); drawTools(); drawCard();
+}
+function drawActs() {
+  $('acts').hidden = G.done && !busy; const b = $('acts').children; b[0].disabled = busy; b[1].disabled = busy || !sel.length; b[2].disabled = busy || sel.length < 4;
+}
+function drawLives() {
+  const left = LIVES - misses(); $('lives').hidden = !!G.done && !busy; $('lives').setAttribute('aria-label', `${plural(left, 'mistake')} left`);
+  if (!$('lives').children.length) $('lives').innerHTML = '<span>Mistakes left</span>' + '<i></i>'.repeat(LIVES);
+  $('lives').querySelectorAll('i').forEach((e, i) => e.classList.toggle('gone', i >= left));
+}
+function drawTools() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  const daily = mode === 'daily'; $('day').textContent = !daily ? 'New puzzle' : day === today() ? 'Today' : nice(day); $('day').title = daily ? 'Choose a day' : 'Skip to another puzzle';
+  $('older').hidden = $('newer').hidden = !daily; $('older').disabled = day <= FIRST_DAY; $('newer').disabled = day >= today();
+}
+function drawCard() {
+  const c = $('card'); c.hidden = !G.done || busy; if (c.hidden) { c.innerHTML = ''; return; }
+  const m = misses(), s = streak(), daily = mode === 'daily';
+  const title = G.done === 'lost' ? 'Not this time' : ['Sorted, no mistakes', 'Sorted', 'Sorted', 'Just in time'][m];
+  const text = G.done === 'lost' ? `You found ${G.found.length} of the 4 groups.` : m ? `You made ${plural(m, 'mistake')}.` : 'All four groups, first go.';
+  c.innerHTML = `<div class="end"><div><h2>${title}</h2><p>${text}${daily && day === today() && G.done === 'won' && s > 1 ? ` That is ${s} days in a row.` : ''}</p></div><div class="trail" role="img" aria-label="${plural(G.guesses.length, 'guess').replace('guesss', 'guesses')}">${G.guesses.map(g => `<div>${g.map(w => `<i style="--c:var(--g${groupOf(w)})"></i>`).join('')}</div>`).join('')}</div></div>
+    <div class="row"><button data-share>${Results.label()}</button><button class="x" data-next>${daily ? 'Play a practice puzzle' : 'Next puzzle'}</button></div>`;
+}
+function drawHeader() {
+  const dark = siteTheme.get() === 'dark';
+  $('sound').innerHTML = svg(soundOn ? ICON.on : ICON.off); $('sound').title = `Sound ${soundOn ? 'on' : 'off'} (M)`; $('sound').setAttribute('aria-label', 'Sound'); $('sound').setAttribute('aria-pressed', soundOn);
+  $('look').innerHTML = svg(dark ? ICON.light : ICON.dark); $('look').title = 'Light or dark (L)'; $('look').setAttribute('aria-label', dark ? 'Switch to light' : 'Switch to dark');
+}
+const ICON = { on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>' };
+const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+
+/* ---- stats and sharing: daily puzzles only ---- */
+const solvedOnDay = () => Object.keys(days).filter(k => days[k].won && days[k].on === k).sort();
+function streak() { const on = new Set(solvedOnDay()); let d = today(), n = 0; if (!on.has(d) && !days[d]) d = shift(d, -1); while (on.has(d)) { n++; d = shift(d, -1); } return n; }
+function bestStreak() { let n = 0, top = 0; solvedOnDay().forEach((d, i, on) => { n = i && shift(d, -1) === on[i - 1] ? n + 1 : 1; top = Math.max(top, n); }); return top; }
+function drawStats() {
+  const all = Object.values(days), won = all.filter(d => d.won), now = mode === 'daily' && days[day];
+  const rows = ['No mistakes', '1 mistake', '2 mistakes', '3 mistakes'].map((l, i) => [l, won.filter(d => d.misses === i).length]); rows.push(['Not solved', all.length - won.length]);
+  $('statBody').innerHTML = Results.nums([[all.length, 'played'], [Results.percent(won.length, all.length), 'solved'], [streak(), 'streak'], [bestStreak(), 'best']])
+    + Results.bars(rows, now ? now.won ? now.misses : 4 : -1, 'Daily puzzles by mistakes') + (all.length ? '' : '<p>Finish a daily puzzle to start your stats.</p>');
+}
+const resultText = () => Results.text([`Sort It Out, ${mode === 'daily' ? nice(day) : 'practice puzzle'}`, G.done === 'won' ? `Sorted with ${misses() ? plural(misses(), 'mistake') : 'no mistakes'}` : `Found ${G.found.length} of 4 groups`, ...G.guesses.map(g => g.map(w => SQUARE[groupOf(w)]).join(''))], location.origin + '/connections/');
+const share = async () => { if (await Results.send(resultText()) === 'copied') toast('Result copied'); };
+
+/* ---- calendar ---- */
+let month = null;
+function drawDays() {
+  const [y, m] = month, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+  $('mName').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  $('mPrev').disabled = keyOf(first) <= FIRST_DAY; $('mNext').disabled = keyOf(new Date(y, m + 1, 1)) > today();
+  $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(lead) + Array.from({ length: n }, (_, i) => {
+    const k = keyOf(new Date(y, m, i + 1)), d = days[k]; return `<button data-day="${k}" ${k > today() || k < FIRST_DAY ? 'disabled' : ''} ${k === day ? 'aria-current="date"' : ''} aria-label="${nice(k)}${d ? d.won ? ', solved' : ', not solved' : ''}">${i + 1}<em class="${d ? d.won ? 'y' : 'n' : ''}"></em></button>`;
+  }).join('');
+}
+setInterval(() => { if (wasToday !== today()) { wasToday = today(); drawTools(); toast('A new puzzle is ready'); } }, 1000);
+
+/* ---- buttons and keys ---- */
+const focusTile = w => { for (const [k, e] of tiles) e.tabIndex = k === w ? 0 : -1; tiles.get(w)?.focus({ preventScroll: true }); };
+const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.pick(2); };
+const go = (m, d = day, next) => { mode = m; day = d; load(next); };
+const openHelp = () => { $('help').showModal(); $('help').scrollTop = 0; }; // the browser scrolls to the focused button at the end
+const ACTS = { shuffle, clear, submit };
+document.addEventListener('click', e => {
+  if (e.target.tagName === 'DIALOG') return e.target.close();
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.w) { focusTile(d.w); return toggle(d.w); }
+  if (d.close !== undefined) return b.closest('dialog').close();
+  if (d.act) return ACTS[d.act]();
+  if (d.mode) return d.mode === mode ? undefined : go(d.mode);
+  if (d.day) { $('days').close(); return go('daily', d.day); }
+  if (d.next !== undefined) { go('practice', day, mode === 'practice' || store.get('g_practice', {}).done); return focusTile(G.order[0]); }
+  if (d.share !== undefined) return share();
+  switch (b.id) {
+    case 'sound': return flipSound();
+    case 'look': return siteTheme.toggle();
+    case 'helpBtn': return openHelp();
+    case 'statsBtn': drawStats(); return $('stats').showModal();
+    case 'day': if (mode === 'practice') return go('practice', day, true); { const t = dateOf(day); month = [t.getFullYear(), t.getMonth()]; drawDays(); return $('days').showModal(); }
+    case 'older': return go('daily', shift(day, -1));
+    case 'newer': return go('daily', shift(day, 1));
+    case 'mPrev': case 'mNext': { const t = new Date(month[0], month[1] + (b.id === 'mNext' ? 1 : -1), 1); month = [t.getFullYear(), t.getMonth()]; return drawDays(); }
+  }
+});
+const MOVE = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 };
+document.addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, w = document.activeElement?.dataset?.w;
+  if (document.querySelector('dialog[open]')) { if (k === '?' && $('help').open) $('help').close(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (MOVE[k]) { const all = view(); if (!all.length) return; e.preventDefault(); return focusTile(w ? all[(all.indexOf(w) + MOVE[k] + all.length) % all.length] : all[0]); }
+  if (k === 'Enter' && (w || document.activeElement === document.body)) { e.preventDefault(); if (!e.repeat) submit(); return; }
+  if (e.repeat) return;
+  if (k === 's') return shuffle(); if (k === 'Escape') return clear();
+  if (k === 'm') return flipSound(); if (k === 'l') return siteTheme.toggle(); if (k === '?') openHelp();
+});
+siteTheme.subscribe(drawHeader); drawHeader(); load();
+if (!store.get('seen', false)) { store.set('seen', true); toast('Find four groups of four. Tap ? for the rules'); }
+</script>
+</body>
+</html>

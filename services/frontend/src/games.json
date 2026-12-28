@@ -52,5 +52,11 @@
     "title": "Block and Roll",
     "description": "Stack the falling blocks, clear the lines, keep up.",
     "live": true
+  },
+  {
+    "slug": "connections",
+    "title": "Sort It Out",
+    "description": "Sort sixteen words into four groups of four, with a new puzzle every day.",
+    "live": true
   }
 ]

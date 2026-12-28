@@ -100,6 +100,18 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M8 29h13v13H8zM43 29h13v13H43zM8 45h13v13H8zM25.500 45h13v13h-13zM43 45h13v13H43z" fill="#fff" />
     </>
   ),
+  connections: (
+    <>
+      <rect x="4" y="5" width="56" height="16" rx="5" fill="var(--accent)" />
+      <path d="m26 13 4.500 4.500 8-9" fill="none" stroke="var(--on-accent)" strokeWidth="3.500" strokeLinecap="round" strokeLinejoin="round" />
+      {[4, 18.67, 33.33, 48].map((x, i) => (
+        <g key={x}>
+          <rect x={x} y="25" width="12" height="15" rx="3.500" fill={i === 2 ? 'var(--accent)' : '#fff'} />
+          <rect x={x} y="44" width="12" height="15" rx="3.500" fill={i === 1 ? 'var(--accent)' : '#fff'} />
+        </g>
+      ))}
+    </>
+  ),
 }
 
 export function GameIcon({ slug }: { slug: string }) {
