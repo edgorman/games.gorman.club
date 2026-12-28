@@ -259,6 +259,10 @@ async function loadMap() { // false when another round has begun meanwhile, null
 const nameOf = id => id === map?.home ? round.about : round.answers.find(p => p.id === id)?.name;
 const stateOf = id => id === map?.home ? 'about' : run?.done.includes(id) ? 'got' : run?.over ? 'missed' : '';
 const dive = () => { globe.show(map, stateOf); globe.home(1800); };
+// Before the clock starts, the globe turns to where the round is. A country's neighbours, and a round that has begun, keep their outlines hidden.
+const teaser = (got, bare) => got.home ? { ...got, land: {}, shapes: { [got.home]: got.shapes[got.home] }, points: { [got.home]: got.points[got.home] } } : bare ? { ...got, land: {}, hide: [], shapes: {}, points: {} } : got;
+const look = bare => { globe.show(teaser(map, bare), id => id === map.home ? 'about' : ''); globe.home(1200); };
+const hold = () => { globe.show(null); globe.hold(); label(null); };
 const orbit = () => { globe.show(null); globe.space(); label(null); };
 
 let tagged = null, tagT = 0; // the one name on the globe: the newest answer, or a place that was pressed
@@ -302,12 +306,13 @@ function draw() { head(); $('globe').setAttribute('aria-label', `Globe: ${round.
 /* ---- playing ---- */
 // The places are off the globe while the clock is stopped, so stopping it is no help.
 async function ready() {
-  clearTimeout(waitT); rest = null; mode = 'ready'; orbit(); $('ask').hidden = false; $('answer').value = ''; $('answer').disabled = $('stop').disabled = true; unsure(); tell('');
+  clearTimeout(waitT); rest = null; mode = 'ready'; hold(); $('ask').hidden = false; $('answer').value = ''; $('answer').disabled = $('stop').disabled = true; unsure(); tell('');
   const began = run.done.length || run.left < Places.seconds(round, run.pace) * 1000;
   const put = (words, button) => panel(`<h2 tabindex="-1">${text(round.title)}</h2><p>${words}</p>${button}`);
   const facts = began ? `${run.done.length} of ${round.answers.length} named, with ${clockOf(run.left)} left.` : `${round.answers.length} to name in ${clockOf(run.left)}. ${text(round.note)}`;
   put(facts, '<button class="btn go" disabled>Loading the map…</button>'); draw();
   const now = run, ok = await loadMap(); if (now !== run || mode !== 'ready' || ok === false) return;
+  if (ok) look(began); else orbit();
   put(ok ? facts : 'The map could not be loaded. Check the connection and try again.', `<button class="btn go" data-do="${ok ? 'begin' : 'retry'}">${ok ? (began ? 'Carry on' : 'Start the clock') : 'Try again'}</button>`);
   draw(); if (document.activeElement === document.body && !document.querySelector('dialog[open]')) $('panel').querySelector('button').focus({ preventScroll: true });
 }
@@ -441,8 +446,8 @@ function follow() { // brings this player's own race to where the host is
   const old = store.get('run_race', null), mine = party.players.find(x => x.id === party.me)?.data;
   run = old?.seed === g.seed && Array.isArray(old.done) ? old : fresh(g.key, g.pace, { seed: g.seed, at: 0 }); round = Places.round(g.key);
   if (mine?.seed === g.seed && mine.over) run.over = true;
-  mode = 'ready'; showPlay(true); orbit(); $('ask').hidden = false; $('answer').value = ''; tell('');
-  const now = run; loadMap().then(ok => { if (now !== run) return; if (ok === null) tell('The map could not be loaded, but you can still name places.'); if (ok && mode !== 'ready') dive(); draw(); });
+  mode = 'ready'; showPlay(true); hold(); $('ask').hidden = false; $('answer').value = ''; tell('');
+  const now = run; loadMap().then(ok => { if (now !== run) return; if (ok === null) tell('The map could not be loaded, but you can still name places.'); if (ok && mode === 'ready') look(); else if (ok) dive(); draw(); });
   if (run.over) return ended();
   $('answer').disabled = $('stop').disabled = true; panel(`<h2>${text(round.title)}</h2><p class="big num" id="in"></p><p>${text(round.note)}</p>`); draw(); report(true); raceTick();
 }
@@ -563,8 +568,7 @@ async function aim(what) {
   const group = SETS.find(s => s.id === what), key = group ? !group.around && what : Places.daily(what); let got = null;
   if (key) try { got = await load(Places.round(key).map); } catch { /* the whole globe will do */ }
   if (what !== aimed) return;
-  if (got?.home) got = { ...got, land: {}, shapes: { [got.home]: got.shapes[got.home] }, points: { [got.home]: got.points[got.home] } };
-  closeUp = !!got && got.view[2] < 90; small.show(got, id => id === got.home ? 'about' : ''); if (got) small.home(1400); else small.space();
+  closeUp = !!got && got.view[2] < 90; small.show(got && teaser(got), id => id === got.home ? 'about' : ''); if (got) small.home(1400); else small.space();
 }
 load('maps/world.json').then(globe.world, () => {}); requestAnimationFrame(frame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -576,20 +580,20 @@ Menu.page({
     const old = saved('run_solo'), today = Menu.today(), done = days[today], half = saved('run_daily', today), day = Places.round(Places.daily(today)), set = SETS.find(s => s.id === setId), one = Places.round(Places.pick(setId)), best = stats.best[`${setId}:${pace}`];
     return {
       title: 'Name them all', text: 'Type every place you can think of and watch the globe light up, before the time runs out.',
-      sets: [{ name: 'set', title: 'Solo places', value: setId, choices: SETS.map(s => [s.id, s.title]) }, { name: 'pace', title: 'Solo time', value: pace, choices: PACES.map(p => [p, p]) }],
+      sets: [{ name: 'set', title: 'Places', value: setId, choices: SETS.map(s => [s.id, s.title]) }, { name: 'pace', title: 'Time', value: pace, choices: PACES.map(p => [p, p]) }],
       daily: (done ? `You named ${done.n} of ${done.of} today.` : half ? `You are at ${half.done.length} of ${day.answers.length}, with ${clockOf(half.left)} left.` : `Today: ${day.about ? day.title[0].toLowerCase() + day.title.slice(1) : day.what}. The same for everyone, and one go each.`) + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
-      solo: (set.around ? 'Name the neighbours of a random country.' : `${one.answers.length} to name in ${clockOf(Places.seconds(one, pace) * 1000)}.${best ? ` Your best is ${best.n}.` : ''}`) + (old ? ` Your last round, ${Places.round(old.key).title}, is at ${old.done.length}.` : ''), resume: !!old,
+      solo: (set.around ? 'Name the neighbours of a random country.' : `${one.answers.length} to name in ${clockOf(Places.seconds(one, pace) * 1000)}.${best ? ` Your best is ${best.n}.` : ''}`), resume: old && `Your last solo round: ${Places.round(old.key).title}, at ${old.done.length} of ${Places.round(old.key).answers.length}.`,
       multiplayer: 'Race friends with a room code. The most names wins.',
     };
   },
   choose(name, v) { if (name === 'set') { store.set('set', setId = v); aim(v); } else store.set('pace', pace = v); },
   play(kind, isFresh) {
     if (kind === 'multiplayer') return enterRoom();
-    leaveRoom(); showPlay(true);
+    leaveRoom(); showPlay(true); if (small) globe.from(small.cam);
     if (kind === 'solo') return start(!isFresh && saved('run_solo') || newSolo());
     const day = Menu.today(), done = days[day];
     if (!done) return start(saved('run_daily', day) || fresh(Places.daily(day), 'Normal', { day }));
-    run = { key: done.key, pace: 'Normal', done: done.done, left: done.left, over: true, day }; round = Places.round(run.key); mode = 'over'; orbit(); loadMap().then(ok => { if (ok) ended(); }); ended();
+    run = { key: done.key, pace: 'Normal', done: done.done, left: done.left, over: true, day }; round = Places.round(run.key); mode = 'over'; hold(); loadMap().then(ok => { if (ok) ended(); }); ended();
   },
   leave() { if (inRoom) return leaveRoom(); pause(); save(); run = null; mode = 'menu'; }
 });

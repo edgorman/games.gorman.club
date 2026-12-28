@@ -32,7 +32,7 @@ for (const game of games.filter((g) => g.live)) {
       await page.reload()
       await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeHidden()
       await page.goBack()
-      await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: hasDaily ? 'Solo' : 'New solo', exact: true })).toBeVisible() // a solo game now waits
     }
     expect(errors).toEqual([])
   })

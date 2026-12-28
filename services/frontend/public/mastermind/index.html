@@ -793,7 +793,7 @@ const menu = Menu($('menu'), {
     const day = saved('daily'), resume = unfinished(), L = MM.LEVELS[level];
     return {
       title: 'Crack the hidden code', text: 'Pick coloured pegs, check your guess and read the marks beside it. Crack it before the rows run out.',
-      sets: [{ name: 'level', title: 'Solo level', value: level, choices: Object.keys(MM.LEVELS).map(k => [k, MM.LEVELS[k].label]) }],
+      sets: [{ name: 'level', title: 'Level', value: level, choices: Object.keys(MM.LEVELS).map(k => [k, MM.LEVELS[k].label]) }],
       daily: !day || day.status === 'play' ? "Today's Classic code, the same for everyone. One go each." : day.status === 'won' ? `You cracked today's code in ${day.guesses.length}.` : 'You ran out of rows today.',
       solo: `${L.len} pegs, ${L.colors} colours, ${L.rows} rows. ${L.repeats ? 'Colours can repeat.' : 'No colour repeats.'}${resume ? ' A new game counts your unfinished one as a loss.' : ''}`, resume, multiplayer: false,
       more: `<div class="gm-more"><h2>Host it on the TV</h2><p>Teams crack the code, race on the buzzer or face a specialist subject. The TV shows the stage and you hold the remote.</p>

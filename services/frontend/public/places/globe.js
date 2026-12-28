@@ -12,6 +12,8 @@
    g.goto(id)           fly to a place and stay
    g.at(id)             where a place is on the canvas, as [x, y], or null round the back
    g.shown              are there places on it?
+   g.hold()             stop where it is
+   g.from(g.cam)        start where another globe is
    g.moved              has the player turned the globe away from its view?
    g.draw(now)          called for every frame by the page. It does nothing when nothing has changed */
 window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = false }) => {
@@ -132,6 +134,7 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
     const dusk = c.createRadialGradient(cx - k * .25, cy - k * .3, k * .5, cx, cy, k); dusk.addColorStop(0, p.dusk.slice(0, 7) + '00'); dusk.addColorStop(1, p.dusk); c.fillStyle = dusk; c.fillRect(0, 0, w, h);
     c.restore();
     if (group && !still) marks(now, p, age);
+    if (age < 1) dirty = true; // still fading in
     for (const [id, l] of lit) if (now > l.at + 900) lit.delete(id);
     drawn();
   }
@@ -218,7 +221,7 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
   let home = false;
   const lean = () => { if (home && !base && !flight && !backAt) { cam = { ...cam, ...overview() }; dirty = true; } };
   return {
-    draw, get moved() { return !!base; }, get shown() { return !!group; },
+    draw, get moved() { return !!base; }, get shown() { return !!group; }, get cam() { return cam; },
     world(map) { world = shapes(map, map.shapes); dirty = true; },
     show(map, how = () => '') {
       state = how; lit.clear(); waves.length = 0; base = null; backAt = 0; dirty = true;
@@ -227,6 +230,8 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
     },
     room(box) { if (Object.keys(box).every(side => Math.abs(box[side] - room[side]) < 1)) return; room = box; dirty = true; lean(); if (flight && home && !base && !backAt) flight.to = { ...flight.to, ...overview() }; },
     space() { base = null; backAt = 0; home = false; spin = true; resting = 0; fly({ ...cam, lat: 18, r: 100 }, 1200); },
+    hold() { base = null; backAt = 0; flight = null; push = null; home = spin = false; },
+    from(to) { cam = { ...to }; dirty = true; },
     home(ms = 1400) { base = null; backAt = 0; home = true; spin = whole(); fly(overview(), ms); },
     name(id) { glow(id); if (calm.matches) return; fly(place(id), 700); backAt = performance.now() + STAY + 700; },
     reveal(ids) { const [lon, lat] = group.view, a = arrow(lon, lat); [...ids].map(id => { const b = arrow(...group.points[id]); return { id, d: a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }; }).sort((x, y) => y.d - x.d).forEach(({ id }, i, all) => glow(id, 300 + i * Math.min(60, 1500 / all.length))); },

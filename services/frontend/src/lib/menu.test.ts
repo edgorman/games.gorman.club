@@ -58,13 +58,13 @@ describe('menu', () => {
 
   it('starts a new solo game, or goes on with the last one', () => {
     const { Menu, seen } = open('', true)
-    button('Solo').click()
+    button('New solo').click()
     expect(location.hash).toBe('#solo')
     expect(Menu.open()).toBe(false)
     expect(document.querySelector('header a')!.getAttribute('aria-label')).toBe('Back to the menu')
     expect(seen).toEqual([{ mode: 'solo', fresh: true }])
     const again = open('', true)
-    button('Resume last game').click()
+    button('Carry on').click()
     expect(again.seen).toEqual([{ mode: 'solo', fresh: false }])
   })
 
@@ -84,7 +84,7 @@ describe('menu', () => {
     const common = { name: 'hand', title: 'Hand', common: true, value: 'left', choices: [['left', 'Left']] }
     const solo = { name: 'level', title: 'Level', value: 'easy', choices: [['easy', 'Easy']] }
     open('', false, { multiplayer: 'With others', sets: [common, solo] })
-    expect([...document.querySelectorAll('.gm-part')].map((part) => [...part.querySelectorAll('button')].map((b) => b.textContent))).toEqual([['Daily'], ['Easy', 'Solo'], ['Multiplayer'], ['Left']])
+    expect([...document.querySelectorAll('.gm-part')].map((part) => [...part.querySelectorAll('button')].map((b) => b.textContent))).toEqual([['Daily'], ['Solo', 'Easy'], ['Multiplayer'], ['Left']])
   })
 
   it('keeps key presses from the game behind it, apart from help and light or dark', () => {

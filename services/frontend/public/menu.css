@@ -8,12 +8,12 @@ html.at-menu main{display:none!important}
 .gm h2{font-size:22px}
 .gm-in{padding:clamp(24px,4vw,56px) clamp(16px,4vw,56px);display:grid;gap:var(--s-5);align-content:center}
 .gm-in>p{max-width:46ch;font-size:17px}
-.gm-set{display:grid;gap:var(--s-3)}
-.gm-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.gm-set{display:grid;gap:6px}
+.gm-set>span{font-size:15px;color:var(--muted)}
+.gm-picks{display:flex;flex-wrap:wrap;gap:8px}
 .gm .gm-in button,.gm .gm-in .btn{min-height:48px;height:auto;width:auto;padding:4px var(--s-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:700 16px/1.2 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
 .gm .gm-in button:hover,.gm .gm-in .btn:hover{background:var(--surface-2);filter:none}
-.gm .gm-picks button{padding-inline:8px}
-.gm-picks:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+.gm .gm-picks button{flex:1 1 auto;min-width:64px;min-height:44px;padding-inline:12px;font-size:15px}
 .gm .gm-in button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .gm-part{display:grid;gap:var(--s-4)}
 .gm-part+.gm-part,.gm-more{border-top:1px solid var(--line);padding-top:var(--s-5)}
@@ -23,7 +23,8 @@ html.at-menu main{display:none!important}
 .gm .gm-in>p+.gm-part>.gm-mode>button,.gm .gm-in .go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .gm .gm-in>p+.gm-part>.gm-mode>button:hover,.gm .gm-in .go:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
 .gm .gm-in button:disabled{opacity:.45;cursor:not-allowed;border-style:dashed;background:none}
-.gm [data-menu-mode=resume],.gm [data-menu-mode=another]{margin-top:var(--s-2)}
+.gm .gm-mode>[data-menu-mode=resume]{border:2px solid var(--accent)}
+.gm [data-menu-mode=another]{margin-top:var(--s-2)}
 .gm-more{display:grid;gap:var(--s-3)}
 .gm .gm-in :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .gm-art{position:relative;display:grid;place-items:center;min-height:300px;overflow:hidden;background:var(--field)}
