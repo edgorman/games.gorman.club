@@ -1,9 +1,12 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { games } from '../lib/games'
 import { renderWithApp } from '../testUtils'
 import { Landing } from './Landing'
 
 const game = { slug: 'chess', title: 'Chess', description: 'Checkmate.', live: true }
+
+const titles = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent)
 
 describe('Landing', () => {
   it('links a live game to its own page', () => {
@@ -21,6 +24,50 @@ describe('Landing', () => {
 
   it('lists every game', () => {
     renderWithApp(<Landing />)
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(games.map((g) => g.title))
+    expect(titles()).toHaveLength(games.length)
+  })
+
+  describe('with several games', () => {
+    const several = ['Chess', 'Draughts', 'Backgammon'].map((title) => ({ ...game, slug: title.toLowerCase(), title, description: `Play ${title}.` }))
+    const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+
+    beforeEach(() => localStorage.clear())
+
+    it('sorts alphabetically until Latest is chosen', async () => {
+      renderWithApp(<Landing games={several} />)
+      expect(titles()).toEqual(['Backgammon', 'Chess', 'Draughts'])
+      await press('Latest')
+      expect(titles()).toEqual(['Backgammon', 'Draughts', 'Chess'])
+    })
+
+    it('shows only favourites, and remembers them', async () => {
+      const { unmount } = renderWithApp(<Landing games={several} />)
+      await press('Favourites')
+      expect(screen.getByRole('status')).toHaveTextContent('No favourites yet')
+      await press('A–Z')
+      await press('Favourite Draughts')
+      await press('Favourite Chess')
+      unmount()
+
+      renderWithApp(<Landing games={several} />)
+      await press('Favourites')
+      expect(titles()).toEqual(['Chess', 'Draughts'])
+      await press('Favourite Chess')
+      expect(titles()).toEqual(['Draughts'])
+    })
+
+    it('searches the names, whatever the case', async () => {
+      renderWithApp(<Landing games={several} />)
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Search games' }), ' CHE')
+      expect(titles()).toEqual(['Chess'])
+      await userEvent.type(screen.getByRole('searchbox'), 'x')
+      expect(screen.getByRole('status')).toHaveTextContent('No games match')
+    })
+
+    it('ignores saved favourites it cannot read', async () => {
+      localStorage.setItem('games_hub_favourites', '{broken')
+      renderWithApp(<Landing games={several} />)
+      expect(titles()).toHaveLength(3)
+    })
   })
 })
