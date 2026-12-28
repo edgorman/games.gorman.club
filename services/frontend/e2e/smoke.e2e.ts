@@ -3,7 +3,7 @@ import games from '../src/games.json' with { type: 'json' }
 
 test('the hub lists every game', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(games.map((game) => game.title))
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(games.map((game) => game.title).sort((a, b) => a.localeCompare(b)))
 })
 
 for (const game of games.filter((g) => g.live)) {

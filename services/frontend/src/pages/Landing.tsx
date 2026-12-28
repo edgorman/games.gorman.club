@@ -1,6 +1,14 @@
+import { useState } from 'react'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
-import { games as allGames, type Game } from '../lib/games'
+import { useFavourites } from '../lib/favourites'
+import { games as allGames, selectGames, type Game, type View } from '../lib/games'
+
+const VIEWS: { view: View; label: string }[] = [
+  { view: 'alphabetical', label: 'A–Z' },
+  { view: 'latest', label: 'Latest' },
+  { view: 'favourites', label: 'Favourites' },
+]
 
 function GameCard({ game }: { game: Game }) {
   const content = (
@@ -10,19 +18,34 @@ function GameCard({ game }: { game: Game }) {
       <span className="game-status">{game.live ? 'Play' : 'Coming soon'}</span>
     </>
   )
-  const className = `game-card game-${game.slug}`
   // A game is a page of its own, outside the router, so this is a plain link.
   return game.live ? (
-    <a className={className} href={`/${game.slug}/`}>
+    <a className="game-card" href={`/${game.slug}/`}>
       {content}
     </a>
   ) : (
-    <div className={className}>{content}</div>
+    <div className="game-card">{content}</div>
+  )
+}
+
+function FavouriteButton({ game, pressed, onClick }: { game: Game; pressed: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="favourite" aria-label={`Favourite ${game.title}`} aria-pressed={pressed} onClick={onClick}>
+      <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" />
+      </svg>
+    </button>
   )
 }
 
 export function Landing({ games = allGames }: { games?: Game[] }) {
   const description = 'Free browser games to play alone or around a TV.'
+  const [view, setView] = useState<View>('alphabetical')
+  const [query, setQuery] = useState('')
+  const { favourites, toggleFavourite } = useFavourites()
+  const shown = selectGames(games, { view, query, favourites })
+  const noFavourites = view === 'favourites' && !games.some((game) => favourites.includes(game.slug))
+
   return (
     <main className="page">
       <PageMeta path="/" description={description} />
@@ -33,13 +56,33 @@ export function Landing({ games = allGames }: { games?: Game[] }) {
         </div>
         <ThemeToggle />
       </header>
+      <div className="controls">
+        <input
+          type="search"
+          aria-label="Search games"
+          placeholder="Search games"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <div className="views" role="group" aria-label="Sort and filter">
+          {VIEWS.map((option) => (
+            <button key={option.view} type="button" aria-pressed={view === option.view} onClick={() => setView(option.view)}>
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <ul className="games">
-        {games.map((game) => (
-          <li key={game.slug}>
+        {shown.map((game) => (
+          <li key={game.slug} className={`game-${game.slug}`}>
             <GameCard game={game} />
+            <FavouriteButton game={game} pressed={favourites.includes(game.slug)} onClick={() => toggleFavourite(game.slug)} />
           </li>
         ))}
       </ul>
+      <p role="status" className="text-muted">
+        {shown.length > 0 ? '' : noFavourites ? 'No favourites yet. Tap the star on a game to add it here.' : 'No games match your search.'}
+      </p>
     </main>
   )
 }
