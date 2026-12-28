@@ -43,3 +43,31 @@ Feature: Golf with others
       Given a bot on hole 3 that has swung twice
       When one player is on hole 2 and another is on hole 5
       Then the bot hurries
+
+  Rule: GOLF-3 A course has weather typical of England at that time of year
+    It never follows the real forecast, and it doesn't change the wind or how the ball flies.
+
+    Scenario: Everyone gets the same weather
+      Given the weather on course 40 in January
+      Then it is the same each time it is looked up
+
+    Scenario Outline: Rain through the year
+      Given the weather on 5000 courses in <month>
+      Then about <wet> in 100 have rain or snow
+
+      Examples:
+        | month    | wet |
+        | January  | 42  |
+        | May      | 31  |
+        | November | 46  |
+
+    Scenario Outline: Cold weather keeps to the cold months
+      Given the weather on 5000 courses in <month>
+      Then <some or no> courses have <weather>
+
+      Examples:
+        | month   | some or no | weather |
+        | January | some       | frost   |
+        | January | some       | snow    |
+        | July    | no         | frost   |
+        | July    | no         | snow    |

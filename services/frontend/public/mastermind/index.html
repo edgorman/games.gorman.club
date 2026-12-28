@@ -98,6 +98,8 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 .line .who{width:calc(var(--p)*.24);height:calc(var(--p)*.7);border-radius:99px;margin-left:4px}
 .lid{background:var(--hole);margin-bottom:calc(var(--p)*.1)}
 .lid .hole{background:#0003}
+.now .hole{cursor:pointer}.now .hole.at{box-shadow:inset 0 .1em .25em #0007,0 0 0 2px #fffc}
+.board button.line{width:100%;min-height:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}.board button.line:hover{background:#ffffff1c}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;color:#e3f0f0;font-size:14px;align-items:center}
 .legend span{display:flex;gap:7px;align-items:center}
 .legend i{width:13px;height:13px;border-radius:50%;background:var(--accent)}.legend i.o{background:none;border:3px solid #fff}
@@ -115,7 +117,7 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 .solo .row{justify-content:center}.solo .legend{justify-content:center}
 .palette .peg{--p:44px;cursor:pointer}
 .palette .peg:hover{transform:translateY(-2px)}
-.field button:not(.peg,.hole,.go){background:#ffffff1c;border-color:#ffffff40;color:#fff}
+.field button:not(.peg,.hole,.go,.line){background:#ffffff1c;border-color:#ffffff40;color:#fff}
 .field .msg{min-height:26px;font-weight:700;text-align:center}
 
 /* host */
@@ -271,7 +273,8 @@ dialog h2:focus{outline:0}
   <h2 id="helpT" tabindex="-1" autofocus>How to play</h2>
   <ul><li>Coral mark: a peg is the right colour in the right place.</li>
     <li>White ring: a peg is the right colour in the wrong place.</li>
-    <li>Marks are in no particular order, so they never say which peg they mean.</li></ul>
+    <li>Marks are in no particular order, so they never say which peg they mean.</li>
+    <li>Tap a hole to choose where the next peg goes, or an earlier guess to copy it.</li></ul>
   <h3>Hosting on a TV</h3>
   <ul><li>Open the TV window, move it to the TV and press <kbd>F</kbd> for full screen.</li>
     <li>Keep the host remote to yourself, because it shows the answers. It must be in the same browser as the TV window.</li></ul>
@@ -288,7 +291,7 @@ dialog h2:focus{outline:0}
   <button class="go" data-do="close">Close</button>
 </div></dialog>
 
-<dialog id="stats" aria-labelledby="statH"><div class="in"><h2 id="statH">Your solo stats</h2><div id="statBody"></div><button class="go" data-do="close">Close</button></div></dialog>
+<dialog id="stats" aria-labelledby="statH"><div class="in"><h2 id="statH">Your stats</h2><div id="statBody"></div><button class="go" data-do="close">Close</button></div></dialog>
 
 <dialog id="bank" aria-labelledby="bankT"><div class="in">
   <h2 id="bankT">Question bank</h2>
@@ -460,7 +463,7 @@ const MM = (() => {
     return { cfg, secret: secret || (cfg.repeats ? all.slice(0, cfg.len).map(() => Math.floor(rng() * cfg.colors)) : shuffle(all, rng).slice(0, cfg.len)),
       guesses: [], draft: Array(cfg.len).fill(null), clues: [], status: 'play', revealed: false, winner: null };
   };
-  const put = (d, c) => { const i = d.indexOf(null); if (i >= 0) d[i] = c; };
+  const put = (d, c, i = d.indexOf(null)) => { if (i >= 0) d[i] = c; };
   const del = (d, i) => { if (i == null) { i = d.length - 1; while (i >= 0 && d[i] === null) i--; } if (i >= 0) d[i] = null; };
   const submit = (code, team) => {
     if (code.status !== 'play' || code.draft.includes(null)) return false;
@@ -756,8 +759,13 @@ const boardHTML = (c, o = {}) => {
   rows.push(`<div class="line lid"><span class="n"></span>${lid}</div>`);
   for (let i = 0; i < c.cfg.rows; i++) {
     const g = c.guesses[i], now = i === c.guesses.length && c.status === 'play';
-    const cells = (g ? g.g : now ? c.draft : Array(c.cfg.len).fill(null)).map((x, j) => x === null ? '<span class="hole"></span>' : peg(x, now && o.edit ? `data-do="soloDel" data-v="${j}" aria-label="Remove ${MM.COLORS[x].name}"` : `aria-label="${MM.COLORS[x].name}"`, now && o.edit ? 'button' : 'span')).join('');
-    rows.push(`<div class="line ${now ? 'now' : ''} ${o.fresh === i ? 'fresh' : ''}"><span class="n">${i + 1}</span>${cells}${fb(g?.fb)}${who(g?.team)}</div>`);
+    const cells = (g ? g.g : now ? c.draft : Array(c.cfg.len).fill(null)).map((x, j) => {
+      const tap = now && o.edit ? `data-do="soloAt" data-v="${j}"` : '';
+      if (x !== null) return tap ? peg(x, `${tap} aria-label="Remove ${MM.COLORS[x].name} from hole ${j + 1}"`, 'button') : peg(x, `aria-label="${MM.COLORS[x].name}"`);
+      return tap ? `<button class="hole ${o.at === j ? 'at' : ''}" ${tap} aria-label="Put the next peg in hole ${j + 1}" aria-pressed="${o.at === j}"></button>` : '<span class="hole"></span>';
+    }).join('');
+    const copy = g && o.edit && c.status === 'play' ? `data-do="soloCopy" data-v="${i}" title="Copy this guess" aria-label="Copy guess ${i + 1}: ${g.g.map(x => MM.COLORS[x].name).join(', ')}. ${g.fb.exact} right place, ${g.fb.near} right colour only"` : '', tag = copy ? 'button' : 'div';
+    rows.push(`<${tag} class="line ${now ? 'now' : ''} ${o.fresh === i ? 'fresh' : ''}" ${copy}><span class="n">${i + 1}</span>${cells}${fb(g?.fb)}${who(g?.team)}</${tag}>`);
   }
   return `<div class="board">${rows.join('')}</div>`;
 };
@@ -771,15 +779,23 @@ const saved = kind => { const p = store.get(kind, null); return p?.cfg && MM.LEV
 let level = store.get('level', saved('solo')?.cfg.level); if (!MM.LEVELS[level]) level = 'classic';
 let P = saved('solo') || newSolo(level);
 const newDaily = () => { const day = Menu.today(); return { ...MM.newCode('classic', Menu.random('mastermind ' + day)), hints: 0, day }; };
-const load = (kind, fresh) => { P = !fresh && saved(kind) || (kind === 'daily' ? newDaily() : newSolo(level)); };
+// The next peg goes in the hole that was tapped, or the first empty one. placed is the order pegs went in, for Take back.
+let at = null, placed = [];
+const clearDraft = () => { at = null; placed = []; };
+const load = (kind, fresh) => {
+  if (kind === 'solo' && fresh && unfinished()) { stats.played++; stats.streak = 0; store.set('stats', stats); }
+  clearDraft();
+  P = !fresh && saved(kind) || (kind === 'daily' ? newDaily() : newSolo(level));
+};
+const unfinished = () => { const old = saved('solo'); return old?.status === 'play' && old.guesses.length > 0; };
 const menu = Menu($('menu'), {
   view() {
-    const day = saved('daily'), old = saved('solo'), L = MM.LEVELS[level];
+    const day = saved('daily'), resume = unfinished(), L = MM.LEVELS[level];
     return {
       title: 'Crack the hidden code', text: 'Pick coloured pegs, check your guess and read the marks beside it. Crack it before the rows run out.',
       sets: [{ name: 'level', title: 'Solo level', value: level, choices: Object.keys(MM.LEVELS).map(k => [k, MM.LEVELS[k].label]) }],
       daily: !day || day.status === 'play' ? "Today's Classic code, the same for everyone. One go each." : day.status === 'won' ? `You cracked today's code in ${day.guesses.length}.` : 'You ran out of rows today.',
-      solo: `${L.len} pegs, ${L.colors} colours, ${L.rows} rows. ${L.repeats ? 'Colours can repeat.' : 'No colour repeats.'}`, resume: old?.status === 'play' && old.guesses.length > 0,
+      solo: `${L.len} pegs, ${L.colors} colours, ${L.rows} rows. ${L.repeats ? 'Colours can repeat.' : 'No colour repeats.'}${resume ? ' A new game counts your unfinished one as a loss.' : ''}`, resume, multiplayer: false,
       more: `<div class="gm-more"><h2>Host it on the TV</h2><p>Teams crack the code, race on the buzzer or face a specialist subject. The TV shows the stage and you hold the remote.</p>
         <div class="row"><button data-do="go" data-v="host">Start hosting</button><button data-do="open" data-v="bank">Question bank</button></div></div>`
     };
@@ -788,22 +804,39 @@ const menu = Menu($('menu'), {
   play: (kind, fresh) => common.go(kind, fresh)
 });
 let stats = { played: 0, won: 0, streak: 0, best: 0, dist: {}, ...store.get('stats', {}) }; stats.top ??= stats.streak; // dist: wins by number of guesses, for each level
-let statLevel = P.cfg.level, soloFresh = -1;
+let dailyStats = { played: 0, won: 0, streak: 0, top: 0, dist: [], last: '', ...store.get('daily_stats', {}) }; // last: the day of the last one finished
+const daysAfter = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5; // NaN when there is no first day
+function recordDaily() {
+  const s = dailyStats, won = P.status === 'won';
+  if (s.last >= P.day) return;
+  s.streak = won ? (daysAfter(s.last, P.day) === 1 ? s.streak : 0) + 1 : 0;
+  s.played++; s.last = P.day; s.top = Math.max(s.top, s.streak);
+  if (won) { s.won++; s.dist[P.guesses.length - 1] = (s.dist[P.guesses.length - 1] || 0) + 1; }
+  store.set('daily_stats', s);
+}
+function recordSolo() {
+  stats.played++;
+  if (P.status === 'won') { stats.won++; stats.streak++; stats.best = stats.best ? Math.min(stats.best, P.guesses.length) : P.guesses.length; stats.top = Math.max(stats.top, stats.streak); const d = stats.dist[P.cfg.level] ||= Array(MM.LEVELS[P.cfg.level].rows).fill(0); d[P.guesses.length - 1]++; } else stats.streak = 0;
+  store.set('stats', stats);
+}
+const statOf = () => P.day ? 'daily' : P.cfg.level;
+let statLevel = statOf(), soloFresh = -1;
 const SHARE_URL = location.origin + '/mastermind/'; // added under a shared result
 const LINE = f => '🔴'.repeat(f.exact) + '⚪'.repeat(f.near) + '⚫'.repeat(P.cfg.len - f.exact - f.near); // the marks, never the colours guessed
 const soloText = () => Results.text([`Mind Over Matter-mind, ${P.day ? 'daily ' + P.day : MM.LEVELS[P.cfg.level].label}`, `${P.status === 'won' ? `Cracked in ${P.guesses.length} of` : 'Not cracked in'} ${MM.LEVELS[P.cfg.level].rows}, ${P.hints ? P.hints + (P.hints === 1 ? ' clue' : ' clues') : 'no clues'}`, '', ...P.guesses.map(g => LINE(g.fb))], SHARE_URL);
 function drawStats() {
-  const L = MM.LEVELS, d = stats.dist[statLevel] || [], n = d.reduce((a, b) => a + (b || 0), 0), all = Object.values(stats.dist).flat().reduce((a, b) => a + (b || 0), 0);
-  draw($('statBody'), Results.nums([[stats.played, 'played'], [Results.percent(stats.won, stats.played), 'cracked'], [stats.streak, 'streak'], [stats.top, 'best']])
-    + `<div class="seg" role="group" aria-label="Level">${Object.keys(L).map(k => `<button data-do="statLevel" data-v="${k}" aria-pressed="${k === statLevel}">${L[k].label}</button>`).join('')}</div>`
-    + Results.bars(Array.from({ length: L[statLevel].rows }, (_, i) => [i + 1, d[i] || 0]), P.status === 'won' && P.cfg.level === statLevel ? P.guesses.length - 1 : -1, L[statLevel].label + ' codes cracked, by number of guesses')
-    + `<p>${n ? `You take ${(d.reduce((a, b, i) => a + (b || 0) * (i + 1), 0) / n).toFixed(1)} guesses on average.` : `Crack a ${L[statLevel].label} code to fill the chart.`}${all < stats.won ? ' Wins from before this chart was added are not in it.' : ''}</p>`);
+  const daily = statLevel === 'daily', L = { daily: { label: 'Daily', rows: MM.LEVELS.classic.rows }, ...MM.LEVELS }, s = daily ? dailyStats : stats;
+  const streak = daily && !(daysAfter(s.last, Menu.today()) <= 1) ? 0 : s.streak, d = (daily ? s.dist : s.dist[statLevel]) || [], n = d.reduce((a, b) => a + (b || 0), 0), all = Object.values(stats.dist).flat().reduce((a, b) => a + (b || 0), 0);
+  draw($('statBody'), Results.nums([[s.played, 'played'], [Results.percent(s.won, s.played), 'cracked'], [streak, daily ? 'day streak' : 'streak'], [s.top, 'best']])
+    + `<div class="seg" role="group" aria-label="Which games">${Object.keys(L).map(k => `<button data-do="statLevel" data-v="${k}" aria-pressed="${k === statLevel}">${L[k].label}</button>`).join('')}</div>`
+    + Results.bars(Array.from({ length: L[statLevel].rows }, (_, i) => [i + 1, d[i] || 0]), P.status === 'won' && statOf() === statLevel ? P.guesses.length - 1 : -1, L[statLevel].label + ' codes cracked, by number of guesses')
+    + `<p>${n ? `You take ${(d.reduce((a, b, i) => a + (b || 0) * (i + 1), 0) / n).toFixed(1)} guesses on average.` : `Crack a ${daily ? 'daily' : L[statLevel].label} code to fill the chart.`}${daily ? '' : ' The top figures count every solo level.'}${!daily && all < stats.won ? ' Wins from before this chart was added are not in it.' : ''}</p>`);
 }
 const soloMsg = () => P.status === 'won' ? `Cracked in ${P.guesses.length} ${P.guesses.length === 1 ? 'guess' : 'guesses'}!` : P.status === 'lost' ? 'Out of rows. The code is at the top.' : `${P.cfg.rows - P.guesses.length} ${P.cfg.rows - P.guesses.length === 1 ? 'row' : 'rows'} left`;
 function drawSolo() {
   const over = P.status !== 'play';
   $('solo').style.setProperty('--rows', P.cfg.rows);
-  draw($('solo'), `<div class="solo">${boardHTML(P, { edit: true, showSecret: over, fresh: soloFresh })}${legend}
+  draw($('solo'), `<div class="solo">${boardHTML(P, { edit: true, at: at ?? P.draft.indexOf(null), showSecret: over, fresh: soloFresh })}${legend}
     <p class="msg" role="status">${soloMsg()}</p>
     ${over ? '' : palette(P.cfg.colors, 'soloPut')}
     <div class="row">${over ? `<button class="go" data-do="soloNew">${P.day ? 'Play solo' : 'New game'}</button><button data-do="soloShare">${Results.label()}</button>` : `<button data-do="soloDel">Take back</button><button data-do="soloHint" ${P.hints > 1 || P.cfg.rows - P.guesses.length < 3 ? 'disabled' : ''}>Clue, −1 row</button><button class="go" data-do="soloGo" ${P.draft.includes(null) ? 'disabled' : ''}>Check guess</button>`}</div></div>`);
@@ -811,20 +844,22 @@ function drawSolo() {
   store.set(P.day ? 'daily' : 'solo', P);
 }
 const solo = {
-  soloPut(v) { if (P.status === 'play') { MM.put(P.draft, +v); sound.play('peg'); } },
-  soloDel(v) { MM.del(P.draft, v == null ? null : +v); sound.play('tap'); },
+  soloPut(v) {
+    const d = P.draft, i = at ?? d.indexOf(null); if (P.status !== 'play' || i < 0) return;
+    MM.put(d, +v, i); placed.push(i); sound.play('peg');
+    const next = d.indexOf(null, i + 1); at = next < 0 ? null : next; // on to the next empty hole, then back round
+  },
+  soloAt(v) { MM.del(P.draft, +v); placed = placed.filter(i => i !== +v); at = +v; sound.play('tap'); },
+  soloCopy(v) { if (P.status === 'play') { P.draft = P.guesses[v].g.slice(); at = null; placed = [...P.draft.keys()]; sound.play('peg'); } },
+  soloDel() { MM.del(P.draft, placed.pop()); at = null; sound.play('tap'); },
   soloGo() {
     if (!MM.submit(P)) return;
-    soloFresh = P.guesses.length - 1;
-    if (P.status !== 'play') {
-      stats.played++;
-      if (P.status === 'won') { stats.won++; stats.streak++; stats.best = stats.best ? Math.min(stats.best, P.guesses.length) : P.guesses.length; stats.top = Math.max(stats.top, stats.streak); const d = stats.dist[P.cfg.level] ||= Array(MM.LEVELS[P.cfg.level].rows).fill(0); d[P.guesses.length - 1]++; } else stats.streak = 0;
-      store.set('stats', stats);
-    }
+    clearDraft(); soloFresh = P.guesses.length - 1;
+    if (P.status !== 'play') { if (P.day) recordDaily(); else recordSolo(); }
     sound.play(P.status === 'won' ? 'win' : P.status === 'lost' ? 'wrong' : 'show');
   },
-  soloHint() { if (P.hints < 2 && P.cfg.rows - P.guesses.length > 2 && MM.clue(P, 'at')) { P.hints++; P.cfg.rows--; sound.play('clue'); } },
-  soloNew() { if (P.day) common.go('solo', saved('solo')?.status !== 'play'); else P = newSolo(level); }
+  soloHint() { if (P.hints < 2 && P.cfg.rows - P.guesses.length > 2 && MM.clue(P, 'at', P.day ? Menu.random(`mastermind clue ${P.hints} ${P.day}`) : Math.random)) { P.hints++; P.cfg.rows--; sound.play('clue'); } },
+  soloNew() { if (P.day) common.go('solo', saved('solo')?.status !== 'play'); else { clearDraft(); P = newSolo(level); } }
 };
 
 /* ---- host ---- */
@@ -1055,7 +1090,7 @@ const common = {
   look: () => siteTheme.toggle(),
   soloShare() { Results.send(soloText()).then(r => r === 'copied' && toast('Result copied.')); },
   statLevel(v) { statLevel = v; drawStats(); },
-  open(v) { if (v === 'bank') bankInfo(); if (v === 'stats') { statLevel = P.cfg.level; drawStats(); } $(v).showModal(); },
+  open(v) { if (v === 'bank') bankInfo(); if (v === 'stats') { statLevel = statOf(); drawStats(); } $(v).showModal(); },
   close() { document.querySelectorAll('dialog[open]').forEach(d => d.close()); },
   full() { const d = document; (d.fullscreenElement ? d.exitFullscreen() : root.requestFullscreen?.())?.catch?.(() => toast('Full screen is blocked here. Use your browser menu.')); $('stageBtn').blur(); },
   act(v) { dispatch(JSON.parse(v)); },

@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
-const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire']
+const NO_DAILY = ['mastermind-quiz']
+const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'tetris']
+const NEVER_MULTIPLAYER = ['mastermind']
 
 test('the hub lists every game', async ({ page }) => {
   await page.goto('/')
@@ -21,9 +23,12 @@ for (const game of games.filter((g) => g.live)) {
     await expect(page).toHaveURL(new RegExp(`/${game.slug}/`))
     await expect(page).toHaveTitle(/./)
     if (!NO_MENU.includes(game.slug)) {
-      await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
-      await page.getByRole('button', { name: 'Daily', exact: true }).click()
-      await expect(page).toHaveURL(/#daily$/)
+      if (NEVER_MULTIPLAYER.includes(game.slug)) await expect(page.getByRole('button', { name: 'Multiplayer' })).toHaveCount(0)
+      else await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
+      const daily = page.getByRole('button', { name: 'Daily', exact: true }), hasDaily = !NO_DAILY.includes(game.slug)
+      await expect(daily).toBeVisible({ visible: hasDaily })
+      await (hasDaily ? daily : page.getByRole('button', { name: 'Solo', exact: true })).click()
+      await expect(page).toHaveURL(hasDaily ? /#daily$/ : /#solo$/)
       await page.reload()
       await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeHidden()
       await page.goBack()
@@ -97,13 +102,14 @@ test('two golfers who press Multiplayer play the same round', async ({ page, bro
 })
 
 // One test, because staging allows few rooms at once.
-test('friends play a quiz together, with a big screen', async ({ page, browser }) => {
+test('friends play together, with a big screen', async ({ page, browser }) => {
   const [friend, screen] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
-  const quizzes = [
+  const games = [
     { path: '/mastermind-quiz/', stage: '#stage', begun: (device: typeof page) => device.locator('#soloText') },
     { path: '/millionaire/', stage: '.stage', begun: (device: typeof page) => device.locator('#o0') },
+    { path: '/tetris/', stage: '#room', begun: (device: typeof page) => device.locator('#board') },
   ]
-  for (const { path, stage, begun } of quizzes) {
+  for (const { path, stage, begun } of games) {
     for (const device of [page, friend, screen]) {
       await device.goto(path)
       await device.getByRole('button', { name: 'Multiplayer', exact: true }).click()
@@ -133,6 +139,52 @@ test('friends play a quiz together, with a big screen', async ({ page, browser }
     }, [path.slice(1, -1), code])
     await expect(friend.getByText('The game has ended.')).toBeVisible()
   }
+})
+
+test('own questions come up in solo, and never in the daily', async ({ page }) => {
+  await page.goto('/millionaire/')
+  await page.getByRole('button', { name: 'Your questions' }).click()
+  await page.getByRole('button', { name: 'Add a question' }).click()
+  await page.getByLabel('Question', { exact: true }).fill('Who made this quiz?')
+  await page.getByLabel('Right answer').fill('We did')
+  for (const n of [1, 2, 3]) await page.getByLabel(`Wrong answer ${n}`).fill(`Somebody else ${n}`)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('You have 1 question.')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+  for (const [mode, own] of [['Daily', false], ['Solo', true]] as const) {
+    await page.goto('/millionaire/')
+    await page.getByRole('button', { name: mode, exact: true }).click()
+    await page.getByRole('button', { name: 'Show question' }).click()
+    await expect(page.locator('#o3')).toBeVisible()
+    await expect(page.getByText('Who made this quiz?')).toBeVisible({ visible: own })
+  }
+})
+
+test('the audience of a hosted show votes on their phones', async ({ page, browser }) => {
+  const [phone, tv] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
+  await page.goto('/millionaire/#host')
+  await page.getByRole('button', { name: 'Connect a TV or audience phones' }).click()
+  const code = await page.locator('#tvcode').innerText()
+  await phone.goto(`/millionaire/#multiplayer/${code}`)
+  await phone.getByLabel('Your name').fill('Bob')
+  await phone.getByRole('button', { name: 'Join', exact: true }).click()
+  await expect(phone.getByRole('heading', { name: 'You are in the audience' })).toBeVisible()
+  await tv.goto(`/millionaire/#screen/${code}`)
+  await expect(tv.locator('.stage')).toContainText(code)
+  await page.getByRole('button', { name: 'Start with a contestant' }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.getByRole('button', { name: 'Show question 1 on TV' }).click()
+  await page.getByRole('button', { name: 'Show all four' }).click()
+  await page.getByRole('button', { name: /Ask the Audience/ }).click()
+  await expect(tv.locator('.stage')).toContainText('The audience is voting')
+  await phone.locator('#o1').click()
+  await expect(tv.getByRole('img', { name: 'Audience votes: A 0%, B 100%, C 0%, D 0%' })).toBeVisible()
+  await expect(phone.getByText('You said B.')).toBeVisible()
+  await page.evaluate((room) => {
+    const { Room } = window as unknown as { Room: { join(o: object): { leave(): void } } }
+    const host = Room.join({ game: 'millionaire', code: room, role: 'host', on: (m: { t: string }) => { if (m.t === 'welcome') host.leave() } })
+  }, code)
+  await expect(phone.getByText('The game has ended.')).toBeVisible()
 })
 
 test('/robots.txt and /sitemap.xml answer', async ({ request }) => {

@@ -50,6 +50,12 @@ describe('menu', () => {
     expect(Menu.open()).toBe(true)
   })
 
+  it('stays at the menu when the address asks for a daily that is not there', () => {
+    const { Menu, seen } = open('#daily', false, { daily: undefined })
+    expect(seen).toEqual([])
+    expect(Menu.open()).toBe(true)
+  })
+
   it('starts a new solo game, or goes on with the last one', () => {
     const { Menu, seen } = open('', true)
     button('Solo').click()

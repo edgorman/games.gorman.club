@@ -19,8 +19,8 @@ html.at-menu main{display:none!important}
 .gm-mode{display:grid;grid-template-columns:136px minmax(0,1fr);gap:var(--s-4);align-items:center}
 .gm-mode p{font-size:15px;line-height:1.4;color:var(--muted)}
 .gm .gm-mode>button{min-height:56px;font-size:17px}
-.gm .gm-mode>[data-menu-mode=daily],.gm .gm-in .go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.gm .gm-mode>[data-menu-mode=daily]:hover,.gm .gm-in .go:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
+.gm .gm-mode:first-child>button,.gm .gm-in .go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.gm .gm-mode:first-child>button:hover,.gm .gm-in .go:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
 .gm .gm-in button:disabled{opacity:.45;cursor:not-allowed;border-style:dashed;background:none}
 .gm [data-menu-mode=resume],.gm [data-menu-mode=another]{margin-top:var(--s-2)}
 .gm-more{display:grid;gap:var(--s-3);border-top:1px solid var(--line);padding-top:var(--s-5)}

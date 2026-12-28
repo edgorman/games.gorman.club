@@ -120,6 +120,7 @@ button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accen
 .opt.gone{opacity:.28}
 .opt.in{animation:in .35s var(--ease)}
 .opt.right{animation:pulse .5s 3}
+@keyframes climb{from{transform:translateY(100%)}}
 @keyframes in{from{transform:translateX(-24px);opacity:0}}
 @keyframes pulse{50%{filter:brightness(1.35)}}
 .tree{list-style:none;margin:0;padding:clamp(10px,2vh,28px) clamp(10px,1.2vw,24px);background:var(--panel);color:#fff;display:flex;flex-direction:column-reverse;justify-content:space-between;font:700 clamp(15px,min(1.75vw,3.3vh),38px)/1.1 var(--font-display);font-variant-numeric:tabular-nums}
@@ -129,7 +130,7 @@ button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accen
 .tree .safe{color:#fff}.tree .safe>span:last-child{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.18em}
 .tree .now{background:var(--accent);color:var(--on-accent)}
 .tree .done{color:#8fe0b7}
-.strip{display:none}
+.strip,.tree.climb{display:none}
 .chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,40px);width:min(100%,900px);height:min(34vh,420px);align-items:end}
 .chart>div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font:800 clamp(18px,2.2vw,42px)/1.2 var(--font-display)}
 .chart u{display:block;width:70%;background:var(--accent);border-radius:var(--r-s) var(--r-s) 0 0;min-height:3px;animation:grow 1.4s var(--ease);transform-origin:bottom;text-decoration:none}
@@ -139,6 +140,7 @@ button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accen
 .dial.low{color:var(--bad)}
 .board{list-style:none;padding:0;font-size:clamp(17px,1.9vw,34px);display:grid;gap:.25em;min-width:min(100%,14em)}
 .board li{display:flex;justify-content:space-between;gap:2em}
+.arena .join{font-size:clamp(16px,1.6vw,30px);max-width:46ch}
 .act{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;justify-content:center;min-height:56px}
 .act p{flex:1 1 260px;font-size:17px}
 .wake{position:absolute;left:39.5%;top:3vh;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);z-index:3}
@@ -155,6 +157,10 @@ button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accen
   .live .ask>span{min-height:62px;font-size:20px}.live .opts{gap:6px}.live .opt>span{min-height:46px;padding-block:4px}
   .live .act{position:sticky;bottom:0;margin:auto -12px 0;padding:8px 12px;background:var(--stg-bg);z-index:2}.live .act p{flex-basis:140px;font-size:16px}}
 .wake.aside{right:12px}
+
+.pt .crowd{gap:var(--s-3)}.pt .crowd h1{font-size:clamp(24px,6vw,40px)}.pt .crowd>div:has([data-do=vote]){display:grid;gap:var(--s-2)}
+.pt .crowd [data-do=vote]{justify-content:flex-start;gap:.6em;min-height:56px;font-size:18px;text-align:left}.pt .crowd [aria-pressed=true]{background:var(--accent);color:var(--on-accent);opacity:1}
+.crowd .chart{height:220px}
 
 /* Host remote */
 .host{max-width:620px;margin:auto;padding:var(--s-3) var(--s-4) 150px;display:grid;gap:var(--s-3)}
@@ -198,12 +204,19 @@ kbd{font:700 14px var(--font-body);background:var(--surface-2);border:1px solid 
 .how{padding-left:20px;display:grid;gap:6px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-2) var(--s-4);margin:0}dd{margin:0}
 textarea{min-height:130px;font:14px/1.45 ui-monospace,monospace}
+.tick{grid-template-columns:24px 1fr;align-items:center;gap:var(--s-3);min-height:44px}.tick input{width:24px;min-height:24px;margin:0;accent-color:var(--accent)}
+.list.own li{align-items:center;gap:var(--s-2)}.own li>span{flex:1;overflow-wrap:anywhere}
+.row>p{flex:1 1 220px}dialog #q-question{min-height:84px;font:inherit}
 #toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:var(--s-3) var(--s-4);border-radius:var(--r-m);z-index:20;max-width:calc(100vw - 32px);width:max-content}
 
 @media(max-width:480px){.bar{gap:0;padding-inline:var(--s-2)}.bar strong{font-size:14px}}
 @media(max-width:760px){
   .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(100%,auto);overflow:auto}.arena{flex:1 0 auto}.arena>svg{height:38vh;flex:none}.wake{left:50%}.wake.small{right:12px}
-  .tree{display:none}.strip{display:flex;justify-content:space-between;gap:var(--s-3);font-weight:700;font-size:15px}
+  .tree{display:none}
+  .arena:has(.climb)>:not(.climb){display:none}
+  .tree.climb{display:flex;width:min(100%,340px);flex:1 1 auto;max-height:560px;padding:10px;border-radius:var(--r-m);font-size:clamp(14px,2.3vh,19px)}.climb li{padding-block:.16em}
+  .climb .now{animation:climb .6s var(--ease)}
+  .strip{display:flex;justify-content:space-between;gap:var(--s-3);font-weight:700;font-size:15px}
   .floor{min-height:100%}
 }
 @media(max-width:560px){.opts{grid-template-columns:1fr}.top{flex-wrap:wrap}.opt>span{min-height:52px}}
@@ -220,106 +233,466 @@ dialog h2:focus{outline:0}
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 
-<!-- 1. QUESTION BANK. Plain data. Six questions for each of the 15 steps; swap freely, any number per tier from 1 up. -->
+<!-- 1. QUESTION BANK. Plain data. Thirty questions for each of the 15 steps, five in each category. The daily takes turns through them, so changing the list changes the days to come. -->
 <script type="application/json" id="question-bank">
 {"title":"General knowledge","questions":[
 {"tier": 1, "category": "Science", "question": "How many legs does a spider have?", "correct": "Eight", "wrong": ["Six", "Ten", "Twelve"], "note": "Spiders are arachnids. Insects have six legs."},
+{"tier": 1, "category": "Science", "question": "What do bees collect from flowers to make honey?", "correct": "Nectar", "wrong": ["Sap", "Resin", "Dew"], "note": "They also gather pollen, which feeds their young."},
+{"tier": 1, "category": "Science", "question": "What is frozen water called?", "correct": "Ice", "wrong": ["Steam", "Dew", "Fog"], "note": "It floats because it is less dense than liquid water."},
+{"tier": 1, "category": "Science", "question": "Which animal is known for changing the colour of its skin?", "correct": "Chameleon", "wrong": ["Hedgehog", "Badger", "Otter"], "note": "Colour helps it signal to others and control its temperature."},
+{"tier": 1, "category": "Science", "question": "What force pulls things down towards the ground?", "correct": "Gravity", "wrong": ["Friction", "Magnetism", "Static electricity"], "note": "It also keeps the Moon in orbit around the Earth."},
 {"tier": 1, "category": "History", "question": "Which ocean liner sank after hitting an iceberg on its maiden voyage in 1912?", "correct": "Titanic", "wrong": ["Lusitania", "Mauretania", "Queen Mary"], "note": "She sank in the early hours of 15 April 1912."},
+{"tier": 1, "category": "History", "question": "What were the kings of ancient Egypt called?", "correct": "Pharaohs", "wrong": ["Sultans", "Tsars", "Shoguns"], "note": "The word comes from an Egyptian phrase meaning \"great house\"."},
+{"tier": 1, "category": "History", "question": "Which group is famous for sailing longships from Scandinavia?", "correct": "Vikings", "wrong": ["Romans", "Aztecs", "Spartans"], "note": "They reached North America about 500 years before Columbus."},
+{"tier": 1, "category": "History", "question": "In which city was the Colosseum built?", "correct": "Rome", "wrong": ["London", "Berlin", "Moscow"], "note": "It opened in AD 80 and could hold tens of thousands of people."},
+{"tier": 1, "category": "History", "question": "What did knights traditionally wear in battle?", "correct": "Armour", "wrong": ["Pyjamas", "Wetsuits", "Tuxedos"], "note": "A full suit of plate armour often weighed 15 to 25 kg."},
 {"tier": 1, "category": "Geography", "question": "Which is the largest ocean on Earth?", "correct": "Pacific", "wrong": ["Atlantic", "Indian", "Arctic"], "note": "It covers roughly a third of the planet's surface."},
+{"tier": 1, "category": "Geography", "question": "In which country is the Eiffel Tower?", "correct": "France", "wrong": ["Spain", "Germany", "Belgium"], "note": "It was built for the 1889 World's Fair in Paris."},
+{"tier": 1, "category": "Geography", "question": "Which of these is a continent?", "correct": "Africa", "wrong": ["Greenland", "Canada", "Russia"], "note": "Greenland is the world's largest island, but not a continent."},
+{"tier": 1, "category": "Geography", "question": "What do we call a very dry place with little rain, such as the Sahara?", "correct": "Desert", "wrong": ["Swamp", "Rainforest", "Meadow"], "note": "Antarctica counts as a desert too, because so little snow falls."},
+{"tier": 1, "category": "Geography", "question": "Which country is shaped like a boot?", "correct": "Italy", "wrong": ["Norway", "Poland", "Portugal"], "note": "Sicily looks like the ball it is about to kick."},
 {"tier": 1, "category": "Pop culture", "question": "In \"Finding Nemo\", what kind of fish is Nemo?", "correct": "Clownfish", "wrong": ["Goldfish", "Pufferfish", "Swordfish"], "note": "He lives in a sea anemone, as real clownfish do."},
+{"tier": 1, "category": "Pop culture", "question": "What colour is the Incredible Hulk?", "correct": "Green", "wrong": ["Blue", "Red", "Orange"], "note": "He was grey in his very first comic, in 1962."},
+{"tier": 1, "category": "Pop culture", "question": "What kind of animal is Peppa in the children's TV series?", "correct": "Pig", "wrong": ["Rabbit", "Sheep", "Pony"], "note": "She lives with Mummy Pig, Daddy Pig and her brother George."},
+{"tier": 1, "category": "Pop culture", "question": "Which superhero climbs walls and shoots webs?", "correct": "Spider-Man", "wrong": ["Superman", "Batman", "Aquaman"], "note": "He first appeared in a Marvel comic in 1962."},
+{"tier": 1, "category": "Pop culture", "question": "In \"Frozen\", what is the name of the snowman?", "correct": "Olaf", "wrong": ["Sven", "Kristoff", "Hans"], "note": "Sven is the reindeer."},
 {"tier": 1, "category": "Arts", "question": "Mixing blue and yellow paint gives you which colour?", "correct": "Green", "wrong": ["Purple", "Orange", "Pink"], "note": "Blue and yellow are two of the traditional painter's primaries."},
+{"tier": 1, "category": "Arts", "question": "Which of these is played with a bow?", "correct": "Violin", "wrong": ["Trumpet", "Drum", "Flute"], "note": "The hair on a violin bow usually comes from horses."},
+{"tier": 1, "category": "Arts", "question": "In the nursery rhyme, who sat on a wall and had a great fall?", "correct": "Humpty Dumpty", "wrong": ["Little Jack Horner", "Old King Cole", "Wee Willie Winkie"], "note": "The rhyme never says that he is an egg."},
+{"tier": 1, "category": "Arts", "question": "How many strings does a standard guitar have?", "correct": "Six", "wrong": ["Three", "Nine", "Fifteen"], "note": "Standard tuning runs E, A, D, G, B, E."},
+{"tier": 1, "category": "Arts", "question": "In the fairy tale, what does Cinderella leave behind at the ball?", "correct": "A slipper", "wrong": ["A hat", "A glove", "An umbrella"], "note": "It is made of glass in Charles Perrault's version."},
 {"tier": 1, "category": "Sport", "question": "In tennis, what word is used for a score of zero?", "correct": "Love", "wrong": ["Duck", "Nil", "Blank"], "note": "One theory links it to playing \"for love\", meaning for nothing."},
+{"tier": 1, "category": "Sport", "question": "What do footballers score?", "correct": "Goals", "wrong": ["Runs", "Tries", "Baskets"], "note": "A goal counts when the whole ball crosses the line."},
+{"tier": 1, "category": "Sport", "question": "Which sport uses a shuttlecock?", "correct": "Badminton", "wrong": ["Tennis", "Squash", "Table tennis"], "note": "Shuttlecocks are made from feathers or plastic."},
+{"tier": 1, "category": "Sport", "question": "Which colour card sends a footballer off the pitch?", "correct": "Red", "wrong": ["Green", "Blue", "White"], "note": "Two yellow cards in a match also lead to a red."},
+{"tier": 1, "category": "Sport", "question": "What do you ride in the Tour de France?", "correct": "Bicycle", "wrong": ["Horse", "Motorbike", "Camel"], "note": "The race was first held in 1903."},
 {"tier": 2, "category": "Science", "question": "Which gas do plants take in from the air for photosynthesis?", "correct": "Carbon dioxide", "wrong": ["Helium", "Hydrogen", "Methane"], "note": "They use it with water and light to make sugars, and release oxygen."},
+{"tier": 2, "category": "Science", "question": "What is the closest star to the Earth?", "correct": "The Sun", "wrong": ["Sirius", "Polaris", "Betelgeuse"], "note": "Its light takes a little over eight minutes to get here."},
+{"tier": 2, "category": "Science", "question": "Which part of the body pumps blood?", "correct": "Heart", "wrong": ["Liver", "Lungs", "Kidneys"], "note": "An adult's usually beats 60 to 100 times a minute at rest."},
+{"tier": 2, "category": "Science", "question": "What is a baby frog called?", "correct": "Tadpole", "wrong": ["Cub", "Caterpillar", "Fawn"], "note": "It breathes through gills before it grows lungs."},
+{"tier": 2, "category": "Science", "question": "At sea level, water boils at how many degrees Celsius?", "correct": "100", "wrong": ["50", "75", "150"], "note": "It boils at a lower temperature on a high mountain."},
 {"tier": 2, "category": "History", "question": "Who was the first person to walk on the Moon?", "correct": "Neil Armstrong", "wrong": ["Buzz Aldrin", "Yuri Gagarin", "Michael Collins"], "note": "Armstrong stepped out in July 1969, with Aldrin following shortly after."},
+{"tier": 2, "category": "History", "question": "Which ship carried the Pilgrims to America in 1620?", "correct": "Mayflower", "wrong": ["Cutty Sark", "Mary Rose", "Victory"], "note": "About 100 passengers made the crossing from Plymouth."},
+{"tier": 2, "category": "History", "question": "Who was the first President of the United States?", "correct": "George Washington", "wrong": ["Abraham Lincoln", "Thomas Jefferson", "John Adams"], "note": "He took office in 1789."},
+{"tier": 2, "category": "History", "question": "Who is said to have shouted \"Eureka!\" in his bath?", "correct": "Archimedes", "wrong": ["Julius Caesar", "Isaac Newton", "Homer"], "note": "The story says he had worked out how to measure volume."},
+{"tier": 2, "category": "History", "question": "Which people built Hadrian's Wall?", "correct": "Romans", "wrong": ["Vikings", "Normans", "Saxons"], "note": "Building began in AD 122, on the orders of the emperor Hadrian."},
 {"tier": 2, "category": "Geography", "question": "What is the capital of Italy?", "correct": "Rome", "wrong": ["Milan", "Venice", "Naples"], "note": "It has been the capital of the unified country since 1871."},
+{"tier": 2, "category": "Geography", "question": "What is the capital of Spain?", "correct": "Madrid", "wrong": ["Barcelona", "Seville", "Valencia"], "note": "It lies almost in the centre of the country."},
+{"tier": 2, "category": "Geography", "question": "Which is the tallest mountain in the world above sea level?", "correct": "Mount Everest", "wrong": ["K2", "Kilimanjaro", "Mont Blanc"], "note": "Its summit is on the border of Nepal and China."},
+{"tier": 2, "category": "Geography", "question": "The Statue of Liberty stands in the harbour of which city?", "correct": "New York", "wrong": ["Boston", "Miami", "San Francisco"], "note": "It was a gift from France, unveiled in 1886."},
+{"tier": 2, "category": "Geography", "question": "Which animal appears on the national emblem of Australia with an emu?", "correct": "Kangaroo", "wrong": ["Koala", "Wombat", "Platypus"], "note": "Both animals are popularly said to be unable to walk backwards easily."},
 {"tier": 2, "category": "Pop culture", "question": "Which band recorded \"Yellow Submarine\"?", "correct": "The Beatles", "wrong": ["The Rolling Stones", "The Beach Boys", "The Monkees"], "note": "Ringo Starr sang lead on the 1966 single."},
+{"tier": 2, "category": "Pop culture", "question": "Who lives in a pineapple under the sea?", "correct": "SpongeBob SquarePants", "wrong": ["Nemo", "Ariel", "Moana"], "note": "His neighbour Squidward lives in a stone head."},
+{"tier": 2, "category": "Pop culture", "question": "What is the name of Mickey Mouse's dog?", "correct": "Pluto", "wrong": ["Goofy", "Scooby-Doo", "Snoopy"], "note": "Goofy is a dog too, but nobody's pet."},
+{"tier": 2, "category": "Pop culture", "question": "Which toy company makes interlocking plastic bricks and minifigures?", "correct": "Lego", "wrong": ["Hasbro", "Mattel", "Playmobil"], "note": "The name comes from the Danish \"leg godt\", meaning \"play well\"."},
+{"tier": 2, "category": "Pop culture", "question": "In \"The Lion King\", what is the name of Simba's father?", "correct": "Mufasa", "wrong": ["Scar", "Timon", "Zazu"], "note": "James Earl Jones voiced him in both the 1994 and 2019 films."},
 {"tier": 2, "category": "Arts", "question": "Who wrote \"Romeo and Juliet\"?", "correct": "William Shakespeare", "wrong": ["Charles Dickens", "Jane Austen", "Geoffrey Chaucer"], "note": "It was written in the 1590s and is set in Verona."},
+{"tier": 2, "category": "Arts", "question": "Who wrote \"Charlie and the Chocolate Factory\"?", "correct": "Roald Dahl", "wrong": ["Enid Blyton", "C. S. Lewis", "Beatrix Potter"], "note": "He had tested chocolate bars for Cadbury as a schoolboy."},
+{"tier": 2, "category": "Arts", "question": "Which artist is famous for cutting off part of his ear?", "correct": "Vincent van Gogh", "wrong": ["Claude Monet", "Pablo Picasso", "Salvador Dalí"], "note": "It happened in Arles in December 1888."},
+{"tier": 2, "category": "Arts", "question": "Which bear loves honey and lives in the Hundred Acre Wood?", "correct": "Winnie-the-Pooh", "wrong": ["Paddington", "Baloo", "Rupert"], "note": "A. A. Milne named him after his son's teddy bear."},
+{"tier": 2, "category": "Arts", "question": "How many musicians play in a quartet?", "correct": "Four", "wrong": ["Two", "Three", "Five"], "note": "A string quartet has two violins, a viola and a cello."},
 {"tier": 2, "category": "Sport", "question": "How many players does a football (soccer) team have on the pitch at kick-off?", "correct": "11", "wrong": ["9", "10", "13"], "note": "That is ten outfield players and a goalkeeper."},
+{"tier": 2, "category": "Sport", "question": "How many players from each side are on court in basketball?", "correct": "Five", "wrong": ["Seven", "Nine", "Eleven"], "note": "Substitutes can come and go many times in a game."},
+{"tier": 2, "category": "Sport", "question": "In which sport do players use a puck?", "correct": "Ice hockey", "wrong": ["Lacrosse", "Cricket", "Netball"], "note": "It is made of hard rubber and is often frozen before play."},
+{"tier": 2, "category": "Sport", "question": "In golf, what is it called when the ball goes in from the tee in one shot?", "correct": "Hole in one", "wrong": ["Bogey", "Slam dunk", "Full house"], "note": "It is also known as an ace."},
+{"tier": 2, "category": "Sport", "question": "In which sport is a round-arm punch called a hook?", "correct": "Boxing", "wrong": ["Fencing", "Sumo", "Archery"], "note": "The jab, the cross and the uppercut are the other main punches."},
 {"tier": 3, "category": "Science", "question": "Which planet is known as the Red Planet?", "correct": "Mars", "wrong": ["Venus", "Jupiter", "Mercury"], "note": "Iron oxide, better known as rust, gives it the colour."},
+{"tier": 3, "category": "Science", "question": "How many planets are there in the Solar System?", "correct": "Eight", "wrong": ["Seven", "Nine", "Ten"], "note": "Pluto was reclassified as a dwarf planet in 2006."},
+{"tier": 3, "category": "Science", "question": "What is the largest animal in the world?", "correct": "Blue whale", "wrong": ["African elephant", "Giraffe", "Great white shark"], "note": "It can grow to about 30 metres long."},
+{"tier": 3, "category": "Science", "question": "Which vitamin do we make when sunlight reaches our skin?", "correct": "Vitamin D", "wrong": ["Vitamin A", "Vitamin B12", "Vitamin C"], "note": "It helps the body take in calcium."},
+{"tier": 3, "category": "Science", "question": "What do you call an animal that eats only plants?", "correct": "Herbivore", "wrong": ["Carnivore", "Omnivore", "Scavenger"], "note": "Cows, rabbits and giraffes are all examples."},
 {"tier": 3, "category": "History", "question": "Which wall was opened in November 1989, a turning point in the end of the Cold War?", "correct": "The Berlin Wall", "wrong": ["Hadrian's Wall", "The Great Wall of China", "The Antonine Wall"], "note": "It had divided the city since August 1961."},
+{"tier": 3, "category": "History", "question": "Which queen reigned over the United Kingdom from 1952 to 2022?", "correct": "Elizabeth II", "wrong": ["Victoria", "Anne", "Mary II"], "note": "Her 70 years made her the longest-reigning British monarch."},
+{"tier": 3, "category": "History", "question": "Who was the French emperor defeated at Waterloo?", "correct": "Napoleon Bonaparte", "wrong": ["Louis XIV", "Charlemagne", "Charles de Gaulle"], "note": "He spent his last years on the island of Saint Helena."},
+{"tier": 3, "category": "History", "question": "Which US president was assassinated in Dallas in 1963?", "correct": "John F. Kennedy", "wrong": ["Abraham Lincoln", "Richard Nixon", "Ronald Reagan"], "note": "Lyndon B. Johnson was sworn in on board Air Force One."},
+{"tier": 3, "category": "History", "question": "Guy Fawkes was caught in a plot to blow up which building?", "correct": "The Houses of Parliament", "wrong": ["The Tower of London", "Buckingham Palace", "St Paul's Cathedral"], "note": "He was found with 36 barrels of gunpowder in November 1605."},
 {"tier": 3, "category": "Geography", "question": "Rio de Janeiro is a city in which country?", "correct": "Brazil", "wrong": ["Argentina", "Portugal", "Chile"], "note": "It was the national capital until Brasília took over in 1960."},
+{"tier": 3, "category": "Geography", "question": "What is the capital of Germany?", "correct": "Berlin", "wrong": ["Munich", "Hamburg", "Frankfurt"], "note": "From 1949 to 1990, West Germany was governed from Bonn."},
+{"tier": 3, "category": "Geography", "question": "In which country are the pyramids of Giza?", "correct": "Egypt", "wrong": ["Mexico", "Peru", "Greece"], "note": "The Great Pyramid is the only ancient wonder still standing."},
+{"tier": 3, "category": "Geography", "question": "Which country has a maple leaf on its flag?", "correct": "Canada", "wrong": ["Switzerland", "Lebanon", "New Zealand"], "note": "The design was adopted in 1965."},
+{"tier": 3, "category": "Geography", "question": "Edinburgh is the capital of which country?", "correct": "Scotland", "wrong": ["Wales", "Ireland", "Northern Ireland"], "note": "Its castle sits on an extinct volcano."},
 {"tier": 3, "category": "Pop culture", "question": "What is the name of the cowboy in \"Toy Story\"?", "correct": "Woody", "wrong": ["Buzz", "Rex", "Hamm"], "note": "Tom Hanks provides his voice in the films."},
+{"tier": 3, "category": "Pop culture", "question": "What is the name of James Bond's employer?", "correct": "MI6", "wrong": ["The CIA", "The FBI", "Interpol"], "note": "Its official name is the Secret Intelligence Service."},
+{"tier": 3, "category": "Pop culture", "question": "Which singer had a 1980s album called \"Thriller\"?", "correct": "Michael Jackson", "wrong": ["Prince", "Stevie Wonder", "Lionel Richie"], "note": "It came out in 1982 and is among the best-selling albums ever."},
+{"tier": 3, "category": "Pop culture", "question": "In \"Shrek\", what kind of animal is Shrek's talkative friend?", "correct": "Donkey", "wrong": ["Horse", "Goat", "Dog"], "note": "Eddie Murphy provides the voice."},
+{"tier": 3, "category": "Pop culture", "question": "What is the name of the plumber who jumps on Goombas in Nintendo games?", "correct": "Mario", "wrong": ["Sonic", "Crash", "Link"], "note": "He first appeared as \"Jumpman\" in the 1981 game Donkey Kong."},
 {"tier": 3, "category": "Arts", "question": "Who painted the \"Mona Lisa\"?", "correct": "Leonardo da Vinci", "wrong": ["Michelangelo", "Raphael", "Vincent van Gogh"], "note": "The portrait hangs in the Louvre in Paris."},
+{"tier": 3, "category": "Arts", "question": "Which wooden puppet's nose grows when he lies?", "correct": "Pinocchio", "wrong": ["Punch", "Gulliver", "Peter Pan"], "note": "Carlo Collodi wrote the story in the 1880s."},
+{"tier": 3, "category": "Arts", "question": "Which ballet features a Sugar Plum Fairy?", "correct": "The Nutcracker", "wrong": ["Swan Lake", "Giselle", "Romeo and Juliet"], "note": "Tchaikovsky wrote the music, first performed in 1892."},
+{"tier": 3, "category": "Arts", "question": "Who wrote \"A Christmas Carol\"?", "correct": "Charles Dickens", "wrong": ["Mark Twain", "Thomas Hardy", "Oscar Wilde"], "note": "It was published in December 1843 and sold out by Christmas Eve."},
+{"tier": 3, "category": "Arts", "question": "Which of these is a woodwind instrument?", "correct": "Clarinet", "wrong": ["Trombone", "Cello", "Harp"], "note": "Its sound comes from a single vibrating reed."},
 {"tier": 3, "category": "Sport", "question": "How many rings are on the Olympic flag?", "correct": "Five", "wrong": ["Four", "Six", "Seven"], "note": "They represent the inhabited continents joined by sport."},
+{"tier": 3, "category": "Sport", "question": "Which country's rugby team performs the haka before matches?", "correct": "New Zealand", "wrong": ["South Africa", "Wales", "Argentina"], "note": "The All Blacks most often perform \"Ka Mate\" or \"Kapa o Pango\"."},
+{"tier": 3, "category": "Sport", "question": "How often are the Summer Olympics normally held?", "correct": "Every four years", "wrong": ["Every year", "Every two years", "Every five years"], "note": "The Tokyo 2020 Games were the first to be postponed, to 2021."},
+{"tier": 3, "category": "Sport", "question": "In ten-pin bowling, what is it called when you knock down all the pins with your first ball?", "correct": "Strike", "wrong": ["Spare", "Turkey", "Split"], "note": "Three in a row is called a turkey."},
+{"tier": 3, "category": "Sport", "question": "Which sport is played at Wimbledon's famous championships?", "correct": "Tennis", "wrong": ["Cricket", "Polo", "Croquet"], "note": "Players there must wear almost entirely white."},
 {"tier": 4, "category": "Science", "question": "What is the chemical symbol for gold?", "correct": "Au", "wrong": ["Ag", "Go", "Gd"], "note": "It comes from the Latin \"aurum\". Ag is silver."},
+{"tier": 4, "category": "Science", "question": "What is the chemical formula for water?", "correct": "H2O", "wrong": ["CO2", "NaCl", "O3"], "note": "Each molecule has two hydrogen atoms and one oxygen atom."},
+{"tier": 4, "category": "Science", "question": "Which planet has the most obvious rings?", "correct": "Saturn", "wrong": ["Mars", "Venus", "Mercury"], "note": "They are mostly pieces of water ice."},
+{"tier": 4, "category": "Science", "question": "What do we call molten rock once it reaches the Earth's surface?", "correct": "Lava", "wrong": ["Magma", "Granite", "Basalt"], "note": "It is called magma while it is still underground."},
+{"tier": 4, "category": "Science", "question": "How many legs does an insect have?", "correct": "Six", "wrong": ["Four", "Eight", "Ten"], "note": "Its body has three parts: head, thorax and abdomen."},
 {"tier": 4, "category": "History", "question": "Who was the first woman to be Prime Minister of the United Kingdom?", "correct": "Margaret Thatcher", "wrong": ["Theresa May", "Liz Truss", "Barbara Castle"], "note": "She took office in May 1979."},
+{"tier": 4, "category": "History", "question": "In which year did the First World War begin?", "correct": "1914", "wrong": ["1900", "1918", "1939"], "note": "It followed the assassination of Archduke Franz Ferdinand."},
+{"tier": 4, "category": "History", "question": "Which Egyptian king's tomb was found nearly intact in 1922?", "correct": "Tutankhamun", "wrong": ["Ramesses II", "Khufu", "Akhenaten"], "note": "Howard Carter led the search in the Valley of the Kings."},
+{"tier": 4, "category": "History", "question": "Which civil rights leader said \"I have a dream\" in 1963?", "correct": "Martin Luther King Jr.", "wrong": ["Malcolm X", "Nelson Mandela", "Jesse Jackson"], "note": "He was speaking at the Lincoln Memorial in Washington."},
+{"tier": 4, "category": "History", "question": "Which king had six wives?", "correct": "Henry VIII", "wrong": ["Charles I", "George III", "Richard III"], "note": "Catherine Parr, the last of them, outlived him."},
 {"tier": 4, "category": "Geography", "question": "The Great Barrier Reef lies off the coast of which country?", "correct": "Australia", "wrong": ["Indonesia", "Mexico", "South Africa"], "note": "It runs for more than 2,000 km along the Queensland coast."},
+{"tier": 4, "category": "Geography", "question": "What is the capital of Japan?", "correct": "Tokyo", "wrong": ["Kyoto", "Osaka", "Hiroshima"], "note": "It was called Edo until 1868."},
+{"tier": 4, "category": "Geography", "question": "On which continent is the Amazon rainforest?", "correct": "South America", "wrong": ["Africa", "Asia", "Oceania"], "note": "About 60 percent of it is in Brazil."},
+{"tier": 4, "category": "Geography", "question": "Which US state is made up entirely of islands?", "correct": "Hawaii", "wrong": ["Florida", "Alaska", "Maine"], "note": "It became the 50th state in 1959."},
+{"tier": 4, "category": "Geography", "question": "Which river runs through London?", "correct": "Thames", "wrong": ["Severn", "Mersey", "Tyne"], "note": "It rises in Gloucestershire and flows out to the North Sea."},
 {"tier": 4, "category": "Pop culture", "question": "Which school does Harry Potter attend?", "correct": "Hogwarts", "wrong": ["Beauxbatons", "Durmstrang", "St Trinian's"], "note": "He is sorted into Gryffindor house."},
+{"tier": 4, "category": "Pop culture", "question": "In \"Friends\", what is the name of the coffee house?", "correct": "Central Perk", "wrong": ["Café Nervosa", "The Peach Pit", "MacLaren's"], "note": "Café Nervosa is the one in \"Frasier\"."},
+{"tier": 4, "category": "Pop culture", "question": "Which band was fronted by Freddie Mercury?", "correct": "Queen", "wrong": ["Genesis", "The Who", "Pink Floyd"], "note": "He was born Farrokh Bulsara in Zanzibar."},
+{"tier": 4, "category": "Pop culture", "question": "What is the name of the Doctor's time machine in \"Doctor Who\"?", "correct": "The TARDIS", "wrong": ["The Enterprise", "The DeLorean", "Red Dwarf"], "note": "It stands for \"Time And Relative Dimension In Space\"."},
+{"tier": 4, "category": "Pop culture", "question": "Which film features a great white shark terrorising Amity Island?", "correct": "Jaws", "wrong": ["The Meg", "Deep Blue Sea", "Open Water"], "note": "John Williams won an Oscar for its music."},
 {"tier": 4, "category": "Arts", "question": "The trumpet belongs to which family of instruments?", "correct": "Brass", "wrong": ["Woodwind", "Percussion", "Strings"], "note": "The sound starts with the player's buzzing lips."},
+{"tier": 4, "category": "Arts", "question": "Who wrote \"The Lion, the Witch and the Wardrobe\"?", "correct": "C. S. Lewis", "wrong": ["J. R. R. Tolkien", "Philip Pullman", "Lewis Carroll"], "note": "It was published in 1950, the first of seven Narnia books."},
+{"tier": 4, "category": "Arts", "question": "Which detective lives at 221B Baker Street?", "correct": "Sherlock Holmes", "wrong": ["Hercule Poirot", "Miss Marple", "Father Brown"], "note": "He first appeared in \"A Study in Scarlet\" in 1887."},
+{"tier": 4, "category": "Arts", "question": "Which great composer kept writing music after going deaf?", "correct": "Ludwig van Beethoven", "wrong": ["Wolfgang Amadeus Mozart", "Frédéric Chopin", "Joseph Haydn"], "note": "He was almost totally deaf when his Ninth Symphony premiered."},
+{"tier": 4, "category": "Arts", "question": "Which three colours are the traditional painter's primaries?", "correct": "Red, yellow and blue", "wrong": ["Red, green and blue", "Orange, green and purple", "Black, white and grey"], "note": "Red, green and blue are the primaries of light."},
 {"tier": 4, "category": "Sport", "question": "In which sport would you see a slam dunk?", "correct": "Basketball", "wrong": ["Volleyball", "Handball", "Water polo"], "note": "The player pushes the ball down through the hoop from above."},
+{"tier": 4, "category": "Sport", "question": "How many balls are there in a standard cricket over?", "correct": "Six", "wrong": ["Four", "Eight", "Ten"], "note": "Overs of eight balls were once used in Australia."},
+{"tier": 4, "category": "Sport", "question": "In which sport would you perform a butterfly stroke?", "correct": "Swimming", "wrong": ["Rowing", "Golf", "Tennis"], "note": "It grew out of the breaststroke in the 1930s."},
+{"tier": 4, "category": "Sport", "question": "How many squares are there on a chessboard?", "correct": "64", "wrong": ["49", "81", "100"], "note": "Half are light and half are dark."},
+{"tier": 4, "category": "Sport", "question": "Which athletics event uses a long flexible pole?", "correct": "Pole vault", "wrong": ["High jump", "Javelin", "Triple jump"], "note": "Modern poles are made of fibreglass or carbon fibre."},
 {"tier": 5, "category": "Science", "question": "What is the hardest naturally occurring mineral on the Mohs scale?", "correct": "Diamond", "wrong": ["Quartz", "Topaz", "Corundum"], "note": "Diamond scores 10. Corundum, which includes ruby and sapphire, scores 9."},
+{"tier": 5, "category": "Science", "question": "What is the largest organ of the human body?", "correct": "Skin", "wrong": ["Liver", "Brain", "Lungs"], "note": "An adult's covers up to about two square metres."},
+{"tier": 5, "category": "Science", "question": "Which scientist wrote \"On the Origin of Species\"?", "correct": "Charles Darwin", "wrong": ["Gregor Mendel", "Louis Pasteur", "Alfred Nobel"], "note": "It was published in 1859, over 20 years after his voyage on the Beagle."},
+{"tier": 5, "category": "Science", "question": "What is the largest planet in the Solar System?", "correct": "Jupiter", "wrong": ["Saturn", "Neptune", "Uranus"], "note": "More than 1,000 Earths would fit inside it."},
+{"tier": 5, "category": "Science", "question": "Which metal is liquid at room temperature?", "correct": "Mercury", "wrong": ["Lead", "Tin", "Zinc"], "note": "Its symbol, Hg, comes from the Greek for \"water-silver\"."},
 {"tier": 5, "category": "History", "question": "In which year did the Second World War end?", "correct": "1945", "wrong": ["1939", "1943", "1948"], "note": "Germany surrendered in May and Japan in September."},
+{"tier": 5, "category": "History", "question": "In which year was the Battle of Hastings?", "correct": "1066", "wrong": ["966", "1166", "1215"], "note": "William of Normandy defeated King Harold."},
+{"tier": 5, "category": "History", "question": "Which disease was known as the Black Death?", "correct": "Plague", "wrong": ["Cholera", "Smallpox", "Tuberculosis"], "note": "It killed perhaps a third or more of Europe's people around 1350."},
+{"tier": 5, "category": "History", "question": "Which US president issued the Emancipation Proclamation?", "correct": "Abraham Lincoln", "wrong": ["Ulysses S. Grant", "Andrew Jackson", "Theodore Roosevelt"], "note": "It took effect on 1 January 1863."},
+{"tier": 5, "category": "History", "question": "What was the currency of Germany before the euro?", "correct": "Mark", "wrong": ["Franc", "Lira", "Guilder"], "note": "Mark notes and coins gave way to the euro in 2002."},
 {"tier": 5, "category": "Geography", "question": "Which river flows through the centre of Paris?", "correct": "Seine", "wrong": ["Rhône", "Loire", "Danube"], "note": "Notre-Dame stands on an island in the middle of it."},
+{"tier": 5, "category": "Geography", "question": "What is the longest river in South America?", "correct": "Amazon", "wrong": ["Orinoco", "Paraná", "São Francisco"], "note": "It carries more water than any other river in the world."},
+{"tier": 5, "category": "Geography", "question": "Which two countries share the longest border in the world?", "correct": "Canada and the USA", "wrong": ["Russia and China", "Argentina and Chile", "India and Bangladesh"], "note": "It is nearly 8,900 km long, counting the border with Alaska."},
+{"tier": 5, "category": "Geography", "question": "In which city is the Sagrada Família?", "correct": "Barcelona", "wrong": ["Madrid", "Lisbon", "Rome"], "note": "Building began in 1882, and Antoni Gaudí took over the next year."},
+{"tier": 5, "category": "Geography", "question": "What is the capital of Ireland?", "correct": "Dublin", "wrong": ["Cork", "Galway", "Limerick"], "note": "Its name comes from the Irish for \"black pool\"."},
 {"tier": 5, "category": "Pop culture", "question": "Which 1984 film made \"I'll be back\" a catchphrase?", "correct": "The Terminator", "wrong": ["RoboCop", "Predator", "Die Hard"], "note": "Arnold Schwarzenegger says it at a police station front desk."},
+{"tier": 5, "category": "Pop culture", "question": "Which actor played Jack Dawson in the 1997 film \"Titanic\"?", "correct": "Leonardo DiCaprio", "wrong": ["Brad Pitt", "Matt Damon", "Johnny Depp"], "note": "The film won 11 Oscars."},
+{"tier": 5, "category": "Pop culture", "question": "What is the name of the pub in \"EastEnders\"?", "correct": "The Queen Vic", "wrong": ["The Rovers Return", "The Woolpack", "The Bull"], "note": "The Rovers Return is in \"Coronation Street\"."},
+{"tier": 5, "category": "Pop culture", "question": "Which singer is known as the \"Queen of Pop\"?", "correct": "Madonna", "wrong": ["Kylie Minogue", "Cher", "Whitney Houston"], "note": "She had her first UK number one with \"Into the Groove\" in 1985."},
+{"tier": 5, "category": "Pop culture", "question": "In \"Star Wars\", who is Luke Skywalker's father?", "correct": "Darth Vader", "wrong": ["Obi-Wan Kenobi", "Emperor Palpatine", "Han Solo"], "note": "The secret comes out in \"The Empire Strikes Back\"."},
 {"tier": 5, "category": "Arts", "question": "How many keys does a standard modern piano have?", "correct": "88", "wrong": ["76", "84", "96"], "note": "Of those, 52 are white and 36 are black."},
+{"tier": 5, "category": "Arts", "question": "Who painted the ceiling of the Sistine Chapel?", "correct": "Michelangelo", "wrong": ["Raphael", "Leonardo da Vinci", "Botticelli"], "note": "It took him about four years, from 1508 to 1512."},
+{"tier": 5, "category": "Arts", "question": "For which instrument did Frédéric Chopin write almost all his music?", "correct": "Piano", "wrong": ["Violin", "Cello", "Flute"], "note": "He was born near Warsaw and spent much of his life in Paris."},
+{"tier": 5, "category": "Arts", "question": "In \"Peter Pan\", what did the crocodile swallow that lets Captain Hook hear it coming?", "correct": "A clock", "wrong": ["A bell", "A whistle", "A radio"], "note": "The crocodile had also eaten the captain's hand."},
+{"tier": 5, "category": "Arts", "question": "Who wrote \"Pride and Prejudice\"?", "correct": "Jane Austen", "wrong": ["Charlotte Brontë", "George Eliot", "Elizabeth Gaskell"], "note": "Its first title was \"First Impressions\"."},
 {"tier": 5, "category": "Sport", "question": "How many points is a try worth in rugby union?", "correct": "Five", "wrong": ["Three", "Four", "Seven"], "note": "It rose from four to five in 1992. The conversion adds two."},
+{"tier": 5, "category": "Sport", "question": "How many players are there in a rugby union team?", "correct": "15", "wrong": ["11", "13", "18"], "note": "A rugby league side has 13."},
+{"tier": 5, "category": "Sport", "question": "What is the maximum score with three darts?", "correct": "180", "wrong": ["150", "170", "501"], "note": "That is three treble 20s."},
+{"tier": 5, "category": "Sport", "question": "In which country were the 2016 Summer Olympics held?", "correct": "Brazil", "wrong": ["China", "Greece", "Australia"], "note": "Rio de Janeiro was the first South American host city."},
+{"tier": 5, "category": "Sport", "question": "Which boxer was born Cassius Clay?", "correct": "Muhammad Ali", "wrong": ["Mike Tyson", "Joe Louis", "George Foreman"], "note": "He won an Olympic gold medal in 1960 under his birth name."},
 {"tier": 6, "category": "Science", "question": "Which part of a cell is often called its powerhouse?", "correct": "Mitochondrion", "wrong": ["Nucleus", "Ribosome", "Golgi apparatus"], "note": "It produces most of the cell's ATP, its chemical fuel."},
+{"tier": 6, "category": "Science", "question": "What does DNA stand for?", "correct": "Deoxyribonucleic acid", "wrong": ["Dinitrogen acetate", "Dual nuclear acid", "Dynamic nitrogen array"], "note": "Its double helix shape was described in 1953."},
+{"tier": 6, "category": "Science", "question": "Which organ makes insulin?", "correct": "Pancreas", "wrong": ["Liver", "Spleen", "Kidney"], "note": "Insulin helps the body's cells take in sugar from the blood."},
+{"tier": 6, "category": "Science", "question": "What is the chemical symbol for iron?", "correct": "Fe", "wrong": ["Ir", "In", "I"], "note": "It comes from the Latin \"ferrum\"."},
+{"tier": 6, "category": "Science", "question": "What is the study of earthquakes called?", "correct": "Seismology", "wrong": ["Meteorology", "Palaeontology", "Cardiology"], "note": "It comes from the Greek word for shaking."},
 {"tier": 6, "category": "History", "question": "In which year did the Great Fire of London take place?", "correct": "1666", "wrong": ["1588", "1605", "1707"], "note": "It started in a bakery on Pudding Lane."},
+{"tier": 6, "category": "History", "question": "Who was British Prime Minister for most of the Second World War?", "correct": "Winston Churchill", "wrong": ["Neville Chamberlain", "Clement Attlee", "Stanley Baldwin"], "note": "He took over from Chamberlain in May 1940."},
+{"tier": 6, "category": "History", "question": "In which country did the Russian Revolution's leader Lenin live just before returning home in 1917?", "correct": "Switzerland", "wrong": ["France", "Italy", "Spain"], "note": "He crossed Germany in a \"sealed train\" from Zurich."},
+{"tier": 6, "category": "History", "question": "Which explorer led the first expedition to sail around the world, but died on the way?", "correct": "Ferdinand Magellan", "wrong": ["Christopher Columbus", "Francis Drake", "James Cook"], "note": "He was killed in the Philippines in 1521. Elcano brought the ship home."},
+{"tier": 6, "category": "History", "question": "The storming of which prison began the French Revolution's most famous day?", "correct": "The Bastille", "wrong": ["The Conciergerie", "Alcatraz", "Newgate"], "note": "France still celebrates the date, 14 July."},
 {"tier": 6, "category": "Geography", "question": "What is the capital of Canada?", "correct": "Ottawa", "wrong": ["Toronto", "Montreal", "Vancouver"], "note": "Queen Victoria chose it in 1857."},
+{"tier": 6, "category": "Geography", "question": "What is the capital of Australia?", "correct": "Canberra", "wrong": ["Sydney", "Melbourne", "Perth"], "note": "It was chosen as a compromise between Sydney and Melbourne."},
+{"tier": 6, "category": "Geography", "question": "Which strait separates Spain from Morocco?", "correct": "Gibraltar", "wrong": ["Bosphorus", "Hormuz", "Dover"], "note": "It is about 14 km wide at its narrowest."},
+{"tier": 6, "category": "Geography", "question": "Which is the largest country in the world by area?", "correct": "Russia", "wrong": ["Canada", "China", "United States"], "note": "It covers 11 time zones."},
+{"tier": 6, "category": "Geography", "question": "Mount Fuji is the highest mountain in which country?", "correct": "Japan", "wrong": ["China", "South Korea", "Nepal"], "note": "It last erupted in 1707."},
 {"tier": 6, "category": "Pop culture", "question": "Which group won the 1974 Eurovision Song Contest with \"Waterloo\"?", "correct": "ABBA", "wrong": ["Roxette", "Ace of Base", "Brotherhood of Man"], "note": "The contest was held in Brighton that year."},
+{"tier": 6, "category": "Pop culture", "question": "Which sitcom is set at Dunder Mifflin in Scranton, Pennsylvania?", "correct": "The Office (US)", "wrong": ["Parks and Recreation", "30 Rock", "Cheers"], "note": "The UK original was set in Slough."},
+{"tier": 6, "category": "Pop culture", "question": "Which singer was born Reginald Dwight?", "correct": "Elton John", "wrong": ["David Bowie", "George Michael", "Cliff Richard"], "note": "He took \"Elton\" from saxophonist Elton Dean."},
+{"tier": 6, "category": "Pop culture", "question": "Who directed \"E.T. the Extra-Terrestrial\"?", "correct": "Steven Spielberg", "wrong": ["George Lucas", "James Cameron", "Ridley Scott"], "note": "Its glowing-finger scene became one of cinema's best-known images."},
+{"tier": 6, "category": "Pop culture", "question": "What is the name of the fictional town in \"The Simpsons\"?", "correct": "Springfield", "wrong": ["Quahog", "South Park", "Riverdale"], "note": "The show never settles which state it is in."},
 {"tier": 6, "category": "Arts", "question": "How many lines does a traditional sonnet have?", "correct": "14", "wrong": ["10", "12", "16"], "note": "Shakespeare's usually end with a rhyming couplet."},
+{"tier": 6, "category": "Arts", "question": "Who wrote the \"Lord of the Rings\" books?", "correct": "J. R. R. Tolkien", "wrong": ["George R. R. Martin", "Terry Pratchett", "Ursula K. Le Guin"], "note": "He was a professor of Old English at Oxford."},
+{"tier": 6, "category": "Arts", "question": "What does the musical instruction \"forte\" mean?", "correct": "Loud", "wrong": ["Soft", "Fast", "Slow"], "note": "The full name of the piano, pianoforte, means \"soft-loud\"."},
+{"tier": 6, "category": "Arts", "question": "Which art movement is Salvador Dalí most linked with?", "correct": "Surrealism", "wrong": ["Impressionism", "Pop art", "Baroque"], "note": "His melting clocks are in \"The Persistence of Memory\"."},
+{"tier": 6, "category": "Arts", "question": "In Shakespeare, who says \"To be, or not to be\"?", "correct": "Hamlet", "wrong": ["Macbeth", "Othello", "King Lear"], "note": "The speech comes in Act 3 of the play."},
 {"tier": 6, "category": "Sport", "question": "To the nearest kilometre, how long is a marathon?", "correct": "42 km", "wrong": ["38 km", "40 km", "45 km"], "note": "The exact distance is 42.195 km."},
+{"tier": 6, "category": "Sport", "question": "In which city are the French Open tennis championships played?", "correct": "Paris", "wrong": ["Lyon", "Nice", "Marseille"], "note": "They are played on clay at Roland-Garros."},
+{"tier": 6, "category": "Sport", "question": "How many points is a touchdown worth in American football?", "correct": "Six", "wrong": ["Three", "Five", "Seven"], "note": "The team can then kick for one more or play for two."},
+{"tier": 6, "category": "Sport", "question": "Which country won the 1966 men's football World Cup?", "correct": "England", "wrong": ["West Germany", "Brazil", "Portugal"], "note": "Geoff Hurst scored three in the final against West Germany."},
+{"tier": 6, "category": "Sport", "question": "In snooker, how many points is the black ball worth?", "correct": "Seven", "wrong": ["Five", "Six", "Eight"], "note": "Pink is worth six and blue five."},
 {"tier": 7, "category": "Science", "question": "Which gas makes up most of the Earth's atmosphere?", "correct": "Nitrogen", "wrong": ["Oxygen", "Argon", "Carbon dioxide"], "note": "Dry air is about 78% nitrogen and 21% oxygen."},
+{"tier": 7, "category": "Science", "question": "What is the speed of light in a vacuum, to the nearest 100,000 km per second?", "correct": "300,000", "wrong": ["100,000", "500,000", "700,000"], "note": "The exact figure is 299,792.458 km per second."},
+{"tier": 7, "category": "Science", "question": "What is the smallest bone in the human body?", "correct": "Stapes", "wrong": ["Femur", "Patella", "Clavicle"], "note": "Also called the stirrup, it sits in the middle ear and is about 3 mm long."},
+{"tier": 7, "category": "Science", "question": "What gas gives fizzy drinks their bubbles?", "correct": "Carbon dioxide", "wrong": ["Oxygen", "Nitrogen", "Helium"], "note": "Joseph Priestley described how to make soda water in 1772."},
+{"tier": 7, "category": "Science", "question": "Which scientist proposed the general theory of relativity?", "correct": "Albert Einstein", "wrong": ["Niels Bohr", "Max Planck", "Isaac Newton"], "note": "An eclipse in 1919 helped to confirm it."},
 {"tier": 7, "category": "History", "question": "Which civilisation built Machu Picchu?", "correct": "Inca", "wrong": ["Maya", "Aztec", "Olmec"], "note": "It was built in the 15th century in what is now Peru."},
+{"tier": 7, "category": "History", "question": "Which queen of Egypt had relationships with Julius Caesar and Mark Antony?", "correct": "Cleopatra", "wrong": ["Nefertiti", "Hatshepsut", "Boudica"], "note": "She was the last active ruler of the Ptolemaic kingdom."},
+{"tier": 7, "category": "History", "question": "Montezuma II was a ruler of which people?", "correct": "Aztecs", "wrong": ["Incas", "Maya", "Olmecs"], "note": "He met Hernán Cortés in 1519 and died the next year."},
+{"tier": 7, "category": "History", "question": "Who was the first person to fly solo across the Atlantic non-stop?", "correct": "Charles Lindbergh", "wrong": ["Amelia Earhart", "Louis Blériot", "Amy Johnson"], "note": "He flew the Spirit of St. Louis to Paris in May 1927."},
+{"tier": 7, "category": "History", "question": "In which year did Britain hold the vote that led to it leaving the European Union?", "correct": "2016", "wrong": ["2010", "2014", "2019"], "note": "The result was about 52 percent to 48."},
 {"tier": 7, "category": "Geography", "question": "Which is the smallest country in the world by area?", "correct": "Vatican City", "wrong": ["Monaco", "San Marino", "Liechtenstein"], "note": "It covers less than half a square kilometre."},
+{"tier": 7, "category": "Geography", "question": "Which country has the cities of Casablanca and Marrakesh?", "correct": "Morocco", "wrong": ["Algeria", "Egypt", "Tunisia"], "note": "Its capital is Rabat."},
+{"tier": 7, "category": "Geography", "question": "What is the capital of Turkey?", "correct": "Ankara", "wrong": ["Istanbul", "Izmir", "Antalya"], "note": "It replaced Istanbul as the capital in 1923."},
+{"tier": 7, "category": "Geography", "question": "Which desert covers much of Mongolia and northern China?", "correct": "Gobi", "wrong": ["Kalahari", "Atacama", "Mojave"], "note": "Some of the first recognised dinosaur eggs were found there."},
+{"tier": 7, "category": "Geography", "question": "Which is the largest island in the Mediterranean?", "correct": "Sicily", "wrong": ["Sardinia", "Cyprus", "Crete"], "note": "It is home to Mount Etna."},
 {"tier": 7, "category": "Pop culture", "question": "Which chemistry teacher turns to crime in \"Breaking Bad\"?", "correct": "Walter White", "wrong": ["Jesse Pinkman", "Saul Goodman", "Hank Schrader"], "note": "Bryan Cranston won four Emmys for the role."},
+{"tier": 7, "category": "Pop culture", "question": "Which actor played Neo in \"The Matrix\"?", "correct": "Keanu Reeves", "wrong": ["Will Smith", "Tom Cruise", "Nicolas Cage"], "note": "Will Smith has said that he turned the part down."},
+{"tier": 7, "category": "Pop culture", "question": "Which band released the album \"The Dark Side of the Moon\"?", "correct": "Pink Floyd", "wrong": ["Led Zeppelin", "Black Sabbath", "Yes"], "note": "Its prism cover is one of the best known in rock."},
+{"tier": 7, "category": "Pop culture", "question": "In \"Game of Thrones\", what is the sigil of House Stark?", "correct": "A direwolf", "wrong": ["A lion", "A stag", "A dragon"], "note": "The lion is Lannister, the stag Baratheon and the dragon Targaryen."},
+{"tier": 7, "category": "Pop culture", "question": "Which classic arcade game has ghosts called Blinky, Pinky, Inky and Clyde?", "correct": "Pac-Man", "wrong": ["Space Invaders", "Asteroids", "Frogger"], "note": "It was released in Japan in 1980."},
 {"tier": 7, "category": "Arts", "question": "Who wrote \"Frankenstein\"?", "correct": "Mary Shelley", "wrong": ["Bram Stoker", "Emily Brontë", "Edgar Allan Poe"], "note": "It was first published, anonymously, in 1818."},
+{"tier": 7, "category": "Arts", "question": "Who painted \"The Starry Night\"?", "correct": "Vincent van Gogh", "wrong": ["Paul Cézanne", "Edvard Munch", "Paul Gauguin"], "note": "He painted it in 1889, while staying at an asylum in Saint-Rémy."},
+{"tier": 7, "category": "Arts", "question": "Which novel features a whale hunted by Captain Ahab?", "correct": "Moby-Dick", "wrong": ["Treasure Island", "The Old Man and the Sea", "Lord Jim"], "note": "It begins with the line \"Call me Ishmael.\""},
+{"tier": 7, "category": "Arts", "question": "Who wrote the \"Discworld\" novels?", "correct": "Terry Pratchett", "wrong": ["Douglas Adams", "Neil Gaiman", "Iain Banks"], "note": "There are 41 novels in the series."},
+{"tier": 7, "category": "Arts", "question": "How many semitones are there in an octave?", "correct": "12", "wrong": ["7", "8", "10"], "note": "That counts all the black and white piano keys in one octave."},
 {"tier": 7, "category": "Sport", "question": "Which country won the first men's football World Cup, in 1930?", "correct": "Uruguay", "wrong": ["Brazil", "Argentina", "Italy"], "note": "The hosts beat Argentina 4-2 in Montevideo."},
+{"tier": 7, "category": "Sport", "question": "Which country won the men's football World Cup in 1958, 1962 and 1970?", "correct": "Brazil", "wrong": ["Uruguay", "Italy", "Argentina"], "note": "Pelé was in the squad all three times."},
+{"tier": 7, "category": "Sport", "question": "In which sport do teams compete for the Ryder Cup?", "correct": "Golf", "wrong": ["Tennis", "Sailing", "Polo"], "note": "Europe and the United States play for it."},
+{"tier": 7, "category": "Sport", "question": "What nationality is the sprinter Usain Bolt?", "correct": "Jamaican", "wrong": ["American", "Bahamian", "Canadian"], "note": "He ran the 100 metres in 9.58 seconds in 2009."},
+{"tier": 7, "category": "Sport", "question": "In tennis, what is the score called at 40-40?", "correct": "Deuce", "wrong": ["Advantage", "Love", "Break point"], "note": "A player then needs two points in a row to win the game."},
 {"tier": 8, "category": "Science", "question": "Which blood type can usually be given to anyone in an emergency?", "correct": "O negative", "wrong": ["AB positive", "A negative", "B positive"], "note": "O negative red cells lack the A, B and RhD antigens."},
+{"tier": 8, "category": "Science", "question": "What is the most abundant element in the universe?", "correct": "Hydrogen", "wrong": ["Helium", "Oxygen", "Carbon"], "note": "It makes up about three quarters of ordinary matter by mass."},
+{"tier": 8, "category": "Science", "question": "Which scientist discovered penicillin in 1928?", "correct": "Alexander Fleming", "wrong": ["Edward Jenner", "Joseph Lister", "Marie Curie"], "note": "A mould had killed the bacteria on one of his dishes."},
+{"tier": 8, "category": "Science", "question": "What is the hottest planet in the Solar System?", "correct": "Venus", "wrong": ["Mercury", "Mars", "Jupiter"], "note": "Its thick carbon dioxide atmosphere traps heat, at about 465°C."},
+{"tier": 8, "category": "Science", "question": "What type of animal is a Komodo dragon?", "correct": "Lizard", "wrong": ["Snake", "Crocodile", "Salamander"], "note": "It is the largest living lizard, up to about 3 metres long."},
 {"tier": 8, "category": "History", "question": "Who was the first Roman emperor?", "correct": "Augustus", "wrong": ["Julius Caesar", "Nero", "Tiberius"], "note": "He ruled from 27 BC. Julius Caesar was dictator, never emperor."},
+{"tier": 8, "category": "History", "question": "Which ancient city was buried by Mount Vesuvius in AD 79?", "correct": "Pompeii", "wrong": ["Carthage", "Troy", "Sparta"], "note": "Nearby Herculaneum was buried as well."},
+{"tier": 8, "category": "History", "question": "Who led the Soviet Union during the Second World War?", "correct": "Joseph Stalin", "wrong": ["Vladimir Lenin", "Nikita Khrushchev", "Leon Trotsky"], "note": "He was in power until his death in 1953."},
+{"tier": 8, "category": "History", "question": "Which English king was beheaded in 1649?", "correct": "Charles I", "wrong": ["James I", "Charles II", "James II"], "note": "England then had no monarch until 1660."},
+{"tier": 8, "category": "History", "question": "Which ship did Charles Darwin sail on around the world?", "correct": "HMS Beagle", "wrong": ["HMS Endeavour", "HMS Bounty", "HMS Victory"], "note": "The voyage lasted from 1831 to 1836."},
 {"tier": 8, "category": "Geography", "question": "Which country was once widely known as Abyssinia?", "correct": "Ethiopia", "wrong": ["Sudan", "Somalia", "Kenya"], "note": "Its capital, Addis Ababa, means \"new flower\"."},
+{"tier": 8, "category": "Geography", "question": "Which African country has Nairobi as its capital?", "correct": "Kenya", "wrong": ["Uganda", "Tanzania", "Ghana"], "note": "A national park lies just outside the city centre."},
+{"tier": 8, "category": "Geography", "question": "What is the highest mountain in Africa?", "correct": "Kilimanjaro", "wrong": ["Mount Kenya", "Table Mountain", "Mount Elgon"], "note": "It is a dormant volcano in Tanzania."},
+{"tier": 8, "category": "Geography", "question": "Which European capital is split into halves once called Buda and Pest?", "correct": "Budapest", "wrong": ["Bucharest", "Belgrade", "Bratislava"], "note": "The cities joined, along with Óbuda, in 1873."},
+{"tier": 8, "category": "Geography", "question": "Which sea lies between Italy and Croatia?", "correct": "Adriatic", "wrong": ["Aegean", "Ionian", "Tyrrhenian"], "note": "Venice lies at its northern end."},
 {"tier": 8, "category": "Pop culture", "question": "What fictional metal is Black Panther's suit made from?", "correct": "Vibranium", "wrong": ["Adamantium", "Mithril", "Unobtainium"], "note": "In Marvel stories it is mined in Wakanda."},
+{"tier": 8, "category": "Pop culture", "question": "Which actress played Hannibal Lecter's interviewer in \"The Silence of the Lambs\"?", "correct": "Jodie Foster", "wrong": ["Sigourney Weaver", "Julianne Moore", "Meryl Streep"], "note": "She won an Oscar. Julianne Moore played the part in the sequel."},
+{"tier": 8, "category": "Pop culture", "question": "Who sang the theme to the Bond film \"Goldfinger\"?", "correct": "Shirley Bassey", "wrong": ["Tina Turner", "Nancy Sinatra", "Carly Simon"], "note": "She also sang \"Diamonds Are Forever\" and \"Moonraker\"."},
+{"tier": 8, "category": "Pop culture", "question": "What is the name of Homer Simpson's favourite beer?", "correct": "Duff", "wrong": ["Pawtucket", "Buzz", "Alamo"], "note": "It has a rival called Fudd."},
+{"tier": 8, "category": "Pop culture", "question": "Which TV series follows the Shelby family in Birmingham?", "correct": "Peaky Blinders", "wrong": ["Boardwalk Empire", "Ripper Street", "Downton Abbey"], "note": "Cillian Murphy plays Tommy Shelby."},
 {"tier": 8, "category": "Arts", "question": "Which Dutch artist painted \"Girl with a Pearl Earring\"?", "correct": "Johannes Vermeer", "wrong": ["Rembrandt", "Frans Hals", "Jan Steen"], "note": "It hangs in the Mauritshuis in The Hague."},
+{"tier": 8, "category": "Arts", "question": "Who wrote \"Nineteen Eighty-Four\"?", "correct": "George Orwell", "wrong": ["Aldous Huxley", "H. G. Wells", "Ray Bradbury"], "note": "His real name was Eric Blair."},
+{"tier": 8, "category": "Arts", "question": "Which composer wrote \"The Magic Flute\"?", "correct": "Wolfgang Amadeus Mozart", "wrong": ["Richard Wagner", "Giuseppe Verdi", "Joseph Haydn"], "note": "It premiered in Vienna in 1791, months before he died."},
+{"tier": 8, "category": "Arts", "question": "Who painted \"Water Lilies\", a series of about 250 works?", "correct": "Claude Monet", "wrong": ["Edgar Degas", "Pierre-Auguste Renoir", "Henri Matisse"], "note": "They show the garden of his home at Giverny."},
+{"tier": 8, "category": "Arts", "question": "In \"Romeo and Juliet\", what is Juliet's family name?", "correct": "Capulet", "wrong": ["Montague", "Escalus", "Benvolio"], "note": "Romeo is a Montague."},
 {"tier": 8, "category": "Sport", "question": "In golf, what is the term for two strokes under par on a hole?", "correct": "Eagle", "wrong": ["Birdie", "Albatross", "Bogey"], "note": "A birdie is one under and an albatross is three under."},
+{"tier": 8, "category": "Sport", "question": "In which year did London last host the Summer Olympics?", "correct": "2012", "wrong": ["1996", "2004", "2008"], "note": "It was the first city to host the Games three times."},
+{"tier": 8, "category": "Sport", "question": "How many holes are played in a standard round of golf?", "correct": "18", "wrong": ["9", "12", "24"], "note": "The Old Course at St Andrews settled on 18 in 1764."},
+{"tier": 8, "category": "Sport", "question": "Which horse race is run at Aintree?", "correct": "The Grand National", "wrong": ["The Derby", "The St Leger", "The Oaks"], "note": "Red Rum won it three times in the 1970s."},
+{"tier": 8, "category": "Sport", "question": "In cricket, what is it called when a batter is out first ball?", "correct": "Golden duck", "wrong": ["Silver duck", "Maiden", "Hat-trick"], "note": "A duck is any score of nought."},
 {"tier": 9, "category": "Science", "question": "How many bones are there in a typical adult human body?", "correct": "206", "wrong": ["186", "226", "246"], "note": "Babies have more, and some fuse together as they grow."},
+{"tier": 9, "category": "Science", "question": "In its core, the Sun turns hydrogen mainly into which element?", "correct": "Helium", "wrong": ["Carbon", "Neon", "Oxygen"], "note": "The reaction is called nuclear fusion."},
+{"tier": 9, "category": "Science", "question": "Which part of the brain is most involved in balance and coordination?", "correct": "Cerebellum", "wrong": ["Hippocampus", "Amygdala", "Hypothalamus"], "note": "Its name means \"little brain\" in Latin."},
+{"tier": 9, "category": "Science", "question": "Who is credited with inventing the World Wide Web?", "correct": "Tim Berners-Lee", "wrong": ["Bill Gates", "Vint Cerf", "Alan Turing"], "note": "He proposed it at CERN in 1989."},
+{"tier": 9, "category": "Science", "question": "What is a group of lions called?", "correct": "Pride", "wrong": ["Pack", "Herd", "Colony"], "note": "It is usually made up of related females, their cubs and a few males."},
 {"tier": 9, "category": "History", "question": "Which English king agreed to Magna Carta in 1215?", "correct": "John", "wrong": ["Henry II", "Richard I", "Edward I"], "note": "He sealed it at Runnymede, beside the Thames."},
+{"tier": 9, "category": "History", "question": "Who led the revolution that took power in Cuba in 1959?", "correct": "Fidel Castro", "wrong": ["Che Guevara", "Fulgencio Batista", "Raúl Castro"], "note": "He drove out Batista and led the country until 2008."},
+{"tier": 9, "category": "History", "question": "Which dynasty ruled England from 1485 to 1603?", "correct": "Tudor", "wrong": ["Stuart", "Plantagenet", "Hanover"], "note": "It began when Henry VII won the Battle of Bosworth."},
+{"tier": 9, "category": "History", "question": "In which year did India gain independence from Britain?", "correct": "1947", "wrong": ["1937", "1950", "1962"], "note": "Pakistan was created at the same time."},
+{"tier": 9, "category": "History", "question": "Which nurse was known as \"The Lady with the Lamp\"?", "correct": "Florence Nightingale", "wrong": ["Edith Cavell", "Clara Barton", "Mary Seacole"], "note": "She earned the name during the Crimean War."},
 {"tier": 9, "category": "Geography", "question": "What is the deepest lake in the world?", "correct": "Lake Baikal", "wrong": ["Lake Tanganyika", "Lake Superior", "Lake Victoria"], "note": "The Siberian lake reaches a depth of about 1,640 m."},
+{"tier": 9, "category": "Geography", "question": "What is the capital of New Zealand?", "correct": "Wellington", "wrong": ["Auckland", "Christchurch", "Hamilton"], "note": "It is at the southern tip of the North Island."},
+{"tier": 9, "category": "Geography", "question": "Which US state has the largest area?", "correct": "Alaska", "wrong": ["Texas", "California", "Montana"], "note": "It is more than twice the size of Texas."},
+{"tier": 9, "category": "Geography", "question": "Lake Titicaca lies on the border of Peru and which other country?", "correct": "Bolivia", "wrong": ["Chile", "Ecuador", "Brazil"], "note": "It is about 3,800 metres above sea level."},
+{"tier": 9, "category": "Geography", "question": "Which canal links the Mediterranean and the Red Sea?", "correct": "Suez", "wrong": ["Panama", "Corinth", "Kiel"], "note": "It opened in 1869 and has no locks."},
 {"tier": 9, "category": "Pop culture", "question": "Who played the Joker in the 1989 film \"Batman\"?", "correct": "Jack Nicholson", "wrong": ["Heath Ledger", "Cesar Romero", "Jared Leto"], "note": "Tim Burton directed, with Michael Keaton as Batman."},
+{"tier": 9, "category": "Pop culture", "question": "In which fictional country is \"Black Panther\" mostly set?", "correct": "Wakanda", "wrong": ["Genosha", "Zamunda", "Latveria"], "note": "Zamunda is from \"Coming to America\"."},
+{"tier": 9, "category": "Pop culture", "question": "Which 1994 film is about a banker sent to Shawshank prison?", "correct": "The Shawshank Redemption", "wrong": ["The Green Mile", "Escape from Alcatraz", "Cool Hand Luke"], "note": "It is based on a novella by Stephen King."},
+{"tier": 9, "category": "Pop culture", "question": "Which group had a hit with \"Wonderwall\" in 1995?", "correct": "Oasis", "wrong": ["Blur", "Pulp", "Suede"], "note": "Noel Gallagher wrote it."},
+{"tier": 9, "category": "Pop culture", "question": "In the TV series, what is the surname of Buffy, the vampire slayer?", "correct": "Summers", "wrong": ["Rosenberg", "Harris", "Chase"], "note": "Willow is a Rosenberg, Xander a Harris and Cordelia a Chase."},
 {"tier": 9, "category": "Arts", "question": "Who composed \"The Four Seasons\"?", "correct": "Antonio Vivaldi", "wrong": ["Johann Sebastian Bach", "George Frideric Handel", "Arcangelo Corelli"], "note": "The four violin concertos were published in 1725."},
+{"tier": 9, "category": "Arts", "question": "Who wrote \"The Handmaid's Tale\"?", "correct": "Margaret Atwood", "wrong": ["Toni Morrison", "Doris Lessing", "Alice Walker"], "note": "Its sequel, \"The Testaments\", won the Booker Prize in 2019."},
+{"tier": 9, "category": "Arts", "question": "Which artist painted \"The Scream\"?", "correct": "Edvard Munch", "wrong": ["Gustav Klimt", "Egon Schiele", "Wassily Kandinsky"], "note": "The Norwegian made several versions."},
+{"tier": 9, "category": "Arts", "question": "Which play features the witches' line \"Double, double toil and trouble\"?", "correct": "Macbeth", "wrong": ["The Tempest", "Hamlet", "King Lear"], "note": "Actors often call it \"the Scottish play\"."},
+{"tier": 9, "category": "Arts", "question": "What nationality was the composer Edvard Grieg?", "correct": "Norwegian", "wrong": ["Danish", "Swedish", "Finnish"], "note": "He wrote the music for Ibsen's \"Peer Gynt\"."},
 {"tier": 9, "category": "Sport", "question": "Which city hosted the first modern Olympic Games, in 1896?", "correct": "Athens", "wrong": ["Paris", "London", "Rome"], "note": "Paris hosted next, in 1900."},
+{"tier": 9, "category": "Sport", "question": "Which country invented the sport of judo?", "correct": "Japan", "wrong": ["China", "Korea", "Brazil"], "note": "Kanō Jigorō founded it in 1882."},
+{"tier": 9, "category": "Sport", "question": "What is the national sport of Canada in winter?", "correct": "Ice hockey", "wrong": ["Curling", "Skiing", "Speed skating"], "note": "By law, lacrosse is the national summer sport."},
+{"tier": 9, "category": "Sport", "question": "In which sport did Torvill and Dean win Olympic gold?", "correct": "Ice dancing", "wrong": ["Rowing", "Sailing", "Equestrian"], "note": "Their \"Boléro\" routine in 1984 earned a row of perfect scores."},
+{"tier": 9, "category": "Sport", "question": "How long is an Olympic swimming pool?", "correct": "50 metres", "wrong": ["25 metres", "75 metres", "100 metres"], "note": "A 1,500 metre race is 30 lengths."},
 {"tier": 10, "category": "Science", "question": "Who set out the three laws of planetary motion?", "correct": "Johannes Kepler", "wrong": ["Nicolaus Copernicus", "Galileo Galilei", "Tycho Brahe"], "note": "He worked them out from Tycho Brahe's observations."},
+{"tier": 10, "category": "Science", "question": "Which scientist won Nobel Prizes in both Physics and Chemistry?", "correct": "Marie Curie", "wrong": ["Linus Pauling", "Ernest Rutherford", "Dorothy Hodgkin"], "note": "She won in 1903 and 1911."},
+{"tier": 10, "category": "Science", "question": "What is the pH of pure water at 25°C?", "correct": "7", "wrong": ["0", "5", "14"], "note": "Below 7 is acidic and above 7 is alkaline."},
+{"tier": 10, "category": "Science", "question": "Which human blood cells carry oxygen?", "correct": "Red blood cells", "wrong": ["White blood cells", "Platelets", "Lymphocytes"], "note": "They hold haemoglobin, which contains iron."},
+{"tier": 10, "category": "Science", "question": "Which is the nearest large galaxy to our own?", "correct": "Andromeda", "wrong": ["Triangulum", "Whirlpool", "Sombrero"], "note": "It is about 2.5 million light years away."},
 {"tier": 10, "category": "History", "question": "Which 1919 treaty formally ended the war between Germany and the Allies?", "correct": "Versailles", "wrong": ["Trianon", "Utrecht", "Westphalia"], "note": "It was signed in the palace's Hall of Mirrors."},
+{"tier": 10, "category": "History", "question": "Which Roman general beat Hannibal at the Battle of Zama?", "correct": "Scipio Africanus", "wrong": ["Julius Caesar", "Pompey", "Mark Antony"], "note": "His victory in 202 BC ended the Second Punic War."},
+{"tier": 10, "category": "History", "question": "In which city was Archduke Franz Ferdinand assassinated?", "correct": "Sarajevo", "wrong": ["Belgrade", "Vienna", "Zagreb"], "note": "Gavrilo Princip shot him on 28 June 1914."},
+{"tier": 10, "category": "History", "question": "Which country was ruled by the Romanovs until 1917?", "correct": "Russia", "wrong": ["Austria", "Romania", "Poland"], "note": "The dynasty had reigned since 1613."},
+{"tier": 10, "category": "History", "question": "What was the code name for the Allied invasion of Normandy in 1944?", "correct": "Overlord", "wrong": ["Barbarossa", "Market Garden", "Sea Lion"], "note": "The landings themselves were Operation Neptune."},
 {"tier": 10, "category": "Geography", "question": "Which capital city stands on the River Vltava?", "correct": "Prague", "wrong": ["Vienna", "Budapest", "Warsaw"], "note": "The Charles Bridge crosses the river there."},
+{"tier": 10, "category": "Geography", "question": "Which country lies between France and Spain in the Pyrenees?", "correct": "Andorra", "wrong": ["Monaco", "Liechtenstein", "San Marino"], "note": "The French president is one of its two heads of state."},
+{"tier": 10, "category": "Geography", "question": "What is the capital of Argentina?", "correct": "Buenos Aires", "wrong": ["Santiago", "Montevideo", "Rosario"], "note": "It stands on the Río de la Plata."},
+{"tier": 10, "category": "Geography", "question": "Through how many countries does the Equator pass in mainland South America?", "correct": "Three", "wrong": ["One", "Two", "Five"], "note": "They are Ecuador, Colombia and Brazil."},
+{"tier": 10, "category": "Geography", "question": "Which Scottish loch holds the most water?", "correct": "Loch Ness", "wrong": ["Loch Lomond", "Loch Awe", "Loch Tay"], "note": "It holds more than all the lakes of England and Wales together."},
 {"tier": 10, "category": "Pop culture", "question": "Master Chief is the hero of which video game series?", "correct": "Halo", "wrong": ["Doom", "Gears of War", "Mass Effect"], "note": "The first game launched with the Xbox in 2001."},
+{"tier": 10, "category": "Pop culture", "question": "Which director made \"Psycho\", \"Vertigo\" and \"The Birds\"?", "correct": "Alfred Hitchcock", "wrong": ["Orson Welles", "Billy Wilder", "Stanley Kubrick"], "note": "He made a brief appearance in most of his films."},
+{"tier": 10, "category": "Pop culture", "question": "Which David Bowie character came with a band called the Spiders from Mars?", "correct": "Ziggy Stardust", "wrong": ["Aladdin Sane", "Major Tom", "The Thin White Duke"], "note": "Bowie \"retired\" him on stage in July 1973."},
+{"tier": 10, "category": "Pop culture", "question": "What is the name of the hotel in \"The Shining\"?", "correct": "The Overlook", "wrong": ["The Bates Motel", "The Grand Budapest", "The Great Northern"], "note": "The Great Northern is in \"Twin Peaks\"."},
+{"tier": 10, "category": "Pop culture", "question": "In \"The Legend of Zelda\" games, what is the hero called?", "correct": "Link", "wrong": ["Zelda", "Ganon", "Epona"], "note": "Zelda is the princess. Epona is his horse."},
 {"tier": 10, "category": "Arts", "question": "Which novel opens \"It was the best of times, it was the worst of times\"?", "correct": "A Tale of Two Cities", "wrong": ["Great Expectations", "Middlemarch", "Vanity Fair"], "note": "Charles Dickens published it in 1859."},
+{"tier": 10, "category": "Arts", "question": "Who sculpted \"The Thinker\"?", "correct": "Auguste Rodin", "wrong": ["Henry Moore", "Donatello", "Alberto Giacometti"], "note": "It was first made as part of his \"Gates of Hell\"."},
+{"tier": 10, "category": "Arts", "question": "Who wrote \"To Kill a Mockingbird\"?", "correct": "Harper Lee", "wrong": ["Truman Capote", "John Steinbeck", "William Faulkner"], "note": "It won the Pulitzer Prize in 1961."},
+{"tier": 10, "category": "Arts", "question": "Which Russian wrote \"War and Peace\"?", "correct": "Leo Tolstoy", "wrong": ["Fyodor Dostoevsky", "Anton Chekhov", "Ivan Turgenev"], "note": "It is set during Napoleon's wars with Russia."},
+{"tier": 10, "category": "Arts", "question": "Who composed \"The Planets\"?", "correct": "Gustav Holst", "wrong": ["Edward Elgar", "Benjamin Britten", "Ralph Vaughan Williams"], "note": "It has no movement for the Earth, and Pluto had not been discovered."},
 {"tier": 10, "category": "Sport", "question": "What score is known as a \"maximum\" break in snooker?", "correct": "147", "wrong": ["140", "155", "180"], "note": "It takes 15 reds, 15 blacks and all the colours."},
+{"tier": 10, "category": "Sport", "question": "Which athlete won four gold medals at the 1936 Berlin Olympics?", "correct": "Jesse Owens", "wrong": ["Carl Lewis", "Paavo Nurmi", "Harold Abrahams"], "note": "He won the 100 m, 200 m, long jump and sprint relay."},
+{"tier": 10, "category": "Sport", "question": "Which is the oldest of tennis's four Grand Slam tournaments?", "correct": "Wimbledon", "wrong": ["US Open", "French Open", "Australian Open"], "note": "It was first held in 1877."},
+{"tier": 10, "category": "Sport", "question": "In which sport might you see a \"googly\"?", "correct": "Cricket", "wrong": ["Baseball", "Hockey", "Croquet"], "note": "It is a leg spinner's ball that turns the other way."},
+{"tier": 10, "category": "Sport", "question": "How many events are there in a decathlon?", "correct": "Ten", "wrong": ["Five", "Seven", "Twelve"], "note": "The last of them is the 1,500 metres."},
 {"tier": 11, "category": "Science", "question": "Which element is the most abundant in the Earth's crust by mass?", "correct": "Oxygen", "wrong": ["Silicon", "Aluminium", "Iron"], "note": "It makes up nearly half, mostly locked in minerals."},
+{"tier": 11, "category": "Science", "question": "Which gas was first detected in the Sun before it was found on Earth?", "correct": "Helium", "wrong": ["Neon", "Argon", "Radon"], "note": "It is named after Helios, the Greek god of the Sun."},
+{"tier": 11, "category": "Science", "question": "What is the name for the fear of spiders?", "correct": "Arachnophobia", "wrong": ["Ophidiophobia", "Acrophobia", "Agoraphobia"], "note": "Ophidiophobia is the fear of snakes."},
+{"tier": 11, "category": "Science", "question": "Which planet was discovered by William Herschel in 1781?", "correct": "Uranus", "wrong": ["Neptune", "Saturn", "Pluto"], "note": "He first wanted to name it after King George III."},
+{"tier": 11, "category": "Science", "question": "What does a sphygmomanometer measure?", "correct": "Blood pressure", "wrong": ["Lung capacity", "Heart rhythm", "Body temperature"], "note": "The readings are given in millimetres of mercury."},
 {"tier": 11, "category": "History", "question": "Who was the fourth wife of Henry VIII?", "correct": "Anne of Cleves", "wrong": ["Jane Seymour", "Catherine Howard", "Catherine Parr"], "note": "The marriage was annulled after about six months."},
+{"tier": 11, "category": "History", "question": "Which country did the Boxer Rebellion take place in?", "correct": "China", "wrong": ["India", "Japan", "Korea"], "note": "It ran from 1899 to 1901 and was aimed at foreign influence."},
+{"tier": 11, "category": "History", "question": "Who was crowned emperor by the Pope in Rome on Christmas Day 800?", "correct": "Charlemagne", "wrong": ["Otto I", "Frederick Barbarossa", "Charles V"], "note": "He was already king of the Franks and the Lombards."},
+{"tier": 11, "category": "History", "question": "In which year did the Wall Street Crash happen?", "correct": "1929", "wrong": ["1919", "1933", "1939"], "note": "Prices collapsed in late October, before the Great Depression."},
+{"tier": 11, "category": "History", "question": "Which queen was known as the \"Nine Days' Queen\"?", "correct": "Lady Jane Grey", "wrong": ["Mary I", "Anne Boleyn", "Matilda"], "note": "Mary I took the throne from her in July 1553."},
 {"tier": 11, "category": "Geography", "question": "Which sea is bounded by ocean currents and has no coastline?", "correct": "Sargasso Sea", "wrong": ["Coral Sea", "Tasman Sea", "Barents Sea"], "note": "It lies within the North Atlantic and is named after its seaweed."},
+{"tier": 11, "category": "Geography", "question": "What is the capital of Vietnam?", "correct": "Hanoi", "wrong": ["Ho Chi Minh City", "Da Nang", "Hue"], "note": "Ho Chi Minh City, the largest city, used to be called Saigon."},
+{"tier": 11, "category": "Geography", "question": "Which country has the longest coastline in the world?", "correct": "Canada", "wrong": ["Indonesia", "Russia", "Australia"], "note": "Its many Arctic islands add most of the length."},
+{"tier": 11, "category": "Geography", "question": "Angel Falls, the world's highest uninterrupted waterfall, is in which country?", "correct": "Venezuela", "wrong": ["Brazil", "Guyana", "Colombia"], "note": "The water drops 979 metres in all."},
+{"tier": 11, "category": "Geography", "question": "Which is the only US state to border just one other state?", "correct": "Maine", "wrong": ["Florida", "Washington", "Rhode Island"], "note": "Its one neighbour is New Hampshire."},
 {"tier": 11, "category": "Pop culture", "question": "What is the name of the spaceship in the 1979 film \"Alien\"?", "correct": "Nostromo", "wrong": ["Sulaco", "Discovery One", "Event Horizon"], "note": "The name comes from a Joseph Conrad novel."},
+{"tier": 11, "category": "Pop culture", "question": "What was the first full-length film made entirely with computer animation?", "correct": "Toy Story", "wrong": ["Shrek", "A Bug's Life", "Tron"], "note": "Pixar released it in 1995."},
+{"tier": 11, "category": "Pop culture", "question": "Debbie Harry is the lead singer of which band?", "correct": "Blondie", "wrong": ["The Pretenders", "Eurythmics", "Roxette"], "note": "The name came from what lorry drivers used to shout at her."},
+{"tier": 11, "category": "Pop culture", "question": "In \"The Hitchhiker's Guide to the Galaxy\", what is the answer to life, the universe and everything?", "correct": "42", "wrong": ["7", "101", "0"], "note": "Douglas Adams said he simply chose an ordinary, smallish number."},
+{"tier": 11, "category": "Pop culture", "question": "Which actor played the title role in the 1962 film \"Lawrence of Arabia\"?", "correct": "Peter O'Toole", "wrong": ["Omar Sharif", "Alec Guinness", "Richard Burton"], "note": "He was nominated for eight acting Oscars but only ever received an honorary one."},
 {"tier": 11, "category": "Arts", "question": "Who composed the opera \"Tosca\"?", "correct": "Giacomo Puccini", "wrong": ["Giuseppe Verdi", "Gioachino Rossini", "Georges Bizet"], "note": "It premiered in Rome in 1900."},
+{"tier": 11, "category": "Arts", "question": "Who wrote \"The Picture of Dorian Gray\"?", "correct": "Oscar Wilde", "wrong": ["Robert Louis Stevenson", "Henry James", "Thomas Hardy"], "note": "It was his only novel."},
+{"tier": 11, "category": "Arts", "question": "Which composer wrote the \"Brandenburg Concertos\"?", "correct": "Johann Sebastian Bach", "wrong": ["George Frideric Handel", "Antonio Vivaldi", "Georg Philipp Telemann"], "note": "He sent the six of them to the Margrave of Brandenburg in 1721."},
+{"tier": 11, "category": "Arts", "question": "Who painted \"The Birth of Venus\"?", "correct": "Sandro Botticelli", "wrong": ["Titian", "Raphael", "Caravaggio"], "note": "It hangs in the Uffizi in Florence."},
+{"tier": 11, "category": "Arts", "question": "Which French writer created the gentleman thief Arsène Lupin?", "correct": "Maurice Leblanc", "wrong": ["Georges Simenon", "Jules Verne", "Gaston Leroux"], "note": "Lupin first appeared in 1905. Leroux wrote \"The Phantom of the Opera\"."},
 {"tier": 11, "category": "Sport", "question": "Whom did Muhammad Ali beat in the 1974 \"Rumble in the Jungle\"?", "correct": "George Foreman", "wrong": ["Joe Frazier", "Sonny Liston", "Ken Norton"], "note": "Ali won by knockout in the eighth round in Kinshasa."},
+{"tier": 11, "category": "Sport", "question": "Which country won the 2010 men's football World Cup?", "correct": "Spain", "wrong": ["Netherlands", "Germany", "Italy"], "note": "It was the first World Cup held in Africa."},
+{"tier": 11, "category": "Sport", "question": "In which sport is the Davis Cup awarded?", "correct": "Tennis", "wrong": ["Golf", "Badminton", "Table tennis"], "note": "It began in 1900 as a match between Britain and the United States."},
+{"tier": 11, "category": "Sport", "question": "Which Formula One driver won the 1988, 1990 and 1991 world titles?", "correct": "Ayrton Senna", "wrong": ["Alain Prost", "Nigel Mansell", "Nelson Piquet"], "note": "All three were with McLaren."},
+{"tier": 11, "category": "Sport", "question": "What is the diameter of a basketball hoop, to the nearest centimetre?", "correct": "46 cm", "wrong": ["36 cm", "56 cm", "66 cm"], "note": "That is 18 inches, almost twice as wide as the ball."},
 {"tier": 12, "category": "Science", "question": "Which planet takes longer to spin once than to orbit the Sun?", "correct": "Venus", "wrong": ["Mercury", "Mars", "Uranus"], "note": "One rotation takes about 243 Earth days and its year about 225."},
+{"tier": 12, "category": "Science", "question": "What is the most common gas in the atmosphere of Mars?", "correct": "Carbon dioxide", "wrong": ["Nitrogen", "Oxygen", "Methane"], "note": "It makes up about 95 percent."},
+{"tier": 12, "category": "Science", "question": "Which chemical element has the symbol W?", "correct": "Tungsten", "wrong": ["Tin", "Titanium", "Vanadium"], "note": "The letter comes from its other name, wolfram."},
+{"tier": 12, "category": "Science", "question": "Which scientist first saw and named \"cells\" in a slice of cork?", "correct": "Robert Hooke", "wrong": ["Isaac Newton", "Louis Pasteur", "Carl Linnaeus"], "note": "He drew them in his book \"Micrographia\" in 1665."},
+{"tier": 12, "category": "Science", "question": "What is the longest nerve in the human body?", "correct": "Sciatic nerve", "wrong": ["Optic nerve", "Vagus nerve", "Median nerve"], "note": "It runs from the lower back down each leg."},
 {"tier": 12, "category": "History", "question": "In which year did Constantinople fall to the Ottomans?", "correct": "1453", "wrong": ["1204", "1389", "1492"], "note": "Sultan Mehmed II led the siege."},
+{"tier": 12, "category": "History", "question": "Which battle of 1415 was a famous English victory under Henry V?", "correct": "Agincourt", "wrong": ["Crécy", "Poitiers", "Bosworth"], "note": "English longbows did much of the damage."},
+{"tier": 12, "category": "History", "question": "Who was the first Chancellor of a united Germany?", "correct": "Otto von Bismarck", "wrong": ["Wilhelm II", "Konrad Adenauer", "Paul von Hindenburg"], "note": "He held the post from 1871 to 1890."},
+{"tier": 12, "category": "History", "question": "Which Indian emperor built the Taj Mahal?", "correct": "Shah Jahan", "wrong": ["Akbar", "Aurangzeb", "Babur"], "note": "It is a tomb for his wife Mumtaz Mahal."},
+{"tier": 12, "category": "History", "question": "In which year was the Chernobyl nuclear disaster?", "correct": "1986", "wrong": ["1979", "1983", "1991"], "note": "Reactor four exploded in the early hours of 26 April."},
 {"tier": 12, "category": "Geography", "question": "Which is the largest landlocked country by area?", "correct": "Kazakhstan", "wrong": ["Mongolia", "Chad", "Bolivia"], "note": "It borders the Caspian Sea, but that has no outlet to the ocean."},
+{"tier": 12, "category": "Geography", "question": "Which country was formerly called Ceylon?", "correct": "Sri Lanka", "wrong": ["Myanmar", "Thailand", "Malaysia"], "note": "It changed its name in 1972."},
+{"tier": 12, "category": "Geography", "question": "What is the capital of Slovenia?", "correct": "Ljubljana", "wrong": ["Bratislava", "Zagreb", "Sarajevo"], "note": "Bratislava is the capital of Slovakia."},
+{"tier": 12, "category": "Geography", "question": "Which river flows through Vienna, Bratislava, Budapest and Belgrade?", "correct": "Danube", "wrong": ["Rhine", "Elbe", "Sava"], "note": "No other river passes through as many capital cities."},
+{"tier": 12, "category": "Geography", "question": "In which ocean are the Seychelles?", "correct": "Indian", "wrong": ["Pacific", "Atlantic", "Southern"], "note": "They lie north-east of Madagascar."},
 {"tier": 12, "category": "Pop culture", "question": "Which FBI agent investigates Laura Palmer's murder in \"Twin Peaks\"?", "correct": "Dale Cooper", "wrong": ["Fox Mulder", "Will Graham", "Clarice Starling"], "note": "Kyle MacLachlan played the coffee-loving agent."},
+{"tier": 12, "category": "Pop culture", "question": "Who composed the music for the \"Dollars\" trilogy of westerns?", "correct": "Ennio Morricone", "wrong": ["John Barry", "Nino Rota", "Henry Mancini"], "note": "He had known director Sergio Leone since primary school."},
+{"tier": 12, "category": "Pop culture", "question": "Which 1941 film ends with a sledge called Rosebud?", "correct": "Citizen Kane", "wrong": ["The Maltese Falcon", "Casablanca", "Sunset Boulevard"], "note": "Orson Welles directed it and starred in it at the age of 25."},
+{"tier": 12, "category": "Pop culture", "question": "Which band recorded the 1977 album \"Rumours\"?", "correct": "Fleetwood Mac", "wrong": ["The Eagles", "ABBA", "Supertramp"], "note": "It was made while several of the band's relationships were ending."},
+{"tier": 12, "category": "Pop culture", "question": "In \"Fawlty Towers\", which city does the waiter Manuel come from?", "correct": "Barcelona", "wrong": ["Madrid", "Seville", "Valencia"], "note": "Andrew Sachs, who played him, was born in Berlin."},
 {"tier": 12, "category": "Arts", "question": "In which city can you see Picasso's \"Guernica\"?", "correct": "Madrid", "wrong": ["Barcelona", "Paris", "Bilbao"], "note": "It is in the Museo Reina Sofía."},
+{"tier": 12, "category": "Arts", "question": "Who wrote \"Brave New World\"?", "correct": "Aldous Huxley", "wrong": ["George Orwell", "H. G. Wells", "Evelyn Waugh"], "note": "Its title comes from Shakespeare's \"The Tempest\"."},
+{"tier": 12, "category": "Arts", "question": "Which artist painted \"The Night Watch\"?", "correct": "Rembrandt", "wrong": ["Johannes Vermeer", "Frans Hals", "Peter Paul Rubens"], "note": "It is the star of the Rijksmuseum in Amsterdam."},
+{"tier": 12, "category": "Arts", "question": "Which composer wrote the opera \"Carmen\"?", "correct": "Georges Bizet", "wrong": ["Giuseppe Verdi", "Jules Massenet", "Charles Gounod"], "note": "He died three months after its first night in 1875."},
+{"tier": 12, "category": "Arts", "question": "What is the pen name of Mary Ann Evans, author of \"Middlemarch\"?", "correct": "George Eliot", "wrong": ["Currer Bell", "George Sand", "Ellis Bell"], "note": "Currer and Ellis Bell were Charlotte and Emily Brontë."},
 {"tier": 12, "category": "Sport", "question": "Who ran the first officially timed mile in under four minutes?", "correct": "Roger Bannister", "wrong": ["John Landy", "Chris Chataway", "Sebastian Coe"], "note": "He ran 3:59.4 in Oxford on 6 May 1954."},
+{"tier": 12, "category": "Sport", "question": "Which country won the first Rugby World Cup, in 1987?", "correct": "New Zealand", "wrong": ["Australia", "South Africa", "England"], "note": "They beat France in the final in Auckland."},
+{"tier": 12, "category": "Sport", "question": "In which city were the 1972 Summer Olympics held?", "correct": "Munich", "wrong": ["Montreal", "Mexico City", "Rome"], "note": "Mark Spitz won seven swimming gold medals there."},
+{"tier": 12, "category": "Sport", "question": "Which country won the first women's football World Cup, in 1991?", "correct": "United States", "wrong": ["Norway", "Germany", "Sweden"], "note": "They beat Norway 2-1 in the final in China."},
+{"tier": 12, "category": "Sport", "question": "Which golfer was nicknamed \"The Golden Bear\"?", "correct": "Jack Nicklaus", "wrong": ["Arnold Palmer", "Gary Player", "Greg Norman"], "note": "He won a record 18 majors. Norman was \"The Great White Shark\"."},
 {"tier": 13, "category": "Science", "question": "What is the SI unit of magnetic flux density?", "correct": "Tesla", "wrong": ["Weber", "Henry", "Farad"], "note": "One tesla equals one weber per square metre."},
+{"tier": 13, "category": "Science", "question": "Which part of the eye controls how much light gets in?", "correct": "Iris", "wrong": ["Retina", "Cornea", "Lens"], "note": "It widens or narrows the pupil."},
+{"tier": 13, "category": "Science", "question": "What is the name of the largest moon in the Solar System?", "correct": "Ganymede", "wrong": ["Titan", "Callisto", "Triton"], "note": "It orbits Jupiter and is wider than the planet Mercury."},
+{"tier": 13, "category": "Science", "question": "Who developed the first widely used periodic table, in 1869?", "correct": "Dmitri Mendeleev", "wrong": ["Antoine Lavoisier", "John Dalton", "Robert Bunsen"], "note": "He left gaps for elements that had not been found yet."},
+{"tier": 13, "category": "Science", "question": "Laughing gas is the common name for which compound?", "correct": "Nitrous oxide", "wrong": ["Nitric oxide", "Ammonia", "Sulphur dioxide"], "note": "Humphry Davy wrote about its effects in 1800."},
 {"tier": 13, "category": "History", "question": "Mansa Musa was a 14th-century ruler of which empire?", "correct": "Mali", "wrong": ["Songhai", "Ghana", "Benin"], "note": "His 1324 pilgrimage to Mecca became famous for its gold."},
+{"tier": 13, "category": "History", "question": "Which Chinese dynasty built most of the Great Wall that stands today?", "correct": "Ming", "wrong": ["Han", "Tang", "Qing"], "note": "It ruled from 1368 to 1644."},
+{"tier": 13, "category": "History", "question": "Which Swedish king was killed at the Battle of Lützen in 1632?", "correct": "Gustavus Adolphus", "wrong": ["Charles XII", "Eric XIV", "Gustav Vasa"], "note": "His army won the battle all the same."},
+{"tier": 13, "category": "History", "question": "Who was the first Prime Minister of independent India?", "correct": "Jawaharlal Nehru", "wrong": ["Mahatma Gandhi", "Indira Gandhi", "Vallabhbhai Patel"], "note": "He served from 1947 until he died in 1964."},
+{"tier": 13, "category": "History", "question": "Which treaty of 1713 gave Gibraltar to Britain?", "correct": "Utrecht", "wrong": ["Paris", "Vienna", "Amiens"], "note": "It helped to end the War of the Spanish Succession."},
 {"tier": 13, "category": "Geography", "question": "What is the capital of Burkina Faso?", "correct": "Ouagadougou", "wrong": ["Bamako", "Niamey", "Lomé"], "note": "The others are the capitals of Mali, Niger and Togo."},
+{"tier": 13, "category": "Geography", "question": "What is the capital of Mongolia?", "correct": "Ulaanbaatar", "wrong": ["Astana", "Bishkek", "Tashkent"], "note": "Its name means \"red hero\"."},
+{"tier": 13, "category": "Geography", "question": "Which is the largest lake in Africa by area?", "correct": "Lake Victoria", "wrong": ["Lake Tanganyika", "Lake Malawi", "Lake Chad"], "note": "Uganda, Kenya and Tanzania share it."},
+{"tier": 13, "category": "Geography", "question": "Which strait separates Alaska from Russia?", "correct": "Bering", "wrong": ["Denmark", "Magellan", "Cook"], "note": "It is about 85 km wide at its narrowest."},
+{"tier": 13, "category": "Geography", "question": "Which country completely surrounds Lesotho?", "correct": "South Africa", "wrong": ["Botswana", "Zimbabwe", "Mozambique"], "note": "All of Lesotho lies more than 1,000 metres above sea level."},
 {"tier": 13, "category": "Pop culture", "question": "Which song had the first video ever shown on MTV, in 1981?", "correct": "Video Killed the Radio Star", "wrong": ["Take On Me", "Money for Nothing", "Rio"], "note": "The Buggles had released it in 1979."},
+{"tier": 13, "category": "Pop culture", "question": "Who directed the 1954 film \"Seven Samurai\"?", "correct": "Akira Kurosawa", "wrong": ["Yasujirō Ozu", "Kenji Mizoguchi", "Hayao Miyazaki"], "note": "Hollywood remade it as \"The Magnificent Seven\"."},
+{"tier": 13, "category": "Pop culture", "question": "Which Joy Division song gives its title words to Ian Curtis's gravestone?", "correct": "Love Will Tear Us Apart", "wrong": ["Atmosphere", "Transmission", "She's Lost Control"], "note": "After he died in 1980, the others formed New Order."},
+{"tier": 13, "category": "Pop culture", "question": "In \"2001: A Space Odyssey\", what is the name of the computer?", "correct": "HAL 9000", "wrong": ["Skynet", "Deep Thought", "WOPR"], "note": "Deep Thought is from \"The Hitchhiker's Guide to the Galaxy\"."},
+{"tier": 13, "category": "Pop culture", "question": "Which actress played Holly Golightly in \"Breakfast at Tiffany's\"?", "correct": "Audrey Hepburn", "wrong": ["Grace Kelly", "Marilyn Monroe", "Natalie Wood"], "note": "She sang \"Moon River\" in the film."},
 {"tier": 13, "category": "Arts", "question": "Who wrote \"One Hundred Years of Solitude\"?", "correct": "Gabriel García Márquez", "wrong": ["Isabel Allende", "Jorge Luis Borges", "Mario Vargas Llosa"], "note": "The 1967 novel follows seven generations of the Buendía family."},
+{"tier": 13, "category": "Arts", "question": "Who wrote the poem \"Ozymandias\"?", "correct": "Percy Bysshe Shelley", "wrong": ["John Keats", "Lord Byron", "William Blake"], "note": "Ozymandias is a Greek name for the pharaoh Ramesses II."},
+{"tier": 13, "category": "Arts", "question": "Which composer's Ninth Symphony is called \"From the New World\"?", "correct": "Antonín Dvořák", "wrong": ["Gustav Mahler", "Jean Sibelius", "Anton Bruckner"], "note": "He wrote it in the United States in 1893."},
+{"tier": 13, "category": "Arts", "question": "Who painted \"Las Meninas\"?", "correct": "Diego Velázquez", "wrong": ["Francisco Goya", "El Greco", "Bartolomé Murillo"], "note": "He painted himself into the picture, at his easel."},
+{"tier": 13, "category": "Arts", "question": "In Greek myth, who flew too close to the Sun?", "correct": "Icarus", "wrong": ["Daedalus", "Perseus", "Phaethon"], "note": "His father Daedalus had made the wings with feathers and wax."},
 {"tier": 13, "category": "Sport", "question": "At which Olympics did Nadia Comăneci score the first perfect 10 in gymnastics?", "correct": "Montreal 1976", "wrong": ["Munich 1972", "Moscow 1980", "Mexico City 1968"], "note": "The scoreboard could only show it as 1.00."},
+{"tier": 13, "category": "Sport", "question": "Who was the first footballer to win the Ballon d'Or, in 1956?", "correct": "Stanley Matthews", "wrong": ["Alfredo Di Stéfano", "Raymond Kopa", "Ferenc Puskás"], "note": "He was 41, and played on until he was 50."},
+{"tier": 13, "category": "Sport", "question": "Over what distance is the men's sprint hurdles race at the Olympics?", "correct": "110 metres", "wrong": ["100 metres", "120 metres", "90 metres"], "note": "The women's race is 100 metres. Both have ten hurdles."},
+{"tier": 13, "category": "Sport", "question": "Which country invented the sport of pesäpallo?", "correct": "Finland", "wrong": ["Estonia", "Hungary", "Iceland"], "note": "It is a bat-and-ball game, and Finland's national sport."},
+{"tier": 13, "category": "Sport", "question": "Which race makes up the Triple Crown in US horse racing with the Preakness and the Belmont Stakes?", "correct": "Kentucky Derby", "wrong": ["Breeders' Cup Classic", "Santa Anita Derby", "Travers Stakes"], "note": "It is run at Churchill Downs in Louisville."},
 {"tier": 14, "category": "Science", "question": "Which noble gas takes its name from the Greek for \"stranger\"?", "correct": "Xenon", "wrong": ["Krypton", "Neon", "Argon"], "note": "Krypton means hidden, neon means new and argon means lazy."},
+{"tier": 14, "category": "Science", "question": "Which subatomic particle was discovered by James Chadwick in 1932?", "correct": "Neutron", "wrong": ["Proton", "Electron", "Positron"], "note": "It won him the Nobel Prize in Physics in 1935."},
+{"tier": 14, "category": "Science", "question": "What is the most distant planet to have been visited by a spacecraft?", "correct": "Neptune", "wrong": ["Uranus", "Saturn", "Jupiter"], "note": "Voyager 2 flew past it in August 1989."},
+{"tier": 14, "category": "Science", "question": "What is the name of the scale used to measure how hot chilli peppers are?", "correct": "Scoville", "wrong": ["Mohs", "Beaufort", "Kelvin"], "note": "Pure capsaicin scores about 16 million units."},
+{"tier": 14, "category": "Science", "question": "Which planet has moons named after characters from Shakespeare?", "correct": "Uranus", "wrong": ["Neptune", "Saturn", "Mars"], "note": "Titania, Oberon and Miranda are among them."},
 {"tier": 14, "category": "History", "question": "The Peace of Westphalia in 1648 ended which war?", "correct": "Thirty Years' War", "wrong": ["Hundred Years' War", "Seven Years' War", "War of the Spanish Succession"], "note": "It also ended the Eighty Years' War between Spain and the Dutch."},
+{"tier": 14, "category": "History", "question": "Which Roman emperor is linked with the Edict of Milan of 313, which gave Christians freedom to worship?", "correct": "Constantine", "wrong": ["Diocletian", "Trajan", "Hadrian"], "note": "He agreed it with Licinius, who ruled the eastern half of the empire."},
+{"tier": 14, "category": "History", "question": "Who led the Spanish capture of the Aztec capital Tenochtitlan in 1521?", "correct": "Hernán Cortés", "wrong": ["Francisco Pizarro", "Hernando de Soto", "Vasco Núñez de Balboa"], "note": "Pizarro conquered the Incas about a decade later."},
+{"tier": 14, "category": "History", "question": "Who was the only English pope?", "correct": "Adrian IV", "wrong": ["Gregory I", "Innocent III", "Urban II"], "note": "Born Nicholas Breakspear, he was pope from 1154 to 1159."},
+{"tier": 14, "category": "History", "question": "The Meiji Restoration of 1868 took place in which country?", "correct": "Japan", "wrong": ["China", "Korea", "Thailand"], "note": "It ended more than 250 years of rule by the Tokugawa shoguns."},
 {"tier": 14, "category": "Geography", "question": "The volcano Krakatoa lies between which two islands?", "correct": "Java and Sumatra", "wrong": ["Bali and Lombok", "Borneo and Sulawesi", "Java and Bali"], "note": "It sits in the Sunda Strait and erupted hugely in 1883."},
+{"tier": 14, "category": "Geography", "question": "What is the capital of Bhutan?", "correct": "Thimphu", "wrong": ["Kathmandu", "Dhaka", "Lhasa"], "note": "It is known for having no traffic lights."},
+{"tier": 14, "category": "Geography", "question": "Which African country defeated Italy at the Battle of Adwa in 1896?", "correct": "Ethiopia", "wrong": ["Libya", "Somalia", "Tunisia"], "note": "The victory kept it independent while most of Africa was under European rule."},
+{"tier": 14, "category": "Geography", "question": "Which is the southernmost capital city of a sovereign state?", "correct": "Wellington", "wrong": ["Canberra", "Buenos Aires", "Cape Town"], "note": "It lies at about 41 degrees south."},
+{"tier": 14, "category": "Geography", "question": "The Wallace Line, dividing Asian and Australian wildlife, runs through which country?", "correct": "Indonesia", "wrong": ["Papua New Guinea", "Australia", "Vietnam"], "note": "It passes between the islands of Bali and Lombok."},
 {"tier": 14, "category": "Pop culture", "question": "In \"Blade Runner\", which test is used to identify replicants?", "correct": "Voight-Kampff", "wrong": ["Turing", "Rorschach", "Kobayashi Maru"], "note": "It measures involuntary responses to emotional questions."},
+{"tier": 14, "category": "Pop culture", "question": "Which director made the \"Three Colours\" film trilogy?", "correct": "Krzysztof Kieślowski", "wrong": ["Andrzej Wajda", "Roman Polanski", "Andrei Tarkovsky"], "note": "The films are named after the colours of the French flag."},
+{"tier": 14, "category": "Pop culture", "question": "What was the first name of the character Kramer in \"Seinfeld\"?", "correct": "Cosmo", "wrong": ["Newman", "Elaine", "Morty"], "note": "It was kept from viewers until the sixth season."},
+{"tier": 14, "category": "Pop culture", "question": "Which album cover shows a baby swimming towards a dollar bill?", "correct": "Nevermind", "wrong": ["In Utero", "Ten", "Siamese Dream"], "note": "Nirvana released it in September 1991."},
+{"tier": 14, "category": "Pop culture", "question": "Who played the title role in the 1922 film \"Nosferatu\"?", "correct": "Max Schreck", "wrong": ["Bela Lugosi", "Lon Chaney", "Boris Karloff"], "note": "His surname is the German word for \"fright\"."},
 {"tier": 14, "category": "Arts", "question": "Which Shakespeare play has the stage direction \"Exit, pursued by a bear\"?", "correct": "The Winter's Tale", "wrong": ["Cymbeline", "The Tempest", "As You Like It"], "note": "The unlucky character is Antigonus, in Act 3."},
+{"tier": 14, "category": "Arts", "question": "Who wrote the play \"Waiting for Godot\"?", "correct": "Samuel Beckett", "wrong": ["Harold Pinter", "Eugène Ionesco", "Tom Stoppard"], "note": "He wrote it in French first and translated it himself."},
+{"tier": 14, "category": "Arts", "question": "Which architect designed the Guggenheim Museum in Bilbao?", "correct": "Frank Gehry", "wrong": ["Zaha Hadid", "Norman Foster", "Frank Lloyd Wright"], "note": "Wright designed the Guggenheim in New York."},
+{"tier": 14, "category": "Arts", "question": "Which composer wrote \"The Rite of Spring\"?", "correct": "Igor Stravinsky", "wrong": ["Sergei Prokofiev", "Claude Debussy", "Maurice Ravel"], "note": "There was uproar at its first night in Paris in 1913."},
+{"tier": 14, "category": "Arts", "question": "Which Brontë sister wrote \"The Tenant of Wildfell Hall\"?", "correct": "Anne", "wrong": ["Charlotte", "Emily", "Maria"], "note": "It was her second novel, after \"Agnes Grey\"."},
 {"tier": 14, "category": "Sport", "question": "Which team won the first men's Cricket World Cup, in 1975?", "correct": "West Indies", "wrong": ["Australia", "England", "India"], "note": "They beat Australia by 17 runs in the final at Lord's."},
+{"tier": 14, "category": "Sport", "question": "Who was the first woman to swim the English Channel?", "correct": "Gertrude Ederle", "wrong": ["Annette Kellerman", "Florence Chadwick", "Mercedes Gleitze"], "note": "In 1926 she beat the fastest man's time by about two hours."},
+{"tier": 14, "category": "Sport", "question": "Which cyclist was nicknamed \"The Cannibal\"?", "correct": "Eddy Merckx", "wrong": ["Bernard Hinault", "Jacques Anquetil", "Fausto Coppi"], "note": "Hinault was \"The Badger\"."},
+{"tier": 14, "category": "Sport", "question": "Which boxer beat Mike Tyson in Tokyo in 1990 in a huge upset?", "correct": "Buster Douglas", "wrong": ["Evander Holyfield", "Lennox Lewis", "Trevor Berbick"], "note": "Some bookmakers had made him a 42 to 1 outsider."},
+{"tier": 14, "category": "Sport", "question": "What was Don Bradman's Test batting average?", "correct": "99.94", "wrong": ["87.50", "94.99", "100.00"], "note": "He needed four runs in his last innings to finish on 100, and was out for a duck."},
 {"tier": 15, "category": "Science", "question": "The Chandrasekhar limit is the maximum mass of a stable what?", "correct": "White dwarf", "wrong": ["Neutron star", "Red giant", "Brown dwarf"], "note": "It is about 1.4 times the mass of the Sun."},
+{"tier": 15, "category": "Science", "question": "Which was the first element to be made artificially?", "correct": "Technetium", "wrong": ["Promethium", "Plutonium", "Astatine"], "note": "It was found in 1937. Its name comes from the Greek for \"artificial\"."},
+{"tier": 15, "category": "Science", "question": "What is the name of the boundary between the Earth's crust and mantle?", "correct": "Moho", "wrong": ["Van Allen belt", "Kuiper cliff", "Karman line"], "note": "It is short for the Mohorovičić discontinuity."},
+{"tier": 15, "category": "Science", "question": "Which mathematician proved Fermat's Last Theorem in the 1990s?", "correct": "Andrew Wiles", "wrong": ["Grigori Perelman", "Terence Tao", "Paul Erdős"], "note": "The problem had stood for more than 350 years."},
+{"tier": 15, "category": "Science", "question": "Which constant has a value of about 6.022 × 10²³?", "correct": "Avogadro's", "wrong": ["Planck's", "Boltzmann's", "Faraday's"], "note": "It is the number of particles in one mole."},
 {"tier": 15, "category": "History", "question": "Who was the last Byzantine emperor?", "correct": "Constantine XI", "wrong": ["Basil II", "Alexios I", "Michael VIII"], "note": "He died defending Constantinople in 1453."},
+{"tier": 15, "category": "History", "question": "Which was the last of the French kings to rule, giving up the throne in 1848?", "correct": "Louis-Philippe", "wrong": ["Charles X", "Louis XVIII", "Louis XVI"], "note": "Napoleon III, who came next, was an emperor."},
+{"tier": 15, "category": "History", "question": "Who assassinated the British Prime Minister Spencer Perceval in 1812?", "correct": "John Bellingham", "wrong": ["John Wilkes Booth", "Arthur Thistlewood", "Robert Catesby"], "note": "Perceval is the only British Prime Minister to be assassinated."},
+{"tier": 15, "category": "History", "question": "Which ancient Greek leader is known for a funeral speech recorded by Thucydides?", "correct": "Pericles", "wrong": ["Solon", "Themistocles", "Alcibiades"], "note": "He gave it for Athenians killed early in the Peloponnesian War."},
+{"tier": 15, "category": "History", "question": "The Defenestration of 1618 took place in which city?", "correct": "Prague", "wrong": ["Vienna", "Kraków", "Munich"], "note": "The officials thrown from the window survived a fall of about 20 metres."},
 {"tier": 15, "category": "Geography", "question": "Which is the only country crossed by both the Equator and the Tropic of Capricorn?", "correct": "Brazil", "wrong": ["Indonesia", "Kenya", "Madagascar"], "note": "The Equator crosses its north and the tropic passes through São Paulo state."},
+{"tier": 15, "category": "Geography", "question": "What is the capital of Kyrgyzstan?", "correct": "Bishkek", "wrong": ["Dushanbe", "Tashkent", "Ashgabat"], "note": "The others are the capitals of Tajikistan, Uzbekistan and Turkmenistan."},
+{"tier": 15, "category": "Geography", "question": "Which are the only two doubly landlocked countries in the world?", "correct": "Liechtenstein and Uzbekistan", "wrong": ["Andorra and Bhutan", "Laos and Paraguay", "Lesotho and Rwanda"], "note": "All of their neighbours are landlocked as well."},
+{"tier": 15, "category": "Geography", "question": "Point Nemo is the spot in the ocean that is what?", "correct": "Furthest from land", "wrong": ["Deepest", "Coldest", "Saltiest"], "note": "It is in the South Pacific, about 2,700 km from the nearest islands."},
+{"tier": 15, "category": "Geography", "question": "Tristan da Cunha is a remote island group in which ocean?", "correct": "South Atlantic", "wrong": ["Indian", "North Pacific", "Southern"], "note": "Its main settlement is called Edinburgh of the Seven Seas."},
 {"tier": 15, "category": "Pop culture", "question": "What is Inspector Morse's first name?", "correct": "Endeavour", "wrong": ["Edmund", "Everard", "Ernest"], "note": "It stayed secret for years. His mother was a Quaker and his father admired Captain Cook."},
+{"tier": 15, "category": "Pop culture", "question": "Who was the first actor to win an Oscar after his death?", "correct": "Peter Finch", "wrong": ["Heath Ledger", "James Dean", "Spencer Tracy"], "note": "He won for \"Network\" in 1977. Ledger was the second, in 2009."},
+{"tier": 15, "category": "Pop culture", "question": "What was the first single released by the Beatles on Parlophone in the UK, in October 1962?", "correct": "Love Me Do", "wrong": ["Please Please Me", "She Loves You", "From Me to You"], "note": "It reached number 17 in the UK chart."},
+{"tier": 15, "category": "Pop culture", "question": "Which film won the first Academy Award for Best Animated Feature?", "correct": "Shrek", "wrong": ["Monsters, Inc.", "Finding Nemo", "Spirited Away"], "note": "It beat \"Monsters, Inc.\" at the ceremony in 2002."},
+{"tier": 15, "category": "Pop culture", "question": "Who played the knight who plays chess with Death in \"The Seventh Seal\"?", "correct": "Max von Sydow", "wrong": ["Gunnar Björnstrand", "Erland Josephson", "Bengt Ekerot"], "note": "Ekerot played Death in the 1957 film, directed by Ingmar Bergman."},
 {"tier": 15, "category": "Arts", "question": "T. S. Eliot dedicated \"The Waste Land\" to which fellow poet?", "correct": "Ezra Pound", "wrong": ["W. B. Yeats", "Robert Frost", "Wallace Stevens"], "note": "The dedication calls him \"il miglior fabbro\", the better craftsman."},
-{"tier": 15, "category": "Sport", "question": "At which Games did women first compete in the modern Olympics?", "correct": "Paris 1900", "wrong": ["Athens 1896", "London 1908", "Stockholm 1912"], "note": "They took part in events including tennis, golf and croquet."}
+{"tier": 15, "category": "Arts", "question": "Which novel by James Joyce takes place on 16 June 1904?", "correct": "Ulysses", "wrong": ["Finnegans Wake", "Dubliners", "Stephen Hero"], "note": "Fans celebrate the date as Bloomsday."},
+{"tier": 15, "category": "Arts", "question": "Who composed the opera \"Dido and Aeneas\"?", "correct": "Henry Purcell", "wrong": ["Claudio Monteverdi", "John Blow", "Thomas Arne"], "note": "Its most famous aria is known as \"Dido's Lament\"."},
+{"tier": 15, "category": "Arts", "question": "Which painter's work \"Impression, Sunrise\" gave Impressionism its name?", "correct": "Claude Monet", "wrong": ["Camille Pissarro", "Édouard Manet", "Alfred Sisley"], "note": "A critic used the word to mock an exhibition in 1874."},
+{"tier": 15, "category": "Arts", "question": "Who wrote \"The Tale of Genji\", often called the first novel?", "correct": "Murasaki Shikibu", "wrong": ["Sei Shōnagon", "Matsuo Bashō", "Natsume Sōseki"], "note": "She was a lady at the Japanese court about 1,000 years ago."},
+{"tier": 15, "category": "Sport", "question": "At which Games did women first compete in the modern Olympics?", "correct": "Paris 1900", "wrong": ["Athens 1896", "London 1908", "Stockholm 1912"], "note": "They took part in events including tennis, golf and croquet."},
+{"tier": 15, "category": "Sport", "question": "Who won the men's marathon at the 1960 Olympics running barefoot?", "correct": "Abebe Bikila", "wrong": ["Mamo Wolde", "Emil Zátopek", "Alain Mimoun"], "note": "The Ethiopian won again in 1964, this time wearing shoes."},
+{"tier": 15, "category": "Sport", "question": "Which country won the first men's European football championship, in 1960?", "correct": "Soviet Union", "wrong": ["Spain", "Yugoslavia", "France"], "note": "They beat Yugoslavia 2-1 in Paris after extra time."},
+{"tier": 15, "category": "Sport", "question": "Which country won men's ice hockey gold at the 1936 Winter Olympics?", "correct": "Great Britain", "wrong": ["Canada", "United States", "Germany"], "note": "Canada had won every Olympic title before that."},
+{"tier": 15, "category": "Sport", "question": "Who scored 100 points in a single NBA game in 1962?", "correct": "Wilt Chamberlain", "wrong": ["Bill Russell", "Oscar Robertson", "Elgin Baylor"], "note": "He did it for the Philadelphia Warriors against the New York Knicks."}
 ]}
 </script>
 
 <script>
 /* 2. GAME ENGINE. No DOM, storage or network. State in, state out. */
 const Engine = (() => {
-  const STEPS = 15, HAVENS = [4, 9];
+  const STEPS = 15, HAVENS = [4, 9], VOTE_SECS = 30;
   const LADDERS = {
     classic: { label: 'Slightly Richer (top prize 1,000,001)', steps: [100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000, 1000001] },
     pocket: { label: 'Pocket money (top prize 100)', steps: [0.1, 0.2, 0.5, 1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 75, 100] },
@@ -338,9 +711,20 @@ const Engine = (() => {
   const banked = st => st.level ? steps(st)[st.level - 1] : 0;
   const safe = st => { const h = HAVENS.filter(i => i < st.level).pop(); return h === undefined ? 0 : steps(st)[h]; };
 
+  /* The daily's question for a step (from 0). Every six days a step has each category once, and moves on to its next
+     question in each, so with five of them a question stays away for at least 25 days. Neighbouring steps differ in category.
+     `random` turns a text into a function that gives repeatable numbers, as Menu.random does. */
+  function daily(bank, day, level, random) {
+    const n = Math.floor(Date.parse(day) / 864e5), round = Math.floor(n / 6), rnd = random('millionaire round ' + round);
+    const cats = [...new Set(bank.questions.map(q => q.category))].sort();
+    for (let i = cats.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cats[i], cats[j]] = [cats[j], cats[i]]; }
+    let turn = 0; for (let i = 0; i < level; i++) turn += 1 + Math.floor(rnd() * (cats.length - 1));
+    const list = bank.questions.filter(q => q.tier === level + 1 && q.category === cats[(n + turn) % cats.length]);
+    return list[round % list.length];
+  }
+
   function checkBank(b) {
     if (!b || !Array.isArray(b.questions)) return 'The set needs a "questions" list.';
-    const have = new Set();
     for (const [i, q] of b.questions.entries()) {
       const at = 'Question ' + (i + 1);
       if (!q || typeof q !== 'object') return at + ' is not an object.';
@@ -349,19 +733,24 @@ const Engine = (() => {
       if (!Array.isArray(q.wrong) || q.wrong.length !== 3 || q.wrong.some(w => typeof w !== 'string' || !w.trim())) return at + ' needs exactly three "wrong" answers.';
       if (new Set([q.correct, ...q.wrong]).size !== 4) return at + ' has two answers that are the same.';
       if (q.note !== undefined && typeof q.note !== 'string') return at + ' has a "note" that is not text.';
-      have.add(q.tier);
     }
-    for (let t = 1; t <= STEPS; t++) if (!have.has(t)) return `There is no question for tier ${t}. Each tier from 1 to 15 needs at least one.`;
     return null;
+  }
+  const covers = questions => new Set(questions.map(q => q.tier)).size === STEPS;
+  /* What a game draws from: the player's own set, its gaps filled from the built-in one if they want that or there is a step without any. */
+  function mix(mine, builtIn) {
+    if (!mine || mine.off || !mine.questions.length) return builtIn;
+    const own = mine.questions.map(q => ({ ...q, own: true })), texts = new Set(own.map(q => q.question));
+    return { questions: mine.fill || !covers(own) ? [...own, ...builtIn.questions.filter(q => !texts.has(q.question))] : own };
   }
 
   const blank = settings => ({
     v: 1, phase: 'lobby', name: '', level: 0, streak: 0, q: null, shown: 0, selected: null, gone: [],
     used: { fifty: false, audience: false, phone: false }, panel: null, clock: null, call: null, clockWaiting: false,
-    result: null, scores: [], recent: [], settings: { ...DEFAULTS, ...settings },
+    ballots: {}, result: null, scores: [], recent: [], settings: { ...DEFAULTS, ...settings },
   });
 
-  function create({ bank, state, rng = Math.random, now = Date.now, instantAnswers = false }) {
+  function create({ bank, state, rng = Math.random, now = Date.now, instantAnswers = false, choose }) {
     let st = state && state.v === 1 ? { ...blank(), ...state, settings: { ...DEFAULTS, ...state.settings } } : blank();
     let past = [];
     const subs = new Set();
@@ -372,15 +761,15 @@ const Engine = (() => {
     function draw(s) {
       const tier = bank.questions.filter(q => q.tier === s.level + 1);
       const last = s.q && s.q.category, seen = new Set(s.recent);
-      const fresh = tier.filter(q => !seen.has(q.question));
+      const unseen = tier.filter(q => !seen.has(q.question)), own = unseen.filter(q => q.own), fresh = own.length ? own : unseen;
       let pool = fresh.length ? fresh : tier.filter(q => !s.q || q.question !== s.q.question);
       if (!pool.length) pool = tier;
       const varied = pool.filter(q => q.category !== last);
-      const q = pick(varied.length ? varied : pool), options = shuffle([q.correct, ...q.wrong]);
+      const q = choose ? choose(s.level) : pick(varied.length ? varied : pool), options = shuffle([q.correct, ...q.wrong]);
       if (!fresh.length) s.recent = s.recent.filter(t => !tier.some(x => x.question === t));
       s.recent = [...s.recent, q.question].slice(-600);
       s.q = { category: q.category, text: q.question, options, answer: options.indexOf(q.correct), note: q.note || '' };
-      s.shown = instantAnswers ? 4 : 0; s.selected = null; s.gone = []; s.panel = null; s.call = null; s.clock = null; s.clockWaiting = false;
+      s.shown = instantAnswers ? 4 : 0; s.selected = null; s.gone = []; s.panel = null; s.call = null; s.clock = null; s.clockWaiting = false; s.ballots = {};
     }
     const left = t => !t ? 0 : t.endsAt ? Math.max(0, t.endsAt - now()) : t.left;
     const run = secs => ({ endsAt: now() + secs * 1000, left: secs * 1000, total: secs });
@@ -396,6 +785,25 @@ const Engine = (() => {
       s.scores = [...s.scores, { name: s.name, amount, text: money(amount, s.settings) }].sort((a, b) => b.amount - a.amount).slice(0, 20);
     }
     const open = s => [0, 1, 2, 3].filter(i => !s.gone.includes(i));
+    const voting = s => !!s.panel && s.panel.type === 'audience' && !s.panel.votes;
+    function simulate(s) {
+      const o = open(s); let right = 0.88 - 0.036 * s.level + (rng() - 0.5) * 0.2;
+      if (o.length === 2) right += (1 - right) * 0.35;
+      const w = {}; let sum = 0;
+      for (const i of o) if (i !== s.q.answer) sum += w[i] = 0.15 + rng();
+      const votes = [0, 0, 0, 0]; let rest = 100;
+      for (const i of o) if (i !== s.q.answer) rest -= votes[i] = Math.round((1 - right) * 100 * w[i] / sum);
+      votes[s.q.answer] = rest;
+      s.call = null; s.panel = { type: 'audience', votes };
+    }
+    /* Real votes as whole percentages that add up to 100. With no votes the panel stays open, for the host to decide. */
+    function count(s) {
+      const all = Object.values(s.ballots), n = all.length; s.call = null; if (!n) return;
+      const exact = [0, 1, 2, 3].map(i => 100 * all.filter(v => v === i).length / n), votes = exact.map(Math.floor);
+      const next = [0, 1, 2, 3].sort((a, b) => exact[b] % 1 - exact[a] % 1);
+      for (let i = 0, rest = 100 - votes.reduce((a, b) => a + b, 0); i < rest; i++) votes[next[i]]++;
+      s.panel = { ...s.panel, votes };
+    }
 
     /* Each handler returns false when the action is not allowed right now. */
     const H = {
@@ -421,24 +829,25 @@ const Engine = (() => {
       TIMEOUT(s) { if (s.phase !== 'question') return false; finish(s, 'timeout', banked(s)); },
       SHOW_CORRECT(s) { if (s.phase !== 'over' || !s.q) return false; s.result.answerShown = true; },
       FIFTY(s) {
-        if (!live(s) || s.used.fifty) return false;
+        if (!live(s) || s.used.fifty || voting(s)) return false;
         const wrong = shuffle([0, 1, 2, 3].filter(i => i !== s.q.answer));
         s.gone = wrong.slice(0, 2); s.used.fifty = true; s.panel = null; s.call = null; freeClock(s);
         if (s.gone.includes(s.selected)) s.selected = null;
       },
-      AUDIENCE(s) {
+      /* With `ask`, a name for this vote, phones vote. Without it the vote is simulated. */
+      AUDIENCE(s, a) {
         if (!live(s) || s.used.audience) return false;
-        const o = open(s); let right = 0.88 - 0.036 * s.level + (rng() - 0.5) * 0.2;
-        if (o.length === 2) right += (1 - right) * 0.35;
-        const w = {}; let sum = 0;
-        for (const i of o) if (i !== s.q.answer) sum += w[i] = 0.15 + rng();
-        const votes = [0, 0, 0, 0]; let rest = 100;
-        for (const i of o) if (i !== s.q.answer) rest -= votes[i] = Math.round((1 - right) * 100 * w[i] / sum);
-        votes[s.q.answer] = rest;
-        s.used.audience = true; s.call = null; holdClock(s); s.panel = { type: 'audience', votes };
+        s.used.audience = true; holdClock(s); if (!a.ask) return simulate(s);
+        s.ballots = {}; s.panel = { type: 'audience', votes: null, ask: a.ask, voted: [] }; s.call = run(VOTE_SECS);
       },
+      VOTE(s, a) {
+        if (!voting(s) || !s.call || s.panel.ask !== a.ask || s.panel.voted.includes(a.id) || !open(s).includes(a.i)) return false;
+        s.ballots[a.id] = a.i; s.panel.voted.push(a.id);
+      },
+      COUNT(s) { if (!voting(s) || !s.call) return false; count(s); },
+      SIMULATE(s) { if (!voting(s)) return false; simulate(s); },
       PHONE(s) {
-        if (!live(s) || s.used.phone) return false;
+        if (!live(s) || s.used.phone || voting(s)) return false;
         s.used.phone = true; holdClock(s); s.panel = { type: 'phone', friend: null };
         const t = s.settings.phoneSecs; s.call = { endsAt: null, left: t * 1000, total: t };
       },
@@ -458,16 +867,17 @@ const Engine = (() => {
         if (a.op === 'stop') s[k] = null;
         if (k === 'clock') s.clockWaiting = false;
       },
-      EXPIRE(s, a) { const t = s[a.which]; if (!t || !t.endsAt || left(t) > 0) return false; s[a.which] = { ...t, left: 0, endsAt: null }; },
+      EXPIRE(s, a) { const t = s[a.which]; if (!t || !t.endsAt || left(t) > 0) return false; s[a.which] = { ...t, left: 0, endsAt: null }; if (a.which === 'call' && voting(s)) count(s); },
       SWAP(s) { if (s.phase !== 'question') return false; const u = s.shown; draw(s); s.shown = u === 4 ? 4 : 0; startClock(s); },
       LEVEL(s, a) { const l = s.level + a.by; if (s.phase !== 'ladder' || l < 0 || l >= STEPS) return false; s.level = l; },
       STREAK(s, a) { const n = s.streak + a.by; if (n < 0) return false; s.streak = n; },
       RESTORE(s, a) { if (!s.used[a.key]) return false; s.used[a.key] = false; },
       LOBBY(s) { Object.assign(s, { ...blank(s.settings), scores: s.scores, recent: s.recent }); },
+      FORGET(s, a) { s.recent = s.recent.filter(t => !a.texts.includes(t)); },
       CLEAR_SCORES(s) { s.scores = []; },
       SETTINGS(s, a) { s.settings = { ...s.settings, ...a.patch }; },
     };
-    const NO_UNDO = ['SETTINGS', 'TIMER', 'EXPIRE'];
+    const NO_UNDO = ['SETTINGS', 'TIMER', 'EXPIRE', 'VOTE', 'COUNT', 'SIMULATE', 'FORGET'];
     const tell = () => subs.forEach(f => f(st));
     return {
       get state() { return st; },
@@ -488,8 +898,8 @@ const Engine = (() => {
     };
   }
 
-  /* The ONLY thing the TV ever receives. The right answer, the host's pick and the
-     notes are left out until the host reveals them, so the stage cannot leak them. */
+  /* The ONLY thing the TV ever receives. The right answer, the host's pick, who voted for
+     what and the notes are left out until the host reveals them, so the stage cannot leak them. */
   function stageView(s) {
     const open = s.phase === 'revealed' || (s.phase === 'over' && s.result.answerShown);
     const fixed = s.phase === 'locked' || s.phase === 'revealed';
@@ -504,7 +914,7 @@ const Engine = (() => {
       sound: s.settings.sound, look: s.settings.stageLook,
     };
   }
-  return { create, stageView, checkBank, LADDERS, HAVENS, STEPS, money };
+  return { create, stageView, checkBank, covers, mix, daily, LADDERS, HAVENS, STEPS, money };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
@@ -564,7 +974,8 @@ const Sync = (() => {
     del(k) { try { localStorage.removeItem(KEY + k); } catch {} },
   };
   const LET = 'ABCD', builtIn = JSON.parse($('#question-bank').textContent);
-  let bank = store.get('bank'); if (Engine.checkBank(bank)) bank = builtIn;
+  let mine = store.get('bank'); if (Engine.checkBank(mine)) mine = null;   // { questions, fill: use the built-in ones too, off }
+  const bankNow = () => Engine.mix(mine, builtIn);
   const stageHref = '#stage';
   const transport = () => Sync.localTransport('main');
 
@@ -613,6 +1024,7 @@ const Sync = (() => {
         if (b.phase === 'over') this.play(b.result.type === 'won' ? 'win' : 'walk');
       } else if (b.q && a.q && b.q.options.filter(Boolean).length > a.q.options.filter(Boolean).length) this.play('answer');
       if (b.gone.length > a.gone.length) this.play('fifty');
+      if (b.panel?.votes && a.panel && !a.panel.votes) this.play('answer');
       if (b.panel && (!a.panel || a.panel.type !== b.panel.type)) this.play(b.panel.type);
     },
   };
@@ -668,6 +1080,7 @@ const Sync = (() => {
     const body = `<span>${o === null || gone ? '' : `<b>${LET[i]}</b> <em style="font-style:normal">${esc(o)}</em>${m}`}</span>`;
     return solo ? `<button class="${c}" id="o${i}" data-do="pick" data-i="${i}" ${gone || v.phase !== 'question' ? 'disabled' : ''} aria-pressed="${i === v.pick}">${body}</button>` : `<div class="${c}">${body}</div>`;
   }).join('') + '</div>';
+  const rungs = v => v.ladder.map((m, i) => `<li class="${v.havens.includes(i) || i === 14 ? 'safe ' : ''}${v.phase === 'lobby' ? '' : i === v.level && v.phase !== 'over' ? 'now' : i < v.level ? 'done' : ''}"><span>${i + 1}</span><span>${m}</span></li>`).join('');
   function drawStage(el, v, solo) {
     const at = s => $(s, el), on = v.phase, mid = ['question', 'locked', 'revealed'].includes(on);
     const life = Object.keys(LIFE).map(k => {
@@ -677,13 +1090,13 @@ const Sync = (() => {
     put(at('.top'), on === 'lobby' ? '' : `<span>${esc(v.name)}${v.streak > 1 ? ` · ${v.streak} in a row` : ''}</span>${on === 'over' ? '' : `<span class="lifes">${life}</span>`}`);
     put(at('.strip'), on === 'lobby' || on === 'over' ? '' : `<span>Question ${v.level + 1} of 15</span><span>Banked ${v.banked}</span><span>Safe ${v.safe}</span>`);
     let a = '';
-    if (on === 'lobby') a = `${coins(3)}<h1>Who Wants to Be a Slightly Richer-aire?</h1>${v.scores.length ? `<ul class="board">${v.scores.map(s => `<li><span>${esc(s.name)}</span><span class="num">${esc(s.text)}</span></li>`).join('')}</ul>` : '<p class="lead">The next contestant is on the way</p>'}`;
-    else if (on === 'ladder') a = `${coins(v.level)}<p class="lead">Question ${v.level + 1} is for</p><p class="num big">${v.ladder[v.level]}</p>`;
+    if (on === 'lobby') a = `${coins(3)}<h1>Who Wants to Be a Slightly Richer-aire?</h1>${v.scores.length ? `<ul class="board">${v.scores.map(s => `<li><span>${esc(s.name)}</span><span class="num">${esc(s.text)}</span></li>`).join('')}</ul>` : '<p class="lead">The next contestant is on the way</p>'}${v.code ? `<p class="join">To vote in Ask the Audience, open ${esc(location.host + location.pathname)} on your phone, press Multiplayer and type <b>${esc(v.code)}</b></p>` : ''}`;
+    else if (on === 'ladder') a = `${coins(v.level)}<ol class="tree climb" aria-label="Money tree">${rungs(v)}</ol><p class="lead">Question ${v.level + 1} is for</p><p class="num big">${v.ladder[v.level]}</p>${v.code ? `<p class="join">Audience code <b>${esc(v.code)}</b></p>` : ''}`;
     else if (on === 'over') {
       const r = v.result.type, head = (solo ? { won: 'are officially slightly richer', walked: 'walk away with', lost: 'go home with', timeout: 'ran out of time and keep' }
         : { won: 'is officially slightly richer', walked: 'walks away with', lost: 'goes home with', timeout: 'ran out of time and keeps' })[r];
       a = `${coins(r === 'won' ? 15 : r === 'lost' ? v.havens.filter(h => h < v.level).length * 5 : v.level)}<p class="lead">${esc(v.name)} ${head}</p><p class="num big">${v.won}</p>${v.answer !== null ? `<p class="lead">The answer was ${esc(v.q.options[v.answer] ?? '')}</p>` : ''}`;
-    } else if (v.panel && v.panel.type === 'audience') a = bars(v.panel.votes);
+    } else if (v.panel && v.panel.type === 'audience') a = v.panel.votes ? bars(v.panel.votes) + (v.panel.voted ? `<p class="join">${v.panel.voted.length} vote${v.panel.voted.length === 1 ? '' : 's'}</p>` : '') : v.call ? `<p class="lead">The audience is voting</p>${dial('call', v.call, 'dial few')}<p class="lead">${v.panel.voted.length} of ${Math.max(+v.crowd || 0, v.panel.voted.length)} votes in</p>` : '<p class="lead">Nobody voted</p>';
     else if (v.panel) {
       const f = v.panel.friend;
       a = `<p class="lead">Phoning a friend</p>${solo && f ? '' : dial('call', v.call, f ? 'dial few' : 'dial')}${f ? `<p class="lead" style="color:inherit">“${esc(f.line)}”</p><p class="lead">${f.sure}% sure</p>` : ''}`;
@@ -694,14 +1107,17 @@ const Sync = (() => {
     let q = '';
     if (mid) { q = askHtml(v, solo); shownBefore = v.q.options.filter(o => o !== null).length; } else shownBefore = 0;
     put(at('.askbox'), q);
-    put(at('.tree'), v.ladder.map((m, i) => `<li class="${v.havens.includes(i) || i === 14 ? 'safe ' : ''}${on !== 'lobby' && i === v.level && on !== 'over' ? 'now' : on !== 'lobby' && i < v.level ? 'done' : ''}"><span>${i + 1}</span><span>${m}</span></li>`).join(''));
+    put(at(':scope>.tree'), rungs(v));
   }
 
   /* ---- routes ---- */
   let route = 'home', eng = null, sync = null, view = null, near = false, peek = false, walkAsk = false, revealT = null, stageAwake = false, lastTick = {};
   const soundOn = () => eng ? eng.state.settings.sound : store.get('sound', true);
-  const cast = Party.cast('millionaire', { heard() {}, changed() { sendCast(); paintHost(); } });   // the TV on another device
-  const sendCast = () => { if (route === 'host' && eng && cast.code) cast.send({ ...Engine.stageView(eng.state), at: Date.now() }); };
+  const cast = Party.cast('millionaire', { heard: vote, changed() { settle(); sendCast(); if (sync) sync.push(); paintHost(); } });   // the TV on another device
+  const sendCast = () => { if (route === 'host' && eng && cast.code) cast.send({ ...tvView(), at: Date.now() }); };
+  const tvView = () => ({ ...Engine.stageView(eng.state), code: cast.code, crowd: cast.players.length });   // the code is for the audience's phones
+  function vote(d, id) { if (route === 'host' && eng && d && eng.dispatch('VOTE', { id, ask: d.ask, i: d.i })) settle(); }
+  function settle() { const p = route === 'host' && eng && eng.state.panel; if (p && p.voted?.length && !p.votes && cast.players.every(id => p.voted.includes(id))) eng.dispatch('COUNT'); }   // everyone has voted
   const tvOn = () => near || cast.screens > 0, onTv = () => route === 'stage' || route === 'screen';
   const NAMES = ['host', 'stage', 'solo', 'daily'], routeOf = h => /^multiplayer(\/|$)/.test(h) ? 'room' : /^screen\//.test(h) ? 'screen' : NAMES.includes(h) ? h : 'home';
   const go = r => { if (location.hash.slice(1) === r) open(); else location.hash = r; };
@@ -735,9 +1151,9 @@ const Sync = (() => {
   function openHome() {
     applyLook();
     put(app, bar() + `<main class="home"><div id="menu"></div>
-      <section class="how"><div><div><h2>Set up the TV</h2><p>Open the stage window, drag it to the TV or cast that tab, then click it once for sound and full screen. For a TV on another device, press that button on the host remote to get a code.</p></div>
+      <section class="how"><div><div><h2>Set up the TV</h2><p>Open the stage window, drag it to the TV or cast that tab, then click it once for sound and full screen. For a TV on another device, or phones that vote in Ask the Audience, get a code on the host remote.</p></div>
       <div><h2>Run the show</h2><p>Keep the host remote open on your own screen. Nothing reaches the TV until you send it, and the answer stays hidden until you reveal it.</p></div>
-      <div><h2>Use your own questions</h2><p>${bank === builtIn ? `The built-in set has ${builtIn.questions.length} questions in six subjects.` : `Playing with your own set of ${bank.questions.length} questions.`}</p><button class="btn" id="hbank" data-do="bank" style="margin-top:12px">Question sets</button></div></div></section></main>`);
+      <div><h2>Use your own questions</h2><p>${mine?.questions.length ? `You have ${many(mine.questions.length)} of your own${mine.off ? ', switched off for now' : ''}.` : 'Write some for your family or friends, for solo games and for the ones you host.'}</p><button class="btn" id="hbank" data-do="bank" style="margin-top:12px">Your questions</button></div></div></section></main>`);
     Menu($('#menu'), MENU).draw();
   }
   function engine(key, instant) {
@@ -745,10 +1161,11 @@ const Sync = (() => {
     if (key === 'daily') { // it keeps the player's solo settings, but always climbs the classic ladder
       state = todaysGame() || { v: 1, settings: { ...store.get('solo')?.settings, ladder: 'classic' } }; store.set('daily_day', Menu.today());
     }
-    eng = Engine.create({ bank, state, rng: () => rnd(), instantAnswers: instant });
+    const today = Menu.today();   // the built-in questions for everyone, whatever this player has loaded
+    eng = Engine.create({ bank: bankNow(), state, rng: () => rnd(), instantAnswers: instant, choose: key === 'daily' && (level => Engine.daily(builtIn, today, level, Menu.random)) });
     if (key === 'daily') { // each question has numbers of its own, so lifelines and reloads don't change the next one
-      const day = Menu.today(), dispatch = eng.dispatch;
-      eng.dispatch = (type, a) => { if (type === 'SHOW_QUESTION') rnd = Menu.random(`millionaire ${day} ${eng.state.level}`); return dispatch(type, a); };
+      const dispatch = eng.dispatch;
+      eng.dispatch = (type, a) => { if (type === 'SHOW_QUESTION') rnd = Menu.random(`millionaire ${today} ${eng.state.level}`); return dispatch(type, a); };
     }
     eng.dispatch('SETTINGS', { patch: { sound: store.get('sound', true) } });
     eng.subscribe(s => { store.set(key, s); });
@@ -758,7 +1175,7 @@ const Sync = (() => {
   function openStage() {
     applyLook('dark');
     app.innerHTML = `<main class="stage">${STAGE}<button class="btn wake" id="wake" data-do="wake">Turn on sound and full screen</button></main>`;
-    const el = $('.stage'), idle = Engine.stageView(Engine.create({ bank }).state);
+    const el = $('.stage'), idle = Engine.stageView(Engine.create({ bank: builtIn }).state);
     drawStage(el, idle, false);
     sync = Sync.createSync({ role: 'stage', transport: transport(), onState: v => {
       const p = view; view = v; applyLook(v.look); Snd.diff(p, v); drawStage(el, v, false); wakeBtn();
@@ -822,7 +1239,7 @@ const Sync = (() => {
   const safeStep = n => Math.max(0, ...Engine.HAVENS.map(h => h + 1).filter(h => h <= n)), stepOf = (g, id) => Math.min(15, Math.max(0, Math.floor(+g.steps[id]) || 0));
   const roomEl = document.createElement('main');
   let hand = {}, held = {}, beat = store.get('group_beat'), said = 0, lastRoom = '';   // hand: this player's own question. held: the host's secrets
-  const party = Party(roomEl, { slug: 'millionaire', title: 'Slightly Richer-aire', show: open, draw: drawRoom, screen: drawScreen, start: startRoom, heard: (p, id, d) => take(id, d), sync() { const st = $('.stage'); if (st && !game()) { st.hidden = true; roomEl.hidden = false; } } });
+  const party = Party(roomEl, { slug: 'millionaire', title: 'Slightly Richer-aire', show: open, draw: drawRoom, screen: drawScreen, crowd: drawCrowd, start: startRoom, heard: (p, id, d) => take(id, d), sync() { const st = $('.stage'); if (st && !game()) { st.hidden = true; roomEl.hidden = false; } } });
   const names = l => l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} others` : l.join(' and ');
 
   function openRoom() {
@@ -931,11 +1348,11 @@ const Sync = (() => {
       : locked ? `<p role="status">Locked in.${waiting.length ? ` Waiting for ${esc(names(waiting))}.` : ''}</p>`
         : h.lock !== undefined ? '<p role="status">Sending your answer…</p>'
           : h.sel !== null ? `<p>Is ${LET[h.sel]} your final answer?</p><button class="btn main" id="glock" data-do="lockin">Final answer</button>` : `<p>Pick an answer or use a lifeline.${others ? ` ${others} locked in.` : ''}</p>`);
-    put(at('.tree'), PRIZES.map((m, i) => `<li class="${Engine.HAVENS.includes(i) || i === 14 ? 'safe ' : ''}${i === step ? 'now' : i < step ? 'done' : ''}"><span>${i + 1}</span><span>${cash(i + 1)}</span></li>`).join(''));
+    put(at(':scope>.tree'), PRIZES.map((m, i) => `<li class="${Engine.HAVENS.includes(i) || i === 14 ? 'safe ' : ''}${i === step ? 'now' : i < step ? 'done' : ''}"><span>${i + 1}</span><span>${cash(i + 1)}</span></li>`).join(''));
     shownBefore = 4; tickDigits(g);
   }
   function drawScreen(p) {   // the big screen: a hosted show, or a game with friends
-    const el = $('.stage'), at = s => $(s, el), folk = at('.tree'); if (!el) return;
+    const el = $('.stage'), at = s => $(s, el), folk = at(':scope>.tree'); if (!el) return;
     if (p.cast) {
       if (p.cast === view || !Array.isArray(p.cast.ladder)) return; const was = view, v = view = p.cast, off = Date.now() - v.at;
       if (v.panel?.votes) v.panel.votes = v.panel.votes.map(Number);
@@ -958,10 +1375,32 @@ const Sync = (() => {
     document.querySelectorAll('[data-g]').forEach(e => { const t = party.up ? String(n) : 'Paused'; if (e.textContent !== t) { e.textContent = t; if (n <= 5 && n > 0 && party.up) Snd.play('tick'); } e.classList.toggle('low', n <= 5); e.classList.toggle('few', !party.up); });
   }
   function tickRoom() {
+    if (party.role === 'player' && party.cast) return tickCrowd();
     const g = game(); if (!g || !party.ready) return;
     if (party.role === 'host') steer();
     if (party.role !== 'stage' && Date.now() - said > 1000 && (hand.lock !== undefined || hand.fifty || hand.audience)) { said = Date.now(); sayHand(); }
     tickDigits(g);
+  }
+
+  /* In the audience of a hosted show. The vote goes to the host alone, and is repeated until the show says that it arrived. */
+  let ballot = store.get('ballot'), seenCast = null, castOff = 0;   // { ask, i }
+  const voteOn = v => v?.panel?.type === 'audience' && Array.isArray(v.gone) && v.q && Array.isArray(v.q.options) && Array.isArray(v.panel.voted) ? v.panel : null;
+  function drawCrowd(p) {
+    const v = p.cast; if (!Array.isArray(v.ladder)) return; if (v !== seenCast) { seenCast = v; castOff = Date.now() - v.at; }
+    const b = voteOn(v), mine = b && ballot?.ask === b.ask ? ballot.i : null, name = esc(v.name), money = esc(v.ladder[v.level] || ''), end = '<div class="pt-row"><button type="button" data-party="watch">Use as the big screen</button><button type="button" data-party="leave">Leave</button></div>';
+    if (b && !b.votes && v.call) {
+      const arrived = b.voted.includes(p.me);
+      p.put(`<div class="pt-in crowd"><h1>${esc(v.q.text)}</h1><p>${name} is asking you, for ${money}. <b data-v></b></p><div>${v.q.options.map((o, i) => `<button type="button" id="o${i}" data-do="vote" data-i="${i}" aria-pressed="${mine === i}" ${mine !== null || arrived || v.gone.includes(i) ? 'disabled' : ''}><b>${LET[i]}</b> ${v.gone.includes(i) ? '' : esc(o)}</button>`).join('')}</div><p role="status">${arrived ? 'Your vote is in.' : mine !== null ? 'Sending your vote…' : 'Tap one answer. You get one vote.'}</p></div>`, 'vote' + b.ask);
+    } else if (b?.votes) {
+      p.put(`<div class="pt-in crowd"><h1>The audience has voted</h1>${bars(b.votes.map(Number))}<p>${mine === null ? '' : b.voted.includes(p.me) ? `You said ${LET[mine]}.` : 'Your vote came too late to count.'}</p>${end}</div>`, 'voted' + b.ask);
+    } else p.put(`<div class="pt-in"><h1>You are in the audience</h1><p>${v.phase === 'lobby' ? 'The show is about to start.' : v.phase === 'over' ? `${name} took home ${esc(v.won)}.` : `${name} is playing for ${money}.`}</p><p>Keep this page open. When the contestant asks the audience, you vote here.</p>${end}</div>`, 'crowd');
+    tickCrowd();
+  }
+  function castVote(i) { const b = voteOn(party.cast); if (!b || b.votes || ballot?.ask === b.ask) return; ballot = { ask: b.ask, i }; store.set('ballot', ballot); said = Date.now(); party.say(ballot); party.draw(); }
+  function tickCrowd() {
+    const v = party.cast, b = voteOn(v); if (!b || b.votes || !v.call) return;
+    const n = Math.ceil((v.call.endsAt ? Math.max(0, v.call.endsAt + castOff - Date.now()) : v.call.left) / 1000), t = `${n} s left.`, e = $('[data-v]'); if (e && e.textContent !== t) e.textContent = t;
+    if (ballot?.ask === b.ask && !b.voted.includes(party.me) && Date.now() - said > 1000) { said = Date.now(); party.say(ballot); }
   }
 
   /* Host remote */
@@ -973,7 +1412,7 @@ const Sync = (() => {
   function openHost() {
     applyLook(); engine('host', false);
     app.innerHTML = '<div id="b"></div><main class="host" id="m"></main><div class="deck" id="d"></div>';
-    sync = Sync.createSync({ role: 'host', transport: transport(), getState: () => Engine.stageView(eng.state), onPeer: v => { near = v; paintHost(); } });
+    sync = Sync.createSync({ role: 'host', transport: transport(), getState: tvView, onPeer: v => { near = v; paintHost(); } });
     let prev = Engine.stageView(eng.state);
     eng.subscribe(s => { if (s.phase !== 'question') peek = false; sync.push(); sendCast(); const v = Engine.stageView(s); if (!tvOn()) Snd.diff(prev, v); prev = v; paintHost(); });
     cast.resume(); paintHost();
@@ -983,7 +1422,7 @@ const Sync = (() => {
     const s = eng.state, v = Engine.stageView(s), live = s.phase === 'question' && s.shown === 4, mid = s.q && ['question', 'locked', 'revealed'].includes(s.phase);
     const btn = (id, d, t, extra = '', cls = '') => `<button class="btn ${cls}" id="${id}" data-do="${d}" ${extra}>${t}</button>`;
     let h = `<div class="link ${tvOn() ? 'on' : ''}"><span>${tvOn() ? 'TV stage connected' : 'No TV stage yet'}</span></div>
-      <div class="row">${tvOn() ? '' : `<a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a>`}${cast.code ? `<p>For a TV on another device, open ${esc(location.host + location.pathname)} there, press Multiplayer and type <b id="tvcode">${cast.code}</b> for the big screen.</p>` : btn('tv', 'cast', 'TV on another device')}</div>`;
+      <div class="row">${tvOn() ? '' : `<a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a>`}${cast.code ? `<p>On a TV or an audience phone, open ${esc(location.host + location.pathname)}, press Multiplayer and type <b id="tvcode">${cast.code}</b>. Phones join the room to vote, and the TV is the big screen. ${cast.players.length ? `${cast.players.length} in the audience.` : 'Nobody is in the audience yet.'}</p>` : btn('tv', 'cast', 'Connect a TV or audience phones')}</div>`;
     if (s.phase === 'lobby') h += `<div class="card"><h2>Ready when you are</h2><p>Open the stage window on your TV, then start with a contestant. The TV shows only what you send it.</p>${btn('set', 'settings', 'Game settings')}</div>`;
     else h += `<div class="stats"><div>Question ${s.level + 1}<span class="num">${v.ladder[s.level]}</span></div><div>Banked<span class="num">${s.phase === 'over' ? v.won : v.banked}</span></div><div>Streak<span class="num">${s.streak}</span></div></div>`;
     if (s.phase === 'ladder') h += `<div class="card"><h2>${esc(s.name)} is in the chair</h2><p>The TV is showing the money tree. A wrong answer now leaves them with ${v.safe}.</p></div>`;
@@ -993,9 +1432,10 @@ const Sync = (() => {
         const gone = s.gone.includes(i), done = s.phase === 'revealed', c = done && i === s.q.answer ? 'ok' : done && i === s.selected ? 'no' : i === s.selected ? 'sel' : '';
         return btn('p' + i, 'pick', `<b>${LET[i]}</b><span>${esc(o)}</span>${gone ? '<small>Removed</small>' : i >= s.shown ? '<small>Not on TV</small>' : ''}`, `data-i="${i}" ${gone || !live ? 'disabled' : ''} aria-pressed="${i === s.selected}"`, c);
       }).join('') + '</div></div>';
-      if (s.panel && s.panel.type === 'audience') h += `<div class="card"><h2>Audience vote</h2><div class="mini">${s.panel.votes.map((n, i) => `<div><b>${LET[i]}</b><u style="width:${n}%"></u><span>${n}%</span></div>`).join('')}</div>${btn('cp', 'closepanel', 'Take the chart off the TV')}</div>`;
+      if (s.panel && s.panel.type === 'audience' && !s.panel.votes) h += `<div class="card"><h2>${s.call ? 'The audience is voting' : 'Nobody voted'}</h2>${s.call ? `<p role="status">${s.panel.voted.length} of ${Math.max(cast.players.length, s.panel.voted.length)} votes in.</p>` : ''}<div class="row">${s.call ? dial('call', s.call, 'clock') + btn('cv', 'count', 'Close the vote', s.panel.voted.length ? '' : 'disabled', 'main') + btn('ca', 'calladd', '+10 s') : ''}${btn('sv', 'simulate', 'Simulate it instead')}${btn('cp', 'closepanel', 'Take it off the TV')}</div></div>`;
+      else if (s.panel && s.panel.type === 'audience') h += `<div class="card"><h2>Audience vote</h2><div class="mini">${s.panel.votes.map((n, i) => `<div><b>${LET[i]}</b><u style="width:${n}%"></u><span>${n}%</span></div>`).join('')}</div>${btn('cp', 'closepanel', 'Take the chart off the TV')}</div>`;
       else if (s.panel) h += `<div class="card"><h2>Phone a Friend</h2><p>${s.panel.friend ? `The simulated friend says ${LET[s.panel.friend.i]}, ${s.panel.friend.sure}% sure. It is on the TV, and friends can be wrong.` : 'Ring a real friend and start the timer, or let the game play one.'}</p><div class="row">${dial('call', s.call, 'clock')}${s.call && s.call.left > 0 ? btn('ct', 'calltoggle', s.call.endsAt ? 'Pause' : 'Start timer', '', 'main') : ''}${btn('ca', 'calladd', '+10 s')}${s.panel.friend ? '' : btn('fr', 'friend', 'Simulate a friend')}${btn('cp', 'closepanel', 'End call')}</div></div>`;
-      else h += `<div class="three">${[['fifty', 'Removes two'], ['audience', 'Simulated vote'], ['phone', s.settings.phoneSecs + ' s timer']].map(([k, d]) => btn('l' + k, k, `${LIFE[k][0]}<small>${s.used[k] ? 'Used' : d}</small>`, !live || s.used[k] ? 'disabled' : '')).join('')}</div>`;
+      else h += `<div class="three">${[['fifty', 'Removes two'], ['audience', cast.players.length ? `${cast.players.length} can vote` : 'Simulated vote'], ['phone', s.settings.phoneSecs + ' s timer']].map(([k, d]) => btn('l' + k, k, `${LIFE[k][0]}<small>${s.used[k] ? 'Used' : d}</small>`, !live || s.used[k] ? 'disabled' : '')).join('')}</div>`;
       if (live && !s.panel) h += `<div class="card"><div class="row"><span style="flex:1">Question clock</span>${s.clock ? dial('clock', s.clock, 'clock') + (s.clock.left > 0 ? btn('kt', 'clocktoggle', s.clock.endsAt ? 'Pause' : 'Resume') : '') + btn('ka', 'clockadd', '+10 s') + btn('ks', 'clockstop', 'Remove') : btn('kg', 'clockstart', 'Start')}</div></div>`;
       const tell = peek || s.phase === 'revealed';
       h += `<div class="card notes"><div class="row"><h3 style="flex:1">Host notes</h3>${s.phase === 'revealed' ? '' : btn('pk', 'peek', peek ? 'Hide' : 'Peek at answer', `aria-expanded="${peek}"`)}</div><p>${tell ? `<b>${LET[s.q.answer]}: ${esc(s.q.options[s.q.answer])}</b><br>${esc(s.q.note)}` : 'The answer and the story behind it are hidden, so nobody can read them over your shoulder.'}</p></div>`;
@@ -1003,16 +1443,17 @@ const Sync = (() => {
     h += `<details class="card" id="more" ${more ? 'open' : ''}><summary id="ms">Score and game controls</summary><div style="display:grid;gap:12px">
       <div class="step"><span>Money tree step: ${s.level + 1}${s.phase === 'ladder' ? '' : '<br><small class="muted">Change it between questions</small>'}</span>${btn('ld', 'lvl', '−', `data-by="-1" aria-label="Down one step" ${s.phase !== 'ladder' || !s.level ? 'disabled' : ''}`)}${btn('lu', 'lvl', '+', `data-by="1" aria-label="Up one step" ${s.phase !== 'ladder' || s.level > 13 ? 'disabled' : ''}`)}</div>
       <div class="step"><span>Streak: ${s.streak}</span>${btn('sd', 'stk', '−', `data-by="-1" aria-label="Streak down" ${s.streak ? '' : 'disabled'}`)}${btn('su', 'stk', '+', 'data-by="1" aria-label="Streak up"')}</div>
-      <div class="row">${s.phase === 'question' ? btn('sw', 'swap', 'Swap this question') : ''}${Object.keys(LIFE).filter(k => s.used[k]).map(k => btn('r' + k, 'restore', 'Give back ' + LIFE[k][0], `data-k="${k}"`)).join('')}${btn('st', 'settings', 'Settings')}${btn('qb', 'bank', 'Question sets')}${s.phase !== 'lobby' ? btn('lb', 'lobby', 'Title screen on TV') : ''}</div>
+      <div class="row">${s.phase === 'question' ? btn('sw', 'swap', 'Swap this question') : ''}${Object.keys(LIFE).filter(k => s.used[k]).map(k => btn('r' + k, 'restore', 'Give back ' + LIFE[k][0], `data-k="${k}"`)).join('')}${btn('st', 'settings', 'Settings')}${btn('qb', 'bank', 'Your questions')}${s.phase !== 'lobby' ? btn('lb', 'lobby', 'Title screen on TV') : ''}</div>
       <div><h3>Winnings</h3>${s.scores.length ? `<ul class="list">${s.scores.map(x => `<li><span>${esc(x.name)}</span><span class="num">${esc(x.text)}</span></li>`).join('')}</ul>${btn('cs', 'clearscores', 'Clear winnings', 'style="margin-top:12px"')}` : '<p class="muted">Contestants appear here when their game ends.</p>'}</div></div></details>`;
     put($('#b'), bar()); put($('#m'), h);
     const p = primary(s), wait = live && s.selected === null;
     put($('#d'), `<div>${btn('go', p[0], p[1], wait ? 'disabled' : '', 'main')}<div class="row">${btn('un', 'undo', 'Undo', eng.canUndo ? '' : 'disabled')}${s.phase === 'question' && s.shown < 4 ? btn('al', 'all', 'Show all four') : ''}${['ladder', 'question'].includes(s.phase) ? walkBtn(s) : ''}</div></div>`);
   }
   let more = false;
-  document.addEventListener('toggle', e => { if (e.target.id === 'more') more = e.target.open; }, true);
+  document.addEventListener('toggle', e => { if (e.target.id === 'more') more = e.target.open; if (e.target.id === 'qmore') more2 = e.target.open; }, true);
 
   /* ---- dialogs ---- */
+  const many = n => `${n} question${n === 1 ? '' : 's'}`;
   const title = t => `<h2 id="dlgT">${t}</h2>`;
   const show = h => { dlg.innerHTML = h; if (!dlg.open) dlg.showModal(); };
   const draft = { get: k => store.get('draft', {})[k] || '', set(k, v) { store.set('draft', { ...store.get('draft', {}), [k]: v }); } };
@@ -1035,10 +1476,32 @@ const Sync = (() => {
         ${busy ? '<p class="muted">The ladder and currency can change between games.</p>' : ''}<div class="row"><button class="btn main">Save</button><button type="button" class="btn" data-do="shut">Cancel</button></div></form>`);
     },
     bank() {
-      show(`<div class="body">${title('Question sets')}<p>${bank === builtIn ? 'Using the built-in set' : 'Using your own set'} (${bank.questions.length} questions). Copy it as a starting point, edit it, then load it here. Tiers run from 1, easiest, to 15.</p>
-        <label>Paste a set as JSON<textarea id="bk" spellcheck="false" placeholder='{"title":"Family quiz","questions":[{"tier":1,"category":"History","question":"…","correct":"…","wrong":["…","…","…"],"note":"…"}]}'>${esc(draft.get('bk'))}</textarea></label>
+      const own = mine?.questions || [], full = Engine.covers(own), at = dlg.scrollTop, focus = dlg.open && document.activeElement?.id;
+      const order = own.map((q, i) => [q, i]).sort((a, b) => a[0].tier - b[0].tier);
+      show(`<div class="body">${title('Your questions')}<p>${own.length ? `You have ${many(own.length)}. ` : ''}They come up in solo games and the ones you host, before the built-in ones. The daily and Multiplayer keep the built-in ones.</p>
+        <button class="btn main" id="qadd" data-do="qadd">Add a question</button>
+        ${own.length ? `<label class="tick"><input type="checkbox" id="qon" ${mine.off ? '' : 'checked'}>Play with my questions</label>
+        <label class="tick"><input type="checkbox" id="qfill" ${mine.fill || !full ? 'checked' : ''} ${full ? '' : 'disabled'}>Use built-in questions when mine run out</label>${full ? '' : '<p class="muted">Turn this off once you have a question for each of the 15 steps.</p>'}
+        <ul class="list own">${order.map(([q, i]) => `<li><span><small class="muted">Step ${q.tier}</small><br>${esc(q.question)}</span><button class="btn" id="qe${i}" data-do="qedit" data-i="${i}" aria-label="Edit: ${esc(q.question)}">Edit</button><button class="btn ${gone === i ? 'danger' : ''}" id="qd${i}" data-do="qdel" data-i="${i}" aria-label="${gone === i ? 'Tap again to delete' : 'Delete'}: ${esc(q.question)}">${gone === i ? 'Sure?' : 'Delete'}</button></li>`).join('')}</ul>
+        <div class="row"><button class="btn" id="qagain" data-do="qagain">Ask them all again</button><p class="muted">A question you have been asked waits until the others have been used.</p></div>` : ''}
+        <details id="qmore" ${more2 ? 'open' : ''}><summary>Import or export</summary><div class="body"><p>Copy your questions to keep them safe or share them, or add a set as JSON. "tier" is the step, from 1 to 15.</p>
+        <label>Paste a set as JSON<textarea id="bk" spellcheck="false" placeholder='{"questions":[{"tier":1,"category":"History","question":"…","correct":"…","wrong":["…","…","…"],"note":"…"}]}'>${esc(draft.get('bk'))}</textarea></label>
         <label>Or choose a .json file<input type="file" id="bf" accept=".json,application/json"></label><p id="bm" role="alert"></p>
-        <div class="row"><button class="btn main" data-do="loadbank">Load set</button><button class="btn" data-do="copybank">Copy current set</button>${bank === builtIn ? '' : '<button class="btn" data-do="resetbank">Use built-in set</button>'}<button class="btn" data-do="shut">Close</button></div></div>`);
+        <div class="row"><button class="btn" data-do="loadbank">Add this set</button><button class="btn" data-do="copybank">Copy ${own.length ? 'my questions' : 'the built-in set'}</button>${own.length ? `<button class="btn ${gone === 'all' ? 'danger' : ''}" id="qclear" data-do="qclear">${gone === 'all' ? 'Tap again to delete all' : 'Delete all'}</button>` : ''}</div></div></details>
+        <div class="row"><button class="btn" data-do="shut">Close</button></div></div>`);
+      dlg.scrollTop = at; if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+    },
+    question() {   // `editing` is the place of the question in the list, or null for a new one
+      const q = editing === null ? store.get('draft', {}).q || {} : { ...mine.questions[editing], ...Object.fromEntries(mine.questions[editing].wrong.map((w, i) => ['wrong' + (i + 1), w])) };
+      const f = (id, label, max, more = '') => `<label>${label}<input id="q-${id}" maxlength="${max}" autocomplete="off" value="${esc(q[id] || '')}" ${more}></label>`, level = String(q.tier || 'easy');
+      const opt = (v, t) => `<option value="${v}" ${v === level ? 'selected' : ''}>${t}</option>`;
+      show(`<form id="fq">${title(editing === null ? 'Add a question' : 'Edit the question')}
+        <label>Question<textarea id="q-question" maxlength="160" required>${esc(q.question || '')}</textarea></label>
+        ${f('correct', 'Right answer', 60, 'required')}<div class="two">${[1, 2, 3].map(n => f('wrong' + n, 'Wrong answer ' + n, 60, 'required')).join('')}</div>
+        <div class="two"><label>How hard is it?<select id="q-tier">${opt('easy', 'Easy: steps 1 to 5')}${opt('medium', 'Medium: steps 6 to 10')}${opt('hard', 'Hard: steps 11 to 15')}<optgroup label="An exact step">${Array.from({ length: 15 }, (_, i) => opt(String(i + 1), 'Step ' + (i + 1))).join('')}</optgroup></select></label>
+        ${f('category', 'Subject (optional)', 30)}</div>${f('note', 'The story behind the answer (optional)', 200)}<p id="bm" role="alert"></p>
+        <div class="row"><button class="btn main">Save</button>${editing === null ? '<button class="btn" value="more">Save and add another</button>' : ''}<button type="button" class="btn" data-do="bank">Back</button></div></form>`);
+      dlg.scrollTop = 0; $('#q-question').focus();
     },
     help() {
       const k = (a, b) => `<dt>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${b}</dd>`;
@@ -1046,12 +1509,33 @@ const Sync = (() => {
         <h3 class="kb">Keyboard shortcuts</h3><dl class="kb">${k('Space', 'Next step: show, lock in, reveal')}${k('A B C D', 'Pick an answer (or 1 to 4)')}${k('5 6 7', '50:50, Ask the Audience, Phone a Friend')}${k('W', 'Walk away (press twice)')}${k('T', 'Host: start or pause the timer')}${k('P', 'Host: peek at the answer')}${k('U', 'Host: undo')}${k('F', 'Full screen')}${k('M L ?', 'Sound, light or dark, this help')}</dl><div class="row"><button class="btn main" data-do="shut">Close</button></div></div>`);
     },
   };
+  let editing = null, gone = null, more2 = false, goneT;
+  const sure = what => { if (gone === what) { gone = null; return true; } gone = what; clearTimeout(goneT); goneT = setTimeout(() => { if (gone === null) return; gone = null; if ($('#qadd')) D.bank(); }, 3000); D.bank(); return false; };
+  function saveMine(questions, change = {}) {
+    mine = questions.length ? { fill: !Engine.covers(questions), ...mine, ...change, questions } : null;
+    if (mine) store.set('bank', mine); else store.del('bank');
+    if (eng && route !== 'daily') eng.setBank(bankNow());
+    if (route === 'home') { app._h = null; openHome(); }
+  }
+  function addMine(list) {   // the same question again replaces the old one
+    const texts = new Set(list.map(q => q.question)); saveMine([...(mine?.questions || []).filter(q => !texts.has(q.question)), ...list], { off: false });
+  }
   function loadBank(text) {
     let b; try { b = JSON.parse(text); } catch { $('#bm').textContent = 'That is not valid JSON. Check for a missing comma or quote mark.'; return; }
-    const err = Engine.checkBank(b); if (err) { $('#bm').textContent = err; return; }
-    useBank(b); store.set('bank', b); draft.set('bk', ''); toast(`Loaded ${b.questions.length} questions. They start with the next question.`);
+    const err = Engine.checkBank(b) || !b.questions.length && 'The set has no questions in it.'; if (err) { $('#bm').textContent = err; return; }
+    draft.set('bk', ''); addMine(b.questions); D.bank(); toast(`Added ${many(b.questions.length)}.`);
   }
-  function useBank(b) { bank = b; if (eng) eng.setBank(b); dlg.close(); if (route === 'home') { app._h = null; openHome(); } }
+  function saveQuestion(another) {
+    const v = id => $('#q-' + id).value.trim(), bands = { easy: 1, medium: 6, hard: 11 }, others = (mine?.questions || []).filter((_, i) => i !== editing), uses = t => others.filter(q => q.tier === t).length;
+    let tier = +v('tier');
+    if (!tier) { const from = bands[v('tier')]; tier = [0, 1, 2, 3, 4].map(i => from + i).sort((a, b) => uses(a) - uses(b) || a - b)[0]; }   // where there are fewest
+    const q = { tier, category: v('category') || 'Our own', question: v('question'), correct: v('correct'), wrong: [1, 2, 3].map(n => v('wrong' + n)), note: v('note') };
+    const same = new Set([q.correct, ...q.wrong].map(x => x.toLowerCase())).size < 4;
+    const err = !q.question ? 'Type the question.' : [q.correct, ...q.wrong].includes('') ? 'Fill in all four answers.' : same ? 'Two of the answers are the same.' : others.some(o => o.question === q.question) ? 'You already have that question.' : null;
+    if (err) { $('#bm').textContent = err; return; }
+    if (editing === null) { store.set('draft', { ...store.get('draft', {}), q: null }); addMine([q]); } else saveMine(mine.questions.map((o, i) => i === editing ? q : o));
+    toast(`Saved, for step ${tier}.`); editing = null; dlg.scrollTop = 0; if (another) D.question(); else D.bank();
+  }
 
   /* ---- every button and key goes through here ---- */
   const step = () => {
@@ -1075,7 +1559,8 @@ const Sync = (() => {
       eng.dispatch('NEW', { name: 'You' });
     },
     next: step, all: D1('SHOW_ALL'), pick: e => route === 'room' ? choose(+e.dataset.i) : eng.dispatch('SELECT', { i: +e.dataset.i }),
-    fifty: () => route === 'room' ? useLife('fifty') : eng.dispatch('FIFTY'), audience: () => route === 'room' ? useLife('audience') : eng.dispatch('AUDIENCE'),
+    fifty: () => route === 'room' ? useLife('fifty') : eng.dispatch('FIFTY'), audience: () => route === 'room' ? useLife('audience') : eng.dispatch('AUDIENCE', route === 'host' && cast.players.length ? { ask: Math.random().toString(36).slice(2, 10) } : {}),
+    count: D1('COUNT'), simulate: D1('SIMULATE'), vote: e => castVote(+e.dataset.i),
     phone() { if (eng.dispatch('PHONE') && alone()) eng.dispatch('FRIEND'); },
     friend: D1('FRIEND'), closepanel: D1('CLOSE_PANEL'), correct: D1('SHOW_CORRECT'), swap: D1('SWAP'), lobby: D1('LOBBY'), clearscores: D1('CLEAR_SCORES'),
     lvl: D1('LEVEL', e => ({ by: +e.dataset.by })), stk: D1('STREAK', e => ({ by: +e.dataset.by })), restore: D1('RESTORE', e => ({ key: e.dataset.k })),
@@ -1083,8 +1568,15 @@ const Sync = (() => {
     undo: () => eng.undo(), peek() { peek = !peek; paintHost(); },
     walk() { if (walkAsk) { walkAsk = false; eng.dispatch('WALK'); } else { walkAsk = true; repaint(); setTimeout(() => { if (walkAsk) { walkAsk = false; repaint(); } }, 3000); } },
     wake() { Snd.wake(); stageAwake = true; fullscreen(); wakeBtn(); },
-    loadbank: () => loadBank($('#bk').value), resetbank() { store.del('bank'); useBank(builtIn); toast('Back to the built-in set.'); },
-    copybank() { const t = JSON.stringify(bank, null, 1); const no = () => { $('#bk').value = t; $('#bk').select(); $('#bm').textContent = 'Copying was blocked, so the set is in the box above. Copy it from there.'; }; try { navigator.clipboard.writeText(t).then(() => toast('Question set copied.'), no); } catch { no(); } },
+    loadbank: () => loadBank($('#bk').value), qadd() { editing = null; D.question(); }, qedit(e) { editing = +e.dataset.i; D.question(); },
+    qdel(e) { const i = +e.dataset.i; if (sure(i)) { saveMine(mine.questions.filter((_, j) => j !== i)); D.bank(); $('#qadd').focus(); } },
+    qclear() { if (sure('all')) { saveMine([]); D.bank(); $('#qadd').focus(); } },
+    qagain() {
+      const texts = mine.questions.map(q => q.question); if (eng) eng.dispatch('FORGET', { texts });
+      for (const k of ['solo', 'host']) { const old = store.get(k); if (old?.recent) store.set(k, { ...old, recent: old.recent.filter(t => !texts.includes(t)) }); }
+      toast('Your questions will all come up again.');
+    },
+    copybank() { const t = JSON.stringify({ questions: (mine || builtIn).questions }, null, 1); const no = () => { $('#bk').value = t; $('#bk').select(); $('#bm').textContent = 'Copying was blocked, so the set is in the box above. Copy it from there.'; }; try { navigator.clipboard.writeText(t).then(() => toast('Question set copied.'), no); } catch { no(); } },
   };
   function repaint() {
     if (route === 'home') { app._h = null; openHome(); } else if (route === 'room') { put($('#b'), bar()); party.draw(); } else if (route === 'host') paintHost(); else if (alone()) eng.dispatch('SETTINGS', { patch: {} });
@@ -1095,6 +1587,7 @@ const Sync = (() => {
   dlg.addEventListener('submit', e => {
     e.preventDefault();
     if (e.target.id === 'fname') { const n = $('#nm').value; draft.set('nm', ''); dlg.close(); eng.dispatch('NEW', { name: n }); }
+    if (e.target.id === 'fq') saveQuestion(e.submitter?.value === 'more');
     if (e.target.id === 'fset') {
       const p = { ladder: $('#sl').value, currency: $('#sc').value, clock: $('#sk').value === 'true' };
       if (route === 'host') { p.phoneSecs = +$('#sp').value; p.stageLook = $('#so').value; }
@@ -1102,8 +1595,8 @@ const Sync = (() => {
       dlg.close(); eng.dispatch('SETTINGS', { patch: p });
     }
   });
-  dlg.addEventListener('input', e => { if (e.target.id === 'nm' || e.target.id === 'bk') draft.set(e.target.id, e.target.value); });
-  dlg.addEventListener('change', e => { if (e.target.id === 'bf' && e.target.files[0]) e.target.files[0].text().then(loadBank); });
+  dlg.addEventListener('input', e => { if (e.target.id === 'nm' || e.target.id === 'bk') draft.set(e.target.id, e.target.value); if (e.target.id.startsWith('q-') && editing === null) store.set('draft', { ...store.get('draft', {}), q: { ...store.get('draft', {}).q, [e.target.id.slice(2)]: e.target.value } }); });
+  dlg.addEventListener('change', e => { if (e.target.id === 'bf' && e.target.files[0]) e.target.files[0].text().then(loadBank); if (e.target.id === 'qon') saveMine(mine.questions, { off: !e.target.checked }); if (e.target.id === 'qfill') saveMine(mine.questions, { fill: e.target.checked }); });
   addEventListener('keydown', e => {
     if (e.key === '?' && dlg.open && $('#rules')) { e.preventDefault(); return dlg.close(); }
     if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;

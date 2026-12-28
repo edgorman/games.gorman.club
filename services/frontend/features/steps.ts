@@ -66,6 +66,31 @@ When('a game with multiplayer that has opened to its menu', (world) => {
   })
 })
 
+When('a game that will never have multiplayer has opened to its menu', () => {
+  history.replaceState(null, '', '/')
+  document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  window.eval('Menu').page({
+    view: () => ({ title: 'Title', text: 'Text', daily: 'Daily', solo: 'Solo', multiplayer: false }),
+    play: () => {},
+  })
+})
+
+Then('the menu offers only Daily and Solo', () => {
+  expect([...document.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Daily', 'Solo'])
+})
+
+When('a game without a daily that has opened to its menu', () => {
+  history.replaceState(null, '', '/')
+  document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  window.eval('Menu').page({ view: () => ({ title: 'Title', text: 'Text', solo: 'Solo' }), play: () => {} })
+})
+
+Then('the menu offers Solo and Multiplayer, but no Daily', () => {
+  expect([...document.querySelectorAll('.gm-mode button')].map((b) => b.textContent)).toEqual(['Solo', 'Multiplayer'])
+})
+
 Then('they get a game with others', (world) => {
   expect(world.played).toBe('multiplayer')
 })
@@ -146,4 +171,258 @@ When('one player is on hole 2 and another is on hole 5', (world) => {
 Then(/^the bot (plays|lets the player go next|hurries|waits for the player)$/, (world, does: string) => {
   const paces: Record<string, string> = { plays: 'play', 'lets the player go next': 'linger', hurries: 'hurry', 'waits for the player': 'wait' }
   expect(world.pace).toBe(paces[does])
+})
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const weatherOn = (month: string, course: number) => {
+  window.eval(readFileSync('public/golf/weather.js', 'utf8'))
+  return window.eval('Weather').on(MONTHS.indexOf(month), course)
+}
+
+When('the weather on course {int} in {word}', (world, course: number, month: string) => {
+  world.look = () => weatherOn(month, course)
+  world.sky = world.look()
+})
+
+Then('it is the same each time it is looked up', (world) => {
+  expect(world.look()).toEqual(world.sky)
+})
+
+When('the weather on {int} courses in {word}', (world, courses: number, month: string) => {
+  weatherOn(month, 0)
+  const { on } = window.eval('Weather')
+  world.kinds = Array.from({ length: courses }, (_, course) => on(MONTHS.indexOf(month), course + 1).kind)
+})
+
+Then('about {int} in 100 have rain or snow', (world, wet: number) => {
+  const share = world.kinds.filter((kind: string) => kind === 'rain' || kind === 'snow').length / world.kinds.length
+  expect(Math.abs(share * 100 - wet)).toBeLessThan(3)
+})
+
+Then(/^(some|no) courses have (frost|snow)$/, (world, some: string, kind: string) => {
+  expect(world.kinds.includes(kind)).toBe(some === 'some')
+})
+
+const december = (day: string | number) => `2026-12-${String(day).trim().padStart(2, '0')}`
+const loadRecord = () => {
+  window.eval(readFileSync('public/solitaire/record.js', 'utf8'))
+  return window.eval('Record')
+}
+const played = (game: object) => ({ draw: 1, seconds: 200, moves: 120, counted: true, ...game })
+
+When(/^a player who won the daily deals of ([\d, ]+) December$/, (world, days: string) => {
+  world.rules = loadRecord()
+  world.record = world.rules.fresh()
+  for (const day of days.split(',').map(december)) {
+    world.rules.begin(world.record, played({ daily: day }))
+    world.rules.win(world.record, played({ daily: day }), 900, day)
+  }
+})
+
+When('they started the daily deal of {int} December without winning it', (world, day: number) => {
+  world.rules.begin(world.record, played({ daily: december(day) }))
+})
+
+When('they look at their statistics on {int} December', (world, day: number) => {
+  world.today = december(day)
+})
+
+When('they win the daily deal of {int} December as practice on {int} December', (world, day: number, today: number) => {
+  world.today = december(today)
+  world.rules.begin(world.record, played({ daily: december(day), practice: true }))
+  world.rules.win(world.record, played({ daily: december(day), practice: true }), 900, world.today)
+})
+
+Then('their daily streak is {int}', (world, streak: number) => {
+  expect(world.rules.daily(world.record, world.today).streak).toBe(streak)
+})
+
+Then('{int} December shows as won later', (world, day: number) => {
+  expect(world.record.days[december(day)].on).toBe(world.today)
+  expect(world.rules.onTime(world.record, december(day))).toBe(false)
+})
+
+When('a player with a solo winning streak of {int}', (world, streak: number) => {
+  world.rules = loadRecord()
+  world.record = world.rules.fresh()
+  Object.assign(world.record.draw1, { played: streak, won: streak, streak, top: streak })
+  world.before = streak
+})
+
+When('they start a deal, restart it and win it', (world) => {
+  world.rules.begin(world.record, played({}))
+  const again = world.rules.restarted(played({}), false)
+  if (!again.counted) world.rules.begin(world.record, again)
+  world.rules.win(world.record, again, 900, december(12))
+})
+
+When('they win a deal and then win the same deal again', (world) => {
+  world.rules.begin(world.record, played({}))
+  world.rules.win(world.record, played({}), 900, december(12))
+  const again = world.rules.restarted(played({}), true)
+  if (!again.counted) world.rules.begin(world.record, again)
+  world.rules.win(world.record, again, 900, december(12))
+})
+
+When('they start a deal and swap it for a new one', (world) => {
+  world.rules.begin(world.record, played({}))
+  world.rules.abandon(world.record, played({}))
+})
+
+Then('their solo winning streak is {int}', (world, streak: number) => {
+  expect(world.record.draw1.streak).toBe(streak)
+})
+
+Then('{int} more solo game counts as played', (world, more: number) => {
+  expect(world.record.draw1.played).toBe(world.before + more)
+})
+
+When('a player with no games played', (world) => {
+  world.rules = loadRecord()
+  world.record = world.rules.fresh()
+})
+
+When(/^they win a (Daily|Draw 1|Draw 3) game$/, (world, kind: string) => {
+  const game = played(kind === 'Daily' ? { daily: december(12) } : { draw: Number(kind.slice(-1)) })
+  world.rules.begin(world.record, game)
+  world.rules.win(world.record, game, 900, december(12))
+})
+
+Then(/^only their (Daily|Draw 1|Draw 3) statistics show a win$/, (world, kind: string) => {
+  const wins = { Daily: world.rules.daily(world.record, december(12)).won, 'Draw 1': world.record.draw1.won, 'Draw 3': world.record.draw3.won }
+  expect(wins).toEqual({ Daily: 0, 'Draw 1': 0, 'Draw 3': 0, [kind]: 1 })
+})
+
+const loadRicher = () => {
+  const html = readFileSync('public/millionaire/index.html', 'utf8')
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  const Engine = window.eval(`${/const Engine = [\s\S]*?\n\}\)\(\);/.exec(html)?.[0]} Engine`)
+  return { Engine, bank: JSON.parse(/id="question-bank">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '') }
+}
+
+When('the built-in questions', (world) => {
+  Object.assign(world, loadRicher())
+})
+
+When('someone plays the daily every day for {int} days', (world, days: number) => {
+  world.dailies = Array.from({ length: days }, (_, i) => {
+    const day = new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10)
+    return Array.from({ length: 15 }, (_step, level) => world.Engine.daily(world.bank, day, level, window.eval('Menu').random))
+  })
+})
+
+Then('no question comes back within {int} days', (world, days: number) => {
+  const last = new Map<string, number>()
+  world.dailies.flatMap((daily: { question: string }[], day: number) => daily.map(({ question }) => ({ question, day }))).forEach(({ question, day }: { question: string, day: number }) => {
+    expect(day - (last.get(question) ?? -Infinity), question).toBeGreaterThanOrEqual(days)
+    last.set(question, day)
+  })
+})
+
+Then('no two questions in a row have the same category', (world) => {
+  for (const daily of world.dailies) daily.forEach((q: { category: string }, i: number) => expect(q.category).not.toBe(daily[i - 1]?.category))
+})
+
+When('a question of your own for step 1', (world) => {
+  const { Engine, bank } = loadRicher()
+  const own = { tier: 1, category: 'Our own', question: 'Mine?', correct: 'Yes', wrong: ['No', 'Maybe', 'Never'] }
+  world.show = Engine.create({ bank: Engine.mix({ questions: [own], fill: true }, bank), instantAnswers: true })
+})
+
+When(/^someone plays step 1 for the (first|second) time$/, (world, time: string) => {
+  for (let i = 0; i < (time === 'first' ? 1 : 2); i++) {
+    world.show.dispatch('NEW', { name: 'Ann' })
+    world.show.dispatch('SHOW_QUESTION')
+  }
+})
+
+Then(/^the question is (your own|built in)$/, (world, whose: string) => {
+  expect(world.show.state.q.text === 'Mine?' ? 'your own' : 'built in').toBe(whose)
+})
+
+When('a hosted show where the contestant has asked the audience', (world) => {
+  const { Engine, bank } = loadRicher()
+  world.show = Engine.create({ bank, instantAnswers: true })
+  world.tv = () => Engine.stageView(world.show.state)
+  world.show.dispatch('NEW', { name: 'Ann' })
+  world.show.dispatch('SHOW_QUESTION')
+  world.show.dispatch('AUDIENCE', { ask: 'vote' })
+})
+
+When('{int} phones vote for A and {int} votes for B', (world, a: number, b: number) => {
+  for (let i = 0; i < a + b; i++) world.show.dispatch('VOTE', { id: `p${i}`, ask: 'vote', i: i < a ? 0 : 1 })
+})
+
+When('a phone votes for A and then for B', (world) => {
+  for (const i of [0, 1]) world.show.dispatch('VOTE', { id: 'p1', ask: 'vote', i })
+})
+
+When('the vote closes', (world) => {
+  world.show.dispatch('COUNT')
+})
+
+Then('the TV shows {int}% for A and {int}% for B', (world, a: number, b: number) => {
+  expect(world.tv().panel.votes).toEqual([a, b, 0, 0])
+})
+
+Then('the TV shows {int} votes, but not for what', (world, votes: number) => {
+  expect(world.tv().panel).toMatchObject({ votes: null, voted: { length: votes } })
+  expect(JSON.stringify(world.tv())).not.toContain('ballots')
+})
+
+const newRace = (seed = 'example') => {
+  const { Game, ROWS } = window.eval(`${readFileSync('public/tetris/engine.js', 'utf8')};({ Game, ROWS })`)
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  const game = new Game({ random: window.eval('Menu').random(seed) })
+  Object.assign(game.s, { junk: [], t: 0 })
+  return { game, ROWS }
+}
+
+When('two players in the same race', (world) => {
+  world.racers = [newRace().game, newRace().game]
+})
+
+When('one drops every piece and the other holds some', (world) => {
+  world.given = world.racers.map((game: ReturnType<typeof newRace>['game'], holds: number) => {
+    const given: string[] = []
+    for (let i = 0; i < 40; i++) {
+      game.s.grid.forEach((row: number[]) => row.fill(0))
+      given.push(game.s.piece.kind)
+      if (holds && i === 5) {
+        game.hold()
+        given.push(game.s.piece.kind)
+      }
+      game.drop()
+    }
+    return given.slice(0, 40)
+  })
+})
+
+Then('both were given the same pieces', (world) => {
+  expect(new Set(world.given[0]).size).toBe(7)
+  expect(world.given[1]).toEqual(world.given[0])
+})
+
+When(/^a player in a race with (no|\d+) junk(?: rows)? on (?:its|their) way$/, (world, coming: string) => {
+  world.race = newRace()
+  if (coming !== 'no') world.race.game.s.junk.push({ n: Number(coming), hole: 0 })
+})
+
+When('they clear {int} rows at once', (world, rows: number) => {
+  const { game, ROWS } = world.race
+  for (let i = 1; i <= rows; i++) game.s.grid[ROWS - i].fill(1, 0, 9)
+  game.s.grid[ROWS - 5][0] = 1
+  game.spawn('I')
+  game.rotate(1)
+  while (game.shift(1));
+  game.drop()
+})
+
+Then('{int} junk rows go to a rival', (world, junk: number) => {
+  const sent = world.race.game.events.filter((event: { type: string }) => event.type === 'send')
+  expect(sent.reduce((sum: number, event: { rows: number }) => sum + event.rows, 0)).toBe(junk)
+})
+
+Then('{int} junk rows are still on their way', (world, left: number) => {
+  expect(world.race.game.s.junk.reduce((sum: number, { n }: { n: number }) => sum + n, 0)).toBe(left)
 })
