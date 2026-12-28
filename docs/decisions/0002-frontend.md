@@ -13,7 +13,8 @@ The site is a hub and a set of games. The games are finished, self-contained pag
   - Vite's dev server gets a small plugin to serve those folders the way Cloudflare does.
 - **`src/games.json` lists the games**, and the hub, the sitemap and the smoke test all read it. A game with `live: false` shows as "Coming soon". A test fails if `live` and the pages in `public/` disagree.
 - **Design tokens** are in `src/tokens.css`. Each game inlines its own copy and overrides only its field and accent colours. The hub repeats those colours on the game's card.
-- **All the games share one origin**, so they share one `localStorage`. Each prefixes its keys with `games_<game>_`; the hub uses `games_hub_`.
+- **All the games share one origin**, so they share one `localStorage`. Each prefixes its keys with `games_<game>_`; `games_theme` is the one key they share.
+- **Light or dark is one choice for the whole site.** `public/theme.js` stores it, and the hub and every game load that file and use its `siteTheme`. A game never stores a theme of its own. In Mind Over Matter-mind and Slightly Richer-aire the TV window is the exception: its look is set from the host remote.
 - **Runtime configuration.** The bundle holds nothing environment-specific. `config.json`, written next to it at deploy time, carries `siteUrl` (always production's), `siteName`, `version`, `environment` and `githubRepo`, and `src/lib/config.ts` reads it before the first render.
 - **Security headers.** `public/_headers` sets a Content-Security-Policy with no inline scripts for the hub. That is why the pre-paint theme script is its own file (`public/theme.js`).
   - A game's scripts are inline, so each game's path replaces that policy with one that allows them. A game can still load nothing from another site but Google Fonts, and can send nothing anywhere else.

@@ -9,6 +9,14 @@ describe('games', () => {
     expect(games.filter((game) => game.live).map((game) => game.slug).sort()).toEqual(pages.sort())
   })
 
+  it('has every page load the shared theme and link back to the hub', () => {
+    for (const slug of readdirSync('public').filter(page)) {
+      const html = readFileSync(`public/${slug}/index.html`, 'utf8')
+      expect(html).toContain('<script src="/theme.js"></script>')
+      expect(html).toMatch(/<a [^>]*href="\/" aria-label="All games"/)
+    }
+  })
+
   it('gives every game its own Content-Security-Policy', () => {
     const headers = readFileSync('public/_headers', 'utf8')
     for (const { slug } of games) expect(headers).toMatch(new RegExp(`^/${slug}/\\*\\n  ! Content-Security-Policy\\n  Content-Security-Policy: `, 'm'))

@@ -1,6 +1,5 @@
 import { Component, type ReactNode } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
-import { NavBar } from './components/NavBar'
 import { useApp } from './context/AppContext'
 import { AppProvider } from './context/AppProvider'
 import type { RuntimeConfig } from './lib/config'
@@ -64,7 +63,6 @@ function App({ config }: { config: RuntimeConfig }) {
   const { pathname } = useLocation()
   return (
     <AppProvider config={config}>
-      <NavBar />
       <PageErrorBoundary pathname={pathname}>
         <Routes>
           <Route path="/" element={<Landing />} />

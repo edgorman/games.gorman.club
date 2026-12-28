@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-look="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Jigsaw Piece Finder</title>
 <meta name="description" content="Find where a real jigsaw piece goes, using your camera.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>try { if (JSON.parse(localStorage.getItem('games_jigsaw_look')) === 'light') document.documentElement.dataset.look = 'light'; } catch {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
 <style>
@@ -146,7 +146,7 @@ kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5p
 </style>
 </head>
 <body>
-<header class="bar"><a class="btn hub" id="hub" hidden>All games</a><h1><span class="word">Jigsaw </span>Piece Finder</h1><span class="sp"></span>
+<header class="bar"><a class="btn hub" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1><span class="word">Jigsaw </span>Piece Finder</h1><span class="sp"></span>
   <button type="button" id="photos" hidden>Photos</button><button type="button" id="sound"></button><button type="button" id="look"></button><button type="button" id="helpBtn" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
 <main>
 <section id="start">
@@ -582,7 +582,6 @@ self.onmessage = ev => {
 </script>
 <script>
 {
-const HUB_URL = '/';
 const PREFIX = 'games_jigsaw_';     // every saved setting starts with this
 const $ = id => document.getElementById(id);
 const U = 56;                       // picture pixels per piece: the same number as in engine.js
@@ -615,15 +614,15 @@ const sound = {
   }
 };
 const ICON = { son: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>', soff: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5m0-5-5 5"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>' };
-let look = pref.get('look', 'dark') === 'light' ? 'light' : 'dark';
 function chrome() {
-  document.documentElement.dataset.look = look;
+  const look = siteTheme.get();
   const set = (id, i, label) => { $(id).innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg>`; $(id).setAttribute('aria-label', label); $(id).title = label; };
   set('sound', sound.on ? 'son' : 'soff', sound.on ? 'Turn sound off (M)' : 'Turn sound on (M)');
   set('look', look === 'dark' ? 'light' : 'dark', look === 'dark' ? 'Light mode (L)' : 'Dark mode (L)');
 }
 $('sound').onclick = () => { sound.on = !sound.on; pref.set('sound', sound.on); chrome(); sound.play('found'); };
-$('look').onclick = () => { look = look === 'dark' ? 'light' : 'dark'; pref.set('look', look); chrome(); };
+$('look').onclick = siteTheme.toggle;
+siteTheme.subscribe(chrome);
 $('helpBtn').onclick = () => $('help').showModal();
 $('helpX').onclick = () => $('help').close();
 $('help').onclick = e => { if (e.target === $('help')) $('help').close(); };
@@ -633,7 +632,6 @@ addEventListener('keydown', e => {
   const id = { m: 'sound', l: 'look', '?': 'helpBtn' }[e.key.toLowerCase()];
   if (id) { e.preventDefault(); $(id).click(); }
 });
-if (HUB_URL) { $('hub').href = HUB_URL; $('hub').hidden = false; }
 chrome();
 
 /* ---------- saved on this device, so a reload or the camera can't lose the puzzle ---------- */

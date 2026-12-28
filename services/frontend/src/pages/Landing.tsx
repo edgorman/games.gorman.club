@@ -1,4 +1,5 @@
 import { PageMeta } from '../components/PageMeta'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { games as allGames, type Game } from '../lib/games'
 
 function GameCard({ game }: { game: Game }) {
@@ -26,8 +27,11 @@ export function Landing({ games = allGames }: { games?: Game[] }) {
     <main className="page">
       <PageMeta path="/" description={description} />
       <header className="page-header">
-        <h1>Games</h1>
-        <p className="text-muted">{description}</p>
+        <div>
+          <h1>Games</h1>
+          <p className="text-muted">{description}</p>
+        </div>
+        <ThemeToggle />
       </header>
       <ul className="games">
         {games.map((game) => (

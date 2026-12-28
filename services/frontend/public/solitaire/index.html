@@ -3,15 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Ace in the Browser</title>
-<meta name="description" content="Classic card games for one.">
+<meta name="description" content="Klondike solitaire, with winnable deals and hints.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
-<script>
-// Dark by default; the player's own choice wins over the viewer's theme.
-{ let l; try { l = JSON.parse(localStorage.getItem('games_solitaire_settings'))?.look; } catch {} document.documentElement.dataset.look = l === 'light' ? 'light' : 'dark'; }
-</script>
 <!-- ===== shared/tokens.css : identical in every game ===== -->
 <style>
 /* Shared design tokens for the games suite. Each game inlines this block and
@@ -51,8 +48,6 @@
 <style>
 :root{--accent:#74d3ff;--on-accent:#04212f;--field:light-dark(#1c6b47,#0e3b27);--field-2:light-dark(#175a3b,#0b2f1f);
   --glass:#ffffff1f;--glass-2:#ffffff38;--on-field-soft:#ffffffd0}
-body[data-game=mines]{--field:light-dark(#3546b0,#1b2463);--field-2:light-dark(#2b3a97,#151c4f)}
-body[data-game=merge]{--field:light-dark(#7a2d68,#41173a);--field-2:light-dark(#672457,#33112d)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--field);color:var(--on-field);font:16px/1.45 var(--font-body);overflow-x:clip;transition:background .35s;-webkit-tap-highlight-color:transparent}
@@ -65,15 +60,11 @@ button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* top bar, same shape in every game */
-.top{background:var(--bg);color:var(--ink);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s-2) var(--s-4);padding:var(--s-2) var(--s-4)}
+.top{background:var(--bg);color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-2) var(--s-4);padding:var(--s-2) var(--s-4)}
 .home{display:flex;align-items:center;gap:var(--s-2)}
 .home a{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-m);color:var(--muted)}
 .brand{display:flex;align-items:center;gap:10px;font:800 18px/1 var(--font-display);white-space:nowrap}
 .brand svg{width:30px;height:30px;flex:none;color:#1478ad}
-.top nav{display:flex;justify-content:center;gap:var(--s-1)}
-.top nav button{height:44px;padding:0 var(--s-4);border-radius:var(--r-full);color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
-.top nav button:hover{background:var(--surface);color:var(--ink)}
-.top nav button[aria-current=page]{background:var(--ink);color:var(--bg);font-weight:700}
 .tools{display:flex}
 .tools button{width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r-m);color:var(--muted)}
 .tools button:hover,.home a:hover{background:var(--surface);color:var(--ink)}
@@ -130,44 +121,14 @@ section{flex:1;display:flex;flex-direction:column;gap:var(--s-4);width:100%;max-
 @keyframes pulse{to{filter:brightness(1.12);box-shadow:0 0 0 7px var(--accent)}}
 @keyframes no{25%{transform:translateX(-5%)}75%{transform:translateX(5%)}}
 
-/* watch your step */
-.scroll{overflow:auto;max-width:100%;margin:0 auto;border-radius:var(--r-m);overscroll-behavior-x:contain}
-#mines{display:grid;gap:2px;width:max-content;padding:var(--s-2);background:var(--field-2);border-radius:var(--r-m);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#mines button{width:var(--c);height:var(--c);padding:0;display:grid;place-items:center;border-radius:calc(var(--c)*.2);font:800 calc(var(--c)*.6)/1 var(--font-display);
-  background:light-dark(#a9b8ff,#7385ee);box-shadow:inset 0 -3px #0000002e,inset 0 2px #ffffff4a}
-#mines button:hover{filter:brightness(1.1)}
-#mines button:focus-visible{outline-offset:-2px;outline-color:#fff;z-index:1}
-#mines .o{background:light-dark(#f2f4ff,#111839);box-shadow:none;cursor:default;animation:pop .16s}
-#mines .o:hover{filter:none}
-#mines .boom{background:var(--bad)}
-#mines .bad{background:light-dark(#ffd4d0,#5b2430)}
-#mines .fl{color:#10163a}
-#mines svg{width:78%;height:78%}
-@keyframes pop{from{transform:scale(.7)}}
-.n1{color:light-dark(#2447d8,#8fb0ff)}.n2{color:light-dark(#0c7a4a,#6fe0a4)}.n3{color:light-dark(#c62828,#ff938a)}.n4{color:light-dark(#6a1fb0,#d1a2ff)}
-.n5{color:light-dark(#9a4a00,#ffbd7a)}.n6{color:light-dark(#00707d,#74e4ee)}.n7{color:light-dark(#17181c,#ffffff)}.n8{color:light-dark(#555b6b,#b9c0d6)}
-
-/* merge conflicts */
-#grid{--g:clamp(8px,2.4vw,12px);position:relative;aspect-ratio:1;margin:0 auto;background:var(--field-2);border-radius:var(--r-l);touch-action:none;user-select:none;-webkit-user-select:none}
-#grid i,#grid .tile{position:absolute;left:var(--g);top:var(--g);width:calc((100% - 5*var(--g))/4);height:calc((100% - 5*var(--g))/4);border-radius:var(--r-m)}
-#grid i,#grid .tile{transform:translate(calc(var(--x)*(100% + var(--g))),calc(var(--y)*(100% + var(--g))))}
-#grid i{background:#ffffff14}
-#grid .tile{transition:transform .12s ease-out}
-#grid b{display:grid;place-items:center;width:100%;height:100%;border-radius:inherit;font:800 var(--f)/1 var(--font-display);letter-spacing:-.03em;box-shadow:inset 0 -4px #0000001f,0 2px 6px #0003;font-variant-numeric:tabular-nums}
-#grid .new b{animation:pop .18s .06s backwards}
-#grid .hit b{animation:hit .2s}
-@keyframes hit{50%{transform:scale(1.14)}}
-#mergeSec{max-width:560px}#mergeSec h1{width:100%}#mergeSec .nums{margin-right:auto}
-
 /* messages */
 #toast{position:fixed;z-index:30;left:50%;bottom:var(--s-4);pointer-events:none;transform:translateX(-50%);display:flex;align-items:center;gap:var(--s-3);width:max-content;max-width:calc(100vw - 32px);padding:var(--s-3) var(--s-4);border-radius:var(--r-m);background:var(--bg);color:var(--ink);box-shadow:var(--shadow-2);animation:in .2s}
 #toast button{pointer-events:auto;min-height:36px;padding:0 var(--s-3);border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);font-weight:700;white-space:nowrap}
-#banner{position:fixed;z-index:20;left:50%;bottom:var(--s-4);transform:translateX(-50%);width:min(560px,calc(100vw - 32px));display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3) var(--s-4);padding:var(--s-4) var(--s-5);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0008;animation:in .3s}
+#banner{position:fixed;z-index:20;left:50%;bottom:28%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3) var(--s-4);padding:var(--s-4) var(--s-5);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0008;animation:in .3s}
 #banner div:first-child{flex:1 1 220px}
 #banner h2{font-size:24px}#banner p{margin:4px 0 0;color:var(--muted)}
 #banner .btn:not(.go){background:var(--surface-2)}
 #banner .acts{flex-wrap:wrap}
-body[data-game=solitaire] #banner{bottom:28%}
 @keyframes in{from{opacity:0;translate:0 10px}}
 dialog{border:0;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0009}
 dialog::backdrop{background:#000a}
@@ -182,26 +143,11 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 .recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:var(--s-3);margin:0;padding:var(--s-4);background:var(--surface);border-radius:var(--r-m)}
 .recs div{display:flex;flex-direction:column-reverse}.recs dt{font-size:14px;color:var(--muted)}.recs dd{margin:0;font:800 24px/1.1 var(--font-display)}
 
-@media(max-width:860px){
-  .top{grid-template-columns:minmax(0,1fr) auto}
-  .top nav{grid-column:1/-1;grid-row:2;justify-content:stretch}
-  .top nav button{flex:1 1 auto;padding:0 6px}
-}
-@media(max-width:600px){
-  .top{padding:6px 10px;gap:4px}.top nav button{font-size:15px;height:42px}
-  section{padding:var(--s-3) 10px;gap:var(--s-3)}
-  .hud{gap:var(--s-2) var(--s-3)}.hud h1{font-size:24px;width:100%}
-  #solSec h1{display:none}
-  .nums{gap:var(--s-4);margin-right:auto}.nums dd{font-size:20px}
-  .btn{padding:0 14px}
-  #solSec .hud .btn span,#mNew span,#kAgain span{position:absolute;width:1px;overflow:hidden;clip-path:inset(50%)}
-  .opts p{order:-2;flex:1 1 calc(100% - 64px)}#kAgain{order:-1}
-}
-@media(max-width:420px){.brand svg{display:none}.brand{font-size:17px}.home{gap:0}.top nav button{font-size:14px;padding:0 4px}.nums{gap:12px}.opts{column-gap:10px}.seg button{padding:0 13px}}
+@media(max-width:420px){.brand svg{display:none}.brand{font-size:17px}.home{gap:0}.nums{gap:12px}.opts{column-gap:10px}.seg button{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body data-game="solitaire">
+<body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="s0" viewBox="0 0 24 24"><path d="M12 1.500C7 7 2 10.500 2 15a4.700 4.700 0 0 0 8.700 2.400C10.500 19.600 9.500 21.400 7.800 22.500h8.400c-1.700-1.100-2.700-2.900-2.900-5.100A4.700 4.700 0 0 0 22 15c0-4.500-5-8-10-13.500z"/></symbol>
   <symbol id="s1" viewBox="0 0 24 24"><path d="M12 22C5 16 1.500 12.500 1.500 8A5.500 5.500 0 0 1 12 5.300 5.500 5.500 0 0 1 22.500 8c0 4.500-3.500 8-10.500 14z"/></symbol>
@@ -214,8 +160,6 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
   <!-- the ace, in the browser -->
   <symbol id="win" viewBox="0 0 60 56"><rect x="1.500" y="1.500" width="57" height="53" rx="7" fill="#fff" stroke="currentColor" stroke-width="3"/><path d="M1.500 15V8.500a7 7 0 0 1 7-7h43a7 7 0 0 1 7 7V15z"/><circle cx="9.500" cy="8.500" r="2.200" fill="#fff"/><circle cx="16.500" cy="8.500" r="2.200" fill="#fff"/><circle cx="23.500" cy="8.500" r="2.200" fill="#fff"/></symbol>
   <symbol id="back" viewBox="0 0 100 140"><rect x="6" y="6" width="88" height="128" rx="6" fill="#12507a"/><g fill="#74d3ff"><path d="M6 24V12a6 6 0 0 1 6-6h76a6 6 0 0 1 6 6v12z"/></g><g fill="#12507a"><circle cx="16" cy="15" r="3.500"/><circle cx="27" cy="15" r="3.500"/><circle cx="38" cy="15" r="3.500"/><rect x="48" y="11" width="38" height="8" rx="4"/></g><g fill="none" stroke="#2f7fb0" stroke-width="3"><path d="M50 32 86 79 50 126 14 79z"/><path d="M50 46 75 79 50 112 25 79z"/></g><use href="#s0" x="34" y="62" width="32" height="32" fill="#74d3ff"/></symbol>
-  <symbol id="mine" viewBox="0 0 40 40"><g stroke="#0c0f1e" stroke-width="4" stroke-linecap="round"><path d="M20 3v34M3 20h34M8 8l24 24M32 8 8 32"/></g><circle cx="20" cy="20" r="12.500" fill="#0c0f1e"/><path d="M12 14a11 11 0 0 1 7-4" stroke="#8b95c9" stroke-width="2.500" fill="none" stroke-linecap="round"/><circle cx="16" cy="19.500" r="3" fill="#fff"/><circle cx="24" cy="19.500" r="3" fill="#fff"/><circle cx="16.600" cy="20" r="1.300"/><circle cx="23.400" cy="20" r="1.300"/><path d="M16 27q4-3.500 8 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
-  <symbol id="flag" viewBox="0 0 40 40"><path d="M10 36h16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M15 5v31" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M15 5c8-3 11 4 19 1-2 5-2 8 0 13-8 3-11-4-19-1z" fill="#ff5a4d"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l5 5M22 9.500l-5 5"/></symbol>
@@ -230,12 +174,9 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 
 <header class="top">
   <div class="home">
-    <a href="../" id="hub" aria-label="Back to all games" title="Back to all games"><svg class="ico"><use href="#i-back"/></svg></a>
+    <a href="/" aria-label="All games" title="All games"><svg class="ico"><use href="#i-back"/></svg></a>
     <div class="brand"><svg viewBox="0 0 60 56" aria-hidden="true"><use href="#win"/><use href="#s0" x="16" y="20" width="28" height="28"/></svg>Ace in the Browser</div>
   </div>
-  <nav aria-label="Games">
-    <button data-go="solitaire">Klondike</button><button data-go="mines">Watch Your Step</button><button data-go="merge">Merge Conflicts</button>
-  </nav>
   <div class="tools">
     <button id="snd" title="Sound (M)"></button><button id="look" title="Light or dark (L)"></button><button id="help" aria-label="Help, shortcuts and records" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
   </div>
@@ -260,32 +201,6 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
       <div class="seg" role="group" aria-label="Cards drawn"><button data-draw="1">Draw 1</button><button data-draw="3">Draw 3</button></div>
       <button class="btn" id="kAgain"><svg class="ico"><use href="#i-redo"/></svg><span>Restart</span></button>
     </div>
-  </section>
-
-  <section id="minesSec" aria-label="Watch Your Step" hidden>
-    <div class="hud">
-      <h1>Watch Your Step</h1>
-      <dl class="nums"><div><dt>Mines left</dt><dd id="mLeft">0</dd></div><div><dt>Time</dt><dd id="mTime">0:00</dd></div><div><dt>Best</dt><dd id="mBest">–</dd></div></dl>
-      <div class="acts">
-        <button class="btn" id="mFlag" aria-pressed="false" title="Tap places flags"><svg class="ico" style="stroke:none"><use href="#flag"/></svg>Flag</button>
-        <button class="btn go" id="mNew" title="New field (N)"><svg class="ico"><use href="#i-new"/></svg><span>New</span></button>
-      </div>
-    </div>
-    <div class="scroll"><div id="mines" role="group" aria-label="Minefield"></div></div>
-    <div class="opts"><p>Right-click or press and hold to flag</p><div class="seg" role="group" aria-label="Difficulty" id="mLevels"></div></div>
-  </section>
-
-  <section id="mergeSec" aria-label="Merge Conflicts" hidden>
-    <div class="hud">
-      <h1>Merge Conflicts</h1>
-      <dl class="nums"><div><dt>Score</dt><dd id="gScore">0</dd></div><div><dt>Best</dt><dd id="gBest">0</dd></div></dl>
-      <div class="acts">
-        <button class="btn" id="gUndo" title="Undo (Z)"><svg class="ico"><use href="#i-undo"/></svg><span id="gLeft">Undo</span></button>
-        <button class="btn go" id="gNew" title="New game (N)"><svg class="ico"><use href="#i-new"/></svg>New</button>
-      </div>
-    </div>
-    <div id="grid" role="img"></div>
-    <div class="opts"><p>Swipe or use the arrow keys. Matching tiles merge; reach 2048.</p></div>
   </section>
 </main>
 
@@ -514,141 +429,15 @@ Engines.rng = {
 }
 </script>
 
-<!-- ===== engine/mines.js : Watch Your Step. No DOM ===== -->
-<script>
-{
-  const LEVELS = {
-    easy:   { label: 'Easy',   w: 9,  h: 9,  n: 10 },
-    medium: { label: 'Medium', w: 16, h: 16, n: 40 },
-    hard:   { label: 'Hard',   w: 30, h: 16, n: 99 },
-  };
-  const near = (s, i) => {
-    const x = i % s.w, y = (i / s.w) | 0, out = [];
-    for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++)
-      if (a >= 0 && b >= 0 && a < s.w && b < s.h && (a !== x || b !== y)) out.push(b * s.w + a);
-    return out;
-  };
-  // tall: turn a wide board on its side for phones
-  function create(level, seed, tall = false) {
-    let { w, h, n } = LEVELS[level];
-    if (tall && w > h) [w, h] = [h, w];
-    return { level, seed, w, h, n, mines: null, open: Array(w * h).fill(0), flag: Array(w * h).fill(0), status: 'ready', hit: -1, seconds: 0 };
-  }
-  function lay(s, first) {
-    // The first step and its neighbours are always clear.
-    const keep = new Set([first, ...near(s, first)]), pool = [], r = Engines.rng.from(s.seed);
-    for (let i = 0; i < s.w * s.h; i++) if (!keep.has(i)) pool.push(i);
-    s.mines = Array(s.w * s.h).fill(0);
-    for (let k = 0; k < s.n; k++) s.mines[pool.splice(Math.floor(r() * pool.length), 1)[0]] = 1;
-    s.status = 'playing';
-  }
-  const count = (s, i) => near(s, i).reduce((a, j) => a + s.mines[j], 0);
-  const over = s => s.status === 'won' || s.status === 'lost';
-  function step(s0, list) {
-    const s = { ...s0, open: [...s0.open], flag: [...s0.flag] };
-    const todo = [...list], opened = [];
-    while (todo.length) {
-      const i = todo.pop();
-      if (s.open[i] || s.flag[i]) continue;
-      if (s.mines[i]) { s.status = 'lost'; s.hit = i; continue; }
-      s.open[i] = 1; opened.push(i);
-      if (!count(s, i)) todo.push(...near(s, i));
-    }
-    if (s.status !== 'lost' && s.open.reduce((a, b) => a + b, 0) === s.w * s.h - s.n) {
-      s.status = 'won';
-      s.flag = [...s.mines];
-    }
-    return { state: s, opened };
-  }
-  // Clear a cell; on an open number, clear its neighbours if enough flags are down.
-  function reveal(s0, i) {
-    if (over(s0) || s0.flag[i]) return null;
-    let s = s0;
-    if (!s.mines) { s = { ...s0 }; lay(s, i); }
-    if (!s.open[i]) return step(s, [i]);
-    const nb = near(s, i), c = count(s, i);
-    if (!c || nb.reduce((a, j) => a + s.flag[j], 0) !== c || nb.every(j => s.open[j] || s.flag[j])) return null;
-    return step(s, nb);
-  }
-  function toggleFlag(s0, i) {
-    if (over(s0) || s0.open[i]) return null;
-    const s = { ...s0, flag: [...s0.flag] };
-    s.flag[i] ^= 1;
-    return s;
-  }
-  const left = s => s.n - s.flag.reduce((a, b) => a + b, 0);
-  Engines.mines = { LEVELS, near, create, count, over, reveal, toggleFlag, left };
-}
-</script>
-
-<!-- ===== engine/merge.js : Merge Conflicts (2048). No DOM ===== -->
-<script>
-{
-  const N = 4;
-  // cells[i] = null | {id, v}. ids stay with a tile so the UI can animate it.
-  function spawn(s) {
-    const free = s.cells.flatMap((c, i) => c ? [] : [i]);
-    if (!free.length) return -1;
-    let a, b;
-    [a, s.rng] = Engines.rng.next(s.rng);
-    [b, s.rng] = Engines.rng.next(s.rng);
-    const i = free[Math.floor(a * free.length)];
-    s.cells[i] = { id: s.nextId++, v: b < .9 ? 2 : 4 };
-    return i;
-  }
-  function create(seed) {
-    const s = { cells: Array(N * N).fill(null), score: 0, rng: seed, nextId: 1, moves: 0, undos: 3, keepGoing: false, status: 'playing' };
-    spawn(s); spawn(s);
-    return s;
-  }
-  // dir: 0 left, 1 up, 2 right, 3 down
-  function lines(dir) {
-    return [0, 1, 2, 3].map(a => [0, 1, 2, 3].map(b => {
-      const k = dir >= 2 ? N - 1 - b : b;
-      return dir % 2 ? k * N + a : a * N + k;
-    }));
-  }
-  function slide(s, dir) {
-    const cells = Array(N * N).fill(null), gone = [], merged = [];
-    let gain = 0, changed = false;
-    for (const line of lines(dir)) {
-      const tiles = line.filter(i => s.cells[i]).map(i => ({ i, ...s.cells[i] }));
-      let put = 0;
-      for (let k = 0; k < tiles.length; k++, put++) {
-        const a = tiles[k], b = tiles[k + 1], to = line[put];
-        if (b && a.v === b.v) {
-          cells[to] = { id: b.id, v: a.v * 2 };
-          gone.push({ id: a.id, to }); merged.push(to);
-          gain += a.v * 2; changed = true; k++;
-        } else { cells[to] = { id: a.id, v: a.v }; if (a.i !== to) changed = true; }
-      }
-    }
-    return { cells, gone, merged, gain, changed };
-  }
-  const canMove = s => [0, 1, 2, 3].some(d => slide(s, d).changed);
-  function move(s0, dir) {
-    if (s0.status === 'over' || (s0.status === 'won' && !s0.keepGoing)) return null;
-    const r = slide(s0, dir);
-    if (!r.changed) return null;
-    const s = { ...s0, cells: r.cells, score: s0.score + r.gain, moves: s0.moves + 1 };
-    const added = spawn(s);
-    if (!s.keepGoing && s.cells.some(c => c && c.v >= 2048)) s.status = 'won';
-    else if (!canMove(s)) s.status = 'over';
-    return { state: s, gone: r.gone, merged: r.merged, gain: r.gain, added };
-  }
-  Engines.merge = { N, create, move, slide, canMove, best: s => Math.max(...s.cells.map(c => c ? c.v : 0)) };
-}
-</script>
 <!-- ===== shared/shell.js : storage, sound, theme, toasts ===== -->
 <script>
-const HUB_URL = '/';
 const NS = 'games_solitaire_';   // every saved key starts with this
 const $ = id => document.getElementById(id);
 const Store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(NS + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} },
 };
-const Settings = { sound: true, look: 'dark', game: 'solitaire', draw: 1, winnable: true, level: 'easy', ...Store.get('settings', {}) };
+const Settings = { sound: true, draw: 1, winnable: true, ...Store.get('settings', {}) };
 const saveSettings = () => Store.set('settings', Settings);
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -680,12 +469,7 @@ const Sound = {
         no: () => this.tone(170, 0, .14, 'square', .05, 120),
         undo: () => this.tone(420, 0, .12, 'triangle', .12, 260),
         hint: () => { this.tone(880, 0, .1, 'sine', .1); this.tone(1175, .08, .16, 'sine', .1); },
-        step: () => this.tone(330 + Math.min(x, 20) * 18, 0, .07, 'triangle', .16),
         flag: () => this.tone(700, 0, .08, 'triangle', .14, 950),
-        boom: () => { this.noise(.7, 380, 1.1, 'lowpass'); this.tone(120, 0, .5, 'sine', .35, 35); },
-        slide: () => this.noise(.05, 900, .3),
-        merge: () => this.tone(196 * 2 ** (x / 6), 0, .15, 'triangle', .2, 220 * 2 ** (x / 6)),
-        lose: () => [330, 277, 220].forEach((f, i) => this.tone(f, i * .15, .25, 'triangle', .15)),
         win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, i * .1, .35, 'triangle', .17)),
       })[name]();
     } catch {}
@@ -976,245 +760,23 @@ const Klondike = (() => {
 })();
 </script>
 
-<!-- ===== solitaire/mines-view.js ===== -->
-<script>
-const Mines = (() => {
-  const M = Engines.mines, el = $('mines');
-  let s, stats, flagging = false, focus = 0, held = false, holdT;
-  const svg = n => `<svg><use href="#${n}"/></svg>`;
-  $('mLevels').innerHTML = Object.entries(M.LEVELS).map(([k, l]) => `<button data-level="${k}">${l.label}</button>`).join('');
-
-  const save = () => Store.set('mines_state', s);
-  function size() {
-    const W = $('minesSec').clientWidth - 2 * parseFloat(getComputedStyle($('minesSec')).paddingLeft) - 16;
-    const H = innerHeight - (el.getBoundingClientRect().top + scrollY) - document.querySelector('#minesSec .opts').offsetHeight - 50;
-    const min = matchMedia('(pointer:coarse)').matches ? 30 : 24;
-    el.style.setProperty('--c', Math.max(min, Math.floor(Math.min(W / s.w, H / s.h, 48)) - 2) + 'px');
-    el.style.gridTemplateColumns = `repeat(${s.w},var(--c))`;
-  }
-  function build() {
-    el.innerHTML = Array.from({ length: s.w * s.h }, (_, i) => `<button data-i="${i}" tabindex="-1"></button>`).join('');
-    focus = Math.min(focus, s.w * s.h - 1); el.children[focus].tabIndex = 0;
-    size(); render();
-  }
-  function render() {
-    const end = M.over(s);
-    for (let i = 0; i < s.w * s.h; i++) {
-      const b = el.children[i], n = s.open[i] ? M.count(s, i) : 0;
-      const mine = s.status === 'lost' && s.mines[i] && !s.flag[i], wrong = s.status === 'lost' && s.flag[i] && !s.mines[i];
-      const v = s.open[i] ? 'o n' + n : mine ? 'o ' + (i === s.hit ? 'boom' : 'bad') : wrong ? 'bad' : s.flag[i] ? 'fl' : '';
-      if (b._v === v) continue;
-      b._v = v; b.className = v;
-      b.innerHTML = s.open[i] ? n || '' : mine ? svg('mine') : s.flag[i] ? svg('flag') : '';
-      b.setAttribute('aria-label', `Row ${((i / s.w) | 0) + 1}, column ${i % s.w + 1}, ${s.open[i] ? (n ? n + ' nearby' : 'clear') : mine ? 'mine' : wrong ? 'wrong flag' : s.flag[i] ? 'flagged' : 'covered'}`);
-    }
-    $('mLeft').textContent = M.left(s); $('mTime').textContent = clock(s.seconds);
-    $('mBest').textContent = stats[s.level]?.best != null ? clock(stats[s.level].best) : '–';
-    $('mFlag').setAttribute('aria-pressed', flagging);
-    document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', b.dataset.level === s.level));
-  }
-  function start(state) {
-    const old = s, flags = flagging;
-    $('banner').hidden = true; s = state; flagging = false; build(); save();
-    if (old && old.status === 'playing') toast('New field.', 'Go back', () => { s = old; flagging = flags; build(); save(); });
-  }
-  const fresh = (level = s?.level || Settings.level) => { Settings.level = level; saveSettings(); start(M.create(level, Engines.rng.seed(), innerWidth < 760)); };
-  function reveal(i) {
-    const r = M.reveal(s, i);
-    if (!r) return;
-    s = r.state;
-    if (M.over(s)) {
-      const t = stats[s.level] ??= { played: 0, won: 0 };
-      t.played++;
-      if (s.status === 'won') { t.won++; s.record = t.best == null || s.seconds < t.best; if (s.record) t.best = s.seconds; }
-      Store.set('mines_stats', stats);
-      Sound.play(s.status === 'won' ? 'win' : 'boom'); end();
-    } else Sound.play('step', r.opened.length);
-    render(); save();
-  }
-  function end() {
-    if (s.status === 'won') banner(s.record ? 'All clear, and a new best!' : 'All clear!', `${M.LEVELS[s.level].label} field in ${clock(s.seconds)}.`, ['New field', () => fresh()]);
-    else banner('Mind the mine.', `You cleared ${s.open.reduce((a, b) => a + b, 0)} of ${s.w * s.h - s.n} safe squares.`, ['New field', () => fresh()]);
-  }
-  function flag(i) { const n = M.toggleFlag(s, i); if (n) { s = n; Sound.play('flag'); render(); save(); } }
-  const cell = e => { const b = e.target.closest('[data-i]'); return b ? +b.dataset.i : -1; };
-  function setFocus(i, go) { el.children[focus].tabIndex = -1; focus = i; el.children[i].tabIndex = 0; if (go) el.children[i].focus(); }
-
-  el.addEventListener('pointerdown', e => {
-    held = false; clearTimeout(holdT);
-    const i = cell(e);
-    if (i >= 0 && e.pointerType !== 'mouse') holdT = setTimeout(() => { held = true; navigator.vibrate?.(20); flag(i); }, 380);
-  });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, () => clearTimeout(holdT));
-  el.addEventListener('click', e => {
-    const i = cell(e);
-    if (i < 0) return;
-    if (held) { held = false; return; }
-    setFocus(i);
-    flagging && !s.open[i] ? flag(i) : reveal(i);
-  });
-  el.addEventListener('contextmenu', e => { e.preventDefault(); const i = cell(e); clearTimeout(holdT); if (i >= 0 && !held) { if (e.pointerType === 'touch') held = true; setFocus(i); flag(i); } });
-  $('mFlag').onclick = () => { flagging = !flagging; render(); };
-  $('mNew').onclick = () => fresh();
-  $('mLevels').onclick = e => { const l = e.target.dataset.level; if (l && l !== s.level) fresh(l); };
-
-  function onkey(e) {
-    const k = e.key.toLowerCase(), d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
-    if (d) { const x = focus % s.w + d[0], y = ((focus / s.w) | 0) + d[1]; if (x >= 0 && y >= 0 && x < s.w && y < s.h) setFocus(y * s.w + x, true); else setFocus(focus, true); return true; }
-    if (k === 'f') { flag(focus); return true; }
-    if ((k === ' ' || k === 'enter') && !e.target.closest?.('button,a,input')) { reveal(focus); return true; }
-    if (k === 'n') { fresh(); return true; }
-    const l = Object.keys(M.LEVELS)[+k - 1];
-    if (l) { if (l !== s.level) fresh(l); return true; }
-  }
-  return {
-    onkey, save: () => s && save(), resize: () => s && size(),
-    show() {
-      stats ??= Store.get('mines_stats', {});
-      if (!s) { const v = Store.get('mines_state'); if (v?.open) { s = v; build(); } else return fresh(); }
-      size(); if (M.over(s)) end();
-    },
-    tick() { if (s?.status === 'playing') { s.seconds++; $('mTime').textContent = clock(s.seconds); if (s.seconds % 5 === 0) save(); } },
-    records: () => Object.entries(M.LEVELS).flatMap(([k, l]) => { const t = stats[k] || {}; return [[`${l.label}, won`, `${t.won || 0}/${t.played || 0}`], [`${l.label}, best`, t.best != null ? clock(t.best) : '–']]; }),
-    help: `<p>Uncover every square that has no mine. A number says how many of the eight squares around it hide one. Your first step is always safe.</p>
-      <p>Right-click, or press and hold, to flag a mine. With the Flag button on, taps place flags. Once a number has all its flags, click it to clear the squares around it.</p>`,
-    keys: [['Arrows', 'move around the field'], ['Space', 'uncover, or clear around a number'], ['F', 'flag'], ['1–3', 'easy, medium, hard'], ['N', 'new field']],
-  };
-})();
-</script>
-
-<!-- ===== solitaire/merge-view.js ===== -->
-<script>
-const Merge = (() => {
-  const G = Engines.merge, el = $('grid'), tiles = new Map();
-  // Tile colours: swap freely. [background, text]
-  const COLOURS = { 2: ['#f6efe9', '#2b1226'], 4: ['#ffdcc2', '#2b1226'], 8: ['#ffbd8c', '#2b1226'], 16: ['#ff9a66', '#2b1226'], 32: ['#ff7a5c', '#2b1226'], 64: ['#e23e4b', '#fff'],
-    128: ['#cc2a72', '#fff'], 256: ['#9a34b4', '#fff'], 512: ['#6345d0', '#fff'], 1024: ['#2767d8', '#fff'], 2048: ['#74d3ff', '#04212f'], more: ['#0b0d12', '#74d3ff'] };
-  let s, prev = [], best = 0;
-  el.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--x:${i % 4};--y:${i >> 2}"></i>`).join('');
-  const save = () => { Store.set('merge_state', { s, prev: prev.slice(-3) }); Store.set('merge_best', best); };
-  function size() {
-    const H = innerHeight - (el.getBoundingClientRect().top + scrollY) - document.querySelector('#mergeSec .opts').offsetHeight - 40;
-    el.style.width = Math.max(260, Math.min(528, H, el.parentNode.clientWidth - 2 * parseFloat(getComputedStyle(el.parentNode).paddingLeft))) + 'px';
-  }
-  const place = (d, i) => { d.style.setProperty('--x', i % 4); d.style.setProperty('--y', i >> 2); };
-  function render(r) {
-    const live = new Set();
-    s.cells.forEach((c, i) => {
-      if (!c) return;
-      live.add(c.id);
-      let d = tiles.get(c.id);
-      if (!d) { d = document.createElement('div'); d.className = 'tile new'; d.append(document.createElement('b')); place(d, i); el.append(d); tiles.set(c.id, d); }
-      else if (r) d.className = 'tile';
-      place(d, i);
-      if (d._v !== c.v) {
-        const [bg, fg] = COLOURS[c.v] || COLOURS.more, b = d.firstChild;
-        b.textContent = c.v; b.style.background = bg; b.style.color = fg;
-        b.style.setProperty('--f', `calc(${el.style.width} * ${[.12, .12, .115, .092, .072, .06][String(c.v).length - 1] || .05})`);
-        if (d._v && r) { void d.offsetWidth; d.classList.add('hit'); d.style.zIndex = 2; }
-        d._v = c.v;
-      } else d.style.zIndex = 1;
-    });
-    for (const [id, d] of tiles) if (!live.has(id)) {
-      tiles.delete(id);
-      const g = r?.gone.find(x => x.id === id);
-      if (g) { d.style.zIndex = 0; place(d, g.to); setTimeout(() => d.remove(), 120); } else d.remove();
-    }
-    $('gScore').textContent = s.score; $('gBest').textContent = best;
-    $('gLeft').textContent = `Undo (${s.undos})`; $('gUndo').disabled = !s.undos || !prev.length;
-    el.setAttribute('aria-label', 'Board, row by row: ' + [0, 1, 2, 3].map(y => s.cells.slice(y * 4, y * 4 + 4).map(c => c ? c.v : 'empty').join(' ')).join('; '));
-  }
-  const redraw = () => { tiles.forEach(d => d.remove()); tiles.clear(); size(); render(); };
-  function go(dir) {
-    const r = G.move(s, dir);
-    if (!r) return;
-    prev.push(s); prev = prev.slice(-3); s = r.state; best = Math.max(best, s.score);
-    r.gain ? Sound.play('merge', Math.log2(Math.max(...r.merged.map(i => s.cells[i].v)))) : Sound.play('slide');
-    render(r); save();
-    if (r.gain) $('say').textContent = `Merged, score ${s.score}`;
-    if (s.status !== 'playing') { Sound.play(s.status === 'won' ? 'win' : 'lose'); setTimeout(end, 350); }
-  }
-  function end() {
-    if (Settings.game !== 'merge' || s.status === 'playing' || (s.status === 'won' && s.keepGoing)) return;
-    if (s.status === 'won') banner('Clean merge!', `You reached 2048 with ${s.score} points.`, ['Keep going', () => { s = { ...s, keepGoing: true, status: 'playing' }; if (!G.canMove(s)) s.status = 'over'; save(); end(); }], ['New game', fresh]);
-    else banner('Unresolved conflicts.', `No moves left. ${s.score} points, best tile ${G.best(s)}.`, ['New game', fresh], ...(s.undos && prev.length ? [['Undo', undo]] : []));
-  }
-  function undo() {
-    if (!s.undos || !prev.length) return;
-    s = { ...prev.pop(), undos: s.undos - 1 };
-    $('banner').hidden = true; Sound.play('undo'); redraw(); save();
-  }
-  function fresh() {
-    const old = { s, prev };
-    s = G.create(Engines.rng.seed()); prev = []; $('banner').hidden = true; redraw(); save();
-    if (old.s?.moves && old.s.status === 'playing') toast('New game.', 'Go back', () => { ({ s, prev } = old); redraw(); save(); });
-  }
-  let p0 = null;
-  el.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', e => {
-    if (!p0) return;
-    const dx = e.clientX - p0[0], dy = e.clientY - p0[1];
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
-    p0 = null; go(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 2) : (dy < 0 ? 1 : 3));
-  });
-  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => p0 = null);
-  $('gUndo').onclick = undo; $('gNew').onclick = fresh;
-  return {
-    onkey(e) {
-      const k = e.key.toLowerCase(), d = { arrowleft: 0, a: 0, arrowup: 1, w: 1, arrowright: 2, d: 2, arrowdown: 3, s: 3 }[k];
-      if (d != null) { go(d); return true; }
-      const f = { z: undo, u: undo, n: fresh }[k];
-      if (f) { f(); return true; }
-    },
-    save: () => s && save(), resize: () => s && redraw(), tick() {},
-    show() {
-      if (!s) { best = Store.get('merge_best', 0); const v = Store.get('merge_state'); if (v?.s?.cells) { s = v.s; prev = v.prev || []; } else return fresh(); }
-      redraw(); end();
-    },
-    records: () => [['Best score', best], ['Best tile now', G.best(s)]],
-    help: `<p>Every move slides all tiles one way. Two equal tiles that meet merge into one, and you score its value. Then a new 2 or 4 appears. Reach 2048 to win, then keep going if you like.</p><p>You have three undos per game.</p>`,
-    keys: [['Arrows', 'slide the tiles, or use W A S D'], ['Z', 'undo'], ['N', 'new game']],
-  };
-})();
-</script>
-
-<!-- ===== solitaire/app.js : switcher, shortcuts, help ===== -->
+<!-- ===== solitaire/app.js : shortcuts, help ===== -->
 <script>
 {
-  const GAMES = {
-    solitaire: { view: Klondike, sec: 'solSec', hash: 'klondike', name: 'Klondike' },
-    mines: { view: Mines, sec: 'minesSec', hash: 'watch-your-step', name: 'Watch Your Step' },
-    merge: { view: Merge, sec: 'mergeSec', hash: 'merge-conflicts', name: 'Merge Conflicts' },
-  };
-  const now = () => GAMES[Settings.game];
-  function go(id) {
-    Settings.game = id; saveSettings();
-    document.body.dataset.game = id; $('toast').hidden = $('banner').hidden = true;
-    for (const [k, g] of Object.entries(GAMES)) $(g.sec).hidden = k !== id;
-    document.querySelectorAll('[data-go]').forEach(b => b.dataset.go === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-    if (location.hash !== '#' + now().hash) try { history.replaceState(null, '', '#' + now().hash); } catch {}
-    now().view.show();
-  }
-  const fromHash = () => Object.keys(GAMES).find(k => '#' + GAMES[k].hash === location.hash);
-  addEventListener('hashchange', () => { const g = fromHash(); if (g && g !== Settings.game) go(g); });
-  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
-
   function chrome() {
-    document.documentElement.dataset.look = Settings.look;
+    const look = siteTheme.get();
     $('snd').innerHTML = ico(Settings.sound ? 'on' : 'off'); $('snd').setAttribute('aria-label', Settings.sound ? 'Turn sound off' : 'Turn sound on');
-    $('look').innerHTML = ico(Settings.look === 'dark' ? 'sun' : 'moon'); $('look').setAttribute('aria-label', Settings.look === 'dark' ? 'Use light mode' : 'Use dark mode');
+    $('look').innerHTML = ico(look === 'dark' ? 'sun' : 'moon'); $('look').setAttribute('aria-label', look === 'dark' ? 'Use light mode' : 'Use dark mode');
   }
   const flipSound = () => { Settings.sound = !Settings.sound; saveSettings(); chrome(); Sound.play('flag'); };
-  const flipLook = () => { Settings.look = Settings.look === 'dark' ? 'light' : 'dark'; saveSettings(); chrome(); };
-  $('snd').onclick = flipSound; $('look').onclick = flipLook;
-  if (HUB_URL) $('hub').href = HUB_URL;
+  siteTheme.subscribe(chrome);
+  $('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle;
 
   const row = ([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`, rec = ([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   function help() {
-    const { view, name } = now();
-    $('dlgB').innerHTML = `<header><h2 id="dlgT">${name}</h2><button class="btn" id="dlgX">Close</button></header>
-      <dl class="recs">${view.records().map(rec).join('')}</dl><div>${view.help}</div>
-      <div><h3>Keyboard</h3><dl class="keys">${[...view.keys, ['Shift + 1–3', 'switch game'], ['M', 'sound'], ['L', 'light or dark'], ['?', 'this page']].map(row).join('')}</dl></div>`;
+    $('dlgB').innerHTML = `<header><h2 id="dlgT">Klondike</h2><button class="btn" id="dlgX">Close</button></header>
+      <dl class="recs">${Klondike.records().map(rec).join('')}</dl><div>${Klondike.help}</div>
+      <div><h3>Keyboard</h3><dl class="keys">${[...Klondike.keys, ['M', 'sound'], ['L', 'light or dark'], ['?', 'this page']].map(row).join('')}</dl></div>`;
     $('dlgX').onclick = () => $('dlg').close();
     $('dlg').showModal();
   }
@@ -1224,27 +786,25 @@ const Merge = (() => {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() !== 'z') return; } else if (e.altKey) return;
     if ($('dlg').open) { if (e.key === '?') { $('dlg').close(); e.preventDefault(); } return; }
-    const d = /^Digit([1-3])$/.exec(e.code);
-    if (e.shiftKey && d) { go(Object.keys(GAMES)[d[1] - 1]); e.preventDefault(); return; }
     // Leave Space and Enter to whichever button has focus.
     if ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('button,a,input')) return;
-    const f = { m: flipSound, l: flipLook, '?': help }[e.key.toLowerCase()];
+    const f = { m: flipSound, l: siteTheme.toggle, '?': help }[e.key.toLowerCase()];
     if (f) { f(); e.preventDefault(); return; }
-    if (now().view.onkey(e)) e.preventDefault();
+    if (Klondike.onkey(e)) e.preventDefault();
   });
 
   // A clicked button gives focus back, so Space and Enter keep playing the game.
   addEventListener('click', e => { if (e.detail && !$('dlg').open) document.activeElement?.blur(); });
 
   let rz;
-  addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => now().view.resize()); });
-  document.fonts?.ready.then(() => now().view.resize());
-  setInterval(() => { if (!document.hidden && !$('dlg').open) now().view.tick(); }, 1000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) now().view.save(); });
-  addEventListener('pagehide', () => now().view.save());
+  addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => Klondike.resize()); });
+  document.fonts?.ready.then(() => Klondike.resize());
+  setInterval(() => { if (!document.hidden && !$('dlg').open) Klondike.tick(); }, 1000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Klondike.save(); });
+  addEventListener('pagehide', () => Klondike.save());
 
   chrome();
-  go(fromHash() || (GAMES[Settings.game] ? Settings.game : 'solitaire'));
+  Klondike.show();
 }
 </script>
 </body>

@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-look="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>UK Mastermind Quiz</title>
 <meta name="description" content="A specialist subject, then general knowledge.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
@@ -174,7 +175,7 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 </head>
 <body>
 <div id="home" hidden>
-  <header class="bar"><a class="btn hub" hidden>All games</a><b>UK Mastermind Quiz</b><span class="sp"></span>
+  <header class="bar"><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>UK Mastermind Quiz</b><span class="sp"></span>
     <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
   <main class="split">
     <section class="intro">
@@ -193,14 +194,14 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 </div>
 
 <div id="solo" hidden>
-  <header class="bar"><button data-do="nav" data-v="">Back</button><b class="sm-hide">UK Mastermind Quiz</b><span class="sp"></span>
+  <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">UK Mastermind Quiz</b><span class="sp"></span>
     <button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
   <main id="soloMain" class="field"></main>
 </div>
 
 <div id="host" hidden>
   <div id="rival" class="warn" hidden>Another window is now the host remote. <button data-do="claim">Take control here</button></div>
-  <header class="bar"><button data-do="nav" data-v="">Back</button><b class="sm-hide">Host remote</b><span class="sp"></span>
+  <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Host remote</b><span class="sp"></span>
     <button data-do="undo" id="undo">Undo</button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help">Help</button></header>
   <main class="cols">
     <div class="stack"><div id="hostClock" class="clock" hidden><b class="num" id="hostNum"></b><span id="hostWho"></span><button data-do="act" data-v='{"type":"toggle"}' id="hostToggle"></button></div>
@@ -850,7 +851,6 @@ const sound = {
 </script><script>
 /* VIEWS. Reads engine state, draws it, turns taps and keys into engine actions. */
 {
-const HUB_URL = '/';
 const stageHref = '#stage';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -1062,13 +1062,13 @@ setInterval(() => { if (route === 'host' && !rival) wire.send({ t: 'ping' }); co
 
 /* ---- sound and look ---- */
 const ICON = { son: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>', soff: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5m0-5-5 5"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>' };
-let look = store.get('look', 'dark');
 function chrome() {
-  document.documentElement.dataset.look = look;
+  const look = siteTheme.get();
   const set = (d, i, label) => document.querySelectorAll(`[data-do=${d}]`).forEach(b => { b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg>`; b.setAttribute('aria-label', label); b.title = label; });
   set('sound', sound.on ? 'son' : 'soff', sound.on ? 'Turn sound off (M)' : 'Turn sound on (M)'); set('look', look === 'dark' ? 'light' : 'dark', look === 'dark' ? 'Light mode (L)' : 'Dark mode (L)');
 }
-addEventListener('storage', e => { if (e.key === PREFIX + 'look') look = store.get('look', 'dark'); if (e.key === PREFIX + 'sound') sound.on = store.get('sound', true); chrome(); });
+addEventListener('storage', e => { if (e.key === PREFIX + 'sound') { sound.on = store.get('sound', true); chrome(); } });
+siteTheme.subscribe(chrome);
 
 /* ---- question sets ---- */
 function useBank(b, custom) {
@@ -1086,7 +1086,7 @@ const DO = {
   again: () => host.set(freshHost(host.s.players.map(p => p.name))),
   abandon: () => { if (armed) return host.set(freshHost(host.s.players.map(p => p.name))); armed = true; drawHost(); setTimeout(() => { armed = false; drawHost(); }, 4000); },
   sound: () => { sound.on = !sound.on; store.set('sound', sound.on); chrome(); sound.play('right'); if (route === 'stage') here('here'); },
-  look: () => { look = look === 'dark' ? 'light' : 'dark'; store.set('look', look); chrome(); },
+  look: () => siteTheme.toggle(),
   open: v => { if (route === 'solo' && solo.s?.clock?.ends) solo.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); $(v).showModal(); }, close: () => document.querySelector('dialog[open]')?.close(),
   full: () => { $('stageBtn').hidden = true; setTimeout(() => here('here'), 200); document.documentElement.requestFullscreen?.().catch(() => {}); },
   bankLoad: () => { let b; try { b = JSON.parse($('bankText').value); } catch { return $('bankMsg').textContent = 'That is not valid JSON. Check for a missing comma or quote.'; } const e = Quiz.validateBank(b); if (e.length) return $('bankMsg').textContent = e.slice(0, 3).join(' '); useBank(b, true); },
@@ -1120,7 +1120,6 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === ' ' && route === 'host' && ['ready', 'playing'].includes(host.s?.phase) && e.target.tagName === 'BUTTON' && !document.querySelector('dialog[open]')) e.preventDefault(); });
 let idleT; addEventListener('pointermove', () => { $('stage').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => $('stage').classList.add('idle'), 3000); });
 
-if (HUB_URL) document.querySelectorAll('.hub').forEach(a => { a.href = HUB_URL; a.hidden = false; });
 chrome(); show();
 }
 </script></body></html>
