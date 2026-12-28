@@ -384,7 +384,7 @@ const Golf = (() => {
     if (toCup(h, b) < NEAR && !wood) return wedge ? ['straight', 'bump', 'flop'] : ['straight', 'bump', 'low']; return wedge ? ['straight', 'low', 'flop'] : ['straight', 'low'];
   }
   const canShape = (club, shot) => club.id !== 'putter' && shot !== 'bump';
-  const canBePerfect = (club, shot) => club.carry > 180;
+  const canBePerfect = (club, shot) => club.carry > 180 && shot !== 'bump';
   const putterRange = d => RANGES.find(q => q >= d * 1.2) || RANGES[RANGES.length - 1];
   const reach = (h, b, club, shot = 'straight') => club.id === 'putter' ? putterRange(toCup(h, b)) : club.carry * SHOTS[shot].carry * (b.lie === 'sand' && club.id === 'sw' ? 0.85 : LIES[b.lie || lie(h, b.x, b.z)].power);
   function hit(h, b, club, heading, power, miss = 0, shot = 'straight', perfect = false, shape = 0) { // miss: -1 (pulled left) to 1 (pushed right); shape: -1 (full draw, runs on) to 1 (full fade, stops sooner)
