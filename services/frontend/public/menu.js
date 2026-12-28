@@ -9,7 +9,8 @@
    Menu.open()             is that menu showing? Clocks stop while it is
 
    game.view()             { title, text, sets, daily, solo, resume, multiplayer, another, more }. daily, solo and multiplayer are
-                           a line about each. Without multiplayer that mode is shown as coming soon. resume says there is a solo
+                           a line about each. Without multiplayer that mode is shown as coming soon,
+                           and with multiplayer: false, for a game that will never have it, it is left out. resume says there is a solo
                            game to go back to, and another is the label of a second multiplayer button. more is HTML that goes last.
                            sets: [{ name, title, value, choices: [[value, label], ...] }]
    game.choose(name, value)
@@ -36,7 +37,7 @@ window.Menu = (() => {
         `<button type="button" data-menu-set="${esc(s.name)}" data-menu-value="${esc(value)}" aria-pressed="${value === s.value}">${esc(label)}</button>`).join('')}</div></div>`;
       const mode = (name, label, note, extra = '', off = '') => `<div class="gm-mode"><button type="button" data-menu-mode="${name}" aria-describedby="gm-${name}" ${off}>${label}</button><div><p id="gm-${name}">${esc(note)}</p>${extra}</div></div>`;
       el.innerHTML = `<div class="gm-in"><h1 tabindex="-1">${esc(v.title)}</h1><p>${esc(v.text)}</p>${(v.sets || []).map(set).join('')}
-        <div class="gm-modes">${mode('daily', 'Daily', v.daily)}${mode('solo', 'Solo', v.solo, v.resume ? '<button type="button" data-menu-mode="resume">Resume last game</button>' : '')}${mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled')}</div>${v.more || ''}</div>
+        <div class="gm-modes">${mode('daily', 'Daily', v.daily)}${mode('solo', 'Solo', v.solo, v.resume ? '<button type="button" data-menu-mode="resume">Resume last game</button>' : '')}${v.multiplayer === false ? '' : mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled')}</div>${v.more || ''}</div>
         <div class="gm-art" aria-hidden="true">${art ? art.innerHTML : ''}</div>`;
       if (held?.menuValue) [...el.querySelectorAll('[data-menu-value]')].find(b => b.dataset.menuSet === held.menuSet && b.dataset.menuValue === held.menuValue)?.focus({ preventScroll: true });
     }
