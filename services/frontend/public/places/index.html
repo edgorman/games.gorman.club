@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>State the Obvious · Gorman Club Games</title>
-<meta name="description" content="Name every state, country, county or plate on the map before time runs out.">
+<meta name="description" content="Name every state, country, county or plate on the globe before time runs out.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/menu.css">
@@ -14,7 +14,8 @@
 <script src="/party.js"></script>
 <script src="sets.js"></script>
 <script src="rules.js"></script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="globe.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/results.css">
@@ -52,8 +53,8 @@
 :root[data-look=dark]{color-scheme:dark}
 /* ---- State the Obvious ---- */
 :root{--field:light-dark(#e8d5ac,#54432a);--on-field:light-dark(#2a1f0c,#ffffff);--accent:#f2602b;--on-accent:#1f0a02;
-  --land:light-dark(#fffaf0,#947c57);--rest:light-dark(#d9c293,#665234);--coast:light-dark(#8d7443,#33270f);
-  --missed:light-dark(#2f4858,#d3e6f2);--on-missed:light-dark(#ffffff,#10222e);--about:light-dark(#6d5526,#221808);--soft:light-dark(#5a4824,#eadfca)}
+--missed:light-dark(#2f4858,#d3e6f2);--on-missed:light-dark(#ffffff,#10222e);
+  --glass:light-dark(#fffdf8e0,#17120be0);--edge:light-dark(#2a1f0c1f,#ffffff24);--soft:light-dark(#6a5733,#c9b996)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--field);color:var(--on-field);font:16px/1.45 var(--font-body);-webkit-tap-highlight-color:transparent}
@@ -72,59 +73,72 @@ button{font:500 16px/1.2 var(--font-body);color:inherit;cursor:pointer;border:0;
 .tools button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:var(--r-m);color:var(--muted)}
 .tools button:hover,.home a:hover{background:var(--surface);color:var(--ink)}
 
-main{flex:1;min-height:0;overflow:auto;padding:0 var(--s-4) max(var(--s-4),env(safe-area-inset-bottom));display:grid;grid-template:auto max-content 1fr/minmax(0,1fr);gap:var(--s-3)}
+/* The globe fills the page, and everything else floats over it. --kb is how much a phone's keyboard covers. */
+main{flex:1;min-height:0;position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,light-dark(#fbf3e0,#3a2d1b),light-dark(#e3cd9c,#120d07))}
+#globe{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#globe:active{cursor:grabbing}
 #room{flex:1;min-height:0}
 #room .big{font:800 clamp(56px,13vw,150px)/1 var(--font-display)}
-/* The answer box stays in view while the map scrolls beneath a phone's keyboard. */
-.bar{position:sticky;top:0;z-index:2;background:var(--field);display:grid;gap:var(--s-2);padding:var(--s-3) 0 var(--s-2)}
-.line{display:flex;align-items:center;gap:var(--s-4)}
-.line h1{flex:1;font-size:20px;outline:0}
 .num{font-variant-numeric:tabular-nums}
-#count,#clock{font:800 26px/1 var(--font-display);white-space:nowrap}
-#clock.low{color:var(--on-accent);background:var(--accent);border-radius:var(--r-s);padding:3px 8px;margin:-3px -8px}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r-l);box-shadow:0 10px 40px #0003;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#hud{position:absolute;z-index:3;top:var(--s-3);left:0;right:0;margin:auto;width:min(620px,calc(100% - 24px));padding:var(--s-3) var(--s-4);display:grid;gap:10px;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#hud.away{transform:translateY(-130%);opacity:0;pointer-events:none}
+.line{display:flex;align-items:baseline;gap:var(--s-4)}
+.line h1{flex:1;font-size:18px;outline:0}
+#count,#clock{font:800 24px/1 var(--font-display);white-space:nowrap}
+#count small{font-size:15px;color:var(--soft)}
+#count.pop b{display:inline-block;animation:pop .35s var(--ease)}#count b{font-weight:800}
+@keyframes pop{40%{transform:scale(1.45);color:var(--accent)}}
+#clock.low{color:var(--accent);animation:beat 1s infinite}
+@keyframes beat{50%{transform:scale(1.12)}}
+.track{height:4px;border-radius:4px;background:var(--edge);overflow:hidden}
+.track i{display:block;height:100%;width:100%;border-radius:4px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 #ask{display:flex;gap:var(--s-2)}
-#answer{flex:1;height:52px;padding:0 var(--s-4);border:2px solid var(--coast);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:500 20px/1 var(--font-body)}
+#answer{flex:1;height:48px;padding:0 var(--s-4);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:500 19px/1 var(--font-body);transition:box-shadow .2s}
 #answer::placeholder{color:var(--muted);opacity:1}
-#answer:focus{outline:3px solid var(--accent);outline-offset:0}
+#answer:focus{outline:0;box-shadow:0 0 0 3px var(--accent)}
 #answer.no{animation:no .3s}
-@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-#say{min-height:22px;font-weight:500;line-height:22px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 18px;border-radius:var(--r-m);background:var(--surface-2);color:var(--ink);font-weight:700}
-.btn:hover{filter:brightness(1.07)}
-.btn.go{background:var(--accent);color:var(--on-accent)}
-.row{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#stop{background:none;border:1px solid var(--edge);font-weight:500}
 #rivals{display:flex;flex-wrap:wrap;gap:2px var(--s-4);font-weight:500}
 #rivals b{font-weight:800}
+#say{position:absolute;z-index:4;left:50%;top:calc(var(--under,140px) + 10px);transform:translate(-50%,0);max-width:calc(100% - 32px);padding:8px 16px;border-radius:var(--r-full);background:var(--ink);color:var(--bg);font-weight:500;text-align:center;transition:opacity .25s,transform .25s;pointer-events:none}
+#say.off{opacity:0;transform:translate(-50%,-10px)}
+#tag{position:absolute;z-index:2;left:0;top:0;padding:5px 12px;border-radius:var(--r-full);background:var(--ink);color:var(--bg);font-weight:700;white-space:nowrap;pointer-events:none;will-change:transform}
+#tag span{display:block;animation:up .3s var(--ease)}
+@keyframes up{from{opacity:0;transform:translateY(8px) scale(.9)}}
+#centre{position:absolute;z-index:2;right:var(--s-3);bottom:calc(var(--over,0px) + 12px);width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:var(--r-full)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 18px;border-radius:var(--r-m);background:light-dark(#efe3c6,#3a2e1d);color:var(--on-field);font-weight:700;transition:transform .12s}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:scale(.96)}
+.btn.go{background:var(--accent);color:var(--on-accent)}
+.row{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 
-.map{position:relative;align-self:start;border-radius:var(--r-m)}
-.map svg{display:block;width:100%;height:auto;margin:auto;overflow:hidden;border-radius:var(--r-s)}
-.map path{fill:var(--land);stroke:var(--coast);stroke-width:calc(1.200*var(--u));stroke-linejoin:round;transition:fill .25s}
-.map .rest{fill:var(--rest);stroke-width:calc(.7*var(--u))}
-.map .lines{fill:none;stroke-width:calc(.8*var(--u));pointer-events:none;opacity:.7}
-.map path.about{fill:var(--about)}
-.map :is(path,circle).got{fill:var(--accent);stroke:var(--on-accent)}
-.map :is(path,circle).missed{fill:var(--missed);stroke:var(--field)}
-.map circle{fill:none;stroke:var(--on-field);stroke-width:calc(1.500*var(--u))}
-.map circle.got{fill:var(--accent)}.map circle.missed{fill:var(--missed)}
-.map text{font-family:var(--font-body);font-weight:700;font-size:calc(12.500*var(--u));text-anchor:middle;dominant-baseline:central;fill:var(--on-accent);pointer-events:none}
-.map text.missed{fill:var(--on-missed)}.map text.about{fill:#fff}
-.map :is(.got,.missed,.about):not(text){cursor:pointer}
-.cover{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:var(--s-3);padding:var(--s-3);border-radius:var(--r-m);background:var(--bg);color:var(--ink);text-align:center;overflow:auto}
-.cover h2{font-size:clamp(24px,5vw,40px);outline:0}
-.cover p{max-width:40ch;color:var(--muted);text-wrap:balance}
-.cover .btn{min-height:52px;padding-inline:28px;font-size:18px}
-.cover .big{font:800 96px/1 var(--font-display);color:var(--ink)}
-.names{align-self:start}
-.names h2{font-size:18px;margin-bottom:var(--s-2)}
-.names ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.names li{padding:3px 10px;border-radius:var(--r-s);background:var(--accent);color:var(--on-accent);font-weight:500}
-.names li.missed{background:var(--missed);color:var(--on-missed)}
-.names li button{padding:0;font:inherit}
-.names div+div{margin-top:var(--s-4)}
+/* What you have named, newest first, in one line that slides */
+#tray{position:absolute;z-index:1;left:0;right:0;bottom:calc(var(--kb,0px) + env(safe-area-inset-bottom));padding:10px var(--s-3);overflow-x:auto;scrollbar-width:none;display:flex;gap:6px;mask-image:linear-gradient(90deg,#000 88%,#0000)}
+#tray::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:5px 12px;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);font:500 15px/1.3 var(--font-body)}
+.chip.missed{background:var(--missed);color:var(--on-missed)}
+#tray .chip:first-child{animation:in .4s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateX(-30px) scale(.8)}}
 
-@media(min-width:900px){main{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 270px;column-gap:var(--s-5);overflow:hidden}.bar{grid-column:1/-1}.map,#draw{height:100%;min-height:0}.map svg{height:100%}.names{height:100%;overflow:auto}}
-@media(max-width:899px){.map{min-height:230px}}
-@media(max-width:640px){main{padding-inline:var(--s-3)}.line h1{font-size:17px}#count,#clock{font-size:22px}.line{gap:var(--s-3)}}
+#panel{position:absolute;z-index:2;left:0;right:0;margin:auto;bottom:max(var(--s-3),env(safe-area-inset-bottom));width:min(460px,calc(100% - 24px));max-height:min(56%,460px);padding:var(--s-5);display:flex;flex-direction:column;gap:var(--s-4);animation:rise .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(60px)}}
+#panel h2{font-size:clamp(26px,6vw,36px);outline:0}
+#panel p{color:var(--soft)}
+#panel .btn{min-height:48px;flex:1 1 auto;padding-inline:14px}
+#panel .btn.go:only-child{min-height:54px;font-size:18px}
+#panel .score{display:flex;align-items:baseline;gap:10px;color:inherit;font:800 clamp(48px,12vw,68px)/.9 var(--font-display)}
+#panel .score small{font-size:20px;color:var(--soft)}
+#panel .big{text-align:center;color:inherit;font:800 96px/1 var(--font-display)}
+#panel .big span{display:inline-block;animation:drop 1s}
+@keyframes drop{from{transform:scale(1.8);opacity:0}30%{transform:none;opacity:1}}
+.list{overflow:auto;min-height:0;display:grid;gap:var(--s-3);align-content:start}
+.list h3{font-size:16px;margin-bottom:var(--s-2)}
+@media(min-width:900px){#panel.done{left:auto;right:var(--s-5);margin:0;top:var(--s-3);bottom:auto;width:340px;max-height:calc(100% - 24px)}}
+@media(max-width:640px){#hud{padding:10px 12px}#panel{padding:var(--s-4)}.line h1{font-size:16px}#count,#clock{font-size:21px}.line{gap:var(--s-3)}}
+/* A keyboard is up: the game needs the height more than the title bar does. */
+.typing .top{display:none}.typing #hud{top:6px;gap:6px;padding-block:8px}.typing #answer,.typing #stop{height:44px;min-height:44px}
+.gm-art .spin{position:absolute;inset:0;width:100%;height:100%}
+.gm-art{background:radial-gradient(120% 90% at 50% 40%,light-dark(#fbf3e0,#3a2d1b),light-dark(#e3cd9c,#120d07))}
 
 dialog{border:0;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0009}
 @media(hover:none){dialog .kb{display:none}} /* no keyboard, no shortcuts */
@@ -143,7 +157,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 </style>
 </head>
 <body>
-<template id="menu-art"><svg viewBox="0 0 64 64"><path d="M4 17 23 9l18 8 19-8v42l-19 8-18-8-19 8z" fill="#fff" stroke="var(--on-accent)" stroke-width="2.500" stroke-linejoin="round"></path><path d="M23 9v42M41 17v42" fill="none" stroke="var(--on-accent)" stroke-width="2.500" opacity=".35"></path><path d="m8 48 9-6 6 3 8-4M46 47l10-5" fill="none" stroke="var(--on-accent)" stroke-width="2.500" stroke-linecap="round" stroke-dasharray="4 4" opacity=".55"></path><path d="M36 47C27 35 23 29 23 21a13 13 0 0 1 26 0c0 8-4 14-13 26z" fill="var(--accent)" stroke="var(--on-accent)" stroke-width="2.500" stroke-linejoin="round"></path><circle cx="36" cy="21" r="5" fill="#fff"></circle></svg></template>
+<template id="menu-art"><canvas class="spin"></canvas></template>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
@@ -151,6 +165,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/></symbol>
+  <symbol id="i-centre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
   <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></symbol>
 </defs></svg>
 
@@ -166,15 +181,18 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 </header>
 
 <main id="play">
-  <div class="bar">
+  <canvas id="globe" role="img"></canvas>
+  <div id="hud" class="glass">
     <div class="line"><h1 id="title" tabindex="-1"></h1><span id="count" class="num"></span><span id="clock" class="num" role="timer"></span></div>
+    <div class="track"><i id="track"></i></div>
     <form id="ask"><input id="answer" type="text" aria-label="Name a place" placeholder="Type a name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button type="button" class="btn" id="stop">Give up</button></form>
-    <div id="after" class="row" hidden></div>
-    <p id="say" role="status"></p>
     <div id="rivals" hidden></div>
   </div>
-  <div class="map" id="map"><div id="draw"></div><div class="cover" id="cover" hidden></div></div>
-  <div class="names" id="names"></div>
+  <p id="say" class="off" role="status"></p>
+  <div id="tag" aria-hidden="true" hidden></div>
+  <button id="centre" class="glass" aria-label="Back to the whole map" title="Back to the whole map" hidden><svg class="ico"><use href="#i-centre"/></svg></button>
+  <div id="tray" hidden></div>
+  <div id="panel" class="glass" hidden></div>
 </main>
 <div id="room" role="main" hidden></div>
 <dialog id="dlg" aria-labelledby="dlgT"><div class="in" id="dlgB"></div></dialog>
@@ -226,76 +244,78 @@ const Snd = {
   },
   tune(notes, gap, o) { notes.forEach((n, i) => this.tone(n, gap * 2.2, { ...o, at: i * gap })); },
   yes(n) { const f = 392 * 2 ** ([0, 2, 4, 7, 9][n % 5] / 12); this.tone(f, 90, { vol: .13 }); this.tone(f * 1.5, 130, { vol: .1, at: 60 }); },
+  go() { this.tone(180, 700, { type: 'sine', vol: .08, to: 520 }); },
   no() { this.tone(170, 160, { type: 'square', vol: .04, to: 120 }); },
   tick() { this.tone(880, 40, { vol: .06 }); },
   end() { this.tune([392, 330, 262], 130); },
   win() { this.tune([523, 659, 784, 1047, 1319], 100, { vol: .15 }); },
 };
 
-/* ---- the map ---- */
-const SMALL = 7; // a place with no room for a circle of this many pixels gets a ring round it
-let mapFor = '';
-async function loadMap() {
-  const key = round.key; if (mapFor === key && map) return true;
-  mapFor = key; map = null; $('draw').innerHTML = '';
-  try {
-    const answer = await fetch(round.map); if (!answer.ok) throw new Error(answer.status);
-    const got = await answer.json(); if (mapFor !== key) return false; map = got;
-  } catch { if (mapFor === key) { mapFor = ''; return null; } return false; }
-  const all = Object.entries(map.shapes);
-  $('draw').innerHTML = `<svg viewBox="0 0 ${map.w} ${map.h}" role="img" aria-label="Map: ${text(round.title)}">${map.land ? `<path class="rest" d="${map.land}"/>` : ''}
-    ${all.map(([id, d]) => `<path data-id="${id}" fill-rule="evenodd" d="${d}"/>`).join('')}${map.lines ? `<path class="lines" d="${map.lines}"/>` : ''}<g id="rings"></g><g id="labels"></g></svg>`;
-  return true;
+/* ---- the globe ---- */
+const PALETTE = {
+  dark: { air: '#7fd6d866', shallow: '#1f6470', sea: '#0c2f3a', grid: '#ffffff12', land: '#6b5d41', border: '#33291a', open: '#d3bd8d', edge: '#4c3d22', got: '#ff6a33', seam: '#5a1c05', missed: '#d3e6f2', about: '#fff6e0', dusk: '#000000a0', shade: '#000000', chip: '#17120bd0', mark: '#ffffff' },
+  light: { air: '#ffffffd0', shallow: '#a9dbdb', sea: '#4f9ca6', grid: '#ffffff40', land: '#d9c89d', border: '#a8935f', open: '#fffaf0', edge: '#8d7443', got: '#f2602b', seam: '#6d2408', missed: '#2f4858', about: '#6d5526', dusk: '#0b3a4470', shade: '#3a2a0c', chip: '#fffdf8e8', mark: '#2a1f0c' },
+};
+const colours = () => PALETTE[siteTheme.get()];
+const maps = {}, load = file => maps[file] ??= fetch(file).then(answer => { if (!answer.ok) throw new Error(answer.status); return answer.json(); }).catch(error => { delete maps[file]; throw error; });
+const globe = Globe($('globe'), { colours, drawn: trail, tap: id => { if (id && run && map && stateOf(id)) label(id, 2500); else label(null); if (mode === 'play') $('answer').focus({ preventScroll: true }); } });
+async function loadMap() { // false when another round has begun meanwhile, null when it failed
+  const now = round; map = null;
+  try { const got = await load(round.map); if (now !== round) return false; map = got; return true; } catch { return now === round ? null : false; }
 }
 const nameOf = id => id === map?.home ? round.about : round.answers.find(p => p.id === id)?.name;
-const stateOf = id => id === map.home ? 'about' : run.done.includes(id) ? 'got' : run.over ? 'missed' : '';
-function paint() {
-  const svg = $('draw').firstElementChild; if (!svg || !run || !map) return;
-  const box = svg.getBoundingClientRect(), scale = Math.min(box.width / map.w, box.height / map.h); if (!scale) return;
-  svg.style.setProperty('--u', 1 / scale + 'px');
-  for (const p of svg.querySelectorAll('[data-id]')) p.setAttribute('class', stateOf(p.dataset.id));
-  const spots = Object.entries(map.points).filter(([id]) => id !== map.home || map.points[id][2] * scale > SMALL);
-  $('rings').innerHTML = spots.filter(([, p]) => p[2] * scale < SMALL).map(([id, [x, y]]) => `<circle data-id="${id}" class="${stateOf(id)}" cx="${x}" cy="${y}" r="${SMALL / scale}"/>`).join('');
-  // A name shows where there is room for it. The list has them all.
-  $('labels').innerHTML = spots.filter(([id, p]) => stateOf(id) && nameOf(id).length * 6.6 < p[2] * scale * 2.7).map(([id, [x, y]]) => `<text class="${stateOf(id)}" x="${x}" y="${y}">${text(nameOf(id))}</text>`).join('');
+const stateOf = id => id === map?.home ? 'about' : run?.done.includes(id) ? 'got' : run?.over ? 'missed' : '';
+const dive = () => { globe.show(map, stateOf); globe.home(1800); };
+const orbit = () => { globe.show(null); globe.space(); label(null); };
+
+let tagged = null, tagT = 0; // the one name on the globe: the newest answer, or a place that was pressed
+function label(id, ms) { clearTimeout(tagT); tagged = id; $('tag').hidden = !id; if (!id) return; $('tag').innerHTML = `<span>${text(nameOf(id))}</span>`; tagT = setTimeout(label, ms, null); globe.redraw(); }
+function trail() {
+  $('centre').hidden = !globe.moved || !map || mode !== 'play' && mode !== 'over';
+  if (!tagged) return; const at = globe.at(tagged), tag = $('tag'); tag.style.visibility = at ? '' : 'hidden'; if (!at) return;
+  const half = tag.offsetWidth / 2 + 8; tag.style.transform = `translate(${Math.max(half, Math.min($('play').clientWidth - half, at[0])) - half + 8}px,${Math.max(0, at[1] - 52)}px)`;
 }
-function show(id) { // brings a place into view above a phone's keyboard
-  const main = $('play'), svg = $('draw').firstElementChild, spot = map?.points[id]; if (!spot || !svg || main.scrollHeight <= main.clientHeight) return;
-  const box = svg.getBoundingClientRect(), y = box.top + spot[1] * box.height / map.h, top = main.firstElementChild.getBoundingClientRect().bottom, bottom = Math.min(innerHeight, (visualViewport?.height ?? innerHeight) + (visualViewport?.offsetTop ?? 0));
-  if (y < top + 24 || y > bottom - 24) main.scrollBy({ top: y - (top + bottom) / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+function layout() { // the globe keeps to the space that nothing covers
+  const main = $('play'), box = main.getBoundingClientRect(); if (!box.height) return;
+  const view = window.visualViewport, kb = view && view.scale === 1 ? Math.max(0, Math.round(innerHeight - view.height - view.offsetTop)) : 0, side = innerWidth >= 900 && !$('panel').hidden && $('panel').classList.contains('done');
+  main.style.setProperty('--kb', kb + 'px'); document.documentElement.classList.toggle('typing', mode === 'play' && innerHeight - kb < 520 && innerWidth < 700);
+  const under = $('hud').classList.contains('away') ? 0 : $('hud').offsetTop + $('hud').offsetHeight, foot = side ? 0 : !$('panel').hidden ? box.height - $('panel').offsetTop : (run?.done.length && mode === 'play' ? 48 : 0) + kb;
+  main.style.setProperty('--under', under + 'px'); main.style.setProperty('--over', foot + 'px');
+  globe.room({ top: under + 14, bottom: foot + 14, left: 12, right: side ? innerWidth - $('panel').getBoundingClientRect().left + 12 : 12 });
 }
 
 /* ---- the words round it ---- */
-const tell = words => { $('say').textContent = words; };
+let sayT = 0;
+const tell = (words, quiet) => { clearTimeout(sayT); $('say').textContent = words; $('say').classList.toggle('off', !words || !!quiet); if (words) sayT = setTimeout(() => $('say').classList.add('off'), 2600); };
+let shown = -1;
 function head() {
   if (!run) return;
+  const n = run.done.length, of = round.answers.length, left = Math.max(0, run.left);
   $('title').textContent = round.title;
-  $('count').textContent = `${run.done.length}/${round.answers.length}`; $('count').setAttribute('aria-label', `${run.done.length} of ${round.answers.length} named`);
-  const left = Math.max(0, run.left); $('clock').textContent = clockOf(left); $('clock').classList.toggle('low', mode === 'play' && left <= 10000);
+  if (shown !== `${n}/${of}`) { $('count').innerHTML = `<b>${n}</b><small>/${of}</small>`; $('count').setAttribute('aria-label', `${n} of ${of} named`); $('track').style.transform = `scaleX(${n / of})`; $('count').classList.remove('pop'); if (n && mode === 'play') { void $('count').offsetWidth; $('count').classList.add('pop'); } shown = `${n}/${of}`; }
+  $('clock').textContent = clockOf(left); $('clock').classList.toggle('low', mode === 'play' && left <= 10000);
 }
-function names() {
-  const list = (all, kind) => `<ul>${all.map(p => `<li class="${kind}"><button type="button" data-show="${p.id}">${text(p.name)}</button></li>`).join('')}</ul>`;
-  const by = id => round.answers.find(p => p.id === id), got = run.done.map(by).filter(Boolean).reverse(), missed = round.answers.filter(p => !run.done.includes(p.id));
-  $('names').innerHTML = (run.over && missed.length ? `<div><h2>You missed ${missed.length}</h2>${list(missed, 'missed')}</div>` : '') + (got.length ? `<div><h2>You named ${got.length}</h2>${list(got, 'got')}</div>` : '');
-}
-const cover = html => { $('cover').innerHTML = html; $('cover').hidden = !html; };
-function draw() { head(); names(); paint(); }
+const chips = (all, kind) => all.map(p => `<button type="button" class="chip ${kind}" data-show="${p.id}">${text(p.name)}</button>`).join('');
+const gotten = () => run.done.map(id => round.answers.find(p => p.id === id)).filter(Boolean).reverse();
+function names() { $('tray').hidden = mode !== 'play' || !run.done.length; if (!$('tray').hidden) { $('tray').innerHTML = chips(gotten(), 'got'); $('tray').scrollLeft = 0; } }
+function panel(html, done) { const p = $('panel'), was = p.hidden; p.innerHTML = html; p.hidden = !html; p.classList.toggle('done', !!done); if (html && (was || done)) { p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } $('hud').classList.toggle('away', !!html && !run?.seed); layout(); }
+function draw() { head(); names(); $('globe').setAttribute('aria-label', `Globe: ${round.title}`); layout(); globe.redraw(); }
 
 /* ---- playing ---- */
-// The map stays covered while the clock is stopped, so stopping it is no help.
+// The places are off the globe while the clock is stopped, so stopping it is no help.
 async function ready() {
-  clearTimeout(waitT); rest = null; mode = 'ready'; $('ask').hidden = false; $('after').hidden = true; $('answer').value = ''; $('answer').disabled = $('stop').disabled = true; unsure(); tell('');
+  clearTimeout(waitT); rest = null; mode = 'ready'; orbit(); $('ask').hidden = false; $('answer').value = ''; $('answer').disabled = $('stop').disabled = true; unsure(); tell('');
   const began = run.done.length || run.left < Places.seconds(round, run.pace) * 1000;
-  const put = (words, button) => cover(`<h2 tabindex="-1">${text(round.title)}</h2><p>${words}</p>${button}`);
+  const put = (words, button) => panel(`<h2 tabindex="-1">${text(round.title)}</h2><p>${words}</p>${button}`);
   const facts = began ? `${run.done.length} of ${round.answers.length} named, with ${clockOf(run.left)} left.` : `${round.answers.length} to name in ${clockOf(run.left)}. ${text(round.note)}`;
   put(facts, '<button class="btn go" disabled>Loading the map…</button>'); draw();
   const now = run, ok = await loadMap(); if (now !== run || mode !== 'ready' || ok === false) return;
   put(ok ? facts : 'The map could not be loaded. Check the connection and try again.', `<button class="btn go" data-do="${ok ? 'begin' : 'retry'}">${ok ? (began ? 'Carry on' : 'Start the clock') : 'Try again'}</button>`);
-  draw(); if (document.activeElement === document.body && !document.querySelector('dialog[open]')) $('cover').querySelector('button').focus({ preventScroll: true });
+  draw(); if (document.activeElement === document.body && !document.querySelector('dialog[open]')) $('panel').querySelector('button').focus({ preventScroll: true });
 }
 function begin() {
-  mode = 'play'; tickAt = Date.now(); ticked = 0; cover(''); $('answer').disabled = $('stop').disabled = false; $('ask').hidden = false; $('after').hidden = true;
-  $('answer').focus({ preventScroll: true }); $('play').scrollTop = 0; Snd.wake(); draw();
+  mode = 'play'; tickAt = Date.now(); ticked = 0; panel(''); $('answer').disabled = $('stop').disabled = false; $('ask').hidden = false;
+  if (map) dive(); $('answer').focus({ preventScroll: true }); Snd.wake(); Snd.go(); draw();
 }
 function pause() { if (mode !== 'play' || run.seed) return; tick(); if (mode !== 'play') return; save(); ready(); }
 function tick() {
@@ -311,8 +331,8 @@ function clock() {
 function add(p) { run.done.push(p.id); if (run.seed) run.at = whole(run) - run.left; }
 function accept(p, slip) {
   clearTimeout(waitT); waitT = 0; $('answer').value = '';
-  add(p); tell(slip ? `Close enough: ${p.name}.` : `${p.name}.`); draw(); show(p.id); save();
-  if (run.done.length === round.answers.length) return finish();
+  add(p); tell(slip ? `Close enough: ${p.name}.` : `${p.name}.`, !slip); draw(); save();
+  const all = run.done.length === round.answers.length; if (map) { if (!all) globe.name(p.id); label(p.id, 1700); } if (all) return finish();
   Snd.yes(run.done.length); if (run.seed) report();
 }
 function onType() {
@@ -356,10 +376,18 @@ function keep(n, of, all) { // for the stats, and true for a new best
 }
 function ended(best) {
   mode = 'over'; const n = run.done.length, of = round.answers.length, all = n === of, set = SETS.find(s => s.id === round.set);
-  cover(''); $('ask').hidden = true; $('after').hidden = !!run.seed; $('answer').blur();
-  $('after').innerHTML = `${run.day ? '<button class="btn go" data-do="solo">Play a solo round</button>' : `<button class="btn go" data-do="again">${set.around ? 'Another country' : 'Play again'}</button>`}<button class="btn" data-do="share">${Results.label()}</button>`;
-  tell(`${all ? `All ${of}, with ${clockOf(run.left)} left.` : `${n} of ${of} ${round.what}.`}${best ? ' That is your best yet.' : ''}${run.seed ? ' The race is still on.' : ' Tap a place to see its name.'}`);
-  draw(); $('play').scrollTop = 0; if (!run.seed) $('title').focus({ preventScroll: true });
+  $('ask').hidden = true; $('answer').blur(); label(null);
+  const missed = round.answers.filter(p => !run.done.includes(p.id)), again = run.day ? '<button class="btn go" data-do="solo">Play a solo round</button>' : `<button class="btn go" data-do="again">${set.around ? 'Another country' : 'Play again'}</button>`;
+  panel(`<div class="score num"><span id="up">${n}</span><small>of ${of} ${text(round.about ? `neighbours of ${round.about}` : round.what)}</small></div>
+    <p>${all ? `Every one, with ${clockOf(run.left)} left.` : 'Press a name to find it.'}${best ? ' Your best yet.' : ''}${run.seed ? ' The race is still on.' : ''}</p>
+    ${run.seed ? '' : `<div class="row">${again}<button class="btn" data-do="share">${Results.label()}</button></div>`}
+    <div class="list">${missed.length ? `<div><h3>Missed ${missed.length}</h3><div class="row">${chips(missed, 'missed')}</div></div>` : ''}${n ? `<div><h3>Named ${n}</h3><div class="row">${chips(gotten(), 'got')}</div></div>` : ''}</div>`, true);
+  tell(`${n} of ${of} ${round.what}.`, true); draw(); countUp(n); if (!run.seed) $('panel').querySelector('button').focus({ preventScroll: true });
+  if (map) { if (!globe.shown) globe.show(map, stateOf); globe.home(1200); if (all) globe.party(); else globe.reveal(missed.map(p => p.id)); }
+}
+function countUp(n) {
+  const el = $('up'), at = performance.now(), ms = 700; if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const step = now => { const t = Math.max(0, Math.min(1, (now - at) / ms)); el.textContent = Math.round(n * (1 - (1 - t) ** 3)); if (t < 1 && el.isConnected) requestAnimationFrame(step); }; step(at);
 }
 const summary = () => {
   const n = run.done.length, of = round.answers.length, full = Math.floor(n / of * 10), when = run.day && new Date(run.day + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -375,12 +403,13 @@ const DO = {
   solo() { Menu.at('solo'); start(newSolo()); },
 };
 $('play').addEventListener('click', e => {
-  const b = e.target.closest('[data-do]'), at = e.target.closest('[data-show]')?.dataset.show || e.target.closest('[data-id]')?.dataset.id;
+  const b = e.target.closest('[data-do]'), at = e.target.closest('[data-show]')?.dataset.show;
   if (b) return DO[b.dataset.do](b);
-  if (at && run && map && stateOf(at)) { tell(`${nameOf(at)}.`); if (e.target.closest('[data-show]')) flash(at); }
-  else if (mode === 'play' && !e.target.closest('button,input')) $('answer').focus({ preventScroll: true });
+  if (at && map) { globe.goto(at); label(at, 3000); tell(`${nameOf(at)}.`, true); }
+  if (mode === 'play' && !e.target.closest('input,#stop')) $('answer').focus({ preventScroll: true });
 });
-function flash(id) { show(id); for (const el of $('draw').querySelectorAll(`[data-id="${id}"]`)) el.animate?.([{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 350, iterations: 2 }); }
+$('play').addEventListener('mousedown', e => { if (mode === 'play' && !e.target.closest('input')) e.preventDefault(); }); // a phone's keyboard stays up
+$('centre').onclick = () => globe.home(900);
 $('ask').onsubmit = e => { e.preventDefault(); onEnter(); };
 $('answer').oninput = onType;
 $('stop').onclick = giveUp;
@@ -414,15 +443,15 @@ function follow() { // brings this player's own race to where the host is
   const old = store.get('run_race', null), mine = party.players.find(x => x.id === party.me)?.data;
   run = old?.seed === g.seed && Array.isArray(old.done) ? old : fresh(g.key, g.pace, { seed: g.seed, at: 0 }); round = Places.round(g.key);
   if (mine?.seed === g.seed && mine.over) run.over = true;
-  mode = 'ready'; showPlay(true); $('ask').hidden = false; $('after').hidden = true; $('answer').value = ''; tell('');
-  const now = run; loadMap().then(ok => { if (now !== run) return; if (ok === null) tell('The map could not be loaded, but you can still name places.'); draw(); });
+  mode = 'ready'; showPlay(true); orbit(); $('ask').hidden = false; $('answer').value = ''; tell('');
+  const now = run; loadMap().then(ok => { if (now !== run) return; if (ok === null) tell('The map could not be loaded, but you can still name places.'); if (ok && mode !== 'ready') dive(); draw(); });
   if (run.over) return ended();
-  $('answer').disabled = $('stop').disabled = true; cover(`<h2>${text(round.title)}</h2><p class="big num" id="in"></p><p>${text(round.note)}</p>`); draw(); report(true); raceTick();
+  $('answer').disabled = $('stop').disabled = true; panel(`<h2>${text(round.title)}</h2><p class="big num" id="in"></p><p>${text(round.note)}</p>`); draw(); report(true); raceTick();
 }
 function raceTick() {
   if (!run?.seed || run.over || !party.up && !party.left()) return;
   const left = party.left(), all = whole(run);
-  if (left > all) { const n = String(Math.ceil((left - all) / 1000)); if ($('in') && $('in').textContent !== n) { $('in').textContent = n; Snd.tick(); } return; }
+  if (left > all) { const n = String(Math.ceil((left - all) / 1000)); if ($('in') && $('in').textContent !== n) { $('in').innerHTML = `<span>${n}</span>`; Snd.tick(); } return; }
   if (mode === 'ready') begin();
   run.left = left; clock();
 }
@@ -434,7 +463,7 @@ function steer() { // the host's phone ends the race
   endT ||= Date.now(); if (Date.now() - endT < SETTLE && !over) return;
   endT = 0; party.show({ ...g, table: all.map(({ id, name, n, at }) => ({ id, name, n, at })) }, null);
 }
-function showPlay(on) { $('play').hidden = !on; $('room').hidden = on; $('rivals').hidden = !run?.seed; }
+function showPlay(on) { $('play').hidden = !on; $('room').hidden = on; $('rivals').hidden = !run?.seed; layout(); }
 function drawRivals() { const g = raceGame(); if (g) $('rivals').innerHTML = standings(g).filter(x => x.id !== party.me).map(x => `<span>${text(x.name)} <b class="num">${x.n}</b></span>`).join(''); }
 const table = (all, g) => `<table class="pt-table"><thead><tr><th scope="col">Player</th><th scope="col">Named</th><th scope="col">Last one at</th></tr></thead><tbody>${all.map(x => `<tr class="${x.id === party.me ? 'me' : ''}"><th scope="row">${text(x.name)}</th><td><b>${x.n}</b> of ${Places.round(g.key).answers.length}</td><td>${x.n ? clockOf(x.at) : '–'}</td></tr>`).join('')}</tbody></table>`;
 const leaveButton = () => `<div class="pt-row"><button type="button" id="raceLeave" data-party="leave">${party.role === 'host' ? 'Close the room' : 'Leave the room'}</button></div>`;
@@ -483,9 +512,9 @@ function dialog(title, html) {
 }
 function help() {
   dialog('How to play', `<ul><li>Type every name you can before the time runs out, in any order.</li><li>A name counts as soon as it is complete. Capitals and accents don't matter.</li>
-    <li>Not sure of the spelling? Press Enter, and a letter or two wrong still counts.</li><li>A ring marks a place too small to see.</li></ul>
+    <li>Not sure of the spelling? Press Enter, and a letter or two wrong still counts.</li><li>Drag the globe to turn it, and pinch or scroll to zoom.</li><li>A dot is a place too small to see. An arrow points to one that is out of view.</li></ul>
     <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></div>
-    <small>Maps, simplified: <a href="https://www.naturalearthdata.com/">Natural Earth</a>; US Census Bureau; plates from Peter Bird (2003), <a href="https://github.com/fraxen/tectonicplates">converted by Hugo Ahlenius, Nordpil</a>, under <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By</a>.</small>`);
+    <small>Maps, simplified: <a href="https://www.naturalearthdata.com/">Natural Earth</a>; plates from Peter Bird (2003), <a href="https://github.com/fraxen/tectonicplates">converted by Hugo Ahlenius, Nordpil</a>, under <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By</a>.</small>`);
 }
 function showStats() {
   const done = Object.keys(days).length, rows = SETS.filter(s => !s.around).map(s => [s, PACES.map(p => stats.best[`${s.id}:${p}`])]).filter(([, b]) => b.some(Boolean)), of = s => Places.round(s.id).answers.length;
@@ -505,13 +534,23 @@ function chrome() {
 }
 function flipSound() { Snd.on = !Snd.on; store.set('sound', Snd.on); chrome(); if (Snd.on) Snd.yes(0); }
 $('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle; $('help').onclick = help; $('stats').onclick = showStats;
-siteTheme.subscribe(chrome); chrome();
+siteTheme.subscribe(() => { chrome(); globe.redraw(); small?.redraw(); }); chrome();
 addEventListener('keydown', e => {
   if (e.key === '?') { e.preventDefault(); return $('dlg').open ? $('dlg').close() : help(); }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('dialog[open]') || e.target.matches?.('input,select')) return;
   if (/^m$/i.test(e.key)) flipSound(); else if (/^l$/i.test(e.key)) siteTheme.toggle();
 });
-new ResizeObserver(paint).observe($('map'));
+const watch = new ResizeObserver(layout); for (const id of ['play', 'hud', 'panel']) watch.observe($(id));
+window.visualViewport?.addEventListener('resize', layout);
+// The menu has a globe of its own, which menu.js puts there afresh each time. On a phone it rises over the menu.
+let small = null, smallOn = null;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const spin = Menu.open() && document.querySelector('.gm-art .spin');
+  if (spin) { if (spin !== smallOn) { small = Globe(smallOn = spin, { colours, still: true }); load('maps/world.json').then(small.world, () => {}); small.space(); } const low = spin.clientHeight < 260; small.room({ top: 20, right: 16, bottom: low ? -spin.clientHeight : 20, left: 16 }); small.draw(now); }
+  else globe.draw(now);
+}
+load('maps/world.json').then(globe.world, () => {}); requestAnimationFrame(frame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('pagehide', () => { pause(); save(); });
 addEventListener('hashchange', () => { if (inRoom) party.open(location.hash); });
@@ -520,7 +559,7 @@ Menu.page({
   view() {
     const old = saved('run_solo'), today = Menu.today(), done = days[today], half = saved('run_daily', today), day = Places.round(Places.daily(today)), set = SETS.find(s => s.id === setId), one = Places.round(Places.pick(setId)), best = stats.best[`${setId}:${pace}`];
     return {
-      title: 'Name them all', text: 'Type every place you can think of and watch the map fill up, before the time runs out.',
+      title: 'Name them all', text: 'Type every place you can think of and watch the globe light up, before the time runs out.',
       sets: [{ name: 'set', title: 'Solo places', value: setId, choices: SETS.map(s => [s.id, s.title]) }, { name: 'pace', title: 'Solo time', value: pace, choices: PACES.map(p => [p, p]) }],
       daily: (done ? `You named ${done.n} of ${done.of} today.` : half ? `You are at ${half.done.length} of ${day.answers.length}, with ${clockOf(half.left)} left.` : `Today: ${day.about ? day.title[0].toLowerCase() + day.title.slice(1) : day.what}. The same for everyone, and one go each.`) + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
       solo: (set.around ? 'Name the neighbours of a random country.' : `${one.answers.length} to name in ${clockOf(Places.seconds(one, pace) * 1000)}.${best ? ` Your best is ${best.n}.` : ''}`) + (old ? ` Your last round, ${Places.round(old.key).title}, is at ${old.done.length}.` : ''), resume: !!old,
@@ -534,7 +573,7 @@ Menu.page({
     if (kind === 'solo') return start(!isFresh && saved('run_solo') || newSolo());
     const day = Menu.today(), done = days[day];
     if (!done) return start(saved('run_daily', day) || fresh(Places.daily(day), 'Normal', { day }));
-    run = { key: done.key, pace: 'Normal', done: done.done, left: done.left, over: true, day }; round = Places.round(run.key); mode = 'over'; ended(); loadMap().then(draw);
+    run = { key: done.key, pace: 'Normal', done: done.done, left: done.left, over: true, day }; round = Places.round(run.key); mode = 'over'; orbit(); loadMap().then(ok => { if (ok) ended(); }); ended();
   },
   leave() { if (inRoom) return leaveRoom(); pause(); save(); run = null; mode = 'menu'; }
 });
