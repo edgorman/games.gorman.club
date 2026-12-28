@@ -27,6 +27,11 @@ describe('Landing', () => {
     expect(titles()).toHaveLength(games.length)
   })
 
+  it('draws an icon for every game', () => {
+    const { container } = renderWithApp(<Landing />)
+    expect(container.querySelectorAll('.game-icon')).toHaveLength(games.length)
+  })
+
   describe('with several games', () => {
     const several = ['Chess', 'Draughts', 'Backgammon'].map((title) => ({ ...game, slug: title.toLowerCase(), title, description: `Play ${title}.` }))
     const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))

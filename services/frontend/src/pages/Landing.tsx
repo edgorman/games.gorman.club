@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useFavourites } from '../lib/favourites'
@@ -15,7 +16,10 @@ function GameCard({ game }: { game: Game }) {
     <>
       <h2>{game.title}</h2>
       <p>{game.description}</p>
-      <span className="game-status">{game.live ? 'Play' : 'Coming soon'}</span>
+      <span className="game-foot">
+        <span className="game-status">{game.live ? 'Play' : 'Coming soon'}</span>
+        <GameIcon slug={game.slug} />
+      </span>
     </>
   )
   // A game is a page of its own, outside the router, so this is a plain link.
