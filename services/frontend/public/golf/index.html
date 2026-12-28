@@ -235,7 +235,7 @@ tr.sc td{height:38px;color:var(--ink)}
     <li><b>Aim:</b> slide sideways anywhere, above or below the ball, or tap a spot on the map. The ring on the ground shows where a full swing lands in still air.</li>
     <li><b>Swing:</b> press on the ball and pull down for power. A needle starts to sway. Let go as it crosses the middle for a pure strike. Early or late sends the ball left or right. With the driver and 3 wood, stopping on the white line is a perfect strike that carries 10% further.</li>
     <li><b>Draw and fade:</b> while pulling back, move left to bend the ball left, or right to bend it right. The further you go, the more it bends. A draw runs on and a fade stops sooner. The dots show the flight.</li>
-    <li><b>Shot:</b> tap the button beside the club to change the shot. With the driver, the big dog goes 20% further, but the needle is faster and any miss flies well offline. A stinger stays low, under the wind and branches. With a wedge you can also play a flop, which goes high and stops. Close to the green you get a bump and run, which lands early and rolls.</li>
+    <li><b>Shot:</b> tap the button beside the club to change the shot. With the driver, the big dog goes 35% further, but the needle is faster and any miss flies well offline. A stinger stays low, under the wind and branches. With a wedge you can also play a flop, which goes high and stops. Close to the green you get a bump and run, which lands early and rolls.</li>
     <li><b>Wind:</b> the arrow shows where it blows, and the ring ignores it, so aim off to allow for it.</li>
     <li><b>Cart:</b> turn on the cart button to drive to the ball yourself after a long shot. It drives on its own. Hold and slide to steer, or slide further to drift. Coming out of a long drift gives a boost. Pull down to brake. At full speed it skims over water. It never costs a stroke, and you can skip it. Watch out for the greenkeepers. Drifting and other wild driving makes them chase you.</li>
     <li><b>Speed runs:</b> each hole is timed from the tee to the cup. Bests are kept apart for cart and no cart. A hole counts as cart when the cart is on from the tee and you skip no drives. Replay a course under Practice to beat your times.</li>
@@ -269,7 +269,7 @@ const Golf = (() => {
   const SHOTS = { // share of the club's carry, launch angle (times the club's own, or exact), bite
     straight: { name: 'Normal', carry: 1, loft: 1, bite: 1 }, low: { name: 'Stinger', carry: 0.82, loft: 0.5, bite: 0.5 },
     bump: { name: 'Bump and run', carry: 0.27, loft: 0.6, bite: 0.1 }, flop: { name: 'Flop', carry: 0.62, exact: 60, bite: 1.35 },
-    dog: { name: 'Big dog', carry: 1.2, loft: 1, bite: 1, wild: 2.5, haste: 1.15 } }; // wild: how much further offline a miss goes. haste: how much faster the needle sways
+    dog: { name: 'Big dog', carry: 1.35, loft: 1, bite: 1, wild: 3.3, haste: 1.15 } }; // wild: how much further offline a miss goes. haste: how much faster the needle sways
   const BEND = 3.2; // sideways pull in flight of a full draw or fade
   const PERFECT = 1.1, NEAR = 55; // a perfect strike's extra carry, and how close to the hole the short shots come in
   const LIES = { // bounce, grip on landing, rolling friction, share of the carry you get, needle speed-up
