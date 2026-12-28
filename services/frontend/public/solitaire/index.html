@@ -6,6 +6,8 @@
 <meta name="description" content="Klondike solitaire, with winnable deals and hints.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,6 +160,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 </style>
 </head>
 <body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><rect x="3" y="5" width="58" height="54" rx="9" fill="#fff"></rect><path d="M3 20v-6a9 9 0 0 1 9-9h40a9 9 0 0 1 9 9v6z" fill="var(--accent)"></path><g fill="var(--on-accent)"><circle cx="12" cy="12.500" r="2.400"></circle><circle cx="19.500" cy="12.500" r="2.400"></circle><circle cx="27" cy="12.500" r="2.400"></circle><path transform="translate(17 24) scale(1.250)" d="M12 1.500C7 7 2 10.500 2 15a4.700 4.700 0 0 0 8.700 2.400c-.2 2.200-1.200 4-2.900 5.100h8.400c-1.700-1.100-2.700-2.900-2.900-5.100A4.700 4.700 0 0 0 22 15c0-4.500-5-8-10-13.500z"></path></g></svg></template>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="s0" viewBox="0 0 24 24"><path d="M12 1.500C7 7 2 10.500 2 15a4.700 4.700 0 0 0 8.700 2.400C10.500 19.600 9.500 21.400 7.800 22.500h8.400c-1.700-1.100-2.700-2.900-2.900-5.100A4.700 4.700 0 0 0 22 15c0-4.500-5-8-10-13.500z"/></symbol>
   <symbol id="s1" viewBox="0 0 24 24"><path d="M12 22C5 16 1.500 12.500 1.500 8A5.500 5.500 0 0 1 12 5.300 5.500 5.500 0 0 1 22.500 8c0 4.500-3.500 8-10.500 14z"/></symbol>
@@ -509,7 +512,8 @@ const ico = n => `<svg class="ico"><use href="#i-${n}"/></svg>`;
 <script>
 const Klondike = (() => {
   const K = Engines.klondike, el = $('table'), cards = [], slots = {}, where = [];
-  let s, hist = [], line = new Map(), sel = null, busy = 0, hinted = '', drag = null, stats, geo = {};
+  let s, hist = [], line = new Map(), sel = null, busy = 0, hinted = '', drag = null, geo = {};
+  const stats = { played: 0, won: 0, streak: 0, best: 0, time: 0, times: [0, 0, 0, 0, 0], ...Store.get('klondike_stats', {}) }; stats.top ??= stats.streak;
 
   const L = ['A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'];
   for (const [n, art] of [['stock', 'i-redo'], ['waste', ''], ['f0', 's0'], ['f1', 's1'], ['f2', 's2'], ['f3', 's3'], ...[0, 1, 2, 3, 4, 5, 6].map(i => ['t' + i, ''])]) {
@@ -527,7 +531,10 @@ const Klondike = (() => {
     el.append(d); cards.push(d);
   }
 
-  const save = () => Store.set('klondike_state', { s, hist: hist.slice(-150) });
+  // Two games are kept, the daily and the solo one. The daily's state carries its day.
+  const slot = daily => daily ? 'klondike_daily' : 'klondike_state', isDaily = () => !!s?.daily;
+  const save = () => Store.set(slot(isDaily()), { s, hist: hist.slice(-150) });
+  const read = daily => { const v = Store.get(slot(daily)); return v?.s?.tab && (!daily || v.s.daily === Menu.today()) ? v : null; };
   const saveStats = () => Store.set('klondike_stats', stats);
 
   function measure() {
@@ -579,7 +586,7 @@ const Klondike = (() => {
     $('kScore').textContent = K.score(s); $('kMoves').textContent = s.moves; $('kTime').textContent = clock(s.seconds);
     $('kUndo').disabled = !hist.length || K.won(s);
     $('kFinish').hidden = !K.canFinish(s) || !!busy;
-    $('kInfo').textContent = `Deal ${s.seed}` + (s.winnable ? ', can be won' : '');
+    $('kInfo').textContent = (s.daily ? 'Daily deal' : `Deal ${s.seed}`) + (s.winnable ? ', can be won' : '');
     document.querySelectorAll('[data-draw]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.draw === s.draw));
     $('kWinnable').checked = Settings.winnable;
   }
@@ -651,12 +658,12 @@ const Klondike = (() => {
     }
     winBanner(best);
   }
-  function winBanner(best) { banner(best ? 'You won, with a new best!' : 'You won!', `${K.score(s)} points in ${clock(s.seconds)}, ${s.moves} moves.`, ['New deal', () => fresh()], ['Same deal', again], [Results.label(), share, true]); }
+  function winBanner(best) { banner(best ? 'You won, with a new best!' : 'You won!', `${K.score(s)} points in ${clock(s.seconds)}, ${s.moves} moves.`, [isDaily() ? 'Play solo' : 'New deal', () => fresh()], ['Same deal', again], [Results.label(), share, true]); }
   const BANDS = [3, 5, 10, 15]; // minutes
   const band = secs => { const i = BANDS.findIndex(m => secs < m * 60); return i < 0 ? BANDS.length : i; };
-  const share = async () => { if (await Results.send(Results.text(['Ace in the Browser: Klondike, draw ' + s.draw, `Won in ${clock(s.seconds)} with ${s.moves} moves`, K.score(s).toLocaleString('en-GB') + ' points'], SHARE_URL)) === 'copied') toast('Result copied.'); };
+  const share = async () => { if (await Results.send(Results.text([`Ace in the Browser: ${isDaily() ? 'daily ' + s.daily : 'Klondike, draw ' + s.draw}`, `Won in ${clock(s.seconds)} with ${s.moves} moves`, K.score(s).toLocaleString('en-GB') + ' points'], SHARE_URL)) === 'copied') toast('Result copied.'); };
   function statsHTML() {
-    const done = stats.played - (s?.counted && !K.won(s) ? 1 : 0), rows = [`Under ${BANDS[0]} min`, ...BANDS.slice(1).map((m, i) => `${BANDS[i]} to ${m} min`), `Over ${BANDS.at(-1)} min`]; // a deal still in play is not a loss
+    const done = stats.played - [read(true), read(false)].filter(v => v?.s.counted && !K.won(v.s)).length, rows = [`Under ${BANDS[0]} min`, ...BANDS.slice(1).map((m, i) => `${BANDS[i]} to ${m} min`), `Over ${BANDS.at(-1)} min`]; // a deal still in play is not a loss
     return Results.nums([[stats.played, 'played'], [Results.percent(stats.won, done), 'won'], [stats.streak, 'streak'], [stats.top, 'best']])
       + Results.bars(rows.map((l, i) => [l, stats.times[i]]), s && K.won(s) ? band(s.seconds) : -1, 'Wins by time taken')
       + `<p>${stats.won ? `Best score ${stats.best.toLocaleString('en-GB')}, fastest win ${clock(stats.time)}.` : 'Win a deal to see your times.'}${stats.times.reduce((a, b) => a + b, 0) < stats.won ? ' Wins from before this chart was added are not in it.' : ''}</p>`;
@@ -672,13 +679,29 @@ const Klondike = (() => {
     void el.offsetWidth;
     cards.forEach(d => d.style.transition = '');
     render(); save(); Sound.play('draw');
-    if (old.s && old.s.moves && !K.won(old.s)) toast('New deal.', 'Go back', () => { ({ s, hist, stats, line } = old); clearMarks(); saveStats(); render(); save(); });
+    if (old.s && old.s.moves && !K.won(old.s)) toast('New deal.', 'Go back', () => { ({ s, hist, line } = old); Object.assign(stats, old.stats); Menu.at(isDaily() ? 'daily' : 'solo'); clearMarks(); saveStats(); render(); save(); });
+  }
+  // Everyone gets the same daily: the first of the day's deals with a proven win. No time limit, so a slow phone finds the same one.
+  function daily() {
+    const day = Menu.today(), r = Menu.random('solitaire ' + day);
+    for (;;) {
+      const d = K.deal(Math.floor(r() * 1e6) + 1, 1), l = K.solve(d, Infinity, 12, d.seed);
+      if (l) return start({ ...d, winnable: true, daily: day }, l);
+    }
   }
   function fresh() {
+    if (isDaily()) { save(); open(false); }
     if (Settings.winnable) { const d = K.dealWinnable(Settings.draw); start(d.state, d.line); }
     else start(K.deal(Engines.rng.seed(), Settings.draw));
   }
-  function again() { const n = K.deal(s.seed, s.draw); if (s.winnable) n.winnable = true; start(n); }
+  // Puts one of the two games on the table. False if there is none to go on with.
+  function open(daily) {
+    const v = read(daily);
+    clearInterval(busy); busy = 0; $('banner').hidden = $('toast').hidden = true; clearMarks(); sel = drag = null; line = new Map();
+    s = v?.s; hist = v?.hist || []; Menu.at(daily ? 'daily' : 'solo');
+    return !!s;
+  }
+  function again() { const n = K.deal(s.seed, s.draw); if (s.winnable) n.winnable = true; if (s.daily) n.daily = s.daily; start(n); }
 
   el.addEventListener('mousedown', e => e.preventDefault()); // keep Space as "draw" after a click
   // Pointer: tap sends a card to its best place, drag puts it where you like.
@@ -761,18 +784,20 @@ const Klondike = (() => {
 
   $('kUndo').onclick = undo; $('kHint').onclick = hint; $('kFinish').onclick = finish; $('kNew').onclick = () => fresh(); $('kAgain').onclick = again;
   $('kWinnable').onchange = e => { Settings.winnable = e.target.checked; saveSettings(); };
-  document.querySelectorAll('[data-draw]').forEach(b => b.onclick = () => { if (s.draw === +b.dataset.draw) return; Settings.draw = +b.dataset.draw; saveSettings(); fresh(); });
+  document.querySelectorAll('[data-draw]').forEach(b => b.onclick = () => { if (s.draw === +b.dataset.draw && !isDaily()) return; Settings.draw = +b.dataset.draw; saveSettings(); fresh(); });
 
   return {
     onkey, statsHTML, save: () => s && save(),
-    resize() { if (drag) return; measure(); render(); },
-    show() {
-      stats ??= { played: 0, won: 0, streak: 0, best: 0, time: 0, times: [0, 0, 0, 0, 0], ...Store.get('klondike_stats', {}) }; stats.top ??= stats.streak;
-      measure();
-      if (!s) { const v = Store.get('klondike_state'); if (v?.s?.tab) { s = v.s; hist = v.hist || []; } else return fresh(); }
+    resize() { if (drag || !s || Menu.open()) return; measure(); render(); },
+    play(mode, anew) {
+      const found = open(mode === 'daily'); measure();
+      if (mode === 'daily' && !found) return daily();
+      if (mode === 'solo' && (anew || !found || K.won(s))) return fresh();
       render(); if (K.won(s)) winBanner(false);
     },
-    tick() { if (s && s.moves && !K.won(s)) { s.seconds++; $('kTime').textContent = clock(s.seconds); if (s.seconds % 5 === 0) save(); } },
+    leave() { if (busy) { clearInterval(busy); busy = 0; } save(); $('banner').hidden = $('toast').hidden = true; },
+    saved(daily) { const v = read(daily); return v && { won: K.won(v.s), moves: v.s.moves, seconds: v.s.seconds }; },
+    tick() { if (s && !Menu.open() && s.moves && !K.won(s)) { s.seconds++; $('kTime').textContent = clock(s.seconds); if (s.seconds % 5 === 0) save(); } },
     records: () => [['Played', stats.played], ['Won', stats.won], ['Win streak', stats.streak], ['Best score', stats.best || '–'], ['Fastest win', stats.time ? clock(stats.time) : '–']],
     help: `<p>Build each foundation from ace to king, one suit each. In the columns, stack cards downwards in alternating colours. Only a king can fill an empty column.</p>
       <p>Tap a card to send it to its best place, or drag it where you want it.</p>
@@ -832,7 +857,19 @@ const Klondike = (() => {
   addEventListener('pagehide', () => Klondike.save());
 
   chrome();
-  Klondike.show();
+  Menu.page({
+    view() {
+      const day = Klondike.saved(true), solo = Klondike.saved(false);
+      return {
+        title: 'Stack the deck', text: 'Klondike solitaire. Build each suit from ace to king to clear the table.',
+        sets: [{ name: 'draw', title: 'Solo cards drawn', value: Settings.draw, choices: [[1, 'Draw 1'], [3, 'Draw 3']] }],
+        daily: day?.won ? `Today's deal, won in ${clock(day.seconds)} with ${day.moves} moves.` : "Today's deal, the same for everyone. Draw 1, and it can be won.",
+        solo: 'A new deal whenever you like.', resume: !!solo?.moves && !solo.won
+      };
+    },
+    choose(_, n) { Settings.draw = +n; saveSettings(); },
+    play: Klondike.play, leave: Klondike.leave
+  });
 }
 </script>
 </body>

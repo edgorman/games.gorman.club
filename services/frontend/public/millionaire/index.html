@@ -7,6 +7,8 @@
 <meta name="description" content="Climb the quiz ladder, with a host and a TV view.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js"></script>
 <script src="/results.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
@@ -79,13 +81,7 @@ label{display:grid;gap:var(--s-1);font-weight:500}
 .bar .btn{min-width:44px;background:transparent;border-color:transparent;color:inherit;padding:var(--s-2);font-size:14px}
 
 /* Home */
-.home{background:var(--field);color:var(--on-field);min-height:calc(100% - 52px)}
-.hero{max-width:1120px;margin:auto;padding:var(--s-5) max(5vw,16px) var(--s-6);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--s-5);align-items:center}
-.hero h1{font-size:clamp(34px,6vw,64px);text-wrap:balance}
-.hero p{margin-block:var(--s-4);font-size:18px;max-width:46ch}
-.hero .btn{min-height:52px;padding-inline:var(--s-5)}
-.hero .btn:not(.main){background:#ffffff1a;color:inherit;border-color:#ffffff55}
-.hero svg{width:100%;max-height:60vh;display:block}
+.home{min-height:calc(100% - 52px);display:grid;grid-template-rows:1fr auto}
 .how{background:var(--bg);color:var(--ink)}
 .how>div{max-width:1120px;margin:auto;padding:var(--s-6) max(5vw,16px);display:grid;gap:var(--s-5);grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
 .how h2{font-size:20px;margin-bottom:var(--s-2)}
@@ -188,8 +184,6 @@ textarea{min-height:130px;font:14px/1.45 ui-monospace,monospace}
 
 @media(max-width:480px){.bar{gap:0;padding-inline:var(--s-2)}.bar strong{font-size:14px}}
 @media(max-width:760px){
-  .hero{grid-template-columns:1fr;padding-top:var(--s-4)}.hero svg{max-height:34vh}
-  .hero div{order:2}
   .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(100%,auto);overflow:auto}.arena{flex:1 0 auto}.arena>svg{height:38vh;flex:none}.wake{left:50%}.wake.small{right:12px}
   .tree{display:none}.strip{display:flex;justify-content:space-between;gap:var(--s-3);font-weight:700;font-size:15px}
   .floor{min-height:100%}
@@ -203,6 +197,7 @@ dialog h2:focus{outline:0}
 </style>
 </head>
 <body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><g fill="var(--accent)" stroke="var(--on-accent)" stroke-width="2.500"><path d="M10 45v7c0 4 10 8 22 8s22-4 22-8v-7"></path><ellipse cx="32" cy="45" rx="22" ry="8"></ellipse><path d="M7 31v7c0 4 10 8 22 8s22-4 22-8v-7"></path><ellipse cx="29" cy="31" rx="22" ry="8"></ellipse><path d="M12 16v7c0 4 10 8 22 8s22-4 22-8v-7"></path><ellipse cx="34" cy="16" rx="22" ry="8"></ellipse><ellipse cx="34" cy="16" rx="13" ry="4" fill="#fff" stroke="none"></ellipse></g></svg></template>
 <div id="app" style="height:100%"></div>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
@@ -707,26 +702,52 @@ const Sync = (() => {
   /* ---- routes ---- */
   let route = 'home', eng = null, sync = null, view = null, tvOn = false, peek = false, walkAsk = false, revealT = null, stageAwake = false, lastTick = {};
   const soundOn = () => eng ? eng.state.settings.sound : store.get('sound', true);
-  const NAMES = ['host', 'stage', 'solo'];
+  const NAMES = ['host', 'stage', 'solo', 'daily'];
   const go = r => { if (location.hash.slice(1) === r) open(); else location.hash = r; };
   function close() { if (sync) sync.close(); clearTimeout(revealT); revealT = null; sync = eng = view = null; tvOn = peek = walkAsk = false; offset = () => 0; shownBefore = 0; if (dlg.open) dlg.close(); }
   function open() {
     close(); const h = location.hash.slice(1); route = NAMES.includes(h) ? h : 'home'; app._h = null;
     look = null;
-    ({ home: openHome, host: openHost, stage: openStage, solo: openSolo })[route]();
+    ({ home: openHome, host: openHost, stage: openStage, solo: openSolo, daily: openSolo })[route]();
   }
 
+  /* The menu. The daily is one attempt: its questions come from the day, and it carries on where it was left. */
+  let ladder = store.get('ladder', 'classic'); if (!Engine.LADDERS[ladder]) ladder = 'classic';
+  const alone = () => route === 'solo' || route === 'daily';
+  const todaysGame = () => store.get('daily_day') === Menu.today() ? store.get('daily') : null;
+  const MENU = {
+    view() {
+      const old = store.get('solo'), day = todaysGame();
+      return {
+        title: 'Who Wants to Be a Slightly Richer-aire?', text: 'Fifteen questions, three lifelines and a top prize of £1,000,001. Take the hot seat, or put the stage on the TV and run the show.',
+        sets: [{ name: 'ladder', title: 'Solo top prize', value: ladder, choices: [['classic', '1,000,001'], ['pocket', '100']] }],
+        daily: day?.phase === 'over' ? `You took home ${Engine.stageView(day).won} today.` : "Today's fifteen questions, the same for everyone. One go each.",
+        solo: 'New questions each time.', resume: !!old && !['lobby', 'over'].includes(old.phase),
+        more: `<div class="gm-more"><h2>Host it on the TV</h2><div class="row"><button id="h1" data-do="go" data-to="host">Host a game</button><a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a></div></div>`
+      };
+    },
+    choose(_, v) { ladder = v; store.set('ladder', v); },
+    play(kind, fresh) { anew = fresh; go(kind); }
+  };
+  let anew = false;   // the next solo game starts over
   function openHome() {
     applyLook();
-    put(app, bar() + `<main class="home"><div class="hero"><div><h1>Who Wants to Be a Slightly Richer-aire?</h1>
-      <p>Fifteen questions, three lifelines and a top prize of £1,000,001. Put the stage on the TV and run the show from the host remote, or take the hot seat yourself.</p>
-      <div class="row"><button class="btn main" id="h1" data-do="go" data-to="host">Host a game</button><button class="btn" id="h2" data-do="go" data-to="solo">Play solo</button><a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a></div></div>${coins(4)}</div>
+    put(app, bar() + `<main class="home"><div id="menu"></div>
       <section class="how"><div><div><h2>Set up the TV</h2><p>Open the stage window, drag it to the TV or cast that tab, then click it once for sound and full screen.</p></div>
       <div><h2>Run the show</h2><p>Keep the host remote open in the same browser. Nothing reaches the TV until you send it, and the answer stays hidden until you reveal it.</p></div>
       <div><h2>Use your own questions</h2><p>${bank === builtIn ? `The built-in set has ${builtIn.questions.length} questions in six subjects.` : `Playing with your own set of ${bank.questions.length} questions.`}</p><button class="btn" id="hbank" data-do="bank" style="margin-top:12px">Question sets</button></div></div></section></main>`);
+    Menu($('#menu'), MENU).draw();
   }
   function engine(key, instant) {
-    eng = Engine.create({ bank, state: store.get(key), instantAnswers: instant });
+    let rnd = Math.random, state = store.get(key);
+    if (key === 'daily') { // it keeps the player's solo settings, but always climbs the classic ladder
+      state = todaysGame() || { v: 1, settings: { ...store.get('solo')?.settings, ladder: 'classic' } }; store.set('daily_day', Menu.today());
+    }
+    eng = Engine.create({ bank, state, rng: () => rnd(), instantAnswers: instant });
+    if (key === 'daily') { // each question has numbers of its own, so lifelines and reloads don't change the next one
+      const day = Menu.today(), dispatch = eng.dispatch;
+      eng.dispatch = (type, a) => { if (type === 'SHOW_QUESTION') rnd = Menu.random(`millionaire ${day} ${eng.state.level}`); return dispatch(type, a); };
+    }
     eng.dispatch('SETTINGS', { patch: { sound: store.get('sound', true) } });
     eng.subscribe(s => { store.set(key, s); });
   }
@@ -749,8 +770,8 @@ const Sync = (() => {
   const soloStats = () => ({ played: 0, right: 0, top: 0, won: 0, dist: [0, 0, 0, 0], most: null, counted: false, ...store.get('solo_stats', {}) });
   const rightOf = s => s.result.type === 'won' ? 15 : s.level, band = n => Math.floor(n / 5);
   function countSolo(s) {
-    const t = soloStats(), over = s.phase === 'over'; if (t.counted === over) return;
-    t.counted = over;
+    const t = soloStats(), over = s.phase === 'over', flag = route === 'daily' ? 'countedDaily' : 'counted'; if (!!t[flag] === over) return;
+    t[flag] = over;
     if (over) {
       const n = rightOf(s); t.played++; t.right += n; t.top = Math.max(t.top, n); t.dist[band(n)]++; if (n === 15) t.won++;
       if (!t.most || s.result.amount > t.most.amount) t.most = { amount: s.result.amount, text: Engine.stageView(s).won };
@@ -760,13 +781,15 @@ const Sync = (() => {
   function soloText(s) {
     const n = rightOf(s), r = s.result.type, prize = Engine.stageView(s).won, left = Object.values(s.used).filter(u => !u).length;
     const line = '🟩'.repeat(n) + (r === 'won' ? '' : r === 'walked' ? '🟨' : '🟥'), row = [...line, ...'⬛'.repeat(15 - [...line].length)];
-    return Results.text(['Who Wants to Be a Slightly Richer-aire?', { won: `Won the top prize of ${prize}`, walked: `Walked away with ${prize} at question ${n + 1}`, lost: `Went home with ${prize} after question ${n + 1}`, timeout: `Ran out of time on question ${n + 1} and kept ${prize}` }[r],
+    return Results.text(['Who Wants to Be a Slightly Richer-aire?' + (route === 'daily' ? ' Daily ' + store.get('daily_day') : ''), { won: `Won the top prize of ${prize}`, walked: `Walked away with ${prize} at question ${n + 1}`, lost: `Went home with ${prize} after question ${n + 1}`, timeout: `Ran out of time on question ${n + 1} and kept ${prize}` }[r],
       `Lifelines left: ${left} of 3`, '', row.slice(0, 5).join(''), row.slice(5, 10).join(''), row.slice(10).join('')], SHARE_URL);
   }
 
-  /* Solo */
+  /* Solo, and the daily */
   function openSolo() {
-    applyLook(); engine('solo', true);
+    applyLook(); engine(route, true);
+    if (route === 'solo' && anew || eng.state.phase === 'lobby') DO.new();
+    anew = false;
     app.innerHTML = `<div id="b"></div><main class="stage solo">${STAGE}</main>`;
     let prev = null;
     const paint = s => {
@@ -779,9 +802,9 @@ const Sync = (() => {
       else if (s.phase === 'question') h = s.selected !== null ? `<p>Is ${LET[s.selected]} your final answer?</p>` + b('next', 'Final answer', 'main') : s.panel ? b('closepanel', 'Back to the question', 'main') : '<p>Pick an answer, use a lifeline, or walk away.</p>' + walkBtn(s);
       else if (s.phase === 'locked') h = '<p role="status" style="text-align:center">Locked in…</p>';
       else if (s.phase === 'revealed') h = `<p role="status">${s.selected === s.q.answer ? 'Correct.' : `It was ${esc(s.q.options[s.q.answer])}.`} ${esc(s.q.note)}</p>` + b('next', s.selected === s.q.answer && s.level < 14 ? 'Next' : 'See the result', 'main');
-      else h = b('new', 'Play again', 'main') + b('share', Results.label()) + (s.q && !s.result.answerShown ? b('correct', 'Show the right answer') : '') + b('settings', 'Settings');
+      else h = b('new', route === 'daily' ? 'Play solo' : 'Play again', 'main') + b('share', Results.label()) + (s.q && !s.result.answerShown ? b('correct', 'Show the right answer') : '') + b('settings', 'Settings');
       put(act, h);
-      if (s.phase === 'locked' && !revealT) revealT = setTimeout(() => { revealT = null; if (route === 'solo') eng.dispatch('REVEAL'); }, 1900);
+      if (s.phase === 'locked' && !revealT) revealT = setTimeout(() => { revealT = null; if (alone()) eng.dispatch('REVEAL'); }, 1900);
     };
     eng.subscribe(paint); paint(eng.state);
   }
@@ -840,16 +863,16 @@ const Sync = (() => {
   const draft = { get: k => store.get('draft', {})[k] || '', set(k, v) { store.set('draft', { ...store.get('draft', {}), [k]: v }); } };
   const D = {
     stats() {
-      const t = soloStats(), s = route === 'solo' && eng.state;
+      const t = soloStats(), s = alone() && eng.state;
       show(`<div class="body" id="solostats">${title('Your solo stats')}${Results.nums([[t.played, 'played'], [t.played ? (t.right / t.played).toFixed(1) : 0, 'average right'], [t.top, 'best'], [t.won, 'top prizes']])}
         ${Results.bars(['0 to 4', '5 to 9', '10 to 14', 'All 15'].map((l, i) => [l, t.dist[i]]), s && s.phase === 'over' ? band(rightOf(s)) : -1, 'Games by questions answered correctly')}
         <p>${t.most ? `Most won in one game: ${esc(t.most.text)}.` : 'Finish a solo game to see how far you get.'}</p><div class="row"><button class="btn main" data-do="shut">Close</button></div></div>`);
     },
     name() { show(`<form id="fname">${title('Who is in the chair?')}<label>Contestant name<input id="nm" maxlength="40" autocomplete="off" value="${esc(draft.get('nm'))}"></label><div class="row"><button class="btn main">Start</button><button type="button" class="btn" data-do="shut">Cancel</button></div></form>`); $('#nm').focus(); },
     settings() {
-      const s = eng.state.settings, busy = !['lobby', 'over'].includes(eng.state.phase), opt = (v, t, c) => `<option value="${v}" ${String(v) === String(c) ? 'selected' : ''}>${t}</option>`;
+      const s = eng.state.settings, busy = !['lobby', 'over'].includes(eng.state.phase) && !(eng.state.phase === 'ladder' && !eng.state.level), opt = (v, t, c) => `<option value="${v}" ${String(v) === String(c) ? 'selected' : ''}>${t}</option>`;
       show(`<form id="fset">${title('Settings')}<div class="two">
-        <label>Prize ladder<select id="sl" ${busy ? 'disabled' : ''}>${Object.entries(Engine.LADDERS).map(([k, l]) => opt(k, l.label, s.ladder)).join('')}</select></label>
+        <label>Prize ladder<select id="sl" ${busy || route === 'daily' ? 'disabled' : ''}>${Object.entries(Engine.LADDERS).map(([k, l]) => opt(k, l.label, s.ladder)).join('')}</select></label>
         <label>Currency<select id="sc" ${busy ? 'disabled' : ''}>${['£', '$', '€'].map(c => opt(c, c, s.currency)).join('')}</select></label>
         <label>Question clock<select id="sk">${opt(false, 'Off', s.clock)}${opt(true, '30, 45 then 60 seconds', s.clock)}</select></label>
         ${route === 'host' ? `<label>Phone a Friend timer<select id="sp">${[20, 30, 45, 60].map(n => opt(n, n + ' seconds', s.phoneSecs)).join('')}</select></label>
@@ -889,9 +912,14 @@ const Sync = (() => {
   const DO = {
     home() { go(''); if (location.hash) location.hash = ''; }, go: e => go(e.dataset.to), look: flipLook, help: () => D.help(), stats: () => D.stats(), share: () => Results.send(soloText(eng.state)).then(r => r === 'copied' && toast('Result copied.')), settings: () => D.settings(), bank: () => D.bank(), shut: () => dlg.close(),
     sound() { const on = !soundOn(); store.set('sound', on); if (eng) eng.dispatch('SETTINGS', { patch: { sound: on } }); else { app._h = null; if (route === 'home') openHome(); } },
-    new() { if (route === 'solo') eng.dispatch('NEW', { name: 'You' }); else D.name(); },
+    new() {
+      if (route === 'host') return D.name();
+      if (route === 'daily' && eng.state.phase === 'over') { anew = ['lobby', 'over', undefined].includes(store.get('solo')?.phase); return go('solo'); }
+      if (route === 'solo') eng.dispatch('SETTINGS', { patch: { ladder } });
+      eng.dispatch('NEW', { name: 'You' });
+    },
     next: step, all: D1('SHOW_ALL'), pick: D1('SELECT', e => ({ i: +e.dataset.i })), fifty: D1('FIFTY'), audience: D1('AUDIENCE'),
-    phone() { if (eng.dispatch('PHONE') && route === 'solo') eng.dispatch('FRIEND'); },
+    phone() { if (eng.dispatch('PHONE') && alone()) eng.dispatch('FRIEND'); },
     friend: D1('FRIEND'), closepanel: D1('CLOSE_PANEL'), correct: D1('SHOW_CORRECT'), swap: D1('SWAP'), lobby: D1('LOBBY'), clearscores: D1('CLEAR_SCORES'),
     lvl: D1('LEVEL', e => ({ by: +e.dataset.by })), stk: D1('STREAK', e => ({ by: +e.dataset.by })), restore: D1('RESTORE', e => ({ key: e.dataset.k })),
     calltoggle: tm('call', 'toggle'), calladd: tm('call', 'add', 10), clocktoggle: tm('clock', 'toggle'), clockadd: tm('clock', 'add', 10), clockstop: tm('clock', 'stop'), clockstart: tm('clock', 'start'),
@@ -902,7 +930,7 @@ const Sync = (() => {
     copybank() { const t = JSON.stringify(bank, null, 1); const no = () => { $('#bk').value = t; $('#bk').select(); $('#bm').textContent = 'Copying was blocked, so the set is in the box above. Copy it from there.'; }; try { navigator.clipboard.writeText(t).then(() => toast('Question set copied.'), no); } catch { no(); } },
   };
   function repaint() {
-    if (route === 'home') { app._h = null; openHome(); } else if (route === 'host') paintHost(); else if (route === 'solo') eng.dispatch('SETTINGS', { patch: {} });
+    if (route === 'home') { app._h = null; openHome(); } else if (route === 'host') paintHost(); else if (alone()) eng.dispatch('SETTINGS', { patch: {} });
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b); });
   // Beside the help or the stats. The other dialogs hold typing, which a stray click must not lose.
@@ -913,6 +941,7 @@ const Sync = (() => {
     if (e.target.id === 'fset') {
       const p = { ladder: $('#sl').value, currency: $('#sc').value, clock: $('#sk').value === 'true' };
       if (route === 'host') { p.phoneSecs = +$('#sp').value; p.stageLook = $('#so').value; }
+      if (route === 'solo') store.set('ladder', ladder = p.ladder);
       dlg.close(); eng.dispatch('SETTINGS', { patch: p });
     }
   });
@@ -951,11 +980,12 @@ const Sync = (() => {
       if (t.endsAt && n !== lastTick[w]) { if (speak && n <= 5 && n > 0) Snd.play('tick'); }
       if (n === 0 && lastTick[w] > 0 && speak) Snd.play('up');
       lastTick[w] = n;
-      if (eng && t.endsAt && n === 0) { if (route === 'solo' && w === 'clock') eng.dispatch('TIMEOUT'); else eng.dispatch('EXPIRE', { which: w }); }
+      if (eng && t.endsAt && n === 0) { if (alone() && w === 'clock') eng.dispatch('TIMEOUT'); else eng.dispatch('EXPIRE', { which: w }); }
     }
   }, 200);
 
   addEventListener('hashchange', open);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && route === 'home') Menu($('#menu'), MENU).draw(); });
   siteTheme.subscribe(() => { if (route !== 'stage') { applyLook(); repaint(); } });
   open();
 }

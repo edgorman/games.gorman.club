@@ -6,6 +6,8 @@
 <meta name="description" content="Sort sixteen words into four groups of four. A new puzzle every day.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -125,6 +127,7 @@ dialog h2:focus{outline:0}
 </style>
 </head>
 <body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><rect x="4" y="5" width="56" height="16" rx="5" fill="var(--accent)"></rect><path d="m26 13 4.500 4.500 8-9" fill="none" stroke="var(--on-accent)" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"></path><g><rect x="4" y="25" width="12" height="15" rx="3.500" fill="#fff"></rect><rect x="4" y="44" width="12" height="15" rx="3.500" fill="#fff"></rect></g><g><rect x="18.67" y="25" width="12" height="15" rx="3.500" fill="#fff"></rect><rect x="18.67" y="44" width="12" height="15" rx="3.500" fill="var(--accent)"></rect></g><g><rect x="33.33" y="25" width="12" height="15" rx="3.500" fill="var(--accent)"></rect><rect x="33.33" y="44" width="12" height="15" rx="3.500" fill="#fff"></rect></g><g><rect x="48" y="25" width="12" height="15" rx="3.500" fill="#fff"></rect><rect x="48" y="44" width="12" height="15" rx="3.500" fill="#fff"></rect></g></svg></template>
 <div id="app">
 <header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Sort It Out</h1><span class="sp"></span>
   <button id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button id="sound"></button><button id="look"></button><button id="helpBtn" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg></button></header>
@@ -506,7 +509,7 @@ setInterval(() => { if (wasToday !== today()) { wasToday = today(); drawTools();
 /* ---- buttons and keys ---- */
 const focusTile = w => { for (const [k, e] of tiles) e.tabIndex = k === w ? 0 : -1; tiles.get(w)?.focus({ preventScroll: true }); };
 const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.pick(2); };
-const go = (m, d = day, next) => { mode = m; day = d; load(next); };
+const go = (m, d = day, next) => { mode = m; day = d; Menu.at(m === 'daily' ? 'daily' : 'solo'); load(next); };
 const ACTS = { shuffle, clear, submit };
 document.addEventListener('click', e => {
   if (e.target.tagName === 'DIALOG') return e.target.close();
@@ -541,7 +544,17 @@ document.addEventListener('keydown', e => {
   if (k === 'm') return flipSound(); if (k === 'l') return siteTheme.toggle(); if (k === '?') $('help').showModal();
 });
 siteTheme.subscribe(drawHeader); drawHeader(); load();
-if (!store.get('seen', false)) { store.set('seen', true); toast('Find four groups of four. Tap ? for the rules'); }
+Menu.page({
+  view() {
+    const d = days[today()], left = store.get('g_practice', null);
+    return {
+      title: 'Four words, four groups', text: 'Sort sixteen words into four groups that belong together. Four mistakes and the game is over.',
+      daily: !d ? "Today's puzzle, the same for everyone." : d.won ? `Today's puzzle, sorted with ${d.misses ? plural(d.misses, 'mistake') : 'no mistakes'}.` : "Today's puzzle, played but not solved.",
+      solo: 'A practice puzzle at random. These leave your stats alone.', resume: !!left?.guesses.length && !left.done
+    };
+  },
+  play: (mode, fresh) => go(mode === 'daily' ? 'daily' : 'practice', today(), fresh)
+});
 </script>
 </body>
 </html>

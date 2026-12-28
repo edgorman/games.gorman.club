@@ -1,4 +1,5 @@
-import { Then, When } from 'quickpickle'
+import { readFileSync } from 'node:fs'
+import { Given, Then, When } from 'quickpickle'
 // @ts-expect-error -- plain JS with no declarations
 import worker from '../worker/index.js'
 
@@ -31,4 +32,26 @@ When('someone opens {} on the {word} site', async (world, path: string, environm
 
 Then(/^they get (the page|the hub)$/, (world, page: string) => {
   expect(world.served).toBe(page === 'the hub' ? '/' : '/room-demo/')
+})
+
+Given('a game that has opened to its menu', (world) => {
+  world.played = 'the menu'
+  history.replaceState(null, '', '/')
+  document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  window.eval('Menu').page({
+    view: () => ({ title: 'Title', text: 'Text', daily: 'Daily', solo: 'Solo' }),
+    play: (mode: string) => { world.played = mode === 'daily' ? 'the daily game' : 'a solo game' },
+  })
+})
+
+When(/^someone chooses (Daily|Solo|Multiplayer)$/, (_, mode: string) => {
+  const button = [...document.querySelectorAll('button')].find((b) => b.textContent === mode)
+  if (!button) throw new Error(`The menu has no ${mode} button`)
+  button.click()
+})
+
+Then(/^they get (the daily game|a solo game|the menu)$/, (world, result: string) => {
+  expect(world.played).toBe(result)
+  expect(document.documentElement.classList.contains('at-menu')).toBe(result === 'the menu')
 })

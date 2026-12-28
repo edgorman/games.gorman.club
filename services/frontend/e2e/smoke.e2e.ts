@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
+const NO_MENU = ['jigsaw', 'room-demo']
+
 test('the hub lists every game', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(games.map((game) => game.title).sort((a, b) => a.localeCompare(b)))
@@ -17,6 +19,15 @@ for (const game of games.filter((g) => g.live)) {
     await page.getByRole('link', { name: game.title }).click()
     await expect(page).toHaveURL(new RegExp(`/${game.slug}/`))
     await expect(page).toHaveTitle(/./)
+    if (!NO_MENU.includes(game.slug)) {
+      await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeDisabled()
+      await page.getByRole('button', { name: 'Daily', exact: true }).click()
+      await expect(page).toHaveURL(/#daily$/)
+      await page.reload()
+      await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeHidden()
+      await page.goBack()
+      await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeVisible()
+    }
     expect(errors).toEqual([])
   })
 }

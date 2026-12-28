@@ -6,6 +6,8 @@
 <meta name="description" content="Stack the falling blocks, clear the lines, keep up.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,6 +154,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 </style>
 </head>
 <body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><path d="M10 5h44a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H40v14a2 2 0 0 1-2 2H26a2 2 0 0 1-2-2V21H10a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="var(--accent)"></path><path d="M24 6v15h16V6" fill="none" stroke="var(--on-accent)" stroke-width="2" opacity=".5"></path><path d="M8 29h13v13H8zM43 29h13v13H43zM8 45h13v13H8zM25.500 45h13v13h-13zM43 45h13v13H43z" fill="#fff"></path></svg></template>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
@@ -433,7 +436,7 @@ const REPEAT = { Slow: [220, 60], Normal: [150, 30], Fast: [110, 12], Instant: [
 const START_LEVELS = [1, 5, 10, 15];
 const SHARE_URL = location.origin + location.pathname;
 
-let game = null, mode = 'menu';                 // menu, play, count, pause, over
+let game = null, mode = 'menu', daily = false;  // menu, play, count, pause, over
 let startLevel = store.get('start', 1), repeat = store.get('repeat', 'Normal');
 if (!REPEAT[repeat]) repeat = 'Normal';
 let stats = { games: 0, best: 0, level: 0, lines: 0, total: 0, clears: [0, 0, 0, 0], ...store.get('stats', {}) };
@@ -741,28 +744,32 @@ function letGo() { down.clear(); soft = false; held.dir = 0; drag = null; waitin
 
 /* ---- game flow ---- */
 const seg = (list, on, name, label) => `<div class="seg" role="group" aria-label="${label}">${list.map(v => `<button data-${name}="${v}" aria-pressed="${v === on}">${v}</button>`).join('')}</div>`;
-const picker = () => `<div class="pick"><p>Start at level</p>${seg(START_LEVELS, startLevel, 'level', 'Start at level')}</div>`;
+const picker = () => daily ? '' : `<div class="pick"><p>Start at level</p>${seg(START_LEVELS, startLevel, 'level', 'Start at level')}</div>`;
 const touch = () => document.documentElement.classList.contains('touch');
 function cover(html) { for (const id of ['pop', 'lvl']) $(id).getAnimations().forEach(a => a.cancel()); $('cover').innerHTML = html; $('cover').hidden = !html; $('pause').disabled = mode !== 'play'; }
-function menu() {
-  mode = 'menu';
-  const saved = !!game;
-  cover(`<h1>Block and Roll</h1><p>${saved ? `Your last game is waiting: ${fmt(game.s.score)} points, level ${game.level}.` : touch() ? 'Drag to move, tap to turn, flick down to drop.' : 'Arrows to move and turn, Space to drop, C to hold.'}</p>
-    <div class="stack">${saved ? '<button class="btn go" data-do="resume">Carry on</button><button class="btn" data-do="new">New game</button>' : '<button class="btn go" data-do="new">Play</button>'}</div>${picker()}`);
+const slot = () => daily ? 'run_daily' : 'run', dailyBits = s => Menu.random('tetris ' + s.day, s.rolls);
+const todaysBest = () => { const d = store.get('daily', null); return d?.day === Menu.today() ? d.best : 0; };
+function saved(name) {
+  const s = store.get(name, null);
+  if (s?.grid?.length !== ROWS || !s.tally || s.over || name === 'run_daily' && s.day !== Menu.today()) return null;
+  return Game.load(s, s.day ? dailyBits(s) : Math.random);
 }
 function start() {
   if (game && !game.s.over) record();
   letGo(); clearFx();
-  game = new Game({ startLevel });
+  if (daily) {
+    const s = { day: Menu.today(), rolls: { n: 0 } };
+    game = new Game({ random: dailyBits(s) }); Object.assign(game.s, s);
+  } else game = new Game({ startLevel });
   game.s.tally = { clears: [0, 0, 0, 0], combo: 0 };
-  store.del('run');
+  store.del(slot());
   mode = 'play'; $('count').hidden = true; cover('');
   hud(true); Snd.wake(); say('Game started');
 }
 function pause() {
   if (mode !== 'play' && mode !== 'count') return;
   letGo(); mode = 'pause'; $('count').hidden = true; save();
-  cover(`<h1>Paused</h1><div class="stack"><button class="btn go" data-do="resume">Carry on</button><button class="btn" data-do="new">New game</button></div>${picker()}`);
+  cover(`<h1>Paused</h1><div class="stack"><button class="btn go" data-do="resume">Carry on</button><button class="btn" data-do="new">${daily ? 'Start again' : 'New game'}</button></div>${picker()}`);
   say('Paused');
 }
 function resume() {
@@ -770,13 +777,14 @@ function resume() {
   letGo(); mode = 'count'; countT = countN = 0;
   cover(''); $('pause').disabled = false; $('count').textContent = ''; $('count').hidden = false; hud(true);
 }
-function save() { if (game && !game.s.over && mode !== 'over') store.set('run', game.s); }
+function save() { if (game && !game.s.over && mode !== 'over') store.set(slot(), game.s); }
 function record() {
   const s = game.s, best = s.score > stats.best && s.score > 0;
   stats.games++; stats.total += s.score; stats.lines += s.lines;
   stats.best = Math.max(stats.best, s.score); stats.level = Math.max(stats.level, game.level);
   stats.clears = stats.clears.map((n, i) => n + s.tally.clears[i]);
-  store.set('stats', stats); store.del('run');
+  store.set('stats', stats); store.del(slot());
+  if (s.day) { const d = store.get('daily', null); store.set('daily', { day: s.day, best: Math.max(s.score, d?.day === s.day ? d.best : 0) }); }
   return best;
 }
 let overAt = 0;
@@ -794,7 +802,7 @@ function finish() {
 function resultText() {
   const s = game.s, c = s.tally.clears, plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const detail = [c[3] && `${plural(c[3], 'four-line clear', 'four-line clears')}`, s.tally.combo > 0 && `best combo ×${s.tally.combo + 1}`].filter(Boolean).join(', ');
-  return Results.text([`Block and Roll: ${fmt(s.score)} points`, `Level ${game.level}, ${plural(s.lines, 'line', 'lines')}`, ...(detail ? [detail[0].toUpperCase() + detail.slice(1)] : [])], SHARE_URL);
+  return Results.text([`Block and Roll${s.day ? ' daily ' + s.day : ''}: ${fmt(s.score)} points`, `Level ${game.level}, ${plural(s.lines, 'line', 'lines')}`, ...(detail ? [detail[0].toUpperCase() + detail.slice(1)] : [])], SHARE_URL);
 }
 async function share(button) {
   if (await Results.send(resultText()) !== 'copied') return;
@@ -859,7 +867,7 @@ addEventListener('keydown', e => {
   const tool = { m: flipSound, l: siteTheme.toggle, '?': help, p: togglePause, Escape: togglePause }[key];
   if (tool) { if (!e.repeat) tool(); e.preventDefault(); return; }
   if (key === 'Enter' && !e.repeat) {
-    if (mode === 'menu' || mode === 'pause') resume();
+    if (mode === 'pause') resume();
     else if (mode === 'over' && performance.now() - overAt > 500) start();
     return;
   }
@@ -873,7 +881,7 @@ addEventListener('keyup', e => { const act = byCode.get(e.code); if (act) { byCo
 addEventListener('click', e => { if (e.detail && !document.querySelector('dialog[open]')) document.activeElement?.blur(); });
 
 /* ---- touch ---- */
-function useTouch() { if (touch()) return; document.documentElement.classList.add('touch'); layout(); if (mode === 'menu') menu(); }
+function useTouch() { if (touch()) return; document.documentElement.classList.add('touch'); layout(); }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch(); }, true);
 for (const b of $('pad').querySelectorAll('button')) {
   const act = b.dataset.act, up = () => { b.classList.remove('on'); finishPress(act); };
@@ -923,10 +931,22 @@ addEventListener('blur', () => { byCode.clear(); pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { byCode.clear(); pause(); } });
 addEventListener('pagehide', () => { pause(); save(); });
 
-const run = store.get('run', null);
-if (run?.grid?.length === ROWS && run.tally && !run.over) game = Game.load(run);
 if (matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('touch');
-menu(); chrome(); layout();
+chrome(); layout();
+Menu.page({
+  view() {
+    const old = saved('run'), best = todaysBest();
+    return {
+      title: 'Drop, turn, clear', text: 'Fill a row right across and it clears. Four at once score the most.',
+      sets: [{ name: 'level', title: 'Solo start level', value: startLevel, choices: START_LEVELS.map(n => [n, n]) }],
+      daily: best ? `Today's best: ${fmt(best)} points. Play it again to beat it.` : 'The same pieces in the same order for everyone, from level 1.',
+      solo: old ? `Random pieces. Your last game is at ${fmt(old.s.score)} points.` : 'Random pieces, for as long as you last.', resume: !!old
+    };
+  },
+  choose(_, n) { startLevel = +n; store.set('start', startLevel); },
+  play(kind, fresh) { daily = kind === 'daily'; game = saved(slot()); clearFx(); layout(); if (fresh) start(); else resume(); },
+  leave() { pause(); mode = 'menu'; }
+});
 document.fonts?.ready.then(layout);
 requestAnimationFrame(frame);
 </script>

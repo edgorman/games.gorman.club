@@ -6,6 +6,8 @@
 <meta name="description" content="Three new crosswords every day: small, medium and large.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -179,6 +181,7 @@ dialog h2:focus{outline:0}
 </style>
 </head>
 <body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="8" fill="var(--on-accent)"></rect><path d="M8 8h15v15H8zM41 8h15v15H41zM8 41h15v15H8zM41 41h15v15H41z" fill="#fff"></path><path d="M8 24.500h15v15H8zM24.500 24.500h15v15h-15zM41 24.500h15v15H41z" fill="var(--accent)"></path><path d="m12 36 3.500-8 3.500 8M13.300 33.500h4.400M29 28v8h3a2 2 0 0 0 0-4h-3 2.500a2 2 0 0 0 0-4zM51.500 29.300a4 4 0 1 0 0 5.400" fill="none" stroke="var(--on-accent)" stroke-width="2" stroke-linejoin="round"></path></svg></template>
 <div id="app">
 <header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Daily Crossword</h1><span class="sp"></span>
   <button id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button id="sound"></button><button id="look"></button><button id="helpBtn" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg></button></header>
@@ -2212,7 +2215,7 @@ function drawStats() {
 /* ---- timer: runs only while the grid is in view and unfinished ---- */
 setInterval(() => {
   const now = performance.now(), dt = Math.min(now - lastTick, 1000); lastTick = now;
-  if (!busy && !paused && !G.done && !document.hidden && !document.querySelector('dialog[open]') && G.fill.some(Boolean)) { G.ms += dt; drawClock(); }
+  if (!Menu.open() && !busy && !paused && !G.done && !document.hidden && !document.querySelector('dialog[open]') && G.fill.some(Boolean)) { G.ms += dt; drawClock(); }
   if (wasToday !== today()) { wasToday = today(); drawTools(); toast('New puzzles are ready'); }
 }, 250);
 addEventListener('pagehide', () => { if (!busy && G.fill.some(Boolean)) save(); });
@@ -2240,8 +2243,8 @@ document.addEventListener('focusin', idle); document.addEventListener('focusout'
 const closeMenus = () => { document.querySelectorAll('.menu>div').forEach(d => { d.hidden = true; d.previousElementSibling.setAttribute('aria-expanded', false); }); $('revealBtn').parentNode.querySelector('[data-reveal=grid]').textContent = 'Whole grid'; };
 const open = id => { closeMenus(); $(id).showModal(); };
 const openStats = () => { statSize = size; drawStats(); open('stats'); };
-const playExtra = () => { extra = 'x' + Math.random().toString(36).slice(2, 9); load(); };
-const setDay = k => { extra = null; day = k; load(); };
+const playExtra = () => { extra = 'x' + Math.random().toString(36).slice(2, 9); store.set('extra_' + size, extra); Menu.at('solo'); load(); };
+const setDay = k => { extra = null; day = k; Menu.at('daily'); load(); };
 const ICON = { on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>' };
 const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
 function drawHeader() {
@@ -2334,5 +2337,29 @@ $('optAuto').checked = auto; $('optAuto').onchange = e => { auto = e.target.chec
 $('optKeys').checked = touch; $('optKeys').onchange = e => { touch = e.target.checked; store.set('keys', touch); drawTools(); };
 
 store.tidy(); drawHeader(); load();
+
+/* ---- the menu ---- */
+let want = size; // the size chosen there, which must not touch the puzzle still loaded
+const lastExtra = () => { const seed = store.get('extra_' + want, null), g = seed && store.get('game_' + seed + '-' + want, null); return g && !g.done ? seed : null; };
+Menu.page({
+  letters: false, // M and L are letters here
+  view() {
+    const won = wins[today() + '-' + want];
+    return {
+      title: 'A clue for every word', text: 'New crosswords every day in three sizes. Check or reveal a letter whenever you need a hand.',
+      sets: [{ name: 'size', title: 'Size', value: want, choices: SIZES.map(s => [s, Cap(s)]) }],
+      daily: won ? `Today's ${want} crossword, solved in ${mmss(won.ms)}.` : `Today's ${want} crossword, the same for everyone.`,
+      solo: `A ${want} crossword at random, as many as you like.`, resume: !!lastExtra()
+    };
+  },
+  choose(_, s) { want = s; },
+  play(mode, fresh) {
+    const old = lastExtra(); size = want;
+    if (mode === 'daily') return setDay(today());
+    if (fresh || !old) return playExtra();
+    extra = old; load();
+  },
+  leave() { closeMenus(); if (!busy && G.fill.some(Boolean)) save(); want = size; }
+});
 }
 </script></body></html>

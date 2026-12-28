@@ -6,6 +6,8 @@
 <meta name="description" content="Crack the hidden colour code.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js"></script>
 <script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,11 +108,7 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 .fresh .peg:nth-of-type(2){animation-delay:.05s}
 
 /* home */
-#home{min-height:100%;display:grid;grid-template-rows:auto 1fr}
-.split{display:grid;grid-template-columns:minmax(320px,5fr) minmax(0,7fr)}
-.intro{padding:clamp(20px,4vw,56px) clamp(16px,4vw,56px);display:flex;flex-direction:column;gap:var(--s-5);justify-content:center}
-.intro h1{font-size:clamp(34px,4.6vw,56px);letter-spacing:-.02em}
-.intro>p{max-width:42ch;font-size:17px}
+#home{min-height:100%;display:grid;grid-template-rows:auto 1fr}#home main{display:grid}
 .field{background:var(--field);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-3);padding:var(--s-4)}
 .solo{--p:clamp(27px,calc((100svh - 318px)/(var(--rows) + 1)*.755),48px);display:grid;gap:var(--s-3);justify-items:center;width:100%}
 .palette{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -119,10 +117,6 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 .palette .peg:hover{transform:translateY(-2px)}
 .field button:not(.peg,.hole,.go){background:#ffffff1c;border-color:#ffffff40;color:#fff}
 .field .msg{min-height:26px;font-weight:700;text-align:center}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.stats b{display:block;font:800 26px/1.1 var(--font-display)}
-.tv{border-top:1px solid var(--line);padding-top:var(--s-5);display:grid;gap:var(--s-3)}
-.tv h2{font-size:22px}
 
 /* host */
 #host{max-width:1120px;margin:auto;padding-bottom:40px}
@@ -153,7 +147,7 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 .host-code{--p:36px;background:var(--field);border-radius:var(--r-l);padding:var(--s-4);display:grid;gap:var(--s-3);justify-items:center;color:#fff}
 .host-code .draft{display:flex;gap:10px}
 .warn{background:var(--accent);color:var(--on-accent);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:700}
-@media(max-width:800px){.cols,.split{grid-template-columns:minmax(0,1fr)}.split .field{order:-1}.intro{padding-block:28px}.solo{--p:clamp(26px,calc((100svh - 330px)/(var(--rows) + 1)*.755),40px)}.sm-hide{display:none!important}}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}.solo{--p:clamp(26px,calc((100svh - 330px)/(var(--rows) + 1)*.755),40px)}.sm-hide{display:none!important}}
 @media(max-width:480px){.team .row button{min-width:44px;padding:0 8px}.solo .row{flex-wrap:nowrap}.solo .row button{padding:0 10px}}
 
 /* stage: sized from the viewport so it reads across a room */
@@ -225,32 +219,23 @@ dialog h2:focus{outline:0}
 </style>
 </head>
 <body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="12" fill="#fff"></rect><circle cx="21" cy="21" r="9" fill="var(--accent)"></circle><circle cx="43" cy="21" r="9" fill="#ffc21a"></circle><circle cx="21" cy="43" r="9" fill="#2f7fe0"></circle><circle cx="43" cy="43" r="10" fill="var(--on-accent)"></circle><path d="M40 40.500a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.100-1.500 2.100M43 48.500v.1" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"></path></svg></template>
 <div id="home" hidden>
   <header class="bar">
-    <a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>Mind Over Matter-mind</b><span class="sp"></span>
+    <a class="btn" id="back" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>Mind Over Matter-mind</b><span class="sp"></span>
     <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound" data-icon="sound"></button><button data-do="look" data-icon="look"></button>
     <button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button>
   </header>
-  <main class="split">
-    <section class="intro">
-      <h1>Mind Over Matter-mind</h1>
-      <p>Crack the hidden code before the rows run out. Pick coloured pegs, check your guess and read the marks beside it.</p>
-      <div id="homeSide" class="panel"></div>
-      <div class="tv">
-        <h2>Host it on the TV</h2>
-        <p class="muted">Teams crack the code, race on the buzzer or face a specialist subject. The TV shows the stage and you hold the remote.</p>
-        <div class="row"><button class="go" data-do="go" data-v="host">Start hosting</button>
-        <button data-do="open" data-v="bank">Question bank</button></div>
-      </div>
-    </section>
-    <section class="field" id="solo" aria-label="Code board"></section>
+  <main>
+    <div id="menu"></div>
+    <section class="field" id="solo" aria-label="Code board" hidden></section>
   </main>
 </div>
 
 <div id="host" hidden>
   <div id="rival" class="warn" hidden>Another window is now the host remote. <button data-do="claim">Take control here</button></div>
   <header class="bar">
-    <button data-do="go" data-v="home" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Host remote</b><span class="sp"></span>
+    <button data-do="go" data-v="menu" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Host remote</b><span class="sp"></span>
     <button data-do="undo" id="undo">Undo</button>
     <button data-do="sound" data-icon="sound"></button><button data-do="look" data-icon="look"></button>
     <button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button>
@@ -289,7 +274,7 @@ dialog h2:focus{outline:0}
   <div class="keysheet">
     <span><kbd>1</kbd> to <kbd>8</kbd></span><span>Place a peg. In the buzzer round, <kbd>1</kbd> to <kbd>6</kbd> buzz a team in, on either window.</span>
     <span><kbd>Enter</kbd> <kbd>Backspace</kbd></span><span>Check the guess, or take back a peg</span>
-    <span><kbd>H</kbd> <kbd>N</kbd></span><span>Solo clue, solo new game</span>
+    <span><kbd>H</kbd> <kbd>N</kbd></span><span>Clue, new solo game</span>
     <span><kbd>Space</kbd> <kbd>U</kbd></span><span>Host: start or stop the timer, undo</span>
     <span><kbd>S</kbd> <kbd>O</kbd> <kbd>K</kbd> <kbd>R</kbd> <kbd>N</kbd></span><span>Buzzer: show, open buzzers, clue, reveal, next question</span>
     <span><kbd>C</kbd> <kbd>X</kbd> <kbd>P</kbd></span><span>Host: correct, wrong, pass</span>
@@ -776,12 +761,32 @@ const palette = (n, doName, gone = []) => `<div class="palette">${MM.COLORS.slic
 
 /* ---- solo ---- */
 const newSolo = level => ({ ...MM.newCode(level), hints: 0 });
-let P = store.get('solo', null); if (!P?.cfg || !MM.LEVELS[P.cfg.level]) P = newSolo('classic');
+// Two codes are kept, the daily and the solo one. The daily carries its day.
+const saved = kind => { const p = store.get(kind, null); return p?.cfg && MM.LEVELS[p.cfg.level] && (kind === 'solo' || p.day === Menu.today()) ? p : null; };
+let level = store.get('level', saved('solo')?.cfg.level); if (!MM.LEVELS[level]) level = 'classic';
+let P = saved('solo') || newSolo(level);
+const newDaily = () => { const day = Menu.today(); return { ...MM.newCode('classic', Menu.random('mastermind ' + day)), hints: 0, day }; };
+const load = (kind, fresh) => { P = !fresh && saved(kind) || (kind === 'daily' ? newDaily() : newSolo(level)); };
+const menu = Menu($('menu'), {
+  view() {
+    const day = saved('daily'), old = saved('solo'), L = MM.LEVELS[level];
+    return {
+      title: 'Crack the hidden code', text: 'Pick coloured pegs, check your guess and read the marks beside it. Crack it before the rows run out.',
+      sets: [{ name: 'level', title: 'Solo level', value: level, choices: Object.keys(MM.LEVELS).map(k => [k, MM.LEVELS[k].label]) }],
+      daily: !day || day.status === 'play' ? "Today's Classic code, the same for everyone. One go each." : day.status === 'won' ? `You cracked today's code in ${day.guesses.length}.` : 'You ran out of rows today.',
+      solo: `${L.len} pegs, ${L.colors} colours, ${L.rows} rows. ${L.repeats ? 'Colours can repeat.' : 'No colour repeats.'}`, resume: old?.status === 'play' && old.guesses.length > 0,
+      more: `<div class="gm-more"><h2>Host it on the TV</h2><p>Teams crack the code, race on the buzzer or face a specialist subject. The TV shows the stage and you hold the remote.</p>
+        <div class="row"><button data-do="go" data-v="host">Start hosting</button><button data-do="open" data-v="bank">Question bank</button></div></div>`
+    };
+  },
+  choose(_, k) { level = k; store.set('level', k); },
+  play: (kind, fresh) => common.go(kind, fresh)
+});
 let stats = { played: 0, won: 0, streak: 0, best: 0, dist: {}, ...store.get('stats', {}) }; stats.top ??= stats.streak; // dist: wins by number of guesses, for each level
 let statLevel = P.cfg.level, soloFresh = -1;
 const SHARE_URL = location.origin + '/mastermind/'; // added under a shared result
 const LINE = f => '🔴'.repeat(f.exact) + '⚪'.repeat(f.near) + '⚫'.repeat(P.cfg.len - f.exact - f.near); // the marks, never the colours guessed
-const soloText = () => Results.text([`Mind Over Matter-mind, ${MM.LEVELS[P.cfg.level].label}`, `${P.status === 'won' ? `Cracked in ${P.guesses.length} of` : 'Not cracked in'} ${MM.LEVELS[P.cfg.level].rows}, ${P.hints ? P.hints + (P.hints === 1 ? ' clue' : ' clues') : 'no clues'}`, '', ...P.guesses.map(g => LINE(g.fb))], SHARE_URL);
+const soloText = () => Results.text([`Mind Over Matter-mind, ${P.day ? 'daily ' + P.day : MM.LEVELS[P.cfg.level].label}`, `${P.status === 'won' ? `Cracked in ${P.guesses.length} of` : 'Not cracked in'} ${MM.LEVELS[P.cfg.level].rows}, ${P.hints ? P.hints + (P.hints === 1 ? ' clue' : ' clues') : 'no clues'}`, '', ...P.guesses.map(g => LINE(g.fb))], SHARE_URL);
 function drawStats() {
   const L = MM.LEVELS, d = stats.dist[statLevel] || [], n = d.reduce((a, b) => a + (b || 0), 0), all = Object.values(stats.dist).flat().reduce((a, b) => a + (b || 0), 0);
   draw($('statBody'), Results.nums([[stats.played, 'played'], [Results.percent(stats.won, stats.played), 'cracked'], [stats.streak, 'streak'], [stats.top, 'best']])
@@ -796,13 +801,9 @@ function drawSolo() {
   draw($('solo'), `<div class="solo">${boardHTML(P, { edit: true, showSecret: over, fresh: soloFresh })}${legend}
     <p class="msg" role="status">${soloMsg()}</p>
     ${over ? '' : palette(P.cfg.colors, 'soloPut')}
-    <div class="row">${over ? `<button class="go" data-do="soloNew">New game</button><button data-do="soloShare">${Results.label()}</button>` : `<button data-do="soloDel">Take back</button><button data-do="soloHint" ${P.hints > 1 || P.cfg.rows - P.guesses.length < 3 ? 'disabled' : ''}>Clue, −1 row</button><button class="go" data-do="soloGo" ${P.draft.includes(null) ? 'disabled' : ''}>Check guess</button>`}</div></div>`);
+    <div class="row">${over ? `<button class="go" data-do="soloNew">${P.day ? 'Play solo' : 'New game'}</button><button data-do="soloShare">${Results.label()}</button>` : `<button data-do="soloDel">Take back</button><button data-do="soloHint" ${P.hints > 1 || P.cfg.rows - P.guesses.length < 3 ? 'disabled' : ''}>Clue, −1 row</button><button class="go" data-do="soloGo" ${P.draft.includes(null) ? 'disabled' : ''}>Check guess</button>`}</div></div>`);
   soloFresh = -1;
-  const L = MM.LEVELS;
-  draw($('homeSide'), `<div class="seg" role="group" aria-label="Level">${Object.keys(L).map(k => `<button data-do="soloLevel" data-v="${k}" aria-pressed="${P.cfg.level === k}">${L[k].label}</button>`).join('')}</div>
-    <p class="muted small">${P.cfg.len} pegs, ${P.cfg.colors} colours, ${L[P.cfg.level].rows} rows. ${P.cfg.repeats ? 'Colours can repeat.' : 'No colour repeats.'}</p>
-    <div class="stats"><div><b>${stats.played}</b>played</div><div><b>${stats.won}</b>cracked</div><div><b>${stats.streak}</b>in a row</div><div><b>${stats.best || '–'}</b>best</div></div>`);
-  store.set('solo', P);
+  store.set(P.day ? 'daily' : 'solo', P);
 }
 const solo = {
   soloPut(v) { if (P.status === 'play') { MM.put(P.draft, +v); sound.play('peg'); } },
@@ -818,8 +819,7 @@ const solo = {
     sound.play(P.status === 'won' ? 'win' : P.status === 'lost' ? 'wrong' : 'show');
   },
   soloHint() { if (P.hints < 2 && P.cfg.rows - P.guesses.length > 2 && MM.clue(P, 'at')) { P.hints++; P.cfg.rows--; sound.play('clue'); } },
-  soloNew() { P = newSolo(P.cfg.level); },
-  soloLevel(v) { if (v === P.cfg.level) return; P = newSolo(v); }
+  soloNew() { if (P.day) common.go('solo', saved('solo')?.status !== 'play'); else P = newSolo(level); }
 };
 
 /* ---- host ---- */
@@ -999,15 +999,20 @@ function onMessage(m) {
     if (m.t === 'buzz') dispatch({ type: 'buzzIn', index: m.index | 0 });
   }
 }
-function route() {
-  const v = { '#host': 'host', '#stage': 'stage' }[location.hash] || 'home';
-  if (v === view) return;
-  net?.close(); net = null; view = v;
-  for (const id of ['home', 'host', 'stage']) $(id).hidden = id !== v;
+const playing = () => view === 'daily' || view === 'solo';
+function route(fresh = false) {
+  const v = /^#(daily|solo|host|stage)$/.exec(location.hash)?.[1] || 'menu', was = view;
+  if (v === was) return;
+  net?.close(); net = null; view = v; common.close();
+  const tv = v === 'host' || v === 'stage';
+  $('home').hidden = tv; for (const id of ['host', 'stage']) $(id).hidden = id !== v;
+  $('menu').hidden = v !== 'menu'; $('solo').hidden = !playing();
+  $('back').href = playing() ? '#' : '/'; $('back').title = playing() ? 'Back to the menu' : 'All games'; $('back').setAttribute('aria-label', $('back').title);
   $('stageBtn').hidden = v !== 'stage';
   setLook();
-  if (v !== 'home') { net = createTransport(); net.onMessage(onMessage); }
-  if (v === 'home') drawSolo();
+  if (tv) { net = createTransport(); net.onMessage(onMessage); }
+  if (playing()) { load(v, fresh); drawSolo(); }
+  if (v === 'menu') { menu.draw(); if (was) $('menu').querySelector('h1').focus({ preventScroll: true }); }
   if (v === 'host') { S = E.repair(store.get('host', S)); past = []; rival = false; seen = 0; $('notes').value = store.get('notes', ''); net.send({ t: 'claim', id: myId }); net.send({ t: 'ping' }); push(); drawHost(); }
   if (v === 'stage') { V = null; lastFx = null; drawStage(); net.send({ t: 'hello' }); wakeStage(); }
   scrollTo(0, 0);
@@ -1020,7 +1025,8 @@ setInterval(() => {
   if (Date.now() - pinged > 2500) { pinged = Date.now(); net.send({ t: 'ping' }); }
   if (wasLinked !== linked()) { wasLinked = linked(); drawHost(); }
 }, 100);
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => route());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'menu') menu.draw(); });
 addEventListener('pagehide', () => { if (view === 'stage') net?.send({ t: 'bye' }); });
 addEventListener('pageshow', e => { if (e.persisted && view === 'stage') net?.send({ t: 'hello' }); });
 
@@ -1039,7 +1045,7 @@ addEventListener('pointermove', () => view === 'stage' && wakeStage());
 const bankInfo = (msg = '') => { const n = bank.categories.reduce((s, c) => s + c.questions.length, 0), m = bank.subjects.reduce((s, c) => s + c.questions.length, 0); $('bankInfo').textContent = `Now using "${bank.name || 'Custom set'}": ${n} buzzer questions in ${bank.categories.length} categories and ${m} specialist questions in ${bank.subjects.length} subjects.`; $('bankMsg').textContent = msg; };
 const useBank = b => { bank = b; E = MM.createEngine(b); S = E.repair(S); past = []; store.set('host', S); if (view === 'host') { push(); drawHost(); } };
 const common = {
-  go(v) { location.hash = v === 'home' ? '' : v; route(); },
+  go(v, fresh) { location.hash = v === 'menu' ? '' : v; route(fresh === true); },
   sound() { sound.on = !sound.on; store.set('sound', sound.on); sound.wake(); icons(); },
   look: () => siteTheme.toggle(),
   soloShare() { Results.send(soloText()).then(r => r === 'copied' && toast('Result copied.')); },
@@ -1091,7 +1097,8 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (k === 'm') return common.sound(); if (k === 'l') return common.look(); if (k === '?') return common.open('help');
-  if (view === 'home') {
+  if (view === 'menu') return;
+  if (playing()) {
     if (n !== null && n < P.cfg.colors) solo.soloPut(n);
     else if (k === 'backspace') solo.soloDel();
     else if (k === 'enter' && !(press && e.target.dataset.do !== 'soloPut')) { e.preventDefault(); if (P.status === 'play') solo.soloGo(); else solo.soloNew(); }

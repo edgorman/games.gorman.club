@@ -40,6 +40,17 @@ describe('games', () => {
     }
   })
 
+  it('has every game open to the shared menu', () => {
+    const noMenu = ['jigsaw', 'room-demo'] // a tool, and a page for trying rooms out
+    for (const slug of readdirSync('public').filter(page).filter((s) => !noMenu.includes(s))) {
+      const html = readFileSync(`public/${slug}/index.html`, 'utf8')
+      expect(html, slug).toMatch(/<script src="\/menu\.js"( data-page)?><\/script>/)
+      expect(html, slug).toContain('<link rel="stylesheet" href="/menu.css">')
+      expect(html, slug).toContain('<template id="menu-art">')
+      expect(html, slug).toMatch(/\bMenu(\.page)?\(/)
+    }
+  })
+
   it('gives every game its own Content-Security-Policy', () => {
     const headers = readFileSync('public/_headers', 'utf8')
     for (const { slug } of games) expect(headers).toMatch(new RegExp(`^/${slug}/\\*\\n  ! Content-Security-Policy\\n  Content-Security-Policy: `, 'm'))
