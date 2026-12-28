@@ -57,7 +57,7 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
   }
   const whole = () => group.view[2] >= 90, overview = () => base || (group ? { ...fit(group.view), ...(whole() ? { lon: cam.lon } : {}) } : { ...cam, lat: 18, r: 100 });
   const dot = () => SMALL * clamp(k * group.view[2] * RAD / 150, .5, 1); // smaller dots on a smaller map, so that they don't cover it
-  const place = id => { const [lon, lat, r] = group.points[id], all = overview().r; return { lon, lat, r: clamp(r * 6, all * .42, all * .85) }; };
+  const place = id => { const [lon, lat, r] = group.points[id], all = overview().r; return { lon, lat, r: clamp(r * 6, all * (free().h < 380 ? .75 : .42), all * .85) }; }; // in a short space it hardly zooms, so the rest stays in view
 
   /* ---- drawing ---- */
   let sin0, cos0, sinL, cosL, k, cx, cy, seen;
