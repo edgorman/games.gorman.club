@@ -10,6 +10,7 @@ The site is a hub and a set of games. The games are finished, self-contained pag
   - `worker/index.js` runs first on every request except `/assets/*`. It serves `robots.txt` and `sitemap.xml`, and marks every host other than production `noindex` (INDEXING-1, [6](0006-behaviour-contract.md)).
 - **The hub is a React app; a game is a page of its own.** `public/<game>/index.html` is copied into the build unchanged and served at `/<game>/`. The hub links to it with a plain link, outside the router.
   - A game keeps its scripts and styles in its own page, so it can be changed, replaced or removed without touching the hub or another game.
+  - Two things are shared, because every copy has to stay the same: the theme (`public/theme.js`), and how stats are drawn and results shared (`public/results.js` and `public/results.css`). A change to either changes every game that loads it.
   - Vite's dev server gets a small plugin to serve those folders the way Cloudflare does.
 - **`src/games.json` lists the games**, and the hub, the sitemap and the smoke test all read it. Its order is the order the games were added, which is what the hub's Latest sort uses. A game with `live: false` shows as "Coming soon". A test fails if `live` and the pages in `public/` disagree.
 - **Design tokens** are in `src/tokens.css`. Each game inlines its own copy and overrides only its field and accent colours. The hub repeats those colours on the game's card.
