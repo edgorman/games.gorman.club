@@ -147,3 +147,93 @@ Then(/^the bot (plays|lets the player go next|hurries|waits for the player)$/, (
   const paces: Record<string, string> = { plays: 'play', 'lets the player go next': 'linger', hurries: 'hurry', 'waits for the player': 'wait' }
   expect(world.pace).toBe(paces[does])
 })
+
+const december = (day: string | number) => `2026-12-${String(day).trim().padStart(2, '0')}`
+const loadRecord = () => {
+  window.eval(readFileSync('public/solitaire/record.js', 'utf8'))
+  return window.eval('Record')
+}
+const played = (game: object) => ({ draw: 1, seconds: 200, moves: 120, counted: true, ...game })
+
+When(/^a player who won the daily deals of ([\d, ]+) December$/, (world, days: string) => {
+  world.rules = loadRecord()
+  world.record = world.rules.fresh()
+  for (const day of days.split(',').map(december)) {
+    world.rules.begin(world.record, played({ daily: day }))
+    world.rules.win(world.record, played({ daily: day }), 900, day)
+  }
+})
+
+When('they started the daily deal of {int} December without winning it', (world, day: number) => {
+  world.rules.begin(world.record, played({ daily: december(day) }))
+})
+
+When('they look at their statistics on {int} December', (world, day: number) => {
+  world.today = december(day)
+})
+
+When('they win the daily deal of {int} December as practice on {int} December', (world, day: number, today: number) => {
+  world.today = december(today)
+  world.rules.begin(world.record, played({ daily: december(day), practice: true }))
+  world.rules.win(world.record, played({ daily: december(day), practice: true }), 900, world.today)
+})
+
+Then('their daily streak is {int}', (world, streak: number) => {
+  expect(world.rules.daily(world.record, world.today).streak).toBe(streak)
+})
+
+Then('{int} December shows as won later', (world, day: number) => {
+  expect(world.record.days[december(day)].on).toBe(world.today)
+  expect(world.rules.onTime(world.record, december(day))).toBe(false)
+})
+
+When('a player with a solo winning streak of {int}', (world, streak: number) => {
+  world.rules = loadRecord()
+  world.record = world.rules.fresh()
+  Object.assign(world.record.draw1, { played: streak, won: streak, streak, top: streak })
+  world.before = streak
+})
+
+When('they start a deal, restart it and win it', (world) => {
+  world.rules.begin(world.record, played({}))
+  const again = world.rules.restarted(played({}), false)
+  if (!again.counted) world.rules.begin(world.record, again)
+  world.rules.win(world.record, again, 900, december(12))
+})
+
+When('they win a deal and then win the same deal again', (world) => {
+  world.rules.begin(world.record, played({}))
+  world.rules.win(world.record, played({}), 900, december(12))
+  const again = world.rules.restarted(played({}), true)
+  if (!again.counted) world.rules.begin(world.record, again)
+  world.rules.win(world.record, again, 900, december(12))
+})
+
+When('they start a deal and swap it for a new one', (world) => {
+  world.rules.begin(world.record, played({}))
+  world.rules.abandon(world.record, played({}))
+})
+
+Then('their solo winning streak is {int}', (world, streak: number) => {
+  expect(world.record.draw1.streak).toBe(streak)
+})
+
+Then('{int} more solo game counts as played', (world, more: number) => {
+  expect(world.record.draw1.played).toBe(world.before + more)
+})
+
+When('a player with no games played', (world) => {
+  world.rules = loadRecord()
+  world.record = world.rules.fresh()
+})
+
+When(/^they win a (Daily|Draw 1|Draw 3) game$/, (world, kind: string) => {
+  const game = played(kind === 'Daily' ? { daily: december(12) } : { draw: Number(kind.slice(-1)) })
+  world.rules.begin(world.record, game)
+  world.rules.win(world.record, game, 900, december(12))
+})
+
+Then(/^only their (Daily|Draw 1|Draw 3) statistics show a win$/, (world, kind: string) => {
+  const wins = { Daily: world.rules.daily(world.record, december(12)).won, 'Draw 1': world.record.draw1.won, 'Draw 3': world.record.draw3.won }
+  expect(wins).toEqual({ Daily: 0, 'Draw 1': 0, 'Draw 3': 0, [kind]: 1 })
+})
