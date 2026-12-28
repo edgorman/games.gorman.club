@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.2.0](https://github.com/edgorman/games.gorman.club/compare/v1.1.0...v1.2.0) (2026-12-28)
+
+
+### Features
+
+* add a relay for playing across devices, with a staging-only demo ([#29](https://github.com/edgorman/games.gorman.club/issues/29)) ([0acc503](https://github.com/edgorman/games.gorman.club/commit/0acc5032d01aea171c254de5cc7f6e78ce070bd6))
+* **frontend:** add shot shapes, a golf cart, speed runs and replays to Daily Golf ([#28](https://github.com/edgorman/games.gorman.club/issues/28)) ([dbf53a7](https://github.com/edgorman/games.gorman.club/commit/dbf53a7717842ac1d700d0d93b711ae5f927235b))
+* let the host open a room, and any device show it ([#31](https://github.com/edgorman/games.gorman.club/issues/31)) ([0fe2129](https://github.com/edgorman/games.gorman.club/commit/0fe21298e4cf91af8dfa2403631cc0e9058cf5a6))
+
+
+### Bug Fixes
+
+* **frontend:** make the flag red on the Daily Golf card ([#32](https://github.com/edgorman/games.gorman.club/issues/32)) ([5e6985a](https://github.com/edgorman/games.gorman.club/commit/5e6985a4f2a886e03cff9bdf2f9a40054269225e))
+
+
+### Build System
+
+* **deps:** update dependency wrangler to v4.176.1 ([#33](https://github.com/edgorman/games.gorman.club/issues/33)) ([b6989b0](https://github.com/edgorman/games.gorman.club/commit/b6989b0909f736ee826fd13225f56b559ea420e7))
+
 ## [1.1.0](https://github.com/edgorman/games.gorman.club/compare/v1.0.0...v1.1.0) (2026-12-28)
 
 
