@@ -218,6 +218,21 @@ a.game-card:hover {
   --accent: #ff5c9d;
   --on-accent: #2b0014;
 }
+.game-letter-rip {
+  --field: light-dark(#2f4df0, #141d63);
+  --accent: #c6f135;
+  --on-accent: #17200a;
+}
+.game-crossword {
+  --field: light-dark(#2b49d6, #1c2f9c);
+  --accent: #d6f24a;
+  --on-accent: #161c04;
+}
+.game-sudoku {
+  --field: light-dark(#5d3a8e, #2f1b50);
+  --accent: #ffa64d;
+  --on-accent: #2a1300;
+}
 .game-tetris {
   --field: light-dark(#4a515f, #2b303a);
   --accent: #ff5470;

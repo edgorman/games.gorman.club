@@ -6,7 +6,7 @@ export interface RuntimeConfig {
   githubRepo?: string
 }
 
-export const DEFAULT_SITE_NAME = 'Gorman Games Club'
+export const DEFAULT_SITE_NAME = 'Gorman Club Games'
 
 function nonEmpty(value: unknown): string | undefined {
   return typeof value === 'string' && value ? value : undefined

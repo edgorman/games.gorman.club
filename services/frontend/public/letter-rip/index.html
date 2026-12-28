@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Letter Rip</title>
+<meta name="description" content="Find the daily five-letter word in six guesses.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* the in-page toggle wins over the viewer's theme */
+:root[data-look=light]{color-scheme:light}
+:root[data-look=dark]{color-scheme:dark}
+
+/* ---- shared stats and share box (results.js) ---- */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
+.nums b{display:block;font:800 28px/1.1 var(--font-display)}
+.bars{display:grid;gap:5px;width:100%}
+.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
+.bars .on i{background:var(--accent);color:var(--on-accent)}
+.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+
+/* ---- Letter Rip ---- */
+:root{--field:light-dark(#2f4df0,#141d63);--on-field:#ffffff;--field-soft:light-dark(#e3e8ff,#bcc6ff);--field-deep:light-dark(#1c34b8,#0a1040);
+ --slot:light-dark(#8fa1ff,#4354b8);--paper:light-dark(#ffffff,#f1f3ff);--paper-ink:#111a56;--paper-edge:light-dark(#aebbff,#97a3e0);
+ --accent:#c6f135;--on-accent:#17200a;--accent-edge:#83a80d;--near:#ff9ad1;--near-edge:#c25592;
+ --key:light-dark(#ffffff,#3b4bb5);--key-ink:light-dark(#111a56,#ffffff);--key-edge:light-dark(#a9b6fb,#222e85)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--field);color:var(--on-field);font:400 16px/1.45 var(--font-body);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.num{font-family:var(--font-display);font-weight:800;line-height:1.08}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--on-field);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border:0;border-radius:var(--r-m);font-weight:700;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,currentColor 14%,transparent);transition:transform .1s}
+.btn:active{transform:translateY(2px) scale(.98)}
+.btn.go{background:var(--accent);color:var(--on-accent);box-shadow:0 3px 0 var(--accent-edge)}
+.btn.go:active{box-shadow:0 1px 0 var(--accent-edge)}
+
+header.bar{display:flex;align-items:center;gap:2px;min-height:54px;padding:4px 8px}
+header.bar h1{font-size:24px;flex:1;white-space:nowrap}
+header.bar button,#hub{min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-m);background:none;color:inherit;display:grid;place-items:center;text-decoration:none;font-weight:700}
+header.bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){header.bar button:hover,#hub:hover{background:#ffffff22}}
+
+main{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;padding:0 8px max(10px,env(safe-area-inset-bottom))}
+#side{display:none}
+#play{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;min-height:0;width:100%;max-width:540px;margin:0 auto}
+#top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px}
+#when{color:var(--field-soft);font-weight:500;font-size:15px;line-height:1.25}
+.seg{display:flex;padding:3px;border-radius:var(--r-m);background:var(--field-deep)}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:11px;background:none;font-weight:700;color:var(--field-soft)}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--paper-ink)}
+
+/* board: tiles scale to whichever side runs out first */
+#well{container-type:size;display:grid;place-items:center;position:relative}
+#board{--s:min(calc((100cqw - 44px)/5),calc((100cqh - 38px)/6),74px);display:grid;gap:7px}
+.r{display:grid;grid-template-columns:repeat(5,var(--s));gap:7px}
+.t{width:var(--s);height:var(--s);display:grid;place-items:center;font:800 calc(var(--s)*.58)/1 var(--font-display);text-transform:uppercase;border-radius:calc(var(--s)*.14);box-shadow:inset 0 0 0 2px var(--slot);color:var(--on-field)}
+.t.at{box-shadow:inset 0 0 0 3px var(--on-field)}
+.t.fill{background:var(--paper);color:var(--paper-ink);box-shadow:0 calc(var(--s)*.06) 0 var(--paper-edge)}
+.t.fill.at{box-shadow:0 0 0 3px var(--field),0 0 0 6px var(--accent)}
+.r.live .t{cursor:pointer}
+.t.exact{background:var(--accent);color:var(--on-accent);box-shadow:0 calc(var(--s)*.06) 0 var(--accent-edge)}
+.t.near{background:var(--near);color:#3a0522;border-radius:50%;box-shadow:0 calc(var(--s)*.06) 0 var(--near-edge)}
+.t.miss{background:var(--field-deep);color:var(--field-soft);box-shadow:none}
+#toast{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:3;width:max-content;max-width:94%;padding:10px 16px;border-radius:var(--r-m);background:var(--paper);color:var(--paper-ink);font-weight:700;text-align:center;box-shadow:0 6px 24px #0006;pointer-events:none}
+
+#toast.low{top:auto;bottom:10px}   /* stay off the clues already on the board */
+#dock{display:grid}
+#dock>*{grid-area:1/1}
+#kb{display:grid;gap:8px;touch-action:none}
+#kb.off{visibility:hidden}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:10 1 0;height:clamp(40px,7.4dvh,60px);border:0;padding:0;border-radius:10px;background:var(--key);color:var(--key-ink);box-shadow:0 4px 0 var(--key-edge);font:700 20px/1 var(--font-display);text-transform:uppercase;display:grid;place-items:center;touch-action:none;transition:transform .11s cubic-bezier(.2,.8,.3,1.6),box-shadow .11s,background .18s,border-radius .25s,color .18s}
+.kr.mid{padding:0 5%}
+.k.wide{flex-grow:15.8;font-size:16px;text-transform:none}
+.k svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.k.exact{background:var(--accent);color:var(--on-accent);box-shadow:0 4px 0 var(--accent-edge)}
+.k.near{background:var(--near);color:#3a0522;border-radius:22px;box-shadow:0 4px 0 var(--near-edge)}
+/* a used-up letter stays pushed in */
+.k.miss{background:var(--field-deep);color:light-dark(#b4c1ff,#8794dd);box-shadow:none;transform:translateY(3px)}
+.k.ready{background:var(--accent);color:var(--on-accent);box-shadow:0 4px 0 var(--accent-edge)}
+.k.down{transform:translateY(4px) scale(.96);box-shadow:0 0 0 #0000;filter:brightness(.9);transition-duration:.03s}
+
+#end{align-self:center;display:grid;gap:12px;justify-items:center;text-align:center;padding:4px 6px}
+#end h2{font-size:clamp(26px,7vw,34px)}
+#end p{color:var(--field-soft);font-weight:500}
+#end .row,.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#ans{display:flex;gap:5px}
+#ans .t{--s:42px}
+
+#scraps{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+
+/* tear-off calendar */
+.pad{position:relative;width:100%;aspect-ratio:1/1.12}
+.sheet{position:absolute;inset:0;background:var(--paper);color:var(--paper-ink);border-radius:10px 10px 4px 4px;padding:44px 14px 14px;display:grid;justify-items:center;align-content:space-between;text-align:center;box-shadow:0 7px 0 -2px var(--paper-edge),0 13px 0 -5px var(--slot);font-weight:700;font-size:17px}
+.sheet::before{content:"";position:absolute;inset:0 0 auto;height:30px;border-radius:10px 10px 0 0;background:radial-gradient(circle at 50% 50%,var(--field) 0 6px,#0000 6.5px) 0 0/36px 30px,var(--accent)}
+.sheet .num{font-size:clamp(84px,11vw,136px);line-height:.86;letter-spacing:-.04em}
+.sheet.under .num{font-size:clamp(64px,8vw,96px)}
+#sheet{transform-origin:8% 0}
+
+@media(min-width:700px) and (min-height:521px){
+ main{grid-template-columns:clamp(210px,28vw,320px) minmax(0,540px);justify-content:center;gap:clamp(20px,5vw,76px);padding:4px 20px 22px}
+ #side{display:grid;gap:30px;align-content:center}
+ #play{margin:0}
+}
+/* phone on its side: board left, keys right */
+@media(max-height:520px) and (min-width:560px){
+ #play{max-width:980px;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px}
+ #well{grid-area:1/1/3/2}#top{grid-area:1/2}#dock{grid-area:2/2;align-self:center}
+ .k{height:clamp(40px,14dvh,56px)}
+}
+
+.bars{margin-top:14px}#sideStats p,#dlgStats p{margin-top:12px;font-size:15px}#sideStats p{color:var(--field-soft)}
+dialog{border:0;border-radius:var(--r-l);padding:0;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0008;--bar:var(--surface-2);--bar-ink:var(--ink);overscroll-behavior:contain}
+dialog::backdrop{background:#060a2bb0}
+dialog[open]{animation:rise .22s cubic-bezier(.2,.8,.3,1)}
+dialog :focus-visible{outline-color:var(--ink)}
+.in{padding:22px;display:grid;gap:16px}
+.in h2{font-size:28px}.in h3{font-size:19px;margin-bottom:6px}
+.eg{display:grid;grid-template-columns:48px 1fr;gap:10px 14px;align-items:center}
+.eg .t{--s:44px}
+.eg .t.miss{background:#141d63;color:#bcc6ff}
+.set{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+.set input{width:24px;height:24px;flex:none;accent-color:#2f4df0}
+.set small{display:block;color:var(--muted);font-size:14px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px}
+@media(hover:none){#short{display:none}}
+kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface);white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes rise{from{transform:translateY(18px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a id="hub" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>Letter Rip</h1>
+  <button id="bStats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button>
+  <button id="bSound"></button>
+  <button id="bLook"></button>
+  <button id="bHelp" aria-label="How to play and settings" title="How to play and settings (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.3 2.5c-1 .6-1.5 1.1-1.5 2.2M12 17.2v.1"/></svg></button>
+</header>
+<main>
+  <aside id="side" aria-label="Today">
+    <div class="pad">
+      <div class="sheet under" aria-hidden="true"><span id="uTop"></span><span class="num" id="uNum"></span><span id="uSub"></span></div>
+      <div class="sheet" id="sheet"><span id="cDay"></span><span class="num" id="cNum"></span><span id="cMon"></span></div>
+    </div>
+    <div id="sideStats"></div>
+  </aside>
+  <section id="play" aria-label="Word game">
+    <div id="top"><p id="when"></p>
+      <div class="seg" role="group" aria-label="Which word"><button id="mDaily">Daily</button><button id="mPractice">Practice</button></div></div>
+    <div id="well"><div id="board" role="group" aria-label="Your guesses"></div><div id="toast" hidden></div></div>
+    <div id="dock">
+      <div id="kb" role="group" aria-label="Keyboard"></div>
+      <div id="end" hidden><h2 id="eHead"></h2><div id="ans" hidden></div><p id="eSub"></p>
+        <div class="row"><button class="btn go" id="eCopy">Copy result</button><button class="btn" id="eNext">Practice</button></div></div>
+    </div>
+  </section>
+</main>
+<p id="say" class="sr" role="status"></p>
+<canvas id="scraps" hidden aria-hidden="true"></canvas>
+
+<dialog id="dHelp" aria-labelledby="hH"><div class="in">
+  <h2 id="hH">How to play</h2>
+  <p>Find the five-letter word in six guesses. There is a new daily word at midnight, and practice words whenever you like. Spellings are British.</p>
+  <div class="eg">
+    <span class="t exact">R</span><span>A square means right letter, right place.</span>
+    <span class="t near">I</span><span>A circle means it is in the word, but somewhere else.</span>
+    <span class="t miss">P</span><span>A dark tile means there are no more of that letter.</span>
+  </div>
+  <p>Tap any letter in your current row to change just that one. Hold delete to clear the row.</p>
+  <div><h3>Settings</h3>
+    <label class="set"><input type="checkbox" id="sHard"><span>Hard mode<small id="hardNote">Every clue you find must be used in later guesses.</small></span></label>
+    <label class="set" id="buzzRow"><input type="checkbox" id="sBuzz"><span>Vibration</span></label></div>
+  <div id="short"><h3>Shortcuts</h3><div class="keys">
+    <span><kbd>←</kbd> <kbd>→</kbd></span><span>Move along the row</span>
+    <span><kbd>Alt</kbd> + <kbd>M</kbd></span><span>Sound on or off</span>
+    <span><kbd>Alt</kbd> + <kbd>L</kbd></span><span>Light or dark</span>
+    <span><kbd>?</kbd></span><span>This help</span></div></div>
+  <button class="btn go" data-close>Play</button>
+</div></dialog>
+<dialog id="dStats" aria-labelledby="hS"><div class="in"><h2 id="hS">Your daily stats</h2><div id="dlgStats"></div><button class="btn go" data-close>Close</button></div></dialog>
+<script>
+const DAILY = 'heardrelictitandroopbunchfreakspiterunnyswingtrialvotersnoreblankfaithensuewhichplushdepotglovealterburstnovelstraycruelfrontpaperflowninputglareouncesleetstacksassyalignhuskyzestyjiffyenacthavensaunavalveenvoyclickexertstillsharpscrapsplatnewerglazeguildtalonshakyfurrymintyexultwearyblockbladeoasisfruitplacebriskwomancigarhousebadgebanjoflankresetcivicnuttyprideeaglealongroutegustyunifystuffsquataromawatergriefstairfilmyidealfunkyslantmayorskirtshineshiftflaretradechiefspicekoalamathscommacounthyenaanklequalmvitalroverpandabaconsilkyuttermossyiratestiffguessdailygenrehingeblowngravebreedrustylegalusagegrillbudgecluckthosesnowyhumidtrunkbuiltgrainfeverwagersoggyglideemptypecanstonylaughniecetipsypaneltoothboastluckyshearlinerpoppycrestgroupmanordinersevenmarrygauzejewelspadeshookgleamslimescoldpunchplantprintbuddyhauntclampdiverrobotworthrebelbasinlobbycurvepushyhoteldresswouldhairyboundlatertangybraidquotethighminersaintannoyslidepowersnuffshakecoastblanddiscodebutmuralvinyldodgedoubtsweatalarminletgaugefriskscrewdanceyieldcurlysnareroughmatchcloneheavyradarpennytruthgreengorgeforgocreekawardlaserglintspikechalkmooseagiledaunttowergreedrenewchimesheerfriargrovesteerdelayalivescentgrouttrustgreatvaguephotobrookblinkyachtplunkshellguavawhalebricktonicknifeallowslackeraseemailacutemowerlunarsirenphoneboothhollyspinesnortdeltaorbityoungmaizeminorpriorrivalgrapegrandmarchtouchcheekbreaddrainridgereachgratebracetwicetrulyteaseslothwokensquidscrubstuckstallhencestalkthrowbruntsneakleafyfrillpatiohoundratiostrawenemysonicblendtempowrathsulkysightstriptricklorryevaderaisecraneplaitpupilwringshrugstoryrougelousyfocaldranksmellbreaktotaldefersuitestudysteelflourforgeshelfcleancrasheruptfrocktuliptiaraadoptcedarloyalpatchskimpcoloncroakscarfnotchgnomecaperambersticklungeteachsmartamazeflaskshareleveltowelimagesnarlchantarmedreactozoneberrychampfrothquackviperwagonfluffurbanlayerforumdroolgrindjuicybriefblastcrateroyalphasewidowrecaphurryunduenastyserumripenstomppetalflamerodeoinertdruidarenatreadfairyreadydrownbulgenoblehatchviralwittystorkstockalikeavoidultratidalvividineptupperoutercrustshoneuncleudderfrauduntilvodkafrozebrokeshavecheckgroomarrowviolarainymelonswordpouchgreetjumpymangogizmoarisejellytenthcinchwreckperchclaimperkynannyadultthereclerkghostbrownvisorguiltquartdandygiantsquadkneelqueuenavelsorrybroadscampstageimplysugarsteepdraftfalsesurlyblessaliensneerbeingfungiswampshowncrampspicygleanperilzebrausherroachdairybasicwheelvoguechoreebonyspeakwhiskspendroomyenjoyflukekneadkneltsmokemouthwieldheistpickytwineswoopeagersoundsconegruffcoveramendfluidprongswornwaverstakenorthworsevoicecornyclockequipscoutpastasensecliffweirdfierygrimelyricsteamgiddyspaceseizecyclewristforcethankscaryprobedrinkgeckoleastknockbellywhirlbrushdecoycheatawaregroanvideotepidindexmummystampstrapwheatsuperproofyouthissuemodelpeaceloamyslushsteadresingaunthordefrankpartypixelcreakorderovaryshameeludeidiomstoneapartderbylightblissrazorulcerthirdheartmotorpanicwhiteflingvirusretroscenelumpylapelitchyconchthingprosesmokysoapybulkysmirktrainfamedwidthdreamalloysolidveganalertinnerunderwrotemirthdonorspokeshadywackymustytenorspinylattelimitrinsepureeangelflushevictnursedronepivotdozenclothwafercanalsternsporttitlegoosemercylilachedgeheronstatemoneyexaltsmeartimidstandwrongnudgechunkstuntsteakprovepansymicroninjamulcholivetoastrobinceasesadlyquickadmitchillniftycoralquakebeganjazzypasteleasestoutfirstcargobloomdreadstylewedgestaffboardboxersheetbadlybravoottersheeptorchrepaysaladgustotodayquiltcreamquestcabinpixieequaldittoatticbasilvowelalphavaluescarepearlhoarddelvebatonrhinopinchentertotemrifleafterknownangleslickprimeserveshredmuddyprismsleepstarkactortheftshockprowlspawnnerveriderfeastplaidnoisewindyerrorfullycocoascaleyearntigertwistproudquillwaltzstrutqueenfloorauditchessnicerreferglandlucidbatchchairsootyfaultremitsplitshallbakerspurtcourtsprigfunnypurseassetcrushcablestoremincevergeclownsleekgravyscalyshortaheadcachebuggyparkasalvecrowdivoryloftythrobuncutfinalverseskierclosecatchbalmyvistajollygraspmagicrightrockyguideharshfloodswarmmagmaglosswiserteethdowdygloomsixtylooseleverguardscaldlogicsincestaincovetsnoutaloofchartmouldfizzyswirlspoilskillblamedrakemousedevilrapidspentworldplazatasteneverduskyminuslankycheeralonebeastsalonquietunlitepochbluffdrawnshademeritstinkproxycrazycarvescopeflutepianooughtsleptsaucetweediglootokenwomenstoveelbowinferaloudstingtastykebabessaysparkspreegrowlthumbfrostclaspbenchthemequerysaltyscooporganbuilddrilloutdokiosklabelsnailblinddriedshapecomicmoralskunkrangesushicrookscorerelaxramenlatchaislegulchpuppyalbumcarryunitecivilsunnywhilecloakprankspookmarshmedaltraitsavvyplucksiegetimerexistsharkpolkastoodstareagreescantleavenightplumeravenshushroundradiohomerporchmetalblurttakenfleetdriftranchspillpettykhakilinenmetrewoodyaboveloverthinkchickjudgeflesheightquitecharmstungstaledizzymoistsurgesoupyfloraruralsyrupupsetdealtchaseclingmoundslopespeckquirkpizzagenieshinyvenuecrackhandytensemiserearthgoing';
+const PRACTICE = 'bringrhymeyeastpeachforaybrainmerrytaboodryermasonrelaybegintrawlcouchlagerstormslatehelloyummyclassquailmedianomaddecayflakecrepegrantswellguisethornonionhobbyfoundcheapsweeptrucejoustsolarprizecandywovenscalppreenlancespraysweargamermotelwhiffposerllamafloatpulseblackworstsouthvocalaboutstoopspoutdrollknacktrucktutorblushangermajormoviechainfreshtribefablecausebuyershawlbrideauntyfiendelopeboostflintsalsatracedenselearnlingopedalglobeslangflickshowycraftshorefocusentrythreeamblealtarliverextratrendpoachapplyfacetcrawloperabraveothercrudespoonditchbleakslinggrazeelderchoserousepleatchildwidenroguetheirpoisepainthoneytoughswoonfewerwhereexiledebitroosteveryclumpdwellicingfudgeworryearlybonusinboxturbopointscornjumboflashjauntnavalquashfieldbrandweighbeardlunchrivervaletplatecubicstoicdingywatchplanerigidcoachtauntironyskulkneedycurryhipponylonregaldepthlodgerotordrovepilotkayakalleypietystinthazelcometcobrarumbamergeapronrealmflairvaultsobervenomtoxicgladeshrubpaddyclashdeitybullyamplebluntmaybeunionbowelpausemotifopticskullfencetweakdingofortyfightbunnyplumpagainmountroastbrothvigilmistymadamstolestumppronecoughslimyriskyshiredonutwharfovertfaintcouldsillyframerehabsmockrulerlemondodgyshootgraftcanoechurnexcelmightsnakemimicspeedsnackownergracespareweaveoxidefrowneaselfrailtroutjokershovehappyvisitsmallsweetprawnbroomfancybagelcrispplainciderscofffinchunfitagentpressbossyfoggyelectbirchclovecreepunitytighthavocsievepastychokeeatengrumptunicpodgyscowlflocktraildustyrallywitchclearbluessweptbrakeawokewholeshardjointfliersaucyclimbrowdyexacttopazlargefussylocalhabitcarolbelowfarcethrewchoircryptgraphmonthhardyhumangruelmidsttrumptableappleknolltopicslumpdoughmixerspellmottoreplyhoistonsetdaisyshoutthickjuiceamusesixthgrassfiftyrepelthumpcloudblokepricemusicpoundketchgradeposselarvapleadusualsuedehoverargueslicegloryreignelitekarmaswiftferrytwirlmapleplumbwoundfuzzyoceanhorseanvilfibrenewlyledgedrivegourdsmashskatepiecevouchoccurrabbifetchgloatpokergruntstealeventlurchhitchwritefoyerfjordrerunheavewaxengrownaudiodrawlheftyvalidquotahastybirthstarthasteemberspearflungchorddigitsolvecrumbtangobeachdramacameldrapetracktyingpruneasidelowerdwarfgivenfoamystoolcrossawakecrownsmileglassnasalvillaguestawfulthiefblazefollypolarfriedwaistgougediarydecorplankrugbyscoursandytreatchesttardyshirtnoisypitch';
+// Most accepted guesses come from the word-list package (MIT, (c) Sindre Sorhus).
+const GUESSES = 'aahedaaliiaarghaartiabacaabaciabackabacsabaftabakaabampabandabaseabashabaskabateabayaabbasabbedabbesabbeyabbotabceeabeamabearabeleabetsabhorabideabiesabledablerablesabletablowabmhoabodeabohmaboilabomaaboonabordaboreabortaboutaboveabramabrayabrimabrinabrisabseyabsitabunaabuneabuseabutsabuzzabyesabysmabyssacaisacariaccasaccoyacerbacersacetaacharachedachesachooacidsacidyacingaciniackeeackeracmesacmicacnedacnesacockacoldacornacredacresacridactedactinactonactoracuteacylsadageadaptadawsadaysaddaxaddedadderaddioaddleadeemadeptadhanadieuadiosaditsadmanadmenadminadmitadmixadobeadoboadoptadoreadornadownadozeadradadredadsumadukiadultaduncadustadvewadytaadzedadzesaeciaaedesaegisaeonsaerieaerosaesirafaldafaraafarsafearaffixafireaflajafootaforeafoulafritafrosafteragainagamaagamiagapeagarsagastagateagaveagazeageneagentagersaggeraggieaggriaggroaggryaghasagilaagileagingagiosagismagistagitaagleeagletagleyaglooaglowaglusagmasagogeagoneagonsagonyagoodagoraagreeagriaagrinaguedaguesagunaagutiaheadaheapahentahighahindahingahintaholdahullahuruaidasaidedaideraidesaidoiaidosaieryaigasaightailedaimedaimeraineeaingaaioliairedairerairnsairthairtsaisleaitchaitusaiveraizleajivaajugaajwanakeesakelaakeneakingakitaakkasalaapalackalamoalandalanealangalansalantalapaalapsalarmalaryalatealaysalbasalbeealbumalcidalcosaldeaalderaldolaleckalecsalefsaleftalephalertalewsaleyealfasalgaealgalalgasalgidalginalgoralgumaliasalibialienalifsalignalikealinealistalivealiyaalkiealkosalkydalkylallayalleeallelalleyallisallodallotallowalloyallylalmahalmasalmehalmesalmudalmugalodsaloedaloesaloftalohaaloinalonealongaloofaloosaloudalowealphaaltaralteralthoaltosalulaalumsalurealwayamahsamainamassamateamautamazeambanamberambitambleambosambryamebaameeramendameneamensamentamiasamiceamiciamideamidoamidsamiesamigaamigoamineaminoaminsamirsamissamityamlasammanammonammosamniaamnicamnioamoksamoleamongamortamouramoveamowtampedampleamplyampulamritamuckamuseamylsananaanataanchoancleanconandroanearaneleanentangasangelangerangleangloangryangstanighanileanilsanimaanimeanimianionaniseankerankhsankleankusanlasannalannasannatannexannoyannulanoasanodeanoleanomyansaeantaeantarantasantedantesanticantisantraantreantsyanvilanyonaortaapaceapageapaidapartapaydapaysapeakapeekapersapertaperyapgaraphidaphisapianapingapiolapishapismapneaapodeapodsapoopaportappalappayappelappleapplyapproappuiappuyapresapronapsesapsisapsosaptedapteraptlyaquaeaquasarabaaraksarameararsarbasarborarcedarcosarcusardebardorardriareadareaearealarearareasarecaareddaredearefyareicarenaarenearepaarerearetearetsarettargalarganargilargleargolargonargotargueargusarhatariasarielarikiarilsariotarisearisharkedarledarlesarmedarmerarmetarmilarmorarnasarnutarobaarohaaroidaromaarosearpasarpenarraharrasarrayarretarrisarrowarsisarsonartalartelarticartisartsyaruhearumsarvalarvosarylsasanaascotascusasdicashedashenashesashetasideaskedaskeraskewaskoiaskosaspenasperaspicaspisasproassaiassamassayassetassezassotasterastirastunaswayaswimasylaatapsataxyatigiatiltatimyatlasatmanatmasatocsatokeatoksatollatomsatomyatoneatonyatopyatriaatripattapattaratticatuasaudadaudioauditaugeraughtauguraulasaulicauloiaulosaumilaunesauntsauntyauraeauralauraraurasaureiauresauricaurisaurumautosauxinavailavaleavantavastavelsavensaversavertavgasavianavineavionaviseavisoavizeavoidavowsavyzeawaitawakeawardawareawarnawashawatoawaveawaysawdlsaweelawetoawfulawingawmryawnedawnerawokeawolsaworkaxelsaxialaxileaxilsaxingaxiomaxionaxiteaxledaxlesaxmanaxmenaxoidaxoneaxonsayahsayelpaygreayinsayontayresayrieazansazideazidoazineazlonazoicazoleazonsazoteazothazukiazureazurnazuryazygyazymeazymsbaaedbaalsbabasbabelbabesbabkababoobabulbabusbaccabaccobaccybachabachsbacksbaconbaddybadgebadlybaelsbaffsbaffybaftsbagelbaggybaghsbagiebahtsbahusbahutbailsbairnbaithbaitsbaizabaizebajanbajrabajribajusbakedbakenbakerbakesbakrabalasbaldsbaldybaledbalerbalesbalksbalkyballybalmsbalmybaloobalsabaltibalunbalusbambibanakbanalbancobancsbandabandhbandsbandybanedbanesbangsbaniabanjobanksbannsbantsbantubantybanyabapusbarbebarbsbarbybarcabardebardobardsbardybaredbarerbaresbarfsbargebaricbarksbarkybarmsbarmybarnsbarnybaronbarpsbarrabarrebarrobarrybaryebasalbasanbasedbasenbaserbasesbashobasicbasijbasilbasinbasisbasksbasonbassebassibassobassybastabastebastibastobastsbatchbatedbatesbathebathsbatikbatonbattabattsbattubattybaudsbauksbaulkbaursbavinbawdsbawdybawlsbawnsbawrsbawtybayedbayesbaylebayoubaytsbazarbazoobeachbeadsbeadybeaksbeakybeamsbeamybeanobeansbeanybeardbearebearsbeastbeathbeatsbeatybeausbeautbeauxbebopbecapbeckebecksbedadbedelbedesbedewbedimbedyebeechbeedibeefsbeefybeepsbeersbeerybeetsbefitbefogbegadbeganbegarbegatbegembegetbeginbegotbegumbegunbeigebeigybeingbekahbelahbelarbelaybelchbeleebelgabeliebellebellsbellybelonbelowbeltsbemadbemasbemixbemudbenchbendsbendybenesbenetbengabenisbennebennibennybentobentsbentybepatberayberesberetbergsberkoberksbermebermsberobberryberthberylbesatbesawbeseebesesbesetbesitbesombesotbestibestsbetasbetedbetelbetesbethsbetidbetonbettabettybevelbeverbevorbevuebevvybewetbewigbezelbezesbezilbhaisbhajibhangbhelsbhootbhunabhutsbiachbialibialybibbsbiblebiccybicepbicesbiddybidedbiderbidesbidetbidisbidonbieldbiersbiffobiffsbiffybifidbigaebiggsbiggybighabightbiglybigosbigotbijoubikedbikerbikesbikiebilbobilbybiledbilesbilgebilgybilksbillsbillybimahbimasbimbobinalbindibindsbinerbinesbingebingobingsbingybinitbinksbintsbiogsbiomebiontbiotabipedbipodbirchbirdsbirksbirlebirlsbirosbirrsbirsebirsybirthbisesbisksbisombisonbiterbitesbitosbitoubitsybittebittsbittybiviabivvybizesbizzobizzyblabsblackbladebladsbladyblaerblaesblaffblagsblahsblainblameblamsblandblankblareblartblaseblashblastblateblatsblattblaudblawnblawsblaysblazebleakblearbleatblebsbleedbleepbleesblendblentblertblessblestbletsbleysblimpblimyblindblingbliniblinkblinsblinyblipsblissblistbliteblitsblitzblivebloatblobsblockblocsblogsblokeblondbloodblookbloombloopbloreblotsblownblowsblowyblubsbludebludybluedbluerbluesbluetblueybluffbluidblumeblunkbluntblurbblursblurtblushblypeboabsboaksboardboarsboartboastboatsbobacbobakbobasbobbybobolboccabocceboccibochebocksbodedbodesbodgebodhibodleboepsboetsboeufboffoboffsboganbogeyboggybogieboglebogusboheabohosboilsboingboinkboitebokedbokehbokesbokosbolarbolasboldsbolesbolixbollsbolosboltsbolusbomasbombebombobombsboncebondsbonedbonesboneybongobongsboniebonksbonnebonnybonusbonzabonzebooaibooayboobyboodybooedboofyboogyboohsbooksbookyboolsboomsboomyboongboonsboordboorsbooseboostboothbootsbootyboozeboozyborakboralborasboraxbordebordsboredboreeborelborerboresborgoboricborksbormsbornaborneboronbortsbortybortzbosiebosksboskybosombosonbossybosunbotasbotchbotelbotesbothybottebottsbottybougeboughbouksbouleboultboundbounsbourdbourgbournbousebousyboutsbovidbowatbowedbowelbowerbowesbowetbowiebowlsbownebowrsbowseboxedboxenboxerboxesboxtyboyarboyauboyedboyfsboygsboylaboyosboysybozosbraaibracebrachbrackbractbradsbraesbragsbraidbrailbrainbrakebraksbrakybramebrandbranebrankbransbrantbrashbrassbrastbratsbravabravebravibravobrawlbrawnbrawsbraxybraysbrazabrazebreadbreakbreambredebredsbreedbreembreerbreesbreidbreisbremebrensbrentbrerebrersbrevebrewsbreysbriarbribebrickbridebriefbrierbriesbrigsbrikibriksbrillbrimsbrinebringbrinkbrinsbrinybriosbrisebriskbrissbrithbritsbrittbrizebroadbrochbrockbrodsbroghbrogsbroilbrokebromebromobroncbrondbroodbrookbroolbroombroosbrosebrosybrothbrownbrowsbrughbruinbruitbrulebrumebrungbruntbrushbruskbrustbrutebrutsbuatsbuazebubalbubasbubbabubbybubusbuchubuckobucksbuckubudasbuddybudgebudisbudosbuffabuffebuffibuffobuffsbuffybufosbuftybuggybuglebuhlsbuhrsbuiksbuildbuiltbuistbukesbulbsbulgebulgybulksbulkybullabullsbullybulsebumbobumfsbumphbumpsbumpybunasbuncebunchbuncobundebundhbundsbundtbundubundybungsbungybuniabunjebunjybunkobunksbunnsbunnybuntsbuntybunyabuoysbuppyburanburasburbsburdsburetburghburgsburinburkaburkeburksburlsburlyburnsburntburooburpsburqaburroburrsburrybursaburseburstbusbybusedbusesbushybusksbuskybussubustibustsbutchbuteobutesbutlebuttebuttsbuttybututbutylbuxombuyerbuzzybwanabwazibydedbydesbykedbykesbylawbyresbyrlsbyssibytesbywaycaaedcabalcabascabbycabercabincablecabobcaboccabrecacaocacascachecackscackycacticaddycadeecadescadetcadgecadgycadiecadiscadrecaecacaesecafescaffscagedcagercagescageycagotcahowcaidscainscairdcairncajoncajuncakedcakescakeycalfscalidcalifcalixcalkscallacallscalmscalmycaloscalpacalpscalvecalyxcamancamascamelcameocamescamiscamoscampicampocampscampycamuscanalcandycanedcanehcanercanescangscanidcannacannscannycanoecanoncansocanstcantocantscantycapascapedcapercapescapexcaphscapizcaplecaponcaposcapotcapulcaputcarapcaratcarbocarbscarbycardicardscardycaredcarercarescaretcarexcargocarkscarlecarlscarnscarnycarobcarolcaromcaroncarpicarpscarrscarrycarsecartacartecartscarvecarvycasascascocasedcasescaskscaskycastecastscasuscatchcatercatescattycaudacaukscauldcaulkcaulscaumscaupscausacausecavascavedcavelcavercavescaviecavilcawedcawkscaxonceaseceazecebidcecalcecumcedarcededcedercedescedisceibaceiliceilscelebcellacellicellocellscelomceltscensecentocentscentuceorlcepescerciceredcerescergeceriacericcerneceroscertscertycessecestacesticetescetylcezvechacechackchacochadochadschafechaffchaftchainchairchaischalkchalschampchamschanachangchankchantchaoschapechapschaptcharachardcharecharkcharmcharrcharschartcharychasechasmchatschavechavschawkchawschayachayscheapcheatcheckcheekcheepcheerchefschekachelachelpchemocherechertchesschestchethchevychewschewychiaochiaschibschicachichchickchicochicschidechiefchielchikschildchilechilichillchimbchimechimochimpchinachinechinochinschipschirkchirlchirmchirochirpchirrchirtchiruchitschivechivschivychizzchockchocochocschodechogschoirchokechokochokycholacholicholochompchoofchookchoomchoonchopschordchorechosechotachottchoutchouxchowkchowschubschuckchufachuffchugschumpchumschunkchurlchurnchurrchusechutechylechymechyndcibolcidedcidercidescielscigarciggyciliacillscimarcimexcinchcinctcinescionscippicircacircscirescirlscirriciscocissycistscitalcitedcitercitescivescivetcivicciviecivilcivvyclachclackcladecladsclaesclagsclaimclameclampclamsclangclankclansclapsclaptclaroclartclaryclashclaspclassclastclatsclautclaveclaviclawsclayscleanclearcleatcleckcleekcleepclefscleftclegscleikclemsclepecleptclerkcleveclewsclickcliedcliescliffcliftclimbclimeclineclingclinkclintclipeclipscliptcloakcloamclockclodscloffclogsclokeclombclompcloneclonkclonscloopclootclopsclosecloteclothclotscloudclourclouscloutcloveclownclowscloyecloysclozeclubscluckcluedcluesclumpclungclunkclypecnidacoachcoactcoalacoalscoalycoaptcoarbcoastcoatecoaticoatscobbscobbycobiacoblecobracobzacocascoccicoccocockycocoacocoscodascodeccodedcodencodercodescodexcodoncoedscoffscogiecogoncoguecohabcohencohoecohogcohoscoifscoigncoilscoinscoirscoitscokedcokescolascolbycoldscoledcolescoleycoliccolincollscollycologcoloncolorcoltscolzacomaecomalcomascombecombicombocombscombycomercomescometcomfycomiccomixcommacommocommscommycompocompscomptcomtecomusconchcondoconedconesconeyconfscongacongecongoconiaconicconinconksconkyconneconnscontecontoconusconvocoochcooedcooeecooercooeycoofscookscookycoolscoolycoombcoomscoomycoopscooptcoostcootscoozecopalcopaycopedcopencopercopescoppycopracopsecopsycoralcoramcorbecorbycordscoredcorercorescoreycorgicoriacorkscorkycormscornicornocornscornucornycorpscorsecorsocoseccosedcosescosetcoseycosiecostacostecostscotancotedcotescothscottacottscouchcoudecoughcouldcountcoupecoupscourbcourdcourecourscourtcoutacouthcovedcovencovercovescovetcoveycovincowalcowancowedcowercowkscowlscowpscowrycoxaecoxalcoxedcoxescoxibcoyedcoyercoylycoypucozedcozencozescozeycoziecraalcrabscrackcraftcragscraiccraigcrakecramecrampcramscranecrankcranscrapecrapscrapycrarecrashcrasscratecravecrawlcrawscrayscrazecrazycreakcreamcredocredscreedcreekcreelcreepcreescremecremscrenacrepecrepscreptcrepycresscrestcrewecrewscriascribscrickcriedcriercriescrimecrimpcrimscrinecrioscripecrisecrispcrithcritscroakcrocicrockcrocscroftcrogscrombcromecronecronkcronycrookcroolcrooncropscrorecrosscrostcroupcroutcrowdcrowncrowscrozecruckcrudecrudscrudycruelcruescruetcruftcrumbcrumpcrunkcruorcruracrusecrushcrustcrusycruvecrwthcryptctenecubbycubebcubedcubercubescubiccubitcuddycuffocuffscuifscuingcuishcuitscukesculchculetculexcullscullyculmsculpaculticultscultycumeccumincundycuneicupelcupidcuppacuppycuratcurbscurchcurdscurdycuredcurercurescuretcurfscuriacuriecuriocurlicurlscurlycurnscurnycurrscurrycursecursicurstcurvecurvycuseccushycuskscuspscuspycussocusumcutchcutercutescuteycutiecutincutiscuttocuttycutupcuveecwtchcyanocyanscybercycadcycascyclecyclocydercylixcymaecymarcymascymescymolcyniccystscytescytonczarsdaalsdabbadacesdachadacksdadahdadasdaddydadosdaffsdaffydaggadaggydagosdahlsdaikodailydainedaintdairydaisydakerdaleddalesdalisdalledallydaltsdamandamardamesdammedamnsdampsdampydancedancydandydangsdaniodanksdannydantsdarafdarbsdarcydareddarerdaresdargadargsdaricdarisdarksdarkydarnsdarredartsdarzidashidashydataldateddaterdatesdatosdattodatumdaubedaubsdaubydaudsdaultdauntdaursdautsdavendavitdawahdawdsdaweddawendawksdawnsdawtsdayandaychdayntdazeddazerdazesdeadsdeairdealsdealtdeansdearedearndearsdearydeashdeathdeavedeawsdeawydebagdebardebbydebeldebesdebitdebtsdebuddebugdeburdebusdebutdebyedecaddecafdecaldecaydeckodecksdecordecosdecoydecrydedaldeedsdeedydeelydeemsdeensdeepsdeeredeersdeetsdeevedeevsdefatdeferdeffodefisdefogdegasdegumdegusdeicedeidsdeifydeigndeilsdeismdeistdeitydekeddekesdekkodelaydeleddelesdelfsdelftdelisdellsdellydelosdelphdeltadeltsdelvedemandemesdemicdemitdemobdemondemosdemptdemurdenardenaydenesdenetdenimdenisdensedentsdeoxydepotdepthderatderayderbyderedderesderigdermadermsdernsderosderroderryderthdervsdesexdeshidesksdessedeterdetoxdeucedevasdeveldevildevondevotdewandewardewaxdeweddexesdexiedhaksdhalsdhobidholedholldholsdhotidhowsdhutidiactdialsdianediarydiazodibbsdiceddicerdicesdiceydichtdickydicotdictadictsdictydiddydidiedidosdidstdiebsdienedietsdiffsdightdigitdikasdikeddikerdikesdikeydillidillsdillydimerdimesdimlydimpsdinardineddinerdinesdingedingodingsdingydinicdinkydinnadinosdintsdiodediolsdiotadippydipsodiramdirerdirgedirkedirksdirlsdirtsdirtydisasdiscidiscodiscsdishydisksdismeditalditasditchditedditesditsydittodittsdittyditzydivandivasdiveddiverdivesdivisdivnadivosdivotdivvydiwandixiedixitdiyasdizendizzydjinndjinsdoabsdoatsdobbydobiedobladobradobrodochtdocksdocosdoddydodgedodgydodosdoeksdoersdoestdoethdoffsdogesdogeydoggodoggydogiedogmadohyodoiltdoilydoingdoitsdojosdolcedolcidoleddolesdoliadollsdollydolmadolordolosdoltsdomaldomeddomesdomicdonahdonasdoneedonerdongadongsdonkodonnadonnedonnydonordonsydonutdoobsdoocedoodydooksdooledoolsdoolydoomsdoomydoonadoorndoorsdoozydopasdopeddoperdopesdopeydoraddorbadorbsdoreedoresdoricdorisdorksdorkydormsdormydorpsdorrsdorsadorsedortsdortydoseddosehdoserdosesdotaldoteddoterdotesdottydouardoubtdoucedoucsdoughdouksdouladoumadoumsdoupsdouradousedoutsdoveddovendoverdovesdoviedowardowdsdowdydoweddoweldowerdowiedowledowlsdowlydownadownsdownydowpsdowrydowsedowtsdoxiedoyendoylydozeddozendozerdozesdrabsdrackdracodraffdraftdragsdraildraindrakedramadramsdrankdrantdrapedrapsdratsdravedrawldrawndrawsdraysdreaddreamdreardreckdreeddreesdregsdreksdrentdreredressdrestdreysdribsdricedrieddrierdriesdriftdrilldrilydrinkdripsdriptdrivedroiddroildroitdroledrolldromedronedronydroobdroogdrookdrooldroopdropsdroptdrossdroukdrovedrowndrowsdrubsdrugsdruiddrumsdrunkdrupedrusedrusydruxydryaddryerdrylydsobodsomoduadsdualsduansduarsdubboducalducatducesduchyducksduckyductsduddydudeddudesduelsduetsduettduffsdufusduingduitsdukasdukeddukesdukkadulesduliadullsdullydulsedumasdumbodumbsdumkadumkydummydumpsdumpydunamduncedunchdunesdungsdungydunksdunnodunnydunshduntsduomiduomodupedduperdupesdupleduplyduppyduraldurasduredduresdurgydurnsdurocdurosduroydurradurrsdurrydurstdurumdurzidusksduskydustsdustydutchduvetduxesdwaaldwaledwalmdwamsdwangdwarfdwaumdweebdwelldweltdwiledwinedyadsdyersdyingdykondyneldynesdzhoseagereagleeagreealeseanedeardsearedearlsearlyearnsearsteartheasedeaseleasereaseseasleeastseateneatereatheeavedeavesebbedebbetebonsebonyebookecadsechedechesechoseclatecrusedemaedgededgeredgesedictedifyedileeditseduceeducteejiteerieeeveneevnseffedegadsegersegesteggareggedeggeregmasegretehingeidereidoseighteigneeikedeikoneildseiselejectekingekkaselainelandelanselateelbowelchieldereldinelectelegyelemielfedelfineliadelideelinteliteelmenelogeelogyeloinelopeelopselpeeelsineludeeluteelvanelverelvesemacsemailembarembayembedemberembogembowemboxembusemceeemeeremendemeryemeusemirsemitsemmasemmeremmetemmewemmysemojiemongemoteemoveemptsemptyemuleemureemydeemydsenactenarmenateendedenderendewendowendueenemaenemyenewsenfixeniacenjoyenlitenmewennogennuienokienolsenormenowsenrolensewenskyensueenterentiaentryenureenurnenvoienvoyenzymeorlseosinepactepeesephahephasephodephorepicsepochepodeepoptepoxyeprisequalequidequiperaseerbiaerecterevsergonergosergoterhusericaerickericseringernederneserodeeroseerrederrorerseseructerugoerupteruvservenervilescarescotesileeskareskeresnesessayessesesterestocestopestroetageetapeetatsetensethaletherethicethosethyletnasettinettleetudeetuisetweeetymaeughseukedeupadeuroseusolevadeevenseventeverteveryevetsevhoeevictevilseviteevoheevokeewersewestewhowewkedexactexaltexamsexcelexeatexecsexeemexemeexertexiesexileexineexingexistexitsexodeexonsexpatexpelexposextolextraexudeexulsexultexurbeyasseyerseyingeyotseyraseyreseyrieeyrirfabbyfablefacedfacerfacesfacetfaciafactsfaddyfadedfaderfadesfadgefadosfaenafaeryfaffsfaggyfaginfaiksfailsfainefainsfaintfairsfairyfaithfakedfakerfakesfakeyfakiefakirfalajfallsfalsefamedfamesfanalfancyfandsfanesfangafangofangsfanksfanonfanosfanumfaqirfaradfarcefarcifarcyfardsfaredfarerfaresfarlefarlsfarmsfarosfarsefartsfascifastifastsfatalfatedfatesfatlyfatsofattyfatwafaughfauldfaultfaunafaunsfaurdfautsfauvefavasfavelfaverfavesfavorfavusfawnsfawnyfaxedfaxesfayedfayerfaynefayrefazedfazesfealsfearefearsfeartfeasefeastfeatsfeazefechtfecitfecksfedexfeebsfeedsfeelsfeensfeersfeesefeezefehmefeignfeintfeistfelidfellafellsfellyfelonfeltsfeltyfemalfemesfemmefemmyfemurfencefendsfendyfenisfenksfennyfentsfeodsfeoffferalfererferesferiaferlyfermifermsfernsfernyferryfessefestafestsfestyfetalfetasfetchfetedfetesfetidfetorfettafettsfetusfetwafeuarfeudsfeuedfeverfewerfeyedfeyerfeylyfezesfezzyfiarsfiatsfiberfibrefibroficesfichefichuficinficosficusfidesfidgefidosfiefsfieldfiendfientfierefiersfieryfiestfifedfiferfifesfifthfiftyfightfigosfikedfikesfilarfilchfiledfilerfilesfiletfiliifillefillofillsfillyfilmifilmsfilmyfilosfilthfilumfinalfincafinchfindsfinedfinerfinesfinisfinksfinnyfinosfiordfiqhsfiquefiredfirerfiresfiriefirksfirmsfirnsfirryfirstfirthfiscsfishyfisksfistsfistyfitchfitlyfitnafittefittsfiverfivesfixedfixerfixesfixitfizzyfjeldfjordflabsflackflaffflagsflailflairflakeflaksflakyflameflammflamsflamyflankflansflapsflareflaryflashflaskflatsflavaflawnflawsflawyflaxyflaysfleamfleasfleckfleerfleesfleetflegsflemefleshflewsflexofleysflickflicsfliedflierfliesflimpflimsflingflintflipsflirsflirtfliskfliteflitsflittfloatflobsflockflocsfloesflogsflongfloodfloorflopsfloraflorsfloryfloshflossflotafloteflourfloutflownflowsflubsfluedfluesflueyflufffluidflukeflukyflumeflumpflungflunkfluorflurrflushfluteflutyfluytflybyflyerflypeflytefoalsfoamsfoamyfocalfocusfoehnfogeyfoggyfogiefoglefogoufohnsfoidsfoilsfoinsfoistfoldsfoleyfoliafolicfoliefoliofolksfolkyfollyfomesfondafondsfondufonlyfontsfoodsfoodyfoolsfootsfootyforamforayforbsforbyforcefordofordsforelforesforexforgeforgoforksforkyformeformsforteforthfortsfortyforumforzaforzefossafossefouatfoudsfouerfouetfoulefoulsfoundfountfoursfouthfoveafowlsfowthfoxedfoxesfoxiefoyerfoylefoynefrabsfrackfractfragsfrailfraimframefrancfrankfrapefrapsfrassfratefratifratsfraudfrausfraysfreakfreedfreerfreesfreetfreitfremdfrenafrerefreshfretsfriarfribsfriedfrierfriesfrigsfrillfrisefriskfristfrithfritsfrittfritzfrizefrizzfrockfroesfrogsfrondfronsfrontfrorefrornfroryfroshfrostfrothfrownfrowsfrowyfrozefrugsfruitfrumpfrushfrustfryerfubarfubbyfubsyfucusfuddyfudgefuelsfuerofuffsfuffyfugalfuggyfugiefugiofuglefuglyfuguefugusfujisfullsfullyfumedfumerfumesfumetfundifundsfundyfungifungofungsfunksfunkyfunnyfuralfuranfurcafurlsfurolfurorfurrsfurryfurthfurzefurzyfusedfuseefuselfusesfusilfussyfustsfustyfutonfuzedfuzeefuzesfuzilfuzzyfycesfykedfykesfylesfyrdsfyttegabbagabbygablegaddigadesgadgegadidgadisgadjegadjogadsogaffegaffsgagedgagergagesgaidsgailygainsgairsgaitagaitsgaittgajosgalahgalasgalaxgaleagalesgallsgallygalopgalutgalvogamasgamaygambagambegambogambsgamedgamergamesgameygamicgamingammagammegammygampsgamutganchgandyganefganevgangsganjaganofgantsgaolsgapedgapergapesgaposgappygarbegarbogarbsgardagarisgarnigarregarthgarumgasesgaspsgaspygassygastsgatedgatergatesgathsgatorgaucygaudsgaudygaugegaujegaultgaumsgaumygauntgaupsgaursgaussgauzegauzygavelgavotgawcygawdsgawksgawkygawpsgawsygayalgayergaylygazalgazargazedgazergazesgazongazoogealsgeansgearegearsgeatsgeburgeckogecksgeeksgeekygeepsgeesegeestgeistgeitsgeldsgeleegelidgellygeltsgemelgemmagemmygemotgenalgenasgenesgenetgenicgeniegeniigenipgennygenoagenomgenregenrogentsgentygenuagenusgeodegeoidgerahgerbegeresgerlegermsgermygernegessegessogestegestsgetasgetupgeumsgeyangeyerghastghatsghautghazigheesghestghostghoulghyllgiantgibedgibelgibergibesgibligibusgiddygiftsgigasgighegigotgiguegilasgildsgiletgillsgillygilpygiltsgimelgimmegimpsgimpygingegingsginksginnyginzogipongippogippygipsygirdsgirlsgirlygirnsgirongirosgirrsgirshgirthgirtsgismogismsgistsgitesgiustgivedgivengivergivesgizmoglacegladegladsgladyglaikglairglamsglandglansglareglaryglassglaumglaurglazeglazygleamgleanglebaglebeglebygledegledsgleedgleekgleesgleetgleisglensglentgleysglialgliasglibsglidegliffgliftglikeglimeglimsglintgliskglitsglitzgloamgloatglobeglobiglobsglobyglodegloggglomsgloomgloopglopsgloryglossglostgloutgloveglowsglozegluedgluergluesglueyglugsglumeglumsgluongluteglutsglyphgnarlgnarrgnarsgnashgnatsgnawngnawsgnomegnowsgoadsgoafsgoalsgoarygoatsgoatygobangobargobbigobbogobbygobisgobosgodetgodlygodsogoelsgoersgoestgoethgoetygofergoffsgoggagogosgoiergoinggojisgoldsgoldygolemgolesgolfsgollygolpegolpsgombogomergompagonadgonefgonergongsgoniagonifgonksgonnagonofgonysgonzogoobygoodsgoodygooeygoofsgoofygoogsgooksgookygooldgoolsgoolygoonsgoonygoopsgoopygoorsgoorygoosegoosygopakgopikgoralgorasgoredgoresgorgegorisgormsgormygorpsgorsegorsygoshtgossegothsgottagouchgougegouksgouragourdgoutsgoutygowangowdsgowfsgowksgowlsgownsgoxesgoyimgoylegraalgrabsgracegradegradsgraffgraftgrailgraingraipgramagramegrampgramsgranagrandgransgrantgrapegraphgrapygraspgrassgrategravegravsgravygraysgrazegreatgrebegrebogrecegreedgreekgreengreesgreetgregegregogreingrensgresegrevegrewsgreysgricegridegridsgriefgriffgriftgrigsgrikegrillgrimegrimygrindgrinsgriotgripegripsgriptgripygrisegristgrisygrithgritsgrizegroangroatgrodygrogsgroingroksgromagronegroofgroomgropegrossgroszgrotsgroufgroupgroutgrovegrowlgrowngrowsgrrlsgrrrlgrubsgruedgruelgruesgrufegruffgrumegrumpgrundgruntgrycegrydegrykegrypegryptguacoguanaguanoguansguardguarsguavagucksguckygudesguessguestguffsgugasguideguidsguildguileguiltguimpguiroguisegulaggulargulasgulchgulesguletgulfsgulfygullsgullygulphgulpsgulpygumbogummagummygumpsgundygungegungygunksgunkygunnyguppyguqingurgegurlsgurlygurnsgurrygurshgurusgushyguslaguslegusligussygustogustsgustygutsyguttaguttyguyedguyleguyotguysegwinegyalsgybedgybesgyeldgympsgynaegyniegynnygyozagyppogyppygypsygyralgyredgyresgyrongyrosgyrusgytesgyvedgyveshaafshaarshabithablehabushacekhackshadalhadedhadeshadjihadsthaemshaetshaffshafishafizhaftshaggshahashaickhaikahaikshaikuhailshailyhainshainthairshairyhaithhajeshajishajjihakamhakashakeahakeshakimhakushalalhaledhalerhaleshalfahalfshalidhallohallshalmahalmshalonhaloshalsehaltshalvahalvehamalhambahamedhameshammyhamzahanaphancehanchhandshandyhangihangshankshankyhansahansehantshaolehaomahapaxhaplyhappyhapusharamhardshardyharedharemharesharimharksharlsharmsharnsharosharpsharpyharryharshhartshashyhaskshaspshastahastehastyhatchhatedhaterhateshathahaudshaufshaughhauldhaulmhaulshaulthaunthausehautehavenhaverhaveshavochawedhawkshawmshawsehayedhayerhayeyhaylehazanhazedhazelhazerhazesheadsheadyhealdhealsheameheapsheapyheardhearehearsheartheastheathheatsheaveheavyhebenhebeshechtheckshederhedgehedgyheedsheedyheelsheezehefteheftsheftyheidsheighheilsheirsheisthejabhejraheledhelesheliohelixhellohellshelmsheloshelothelpshelvehemalhemeshemicheminhempshempyhencehendshengehennahennyhenryhentsheparherbsherbyherdsheresherlshermahermshernsheronherosherryhersehertzheryehespshestsheteshethsheuchheughheveahewedhewerhewghhexadhexedhexerhexeshexylheyedhianthickshidedhiderhideshiemshighshighthijabhijrahikedhikerhikeshikoihilarhilchhillohillshillyhiltshilumhilushimbohinauhindshingehingshinkyhinnyhintshioishiplyhippohippyhiredhireehirerhireshissyhistshitchhithehivedhiverhiveshizenhoaedhoagyhoardhoarshoaryhoasthobbyhoboshockshocushodadhodjahoershoganhogenhoggshoghshohedhoickhoikshoinghoisehoisthokashokedhokeshokeyhokishokkuhokumholdsholedholesholeyholkshollahollohollyholmsholonholtshomashomedhomerhomeshomeyhomiehommehomoshonanhondahondshonedhonerhoneshoneyhongihongshonkshonkyhonorhoochhoodshoodyhooeyhoofshookahookshookyhoolyhoonshoopshoordhoorshooshhootshootyhoovehopedhoperhopeshoppyhorahhoralhorashordehorishormehornshorsehorsthorsyhosedhoselhosenhoserhoseshoseyhostahostshotchhotelhotenhotlyhottyhouffhoufshoughhoundhourihourshousehoutshoveahovedhovelhovenhoverhoveshowbehowdyhoweshowffhowfshowkshowlshowrehowsohoxedhoxeshoyashoyedhoylehubbyhuckshudnahududhuershuffshuffyhugerhuggyhuhushuiashulashuleshulkshulkyhullohullshullyhumanhumashumfshumichumidhumorhumphhumpshumpyhumushunchhunkshunkyhuntshurdshurlshurlyhurrahurryhursthurtshushyhuskshuskyhusoshussyhutchhutiahuzzahuzzyhwylshydrahydrohyenahyenshyinghykeshylashyleghyleshylichymenhymnshyndehyoidhypedhyperhypeshyphahyphyhyposhyraxhysonhytheiambiiambsibrikicersichedichesichoriciericilyicingickerickleiconsictalicticictusidantidealideasideesidentidiomidiotidledidleridlesidolaidolsidyllidylsiftarigapoiggediglooiglusihramikansikatsikonsileacilealileumileusiliaciliadilialiliumillerillthimageimagoimamsimariimaumimbarimbedimbueimideimidoimidsimineiminoimmewimmitimmiximpedimpelimpisimplyimpotimshiimshyinaneinaptinarminboxinbyeincleincogincurincusincutindewindexindiaindieindolindowindriindueineptinerminertinferinfixinfosinfrainganingleingotinioninkedinkerinkleinlayinletinnedinnerinnitinorbinputinruninsetintelinterintilintisintraintroinulainureinurninustinvarinwitiodiciodidiodinioniciotasipponiradeirateiridsiringirkedirokoironeironsironyisbasishesisledislesisletisnaeisseiissueistleitchyitemsitheriviediviesivoryixiasixoraixtleizardizarsizzatjaapsjabotjacaljacksjackyjadedjadesjafasjaffajagasjagerjaggsjaggyjagirjagrajailsjakesjakeyjalapjalopjambejambojambsjambujamesjammyjamonjanesjannsjannyjantyjapanjapedjaperjapesjarksjarlsjarpsjartajaruljaseyjaspejaspsjatosjauksjauntjaupsjavasjaveljawanjawedjaxiejazzyjeansjeatsjebeljedisjeelsjeelyjeepsjeersjefesjeffsjehadjehusjelabjellojellsjellyjembejemmyjennyjeridjerksjerkyjerryjessejestsjesusjetesjetonjettyjeunejewedjeweljewiejhalajiaosjibbajibbsjibedjiberjibesjiffsjiffyjiggyjigotjihadjillsjiltsjimmyjimpyjingojinksjinnejinnijinnsjirdsjirgajirrejivedjiverjivesjiveyjnanajobedjobesjockojocksjodeljoeysjohnsjoinsjointjoistjokedjokerjokesjokeyjokoljoledjolesjollsjollyjoltsjoltyjomonjomosjonesjongsjontyjooksjoramjorumjotasjottyjotunjoualjougsjouksjoulejoursjoustjowarjowedjowlsjowlyjoyedjubasjubesjucosjudasjudgejudosjugaljugumjuicejuicyjujusjukedjukesjukusjulepjumarjumbojumbyjumpsjumpyjuncojunksjunkyjuntajuntojupesjuponjuraljuratjureljurorjustsjutesjuttyjuvesjuviekaamakababkabarkabobkachakackskadeskadiskafirkagoskaguskahalkaiakkaidskaieskaifskaikakaikskailskaimskaingkainskakaskakiskalamkaleskalifkaliskalpakamaskameskamikkamiskammekanaekanaskandykanehkaneskangakangskanjikantskanzukaonskapaskaphskapokkappakaputkaraskaratkarkskarmakarnskarookaroskarrikarstkarsykartskarzykashakasmekatalkataskatiskattikaughkaurikaurukaurykavalkavaskawaskawaukawedkayakkaylekayoskaziskazookbarskebabkebarkebobkeckskedgekedgykeechkeefskeekskeelskeemakeenokeenskeepskeetskeevekefirkehuakeirskelepkelimkellskellykelpskelpykeltskeltykembokembskempskemptkempykenafkenchkendokenoskentekentskepiskerbskerelkerfskerkykermakernekernskeroskerrykervekesarkestsketasketchketesketolkevelkevilkexeskeyedkhadikhafskhakikhanskhaphkhatskhayakhazikhedakhethkhetskhojakhorskhoumkhudskiaatkiangkibbekibbikibeikibeskiblakickskickykiddokiddykidelkidgekiefskierskievekievskightkikoikileykilimkillskilnskiloskilpskiltskiltykimbokinaskindakindskindykineskingskininkinkskinoskiorekioskkipeskippakippskirbykirkskirnskirrikisankissykistskitedkiterkiteskithekithskittykitulkivaskiwisklangklapsklettklickkliegkliksklongkloofklugeklutzknackknagsknapsknarlknarsknaurknaveknawekneadkneedkneelkneesknellkneltknifeknishknitskniveknobsknockknollknopsknospknotsknoutknoweknownknowsknubsknurlknurrknursknutskoalakoanskoapskobankoboskoelskoffskoftakogalkohaskohenkohlskoinekojiskokaskokerkokrakokumkolaskoloskombukonbukondokonkskookskookykoorikopekkophskopjekoppakoraikoraskoratkoreskormakoroskorunkoruskoseskotchkotoskotowkourakraalkrabskraftkraitkrangkranskranzkrautkreepkrengkrewekrillkronakronekroonkrubikrunkksarskudoskuduskudzukufiskugelkuiaskukrikukuskulakkulankulaskulfikumyskuriskurrekurtakuruskussokutaskutchkutiskutuskuzuskvasskvellkwelakyackkyakskyangkyarskyatskyboskydstkyleskyliekylinkylixkyloekyndekyndskypeskyriekyteskythelaarilabdalabellabislaborlabralacedlacerlaceslacetlaceylacksladedladenladerladesladlelaerslaevolaganlagerlaharlaichlaicslaidslaighlaikalaikslairdlairslairylaithlaitylakedlakerlakeslakhslakinlaksalaldylallslamaslambslambylamedlamerlameslamialammylampslanailanaslancelanchlandelandslaneslankslankylantslapellapinlapislapjelapselarchlardslardylareelareslargelargolarislarkslarkylarnslarumlarvalasedlaserlaseslassilassolassulastslatahlatchlatedlatenlaterlatexlathelathilathslathylatkelattelauanlauchlaudslaufslaughlaundlauralavaslavedlaverlaveslavralavvylawedlawerlawinlawkslawnslawnylaxerlaxeslaxlylayedlayerlayinlayuplazarlazedlazeslazoslazzilazzoleachleadsleadyleafsleafyleaksleakyleamsleansleantleanyleapsleaptlearelearnlearslearyleaseleashleastleatsleaveleavyleazelebenleccyledgeledgyledumleearleechleeksleepsleersleeryleeseleetsleezelefteleftsleftylegallegerlegesleggeleggylegitlehrslehualeirsleishlemanlemedlemellemeslemmalemonlemurlendsleneslengslenislenoslenselentilentoleoneleperlepidlepraleptaleredlereslerpslesboleseslestsletchletheletupleuchleucoleudsleughleveelevelleverleveslevinlevislewislexeslexislezeslezzalezzylianalianeliangliardliarsliartlibelliberlibralibrilichilichtlicitlickslidarlidosliefsliegelienslierslieuslieveliferlifesliftsliganligerliggelightlignelikedlikenlikerlikeslikinlilaclillslilosliltslimanlimaslimaxlimbalimbilimbolimbslimbylimedlimenlimeslimeylimitlimmalimnslimoslimpalimpslinaclinchlindslindylinedlinenlinerlineslineylingalingolingslingylininlinkslinkylinnslinnylinoslintslintylinumlinuxlionslipaslipidlipinliposlippyliraslirkslirotliskslislelispslistslitailitaslitedliterliteslithelitholithslitrelivedlivenliverliveslividlivorlivrellamallanoloachloadsloafsloamsloamyloansloastloathloavelobarlobbylobedlobesloboslobuslocallochslockslocoslocumlocuslodenlodeslodgeloessloftsloftyloganlogesloggylogialogiclogieloginlogoilogonlogoslohanloidsloinsloipeloirslokeslollslollylologlomaslomedlomeslonerlongalongelongsloobylooedlooeyloofaloofslooielooksloomsloonsloonyloopsloopyloordlooselootslopedloperlopesloppyloralloranlordslordylorelloresloriclorislorrylosedlosellosenloserloseslossylotahlotaslotesloticlotoslottelottolotuslouedloughlouielouisloumaloundlounsloupeloupslourelourslourylouselousyloutslovatlovedloverlovesloveylowanlowedlowerloweslowlylowndlownelownslowpslowrylowselowtsloxedloxesloyallozenluachluauslubedlubeslubraluceslucidlucksluckylucreludesludicludosluffaluffslugedlugerlugeslullsluluslumaslumenlummelummylumpslumpylunarlunaslunchluneslunetlungelungilungslunksluntslupinlupuslurchluredlurerlureslurexlurgilurgyluridlurkslurrylurveluserlushyluskslustslustylususlutealutedluterlutesluvvyluxeslweislyamslyardlyartlyaselycealyceelycralyinglymeslymphlynchlyneslyreslyriclysedlyseslysinlysislysollyssalytedlyteslythelyticlyttamaaedmaaremaarsmabesmacawmacedmacermacesmachemachimachomachsmacksmaclemaconmacromadammadgemadidmadlymadremaerlmafiamaficmagesmaggsmagicmagmamagotmagusmahoemahuamahwamaidsmaikomaiksmailemaillmailsmaimsmainsmairemairsmaisemaistmaizemajormakarmakermakesmakismakosmalammalarmalasmalaxmalesmalicmalikmalismallsmalmsmalmymaltsmaltymalvamalwamamasmambamambomameemameymamiemammamammymanasmanatmandimanedmanehmanesmanetmangamangemangomangsmangymaniamanicmanismankymanlymannamanormanosmansemantamantomantymanulmanusmapaumaplemaquimaraemarahmarasmarchmarcsmardymaresmargemargsmariamaridmarkamarksmarlemarlsmarlymarmsmaronmarormarrimarrymarsemarshmartsmarvymasasmasedmasermasesmashymasksmasonmassamassemassymastsmastymasusmataimatchmatedmatermatesmateymathsmatinmatlomattemattsmatzamatzomaubymaudsmaulsmaundmaurimautsmauvemavenmaviemavinmavismawedmawksmawkymawrsmaxedmaxesmaximmaxismayanmayasmaybemayedmayormayosmaystmazedmazermazesmazeymazutmbirameadsmealsmealymeanemeansmeantmeanymearemeasemeathmeatsmeatymebosmeccamecksmedalmediamedicmediimedlemeedsmeersmeetsmeffsmeinsmeintmeinymeithmekkamelasmelbameldsmeleemelicmelikmellsmelonmeltsmeltymemesmemosmenadmendsmenedmenesmengemengsmensamensemenshmentamentomenusmeousmeowsmerchmercsmercymerdemeredmerelmerermeresmergemerilmerismeritmerksmerlemerlsmerrymersemesalmesasmeselmesesmeshymesicmesnemesonmessymestometalmetedmetermetesmethomethsmeticmetifmetismetolmetremetromeusemevedmevesmewedmewlsmeyntmezesmezzemezzomhorrmiaoumiaowmiasmmiaulmicasmichemichtmicksmickymicosmicramicromiddymidgemidgymidismidstmiensmievemiffsmiffymiftymiggsmightmihasmihismikedmikesmikramilchmildsmilermilesmiliamilkomilksmilkymillemillsmilormilosmilpamiltsmiltymiltzmimedmimeomimermimesmimicmimsyminaeminarminasmincemincymindsminedminerminesmingemingsmingyminimminisminkeminksminnyminorminosmintsmintyminusmiredmiresmirexmirinmirksmirkymirlymirosmirthmirvsmirzamischmisdomisermisesmisgomisosmissamissymistsmistymitchmitermitesmitismitremittsmixedmixenmixermixesmixtemixupmizenmizzymnememoansmoatsmobbymobesmobeymobiemoblemochamochsmochymocksmodalmodelmodemmodermodesmodgemodiimodusmoersmoggymogulmohelmohrsmohuamohurmoilsmoiramoiremoistmoitsmojosmokesmokismokosmolalmolarmolasmoldsmoldymolesmollamollsmollymoltomoltsmomesmommamommymomusmonadmonalmonasmondemondomonermoneymongomongsmoniemonksmonosmontemonthmontymoobsmoochmoodsmoodymooedmooksmoolamoolimoolsmoolymoongmoonsmoonymoopsmoorsmoorymoosemootsmoovemopedmopermopesmopeymoppymopsymopusmoraemoralmorasmoratmoraymorelmoresmoriamornemornsmoronmorphmorramorromorsemortsmosedmosesmoseymosksmossomossymostemostsmotedmotelmotenmotesmotetmoteymothsmothymotifmotismotormottemottomottsmottymotusmotzamouchmouesmouldmoulsmoultmoundmountmoupsmournmousemoustmousymouthmovedmovermovesmoviemowasmowedmowermowramoxasmoxiemoyasmoylemoylsmozedmozesmozosmpretmuchomucicmucidmucinmucksmuckymucormucromucusmuddymudgemudirmudramuffsmuftimuggamuggsmuggymuhlymuidsmuilsmuirsmuistmujikmulchmulctmuledmulesmuleymulgamullamullsmulsemulshmummsmummymumpsmumsymumusmunchmungamungemungomungsmunismuntsmuntumuonsmuralmurasmuredmuresmurexmuridmurksmurkymurlsmurlymurramurremurrimurrsmurrymurtimurvamusarmuscamusedmusermusesmusetmushamushymusicmusitmusksmuskymusosmussemussymusthmustsmustymutchmutedmutermutesmutismutonmuttsmuxedmuxesmuzzymvulemyallmylarmynahmynasmyoidmyomamyopemyopsmyopymyrrhmysidmythimythsmythymyxosmzeesnaamsnaansnabesnabisnabksnablanabobnachenachonacrenadasnadirnaevenaevinaffsnagasnaggynagornahalnaiadnaifsnaiksnailsnairanairunaivenakednakernakfanalasnalednallanamednamernamesnammanamusnanasnancenancynandunannanannynanuanapasnapednapesnapoonappanappenappynarasnarconarcsnardsnaresnaricnarisnarksnarkynarrenasalnashinastynatalnatchnatesnatisnattynauchnauntnavalnavarnavelnavesnavewnavvynawabnazesnazirnazisneafenealsneapsnearsneathneatsnebeknebelnecksneddyneedsneedyneeldneeleneembneemsneepsneeseneezenegusneifsneighneistneivenelisnellynemasnemnsnemptnenesneonsnepernepitneralnerdsnerdynerkanerksnerolnertsnertznervenervynestsnetesnetopnettsnettyneuksneumeneumsnevelnevernevesnevusnewednewelnewernewienewlynewsynewtsnextsnexusngaionganangatingomangweenicadnicernichenichtnicksnicolnidalnidednidesnidornidusnieceniefsnievenifesniffsniffyniftynigernighsnightnihilnikabnikahnikaunillsnimbinimbsnimpsninesninjaninnyninonninthnipasnippyniqabnirlsnirlyniseinissenisusniternitesnitidnitonnitrenitronitrynittynivalnixednixernixesnixienizamnkosinoahsnobbynoblenoblynocksnodalnoddynodesnodusnoelsnoggsnohownoilsnoilynointnoirsnoisenoisynolesnollsnolosnomadnomasnomennomesnomicnomoinomosnonasnoncenonesnonetnongsnonisnonnynonylnoobsnooitnooksnookynoonsnoopsnoosenopalnorianorisnorksnormanormsnorthnosednosernosesnoseynotalnotchnotednoternotesnotumnouldnoulenoulsnounsnounynoupsnovaenovasnovelnovumnowaynowednowlsnowtsnowtynoxalnoxesnoyaunoyednoyesnubbynubianuchanuddynudernudgenudzhnuffsnugaenukednukesnullanullsnumbsnumennunnynurdsnurdynurlsnurrsnursenutsonutsynuttynyaffnyalanyingnylonnymphnyssaoakedoakenoakeroakumoaredoasesoasisoastsoatenoateroathsoavesobangobeahobeliobeseobeysobiasobiedobiitobitsobjetoboesoboleoboliobolsoccamoccuroceanocherochesochreochryockerocreaoctadoctaloctanoctasoctetoctyloculiodahsodalsodderoddlyodeonodeumodismodistodiumodorsodourodyleodylsofaysoffaloffedofferoffieoflagoftenofterogamsogeedogeesogginoghamogiveogledogleroglesogmicogresohiasohingohmicohoneoidiaoiledoileroinksointsojimeokapiokaysokehsokrasoktasoldenolderoldieoleicoleinolentoleosoleumoliosoliveollasollavollerollieologyolpaeolpesomasaomberombreombusomegaomensomersomitsomlahomovsomrahonceroncesoncetoncusonelyonersoneryoniononiumonkusonlayonnedonsetonticoobitoohedoomphoontsoopedoorieoosesootidoozedoozesopahsopalsopensopepeoperaopineopingopiumopposopsinoptedopteropticorachoracyoralsorangorantorateorbedorbitorcasorcinorderordosoreadorfesorganorgiaorgicorgueoribiorielorixaorlesorlonorlopormerornisorpinorrisorthoorvalorzososcaroshacosierosmicosmolossiaostiaotakuotaryotherottarotterottosoubitouchtouensoughtouijaoulksoumasounceoundyoupasoupedoupheouphsourieouseloustsoutbyoutdooutedouteroutgooutreoutroouzelouzosovalsovaryovateovelsovensoversovertovineovistovoidovoliovoloovuleowcheowingowledowlerowletownedownerowresowrieowsenoxbowoxersoxeyeoxideoxidsoxiesoximeoximsoxlipoxteroyersozekiozoneozziepaalspaanspacaspacedpacerpacespaceypachapackspacospactapactspaddypadispadlepadmapadrepadripaeanpaedopaeonpaganpagedpagerpagespaglepagodpagripaikspailspainspaintpairepairspaisapaisepakkapalaspalaypaleapaledpalerpalespaletpalkipallapallspallypalmspalmypalpipalpspalsypampapanaxpancepandapandspandypanedpanelpanespangapangspanicpanimpankopannepansypantopantspaolipaolopapalpapaspapawpaperpapespappipappyparaeparasparchpardipardspardyparedpareoparerparespareuparevpargepargoparisparkaparkiparksparkyparleparlyparolparpsparraparrsparryparsepartipartspartyparveparvopaseopasespashapashmpaspypassepastapastepastspastypatchpatedpatenpaterpatespathspatinpatiopatkapatlypatsypattepattypatuspauaspaulspausepavanpavedpavenpaverpavespavidpavinpavispawaspawawpawedpawerpawkspawkypawlspawnspaxespayedpayeepayerpayorpaysdpeacepeachpeagepeagspeakspeakypealspeanspearepearlpearspeartpeasepeatspeatypeavypeazepebaspecanpechspeckepeckspeckypedalpedespedropeecepeekspeelspeenspeeoypeepepeepspeerspeerypeevepeggypeghspeinspeisepeizepekanpekespekinpekoepelaspelespelfspellspelmapelonpeltapeltspenalpencependspendupenedpenespengopeniepenkspennapennepennipennypentspeonspeonypeplapepospeppyperaiperceperchperduperdypereaperesperilperisperksperkypermspernsperpsperryperseperstpertspervepervspervypeskypesospestopestspestypetalpetarpeterpetitpetrepetripettipettopettypeweepewitpeysephagephangpharepharmphasepheerphenepheonphesephialphloxphocaphonephonophonsphonyphotophotsphphtphutsphylaphylepianipianopianspibalpicalpicaspiccypickspickypicotpicrapiculpiecepiendpierspiertpietapietspietypiezopiggypightpigmypiingpikaspikaupikedpikerpikespikeypikispikulpilafpilaopilarpilaupilawpilchpileapiledpileipilerpilespilispillspilotpilowpilumpiluspimaspimpspinaspinchpinedpinespineypingopingspinkopinkspinkypinnapinnypinonpinotpintapintopintspinuppionspionypiouspioyepioyspipalpipaspipedpiperpipespipetpipispipitpippypipulpiquepiraipirlspirnspirogpiscopisespiskypisospistepitaspitchpithspithypitonpittapiumspivotpixelpixespixiepizedpizespizzaplaasplaceplackplageplaidplainplaitplaneplankplansplantplapsplashplasmplastplateplatsplatyplayaplaysplazapleadpleaspleatplebeplebsplenapleonpleshplewsplicapliedplierpliesplimsplingplinkploatplodsplongplonkplookplopsplotsplotzploukplowsployspluckpluespluffplugsplumbplumeplumpplumsplumyplunkplushplyerpoachpoakapoakepoboypockspockypodalpoddypodexpodgepodgypodiapoemspoepspoesypoetspogeypoggepogospoilupoindpointpoisepokalpokedpokerpokespokeypokiepolarpoledpolerpolespoleypoliopolispoljepolkapolkspollspollypolospoltspolyppolyspombepomespommypomospompsponceponcypondsponesponeypongapongopongspongyponkspontspontyponzupoochpoodspoohspoojapookapookspoolspoonspoopspooripoortpootspoovepoovypopespoppapoppypopsyporaeporalporchporedporerporesporgeporgyporksporkyportaportsportyposedposerposesposeyposhopositpossepostspotaepotchpotedpotespotinpotoopotsypottopottspottypouchpouffpoufspoukepoukspoulepoulppoultpoundpoupepouptpourspoutspoutypowanpowerpowinpowndpownspownypowrepoxedpoxespoyntpoyoupoysepozzypraampradsprahupramspranaprangprankpraosprasepratepratsprattpratyprausprawnprayspredypreedpreenpreespreifpremspremyprentpreonpreopprepspresapresepressprestpreveprexypreysprialpriceprickpricypridepriedpriefprierpriesprigsprillprimaprimeprimiprimoprimpprimsprimyprinkprintprionpriorpriseprismprissprivyprizeproasprobeprobsprodsproemprofsprogsproinprokeproleprollpromopromsproneprongpronkproofpropsproreproseprosoprossprostprosyprotoproudproulproveprowlprowsproxyproynprudeprunepruntprutapryerprysepsalmpseudpshawpsionpsoaepsoaipsoaspsorapsychpsyoppubcopubicpubispucanpucerpucespuckapuckspuddypudgepudgypudicpudorpudsypuduspuerspuffspuffypuggypugilpuhaspujahpujaspukaspukedpukerpukespukeypukkapukuspulaopulaspuledpulerpulespulikpulispulkapulkspullipullspulmopulpspulpypulsepuluspumaspumiepumpspunaspuncepunchpungapungspunjipunkapunkspunkypunnypuntopuntspuntypupaepupalpupaspupilpuppypupuspurdapuredpureepurerpurespurgepurinpurispurlspurpypurrspursepursypurtypusespushypusleputidputonputtiputtoputtsputtypuzelpyatspyetspygalpygmypyinspylonpynedpynespyoidpyotspyralpyranpyrespyrexpyricpyrospyxedpyxespyxiepyxispzazzqadisqaidsqanatqiblaqophsqormaquackquadsquaffquagsquailquairquaisquakequakyqualequalmquantquarequarkquartquashquasiquassquatequatsquaydquaysqubitqueanqueenqueerquellquemequenaquernqueryquestqueuequeynqueysquichquickquidsquietquiffquillquiltquinaquinequinoquinsquintquipoquipsquipuquirequirkquirtquistquitequitsquoadquodsquoifquoinquoitquollquonkquopsquotaquotequothqurshquyterabatrabbirabicrabidrabisracedracerracesracheracksraconradarradgeradiiradioradixradonraffsraftsragasragderagedrageeragerragesraggaraggsraggyragisragusrahedrahuiraiasraidsraiksrailerailsrainerainsrainyrairdraiseraitaraitsrajahrajasrajesrakedrakeerakerrakesrakiarakisrakusralesrallyralphramalrameeramenrametramieraminramisrammyrampsramusranasranceranchrandsrandyraneerangarangerangirangyranidranisrankeranksrantsrapherapidrapperaredrareerarerraresrarksrasedraserrasesraspsraspyrasserastaratalratanratasratchratedratelraterratesratharatherathsratioratooratosrattyratusraunsrauporavedravelravenraverravesravinrawerrawinrawlyrawnsraxedraxesrayahrayasrayedrayleraynerayonrazedrazeerazerrazesrazoorazorreachreactreaddreadsreadyreaksrealmrealorealsreamereamsreamyreansreapsrearmrearsreastreatareatereaverebarrebberebecrebelrebidrebitreboprebusrebutrebuyrecalrecapreccereccoreccyrecitrecksreconrectarectirectorecurrecutredanreddsreddyrededredesrediaredidredipredlyredonredosredoxredryredubreduxredyereechreedereedsreedyreefsreefyreeksreekyreelsreensreestreeverefedrefelreferrefforefitrefixreflyrefryregalregarregesreggoregieregmaregnaregosregurrehabrehemreifsreifyreignreikireiksreinkreinsreirdreistreiverejigrejonrekedrekesrekeyrelaxrelayreletrelicrelierelitremanremapremenremetremexremitremixrenalrenayrendsrenewreneyrengarenigreninrennerenterentsreoilrepayrepegrepelrepinreplareplyreposrepotreppsreproreranrerigrerunresatresawresayreseeresesresetresewresidresinresitresodresowrestorestsrestyretagretaxretchretemretiaretieretroretryreuserevelrevetrevierevuerewanrewaxrewedrewetrewinrewonrewthrexesrheasrhemerheumrhiesrhimerhinerhinorhodyrhombrhonerhumbrhymerhynerhytariadsrialsriantriataribasribbyribesricedricerricesriceyrichtricinricksriderridesridgeridgyrielsriemsrieveriferriffsriflerifteriftsriftyriggsrightrigidrigolrigorriledrilesrileyrillerillsrimaerimedrimerrimesrimusrindsrindyrinesringsrinksrinseriojariotsripedripenriperripesrippsrisenriserrisesrishirisksriskyrispsrisusritesrittsritzyrivalrivasrivedrivelrivenriverrivesrivetriyalrizasroachroadsroamsroansroarsroaryroastroaterobedrobesrobinroblerobotrocksrockyrodedrodeorodesrogerrogueroguyroilsroilyroinsroistrojakrojisrokedrokerrokesrolagrolesrolfsrollsromalromanromeorompsronderondoroneoronesroninronneronterontsroodsroofsroofyrooksrookyroomsroomyroonsroopsroopyroosarooseroostrootsrootyropedroperropesropeyroqueroralroresroricroridrorierortsrortyrosedrosesrosetroshirosinrositrostirostsrotalrotanrotasrotchrotedrotesrotisrotlsrotonrotorrotosrotterouenrouesrougeroughrouleroulsroumsroundroupsroupyrouseroustrouterouthroutsrovedrovenroverrovesrowanrowdyrowedrowelrowenrowerrowmerowndrowthrowtsroyalroyneroystrozetrozitruanarubairubbyrubelrubesrubinrublerubusrucherucksrudasruddsruddyruderrudesrudieruedaruersrufferuffsrugaerugalrugbyruggyruingruinsrukhsruledrulerrulesrumalrumbarumborumenrumesrumlyrummyrumorrumporumpsrumpyrunchrundsrunedrunesrungsrunicrunnyruntsruntyrupeerupiaruralrurpsrurusrusasrusesrushyrusksrusmarusserustsrustyruthsrutinruttyryalsrybatrykedrykesrymmeryndsryotsrypersaagssabalsabedsabersabessabhasabinsabirsablesabotsabrasabresackssacrasaddosadessadhesadhusadissadlysadossadzasafedsafersafessagassagersagessaggysagossagumsahebsahibsaicesaicksaicssaidssaigasailssaimssainesainssaintsairssaistsaithsajousakaisakersakessakiasakissaladsalalsalepsalessaletsalicsalixsallesallysalmisalolsalonsalopsalpasalpssalsasalsesaltosaltssaltysaluesalvesalvosamansamassambasambosameksamelsamensamessameysamfusammysampisampssandssandysanedsanersanessangasanghsangosangssankosansasantosantssaolasapansapidsaporsappysaransardssaredsareesargesargosarinsarissarkssarkysarodsarossarussasersasinsassesassysataisataysatedsatemsatessatinsatissatyrsaubasaucesauchsaucysaughsaulssaultsaunasauntsaurysautesautssavedsaversavessaveysavinsavorsavoysavvysawahsawedsawersaxessayedsayersayidsaynesayonsaystsazesscabsscadsscaffscagsscailscalascaldscalescallscalpscalyscampscamsscandscansscantscapascapescapiscarescarfscarpscarsscartscaryscathscatsscattscaudscaupscaurscawssceatscenascendscenescentschavschmoschulschwascionsclimscodyscoffscogsscoldsconescoogscoopscootscopascopescopsscorescornscotsscougscoupscourscoutscowlscowpscowsscrabscraescragscramscranscrapscratscrawscrayscreescrewscrimscripscrodscrogscrowscrubscrumscubascudiscudoscudsscuffscuftscugssculkscullsculpsculsscumsscupsscurfscursscusescutascutescutsscuzzscyessdaynsdeinsealsseameseamsseamyseanssearesearsseaseseatsseazesebumseccosechssectssedansedersedessedgesedgysedumseedsseedyseeksseeldseelsseelyseemsseepsseepyseerssefersegarsegnisegnosegolsegosseguesehriseifsseilsseineseirsseiseseismseityseizesekossektsselahselesselfssellasellesellsselvasemeesemessemiesemissenassendssenessengisennasenorsensasensesensisentesentisentssenvysenzasepadsepalsepiasepicsepoyseptaseptsseracseraiseralseredsererseresserfssergesericserifserinserksseronserowserraserreserrsserryserumserveservoseseysessasetaesetalsetonsettssetupsevenseversewansewarsewedsewelsewensewersewinsexedsexersexessextosextsseyenshackshadeshadsshadyshaftshagsshahsshakeshakoshaktshakyshaleshallshalmshaltshalyshamashameshamsshandshankshansshapeshapsshardsharesharksharnsharpshartshashshaulshaveshawlshawmshawnshawsshayashaysshchisheafshealshearsheasshedssheelsheensheepsheersheetsheikshelfshellshendshentsheolsherdshereshetsshevashewnshewsshiaishiedshielshiershiesshiftshillshilyshimsshineshinsshinyshipsshireshirkshirrshirsshirtshishshisoshistshiurshivashiveshivsshlepshlubshmekshoalshoatshockshoedshoershoesshogishogsshojisholashoneshookshoolshoonshoosshootshopeshopsshoreshorlshornshortshoteshotsshottshoutshoveshowdshownshowsshowyshoyushredshrewshrisshrowshrubshrugshtikshtumshtupshuckshuleshulnshulsshunsshuntshurashushshuteshutsshwasshyershylysialssibbssibylsicessichtsickosickssidassidedsidersidessidhasidhesidlesiegesieldsienssientsiethsieursievesiftssighssightsigilsiglasigmasignasignssijossikassikersikessildssiledsilensilersilessilexsilkssilkysillssillysilossiltssiltysilvasimarsimassimbasimissimpssimulsincesindssinedsinessinewsingesingssinhssinkssinkysinussipedsipessippysiredsireesirensiressirihsirissirocsirrasirupsisalsisessissysistssitarsitedsitessithesitkasitupsitussiversixersixessixmosixtesixthsixtysizarsizedsizelsizersizesskagsskailskaldskartskateskatsskattskawsskeanskearskeedskeefskeenskeerskeesskeggskegsskeinskelfskellskelmskelpskeneskensskeosskepsskerssketsskewsskidsskiedskierskiesskieyskiffskillskimoskimpskimsskinkskinsskintskiosskipsskirlskirrskirtskiteskitsskiveskivysklimskoalskoffskolsskoolskortskoshskranskrikskuasskugsskulkskullskunkskyedskyerskyeyskyfsskyreskyrsskyteslabsslacksladeslaesslagsslaidslainslakeslamsslaneslangslankslantslapsslartslashslateslatsslatyslaveslawsslaysslebssledssleeksleepsleersleetsleptslewssleyssliceslickslideslierslilyslimeslimsslimyslingslinkslipeslipssliptslishslitsslivesloanslobssloesslogssloidslojdsloomsloopslootslopeslopsslopyslormsloshslothslotssloveslowssloydslubbslubssluedsluessluffslugssluitslumpslumsslungslunkslurbslurpslurssluseslushslyerslylyslypesmaaksmacksmaiksmallsmalmsmaltsmarmsmartsmashsmazesmearsmeeksmeessmeiksmekesmellsmeltsmerksmewssmilesmirksmirrsmirssmitesmithsmitssmocksmogssmokesmokosmokysmoltsmoorsmootsmoresmotesmoutsmowtsmugssmurssmushsmutssnabssnacksnafusnagssnailsnakesnakysnapssnaresnarfsnarksnarlsnarssnarysnashsnathsnawssneadsneaksneapsnebssnecksnedssneedsneersneessnellsnibssnicksnidesniessniffsniftsnigssnipesnipssnipysnirtsnitssnobssnodssnoeksnoepsnogssnokesnoodsnooksnoolsnoopsnootsnoresnortsnotssnoutsnowksnowssnowysnubssnucksnuffsnugssnushsnyessoakssoapssoapysoaresoarssoavesobassobersocassockosockssoclesodassoddysodicsodomsofarsofassoftasoftssoftysogersoggysohursoilssoilysojassokahsokensokessokolsolahsolansolarsolassoldesoldisoldosoldssoledsoleisolersolessolidsolonsolossolumsolussolvesomansomassonarsoncesondesonessongssonicsonlysonnesonnysonsesonsysooeysookssoolesoolssoomssoopssootesoothsootssootysophssophysoporsoppysoprasoralsorassorbosorbssordasordosordssoredsoreesorelsorersoressorexsorgosornssorrasorrysortasortssorussothssotolsoucesouctsoughsoukssoulssoumssoundsoupssoupysourssousesouthsoutssowarsowcesowedsowersowffsowfssowlesowlssowmssowndsownesowpssowsesowthsoyassoylesoyuzsozinspacespacyspadespadospaedspaerspaesspagsspahispailspainspaitspakespaldspalespallspaltspamsspanespangspankspansspardsparesparksparsspartspasmspatespatsspaulspawlspawnspawsspaydspaysspeakspealspeanspearspeatspeckspecsspeedspeelspeerspeilspeirspeksspeldspelkspellspeltspendspentspeosspermspetsspeugspewsspewyspialspicaspicespickspicsspicyspidespiedspielspierspiesspiffspifsspikespiksspikyspilespillspiltspimsspinaspinespinkspinsspinyspirespirtspiryspitespitsspitzspivssplatsplaysplitsplogspodespodsspoilspokespoofspookspoolspoomspoonspoorspootsporesporksportsposhspotsspoutspradspragspratsprayspredspreesprewsprigspritsprodsprogspruesprugspudsspuedspuerspuesspugsspulespumespumyspurnspursspurtsputaspyalspyresquabsquadsquatsquawsquegsquibsquidsquitsquizstabsstackstadestaffstagestagsstagystaidstaigstainstairstakestalestalkstallstampstandstanestangstankstaphstapsstarestarkstarnstarrstarsstartstashstatestatsstaunstavestawsstayssteadsteakstealsteamsteanstearsteddstedestedssteedsteeksteelsteemsteensteepsteersteilsteinstelastelestellstemestemsstendstenostensstentstepssteptsteresternstetsstewsstewystichstickstiedstiesstiffstilbstilestillstiltstimestimsstimystingstinkstintstipastipestirestirkstirpstirsstivestivystoaestoaistoasstoatstobsstockstoepstogystoicstoitstokestolestolnstomastompstondstonestongstonkstonnstonystoodstookstoolstoopstoorstopestopsstoptstorestorkstormstorystossstotsstottstounstoupstourstoutstovestownstowpstowsstradstraestragstrakstrapstrawstraystrepstrewstriastrigstrimstripstropstrowstroystrumstrutstubsstuckstudestudsstudystuffstullstulmstummstumpstumsstungstunkstunsstuntstupastupesturesturtstyedstyesstylestylistylostymestymystyrestytesuavesubahsubassubbysubersubhasuccisucresuddssudorsudsysuedesuentsuerssuetssuetysugansugarsughssugossuhursuidssuingsuintsuitesuitssujeesukhssukuksulcisulfasulfosulkssulkysullysulphsulussumacsummasumossumphsumpssunissunkssunnasunnssunnysunupsupersupessuprasurahsuralsurassuratsurdssuredsurersuressurfssurfysurgesurgysurlysurrasusessushisusussutorsutrasuttaswabsswackswadsswageswagsswailswainswaleswalyswamiswampswamyswangswankswansswapsswaptswardswareswarfswarmswartswashswathswatsswaylswaysswealswearsweatswedesweedsweelsweepsweersweessweetsweirswellsweltsweptswerfsweysswiesswiftswigsswillswimsswineswingswinkswipeswireswirlswishswissswithswitsswiveswizzswobsswolnswoonswoopswopsswoptswordsworeswornswotsswounswungsybbesybilsyboesybowsyceesycessyenssykersykessylissylphsylvasymarsynchsyncssyndssynedsynessynodsynthsypedsypessyphssyrahsyrensyrupsysopsythesyvertaalstaatatabbytabertabestabidtablatabletabootabortabuntabustacantacestacettachetachotachstacittackstackytacostactstaelstaffytafiataggytagmatahastahrstaigataigstaikotailstainstainttairataishtaitstajestakastakentakertakestakhitakintakistalaktalaqtalartalastalcstalcytaleatalertalestalkstalkytallstallytalmatalontalpataluktalustamaltamedtamertamestamintamistammytampstanastangatangitangotangstangytanhstankatankstankytannatansytantitantotapastapedtapentapertapestapettapirtapistappatapustarastardotardytaredtarestargatargetarnstaroctaroktarostarottarpstarretarrytarsitartstartytasartasertaskstassetastetastytatartatertatestathstatietatoutattstattytatustaubetauldtaunttauontaupetautstavahtavastavertawaitawastawedtawertawietawnytawsetawtstaxedtaxertaxestaxistaxoltaxontaxortaxustayratazzatazzeteachteadeteadsteaedteakstealsteamstearstearyteaseteatsteazetechstechytectateddyteelsteemsteendteeneteensteenyteersteethteffsteggsteguategustehrsteiidteilsteindteinstelaetelcotelestelexteliatelictellstellyteloitelostemedtemestempitempotempstempttemsetenchtendstendutenestenettengeteniatennetennotennytenontenortensetenthtentstentytenuetepaltepastepeetepidtepoyteraiterasterceterekteresterfeterfstergatermsterneternsterraterrytersetertsteslatestatesteteststestytetestethstetratetriteuchteughtewedteweltewittexastexestextsthackthagithaimthalethalithanathanethangthankthanstharmtharsthawsthawythebethecatheedtheektheestheftthegntheictheintheirthelfthemathemethenstheowtherethermthesethespthetathetethewsthewythickthiefthighthigsthilkthillthinethingthinkthinsthiolthirdthirlthofttholetholithongthornthorothorpthosethousthowlthraethrawthreethrewthridthripthrobthroethrowthrumthudsthugsthujathumbthumpthunkthurlthuyathymethymithymytianstiaratiarstibiaticalticcaticedticestichytickstickytidaltiddytidedtidestierstiffstiftstigertigestighttigontikastikestikistikkatilaktildetiledtilertilestillstillytilthtiltstimbotimedtimertimestimidtimontimpstinastincttindstineatinedtinestingetingstinkstinnytintstintytipistippytipsytiredtirestirlstirostirrstitantitchtitertithetitistitletitretituptiyintizzytoadstoadytoasttoazetockstockytocostodaytoddetoddytoeastoffstoffytoftstofustogaetogastogedtogestoguetoiletoilstoingtoisetoitstokaytokedtokentokertokestokostolantolartolastoledtolestollstollytoltstolustolyltomantombstomestomiatommytomostonaltonditondotonedtonertonestoneytongatongstonictonkatonkstonnetonustoolstoomstoonstoothtootstopaztopedtopeetopektopertopestophetophitophstopictopistopoitopostoppytoquetorahtorantorastorchtorcstorestorictoriitorostorottorrstorsetorsitorsktorsotortatortetortstorustosastosedtosestoshytossytotaltotedtotemtotertotestottytouchtoughtoukstounstourstousetousytoutstouzetouzytowedtoweltowertowietownstownytowsetowsytowtstowzetowzytoxictoxintoyedtoyertoyontoyostozedtozestozietrabstracetracktracttradetradstragitraiktrailtraintraittramptramstranktranqtranstranttrapetrapstrapttrashtrasstratstratttravetrawltraystreadtreattrecktreedtreentreestrefatreiftrekstrematrendtresstresttretstrewstreystriactriadtrialtribetricetricktridetriedtriertriestrifftrigotrigstriketrildtrilltrimstrinetrinstrioltriortriostripetripstripytristtritetroadtroaktroattrocktrodetrodstrogstroistroketrolltromptronatronctronetronktronstrooptrooztropetrothtrotstrouttrovetrowstroystrucetrucktruedtruertruestrugotrugstrulltrulytrumptrunktrusstrusttruthtryertryketrymatrypstrysttsadetsaditsarstskedtsubatuanstuarttuathtubaetubaltubartubastubbytubedtubertubestuckstufastuffetuffstuftstuftytugratuinatuismtuktutulestuliptulletulpatumidtummytumortumpstumpytunastundstunedtunertunestungstunictunnytupektupiktupletuqueturboturdsturfsturfyturksturmeturmsturnsturpstuskstuskytuteetutortuttituttytutustuxestuyertwaestwaintwalstwangtwanktwaystweaktweedtweeltweentweertweettwerktwerptwicetwiertwigstwilltwilttwinetwinstwinytwiretwirltwirptwisttwitetwitstwixttwoertwyertyeestyerstyingtyiyntykestylertympstyndetynedtynestypaltypedtypestypeytypictypostyppstyptotyrantyredtyrestyrostythetzarsudalsudderudonsugaliuggeduhlanuhuruukaseulamaulansulcerulemaulminulnadulnaeulnarulnasulpanultraulvasulyieulzieumamiumbelumberumbleumbosumbraumbreumiacumiakumiaqummahummasummedumpedumpieumptyumrahumrasunaisunaptunarmunaryunausunbagunbanunbarunbedunbidunboxuncapuncesunciauncleuncosuncoyuncusuncutundamundeeunderundidundueundugunethunfedunfitunfixungagungetungodungotungumunhatunhipunifyunionuniteunitsunityunjamunkedunketunkidunlawunlayunledunletunlidunlitunmanunmetunmewunmixunpayunpegunpenunpinunredunridunrigunripunsayunsetunsewunsexunsoduntaxuntieuntiluntinunwedunwetunwitunwonunzipupbowupbyeupdosupdryupendupjetuplayupleduplituppedupperupranuprunupseeupsetupseyuptakupteruptieuraeiuraliuraosurareurariuraseurateurbanurbiaurdeeurealureasuredoureicurenaurenturgedurgerurgesurialurineuriteurmanurnalurnedurpedursaeursidursonurubuurvasusageusersusherusingusneausqueusualusureusurpusuryuteriutileutteruvealuveasuvulavacuavadedvadesvagalvaguevagusvailsvairevairsvairyvakasvakilvalesvaletvalidvalisvalorvalsevaluevalvevampsvampyvandavanedvanesvangsvantsvapidvaporvaranvarasvardyvarecvaresvariavarixvarnavarusvarvevasalvasesvastsvastyvaticvatusvauchvaultvauntvautevautsvawtevealevealsvealyveenaveepsveersveeryveganvegasvegesvegievegosvehmeveilsveilyveinsveinyvelarveldsveldtvelesvellsvelumvenaevenalvendsveneyvengeveninvenomventsvenuevenusverbsvergeverraverryverseversoverstvertsvertuvervevespavestavestsvetchvexedvexervexesvexilvezirvialsviandvibesvibexvibeyvicarvicedvicesvichyvideoviersviewsviewyvifdavigasvigiavigilvigorvildevilervillavillivillsvimenvinalvinasvincavinedvinervinesvinewvinicvinosvintsvinylviolavioldviolsviperviralviredvireoviresvirgavirgeviridvirlsvirtuvirusvisasvisedvisesvisievisitvisnevisonvisorvistavistovitaevitalvitasvitexvittavivasvivatvivdavivervivesvividvixenvizirvizorvleisvliesvlogsvoarsvocabvocalvocesvoddyvodkavodouvodunvoemavogievoguevoicevoidsvoilavoilevoipsvolaevolarvoledvolesvoletvolksvoltavoltevoltivoltsvolvavolvevomervomitvotedvotervotesvouchvougevouluvowedvowelvowervoxelvozhdvraicvrilsvroomvrousvrouwvrowsvuggsvuggyvughsvughyvulgovulnsvuttyvyingwaacswackewackowackswackywaddswaddywadedwaderwadeswadiswadtswaferwaffswaftswagedwagerwageswaggawagonwagyuwahoowaidewaifswaiftwailswainswairswaistwaitewaitswaivewakaswakedwakenwakerwakeswakfswaldowaldswaledwalerwaleswaliswalkswallawallswallywaltywaltzwamedwameswamuswandswanedwaneswaneywangswanlewanlywannawantswantywanzewaqfswarbswarbywardswaredwareswarezwarkswarmswarnswarpswarrewarstwartswartywaseswashywaspswaspywastewastswatapwatchwaterwattswauffwaughwaukswaulkwaulswaurswavedwaverwaveswaveywawaswaweswawlswaxedwaxenwaxerwaxeswayedwazirwazoowealdwealsweambweanswearswearyweavewebbyweberwechtwedelwedgewedgyweedsweedyweekeweeksweelsweemsweensweenyweepsweepyweestweeteweetswefteweftsweidsweighweilsweirdweirsweiseweizewekaswelchweldswelkewelkswelktwellswellywelshweltswembswenchwendswengewennywentsweroswershwestswetaswetlywexedwexeswhackwhalewhamowhamswhangwhapswharewharfwhatawhatswhaupwhaurwhealwhearwheatwheelwheenwheepwheftwhelkwhelmwhelpwhenswherewhetswhewswheyswhichwhidswhiffwhiftwhigswhilewhilkwhimswhinewhinswhinywhioswhipswhiptwhirlwhirrwhirswhishwhiskwhisswhistwhitewhitswhitywhizzwholewhompwhoofwhoopwhootwhopswhorlwhortwhosewhosowhumpwhupswiccawickswickywiddywidenwiderwideswidowwidthwieldwielswifedwifeswifeywifiewifiswiftywiganwiggawiggywightwikiswilcowildswiledwileswilgawiliswiljawillswiltswimpswimpywincewinchwindswindywinedwineswineywingewingswingywinkswinnawinnswinoswinzewipedwiperwipeswiredwirerwireswirrawisedwiserwiseswishawishtwispswispywistswitanwitchwitedwiteswithewithswithywittywivedwiverwiveswizenwizeswoadswoaldwockswodgewofulwokenwokkawoldswolfswollywolvewomanwombswombywomenwomynwongawongiwonkswonkywontswoodswoodywooedwooerwoofswoofywooldwoolswoolywoonswoopswoosewooshwootzwoozywordswordyworksworldwormswormyworryworseworstworthwortswouldwoundwovenwowedwoweewoxenwrackwrangwrapswraptwrastwratewrathwrawlwreakwreckwrenswrestwrickwriedwrierwrieswringwristwritewritswrokewrongwrootwrotewrothwrungwryerwrylywuduswullswurstwuseswushuwussywuxiawyledwyleswyndswynnswytedwytesxebecxeniaxenicxenonxericxeroxxerusxoanaxraysxylanxylemxylicxylolxylylxystixystsyaarsyabasyabbayabbyyaccayachtyackayacksyaffsyageryagisyahooyairdyakkayakowyalesyamenyampyyamunyangsyanksyapokyaponyappsyappyyarcoyardsyareryarfayarksyarnsyarrsyartayartoyatesyaudsyauldyaupsyawedyaweyyawlsyawnsyawnyyawpsyboreycladycledycondydradydredyeadsyeahsyealmyeansyeardyearnyearsyeastyecchyechsyechyyedesyeedsyeggsyelksyellsyelmsyelpsyeltsyentayenteyerbayerdsyerksyesesyesksyestsyestyyetisyettsyeuksyeukyyevenyevesyewenyexedyexesyfereyieldyikedyikesyillsyinceyipesyippyyirdsyirksyirrsyirthyitesyitieylemsylikeylkesymoltympesyobboyocksyodelyodhsyodleyogasyogeeyoghsyogicyoginyogisyoickyojanyokedyokelyokeryokesyokulyolksyolkyyomimyompsyonicyonisyonksyoofsyoopsyoresyorksyorpsyouksyoungyournyoursyourtyouseyouthyowedyowesyowieyowlsyraptyrentyrivdyrnehysameytostyuansyucasyuccayucchyuckoyucksyuckyyuftsyugasyukedyukesyukkyyukosyulanyulesyummoyummyyumpsyuponyuppyyurtayurtsyuzuszabrazackszairezakatzamanzambozamiazanjazantezanzazanzezappyzarfszariszatiszaxeszayinzazenzealszebeczebrazebubzebuszeinszerdazerkszeroszestszestyzetaszexeszezeszhomozibetziffsziganzilaszilchzillazillszimbizimbszincozincszincyzinebzineszingszingyzinkezinkyzippozippyziramzitiszizelzizitzlotezlotyzoaeazoboszobuszoccozoeaezoealzoeaszoismzoistzombizonaezonalzondazonedzonerzoneszonkszooeazooeyzooidzookszoomszoonszootyzoppazoppozorilzoriszorrozoukszowiezuluszupanzupaszurfszuzimzygalzygonzymeszymic';
+</script>
+<script>
+/* RESULTS. Stats figures, bars and result sharing, the same in every game.
+   build.sh puts this file and results.css into the page. Nothing here saves or sends anything by itself.
+   Results.nums([[figure, label], ...])          up to four headline figures
+   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
+   Results.text(lines, url)                      joins a summary; url is left out when empty
+   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
+const Results = (() => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  let box;
+  function manual(text) { // copying is blocked: show the text so it can be selected
+    if (!box) {
+      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
+      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go" data-close>Close</button></div>';
+      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+      document.body.append(box);
+    }
+    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
+  }
+  return {
+    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
+    bars(list, on, what) {
+      const top = Math.max(1, ...list.map(r => r[1]));
+      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
+    },
+    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
+    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
+    label: () => phone() ? 'Share result' : 'Copy result',
+    async send(text) {
+      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
+      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
+    }
+  };
+})();
+</script>
+<script>
+'use strict';
+{
+const SHARE_URL = location.origin + '/letter-rip/'; // added under a copied result
+const FIRST_DAY = Date.UTC(2026, 11, 28); // puzzle 1
+const ROWS = 6, LEN = 5;
+
+const $ = id => document.getElementById(id);
+const split = s => s.match(/.{5}/g);
+const daily = split(DAILY), practice = split(PRACTICE), valid = new Set(split(GUESSES));
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('games_letter_rip_' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('games_letter_rip_' + k, JSON.stringify(v)); } catch {} },
+};
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const mod = (n, m) => ((n % m) + m) % m;
+
+/* ---------- days: the player's own calendar date decides the word ---------- */
+const today = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - FIRST_DAY) / 864e5); };
+const dateOf = day => new Date(FIRST_DAY + day * 864e5);
+const fmt = (day, o) => dateOf(day).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+
+/* ---------- rules ---------- */
+function mark(guess, answer) {
+  const out = Array(LEN).fill('miss'), left = {};
+  for (let i = 0; i < LEN; i++) guess[i] === answer[i] ? out[i] = 'exact' : left[answer[i]] = (left[answer[i]] || 0) + 1;
+  for (let i = 0; i < LEN; i++) if (out[i] === 'miss' && left[guess[i]]) { out[i] = 'near'; left[guess[i]]--; }
+  return out;
+}
+function hardProblem(word, rows, answer) {
+  for (const g of rows) {
+    const m = mark(g, answer);
+    for (let i = 0; i < LEN; i++) if (m[i] === 'exact' && word[i] !== g[i]) return `Hard mode: keep ${g[i].toUpperCase()} in place ${i + 1}`;
+    const need = {};
+    for (let i = 0; i < LEN; i++) if (m[i] !== 'miss') need[g[i]] = (need[g[i]] || 0) + 1;
+    for (const c in need) if (word.split(c).length - 1 < need[c]) return `Hard mode: use ${need[c] > 1 ? 'both ' + c.toUpperCase() + 's' : 'the ' + c.toUpperCase()}`;
+  }
+}
+
+/* ---------- sound ---------- */
+let sound = store.get('sound', true), ac, out, hiss;
+function audio() {
+  if (!sound) return;
+  if (!ac) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    ac = new C({ latencyHint: 'interactive' });
+    out = ac.createDynamicsCompressor(); const g = ac.createGain(); g.gain.value = .55; out.connect(g).connect(ac.destination);
+    hiss = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate);
+    const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+  return ac;
+}
+function tone(f, { at = 0, len = .12, vol = .2, type = 'triangle', to } = {}) {
+  if (!audio()) return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+  o.connect(g).connect(out); o.start(t); o.stop(t + len + .02);
+}
+function tap(freq, { at = 0, len = .03, vol = .25, q = 1.2 } = {}) {
+  if (!audio()) return;
+  const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = hiss; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+  s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .1, len + .02);
+}
+const SCALE = [392, 440, 494, 587, 659, 784, 880];
+const sfx = {
+  type: i => { tap(2600 + i * 180); tone(SCALE[i], { len: .06, vol: .09 }); },
+  del: i => { tap(1300, { vol: .2 }); tone(SCALE[i] * .5, { len: .07, vol: .1 }); },
+  full: () => tap(700, { len: .05, vol: .3 }),
+  bad: () => { tone(150, { len: .13, vol: .2, type: 'square', to: 120 }); tone(120, { at: .11, len: .16, vol: .2, type: 'square', to: 90 }); },
+  send: () => tap(900, { len: .09, vol: .3, q: .7 }),
+  miss: () => { tap(420, { len: .06, vol: .5 }); tone(165, { len: .09, vol: .16 }); },
+  near: () => { tap(1500, { vol: .2 }); tone(466, { len: .18, vol: .17, type: 'sine' }); },
+  exact: n => { tap(2400, { vol: .22 }); tone(SCALE[n + 1], { len: .3, vol: .2 }); tone(SCALE[n + 1] * 2, { len: .2, vol: .06, type: 'sine' }); },
+  win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, { at: i * .085, len: .5, vol: .17 }); tone(f / 2, { at: i * .085, len: .4, vol: .08, type: 'sine' }); }),
+  lose: () => [392, 349, 311, 233].forEach((f, i) => tone(f, { at: i * .2, len: .42, vol: .16 })),
+  rip: () => { for (let i = 0; i < 9; i++) tap(1800 + i * 260, { at: i * .022, len: .045, vol: .2, q: .6 }); },
+};
+
+/* ---------- vibration (Android; iPhones have no web vibration) ---------- */
+let buzzOn = store.get('buzz', true);
+const buzz = p => { if (buzzOn && navigator.vibrate) try { navigator.vibrate(p); } catch {} };
+
+/* ---------- state ---------- */
+let mode = store.get('mode', 'daily'), hard = store.get('hard', false);
+let g;                 // the game on the board
+let run = 0;           // goes up when the board changes, so a reveal in progress stops
+let revealing = false, sendNext = false;
+const blank = () => Array(LEN).fill('');
+const over = () => g.rows.at(-1) === g.answer || g.rows.length >= ROWS;
+const won = () => g.rows.at(-1) === g.answer;
+const save = () => store.set(g.mode, { id: g.id, rows: g.rows, cur: g.cur, pos: g.pos, hard: g.hard });
+
+function load(m, id) {
+  const s = store.get(m, null), list = m === 'daily' ? daily : practice;
+  if (id === undefined) id = m === 'daily' ? today() : s ? s.id : Math.floor(Math.random() * practice.length);
+  const same = s && s.id === id && Array.isArray(s.rows);
+  g = { mode: m, id, answer: list[mod(id, list.length)], rows: same ? s.rows : [], cur: same && s.cur?.length === LEN ? s.cur : blank(), pos: same ? s.pos | 0 : 0, hard: same ? !!s.hard : hard };
+  mode = m; store.set('mode', m); save();
+  run++; revealing = sendNext = false;
+  paintAll();
+}
+
+/* ---------- build the board and keys once ---------- */
+$('board').innerHTML = Array.from({ length: ROWS }, () => `<div class="r">${'<div class="t"></div>'.repeat(LEN)}</div>`).join('');
+const rowEls = [...document.querySelectorAll('#board .r')], tiles = rowEls.map(r => [...r.children]);
+const DEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>';
+$('kb').innerHTML = ['qwertyuiop', 'asdfghjkl', '>zxcvbnm<'].map((r, i) => `<div class="kr${i === 1 ? ' mid' : ''}">` + [...r].map(c =>
+  c === '>' ? '<button class="k wide" data-k="Enter">Enter</button>' : c === '<' ? `<button class="k wide" data-k="Backspace" aria-label="Delete">${DEL}</button>` : `<button class="k" data-k="${c}">${c}</button>`).join('') + '</div>').join('');
+const keyEl = Object.fromEntries([...document.querySelectorAll('.k')].map(k => [k.dataset.k, k]));
+
+/* ---------- painting ---------- */
+const RANK = { miss: 1, near: 2, exact: 3 }, WORDS = { exact: 'right place', near: 'wrong place', miss: 'not in the word' };
+function setTile(el, letter, state, at) {
+  el.textContent = letter; el.className = 't' + (letter ? ' fill' : '') + (state ? ' ' + state : '') + (at ? ' at' : '');
+}
+function setKey(c, state) {
+  const k = keyEl[c], was = k.dataset.s;
+  if (state && was && RANK[was] >= RANK[state]) return;
+  if (was) k.classList.remove(was);
+  k.dataset.s = state || ''; if (state) k.classList.add(state);
+  k.setAttribute('aria-label', c.toUpperCase() + (state ? ', ' + WORDS[state] : ''));
+}
+function paintLive() {
+  const r = g.rows.length;
+  rowEls.forEach((el, i) => el.classList.toggle('live', i === r && !over()));
+  if (!over()) g.cur.forEach((c, i) => setTile(tiles[r][i], c, '', i === g.pos));
+  keyEl.Enter.classList.toggle('ready', !over() && g.cur.every(Boolean));
+}
+function paintAll() {
+  document.querySelectorAll('#board .t').forEach(t => t.getAnimations().forEach(a => a.cancel()));
+  tiles.flat().forEach(t => setTile(t, ''));
+  for (let c = 97; c < 123; c++) setKey(String.fromCharCode(c), '');
+  g.rows.forEach((w, r) => mark(w, g.answer).forEach((m, i) => { setTile(tiles[r][i], w[i], m); setKey(w[i], m); }));
+  paintLive(); paintTop(); paintEnd(over()); paintSide(); hideToast();
+}
+function paintTop() {
+  const d = g.mode === 'daily';
+  $('when').textContent = d ? `${fmt(g.id, { weekday: 'long', day: 'numeric', month: 'long' })}, no. ${g.id + 1}` : 'Practice word';
+  $('mDaily').setAttribute('aria-pressed', d); $('mPractice').setAttribute('aria-pressed', !d);
+}
+const PRAISE = ['First try!', 'Brilliant!', 'Superb!', 'Nicely done!', 'Got there!', 'Just in time!'];
+function paintEnd(show) {
+  $('end').hidden = !show; $('kb').classList.toggle('off', show); $('kb').inert = show;
+  if (!show) return;
+  const w = won();
+  $('eHead').textContent = w ? PRAISE[g.rows.length - 1] : 'The word was';
+  $('ans').hidden = w; $('ans').innerHTML = w ? '' : [...g.answer].map(c => `<span class="t exact">${c}</span>`).join('');
+  $('eNext').textContent = g.mode === 'daily' ? 'Practice' : 'Next word';
+  tick();
+}
+function tick() {
+  const now = new Date(), s = Math.max(0, Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000));
+  const left = [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
+  $('eSub').textContent = g.mode === 'daily' ? `Next daily word in ${left}` : won() ? `${g.rows.length} of ${ROWS} guesses` : 'Try another one';
+}
+function dailyDone() {
+  const s = store.get('daily', null), t = today();
+  if (!s || s.id !== t) return null;
+  const a = daily[mod(t, daily.length)];
+  return s.rows.at(-1) === a ? s.rows.length : s.rows.length >= ROWS ? 0 : null;
+}
+const getStats = () => ({ played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0], last: null, ...store.get('stats', {}) });
+function statsHTML() {
+  const s = getStats(), done = dailyDone(), t = today();
+  const streak = s.last !== null && s.last >= t - 1 ? s.streak : 0;
+  const avg = s.wins ? s.dist.reduce((n, c, i) => n + c * (i + 1), 0) / s.wins : 0;
+  return Results.nums([[s.played, 'played'], [Results.percent(s.wins, s.played), 'won'], [streak, 'streak'], [s.best, 'best']])
+    + Results.bars(s.dist.map((n, i) => [i + 1, n]), done ? done - 1 : -1, 'Wins by number of guesses')
+    + (avg ? `<p>You take ${avg.toFixed(1)} guesses on average when you win.</p>` : '');
+}
+function paintSide(tear) {
+  const t = today(), done = dailyDone(), sh = $('sheet');
+  $('cDay').textContent = fmt(t, { weekday: 'long' }); $('cNum').textContent = dateOf(t).getUTCDate(); $('cMon').textContent = fmt(t, { month: 'long', year: 'numeric' });
+  $('uTop').textContent = done ? 'Today’s word' : 'Today’s word got away'; $('uNum').textContent = done ? `${done}/6` : 'X/6'; $('uSub').textContent = 'New page at midnight';
+  document.querySelector('.under').setAttribute('aria-hidden', done === null); $('sideStats').innerHTML = statsHTML();
+  if (done === null) sh.style.visibility = '';
+  else if (tear && !calm.matches && sh.offsetParent) {
+    sfx.rip();
+    sh.animate([{ transform: 'none' }, { transform: 'rotate(7deg) translateY(6px)', offset: .22 }, { transform: 'translate(-30%,130%) rotate(-38deg)', opacity: 1, offset: .9 }, { transform: 'translate(-34%,150%) rotate(-44deg)', opacity: 0 }], { duration: 1050, easing: 'cubic-bezier(.5,0,.8,.6)' }).onfinish = () => sh.style.visibility = 'hidden';
+  } else sh.style.visibility = 'hidden';
+}
+let toastT;
+function toast(msg, ms = 1500) { $('toast').textContent = msg; $('toast').classList.toggle('low', g.rows.length < 4); $('toast').hidden = false; $('say').textContent = msg; clearTimeout(toastT); toastT = setTimeout(hideToast, ms); }
+function hideToast() { $('toast').hidden = true; }
+
+/* ---------- motion ---------- */
+const pop = el => calm.matches || el.animate([{ transform: 'scale(.78)' }, { transform: 'scale(1.1)', offset: .55 }, { transform: 'none' }], { duration: 130, easing: 'ease-out' });
+const shake = el => calm.matches || el.animate([0, -10, 9, -7, 5, -2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' });
+async function reveal(r, word, marks) {
+  const me = run; revealing = true;
+  let hits = 0;
+  const four = marks.slice(0, 4).every(m => m === 'exact');
+  for (let i = 0; i < LEN; i++) {
+    if (i === 4 && four && !calm.matches) await wait(330);       // hold the breath before the last letter
+    if (me !== run) return;
+    const el = tiles[r][i], m = marks[i];
+    if (!calm.matches) await el.animate([{ transform: 'none' }, { transform: 'scaleY(0) translateY(-6%)' }], { duration: 110, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+    if (me !== run) return;
+    setTile(el, word[i], m); setKey(word[i], m);
+    if (m === 'exact') { sfx.exact(hits++); buzz(18); } else if (m === 'near') { sfx.near(); buzz(10); } else { sfx.miss(); buzz(5); }
+    if (!calm.matches) {
+      el.getAnimations().forEach(a => a.cancel());
+      el.animate([{ transform: 'scaleY(0)' }, { transform: m === 'miss' ? 'scaleY(1.03)' : 'scale(1.12)', offset: .6 }, { transform: 'none' }], { duration: 210, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      const k = keyEl[word[i]]; if (m !== 'miss') pop(k);
+    }
+    await wait(calm.matches ? 60 : 125);
+  }
+  if (me !== run) return;
+  revealing = false;
+  $('say').textContent = [...word].map((c, i) => `${c.toUpperCase()} ${WORDS[marks[i]]}`).join(', ');
+  if (over()) return finish(r);
+  if (sendNext) { sendNext = false; submit(); }
+}
+async function finish(r) {
+  const me = run, w = won();
+  await wait(w ? 160 : 420); if (me !== run) return;
+  if (w) {
+    sfx.win(); buzz([20, 60, 20, 60, 20, 60, 45]);
+    if (!calm.matches) {
+      tiles[r].forEach((t, i) => t.animate([{ transform: 'none' }, { transform: 'translateY(-42%) rotate(-5deg)', offset: .35 }, { transform: 'translateY(0) scale(1.06,.92)', offset: .7 }, { transform: 'none' }], { duration: 520, delay: i * 85, easing: 'ease-out' }));
+      scraps(rowEls[r].getBoundingClientRect());
+    }
+    await wait(760);
+  } else {
+    sfx.lose(); buzz([60, 80, 120]);
+    if (!calm.matches) tiles.flat().forEach((t, i) => t.animate([{ transform: 'none' }, { transform: `translateY(9px) rotate(${(i % 3 - 1) * 5}deg)`, offset: .5 }, { transform: 'none' }], { duration: 900, delay: i % LEN * 40, easing: 'ease-in-out' }));
+    await wait(700);
+  }
+  if (me !== run) return;
+  paintEnd(true);
+  if (!calm.matches) $('end').animate([{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1.2)' });
+  $('say').textContent = `${w ? $('eHead').textContent + ' Solved in ' + g.rows.length : 'Out of guesses'}. The word was ${g.answer}.`;
+  if (g.mode === 'daily') paintSide(true);
+}
+function scraps(box) {
+  const c = $('scraps'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  c.hidden = false; c.width = W * dpr; c.height = H * dpr; x.scale(dpr, dpr);
+  const cols = ['#c6f135', '#ff9ad1', '#ffffff', '#aebbff'];
+  const bits = Array.from({ length: 110 }, (_, i) => ({ x: box.left + Math.random() * box.width, y: box.top + box.height / 2, vx: (Math.random() - .5) * 620, vy: -260 - Math.random() * 620, a: Math.random() * 6, s: (Math.random() - .5) * 12, w: 7 + Math.random() * 10, h: 5 + Math.random() * 9, c: cols[i % 4], k: Math.random() * 6 }));
+  let last = performance.now(); const t0 = last;
+  requestAnimationFrame(function step(t) {
+    const dt = Math.min(.04, Math.max(0, (t - last) / 1000)); last = t;
+    x.clearRect(0, 0, W, H);
+    for (const b of bits) {
+      b.vy += 1150 * dt; b.vx *= 1 - 1.3 * dt; if (b.vy > 330) b.vy = 330;
+      b.x += (b.vx + Math.sin(t / 200 + b.k) * 45) * dt; b.y += b.vy * dt; b.a += b.s * dt;
+      x.save(); x.translate(b.x, b.y); x.rotate(b.a); x.scale(1, .35 + .65 * Math.abs(Math.sin(t / 170 + b.k))); x.fillStyle = b.c;
+      x.beginPath(); x.moveTo(-b.w / 2, -b.h / 2); x.lineTo(b.w / 2, -b.h / 3); x.lineTo(b.w / 2.6, b.h / 2); x.lineTo(-b.w / 2.2, b.h / 2.4); x.fill(); x.restore();
+    }
+    if (t - t0 < 3200) requestAnimationFrame(step); else c.hidden = true;
+  });
+}
+
+/* ---------- input ---------- */
+function type(c) {
+  if (over()) return;
+  if (g.pos >= LEN) {                    // row is full: nudge towards Enter
+    sfx.full(); buzz(5); pop(keyEl.Enter); return;
+  }
+  const i = g.pos; g.cur[i] = c;
+  const gap = g.cur.findIndex((x, n) => n > i && !x), any = g.cur.indexOf('');
+  g.pos = gap >= 0 ? gap : any >= 0 ? any : LEN;
+  paintLive(); pop(tiles[g.rows.length][i]); sfx.type(i); buzz(8); save();
+}
+function del() {
+  if (over()) return;
+  sendNext = false;
+  let i = g.pos;
+  if (i >= LEN || !g.cur[i]) { i--; while (i > 0 && !g.cur[i]) i--; }
+  if (i < 0 || !g.cur[i]) { g.pos = Math.max(0, i); paintLive(); return false; }
+  g.cur[i] = ''; g.pos = i; paintLive(); sfx.del(i); buzz(6); save();
+}
+function move(d) { if (over()) return; g.pos = Math.max(0, Math.min(LEN, g.pos + d)); paintLive(); }
+function refuse(msg) { sendNext = false; toast(msg); shake(rowEls[g.rows.length]); sfx.bad(); buzz([28, 36, 28]); }
+function submit() {
+  if (over()) return;
+  if (revealing) { sendNext = true; return; }   // typed ahead: send it when the flip ends
+  const word = g.cur.join(''), r = g.rows.length;
+  if (word.length < LEN) return refuse(word ? 'Not enough letters' : 'Type a five-letter word');
+  if (!valid.has(word)) return refuse('Not in the word list');
+  if (g.rows.includes(word)) return refuse('You tried that one already');
+  if (!r) g.hard = hard;
+  const p = g.hard && hardProblem(word, g.rows, g.answer); if (p) return refuse(p);
+  const marks = mark(word, g.answer);
+  g.rows.push(word); g.cur = blank(); g.pos = 0; save();
+  if (over() && g.mode === 'daily') record();
+  hideToast(); sfx.send(); buzz(12);
+  tiles[r].forEach(t => t.classList.remove('at')); paintLive();
+  reveal(r, word, marks);
+}
+function record() {
+  const s = getStats(); if (s.last !== null && s.last >= g.id) return;
+  s.played++;
+  if (won()) { s.wins++; s.dist[g.rows.length - 1]++; s.streak = s.last === g.id - 1 ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
+  s.last = g.id; store.set('stats', s);
+}
+function press(k) { audio(); k === 'Enter' ? submit() : k === 'Backspace' ? del() : type(k); }
+
+/* On-screen keys act on touch down, so fast two-thumb typing never drops a letter.
+   Enter acts on lift, so sliding off cancels a guess. Holding delete clears the row. */
+const held = new Map(); let handled = false;
+$('kb').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.k'); if (!b || e.button) return;
+  e.preventDefault(); handled = true; b.classList.add('down');
+  if (b.hasPointerCapture?.(e.pointerId)) b.releasePointerCapture(e.pointerId);
+  const h = { b }; held.set(e.pointerId, h);
+  if (b.dataset.k === 'Enter') { audio(); buzz(8); return; }
+  press(b.dataset.k);
+  if (b.dataset.k === 'Backspace') h.t = setTimeout(function again() { if (del() !== false) h.t = setTimeout(again, 75); }, 340);
+});
+function lift(e) {
+  const h = held.get(e.pointerId); if (!h) return;
+  held.delete(e.pointerId); clearTimeout(h.t); h.b.classList.remove('down');
+  if (h.b.dataset.k === 'Enter' && e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('.k') === h.b) press('Enter');
+  setTimeout(() => handled = false, 60);
+}
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+$('kb').addEventListener('click', e => { const b = e.target.closest('.k'); if (b && !handled) press(b.dataset.k); handled = false; }); // screen readers, Space on a focused key
+$('kb').addEventListener('contextmenu', e => e.preventDefault());
+$('board').addEventListener('pointerdown', e => {
+  const t = e.target.closest('.t'); if (!t || over()) return;
+  const i = tiles[g.rows.length].indexOf(t); if (i < 0) return;
+  g.pos = i; paintLive(); audio(); sfx.full(); buzz(5);
+});
+addEventListener('keydown', e => {
+  if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyM' || e.code === 'KeyL')) { e.preventDefault(); if (!e.repeat) e.code === 'KeyM' ? flipSound() : siteTheme.toggle(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.key === '?') { e.preventDefault(); return openHelp(); }
+  const on = document.activeElement, btn = on?.closest?.('button,a');
+  if (btn && (e.key === ' ' || e.key === 'Enter')) return;       // let a focused button work as normal
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); return move(e.key === 'ArrowLeft' ? -1 : 1); }
+  const k = e.key === 'Enter' || e.key === 'Backspace' ? e.key : /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.key === 'Delete' ? 'Backspace' : '';
+  if (!k || (e.repeat && k !== 'Backspace')) return;
+  e.preventDefault(); keyEl[k].classList.add('down'); setTimeout(() => keyEl[k].classList.remove('down'), 90);
+  press(k);
+});
+
+/* ---------- result, settings, dialogs ---------- */
+const EMO = { exact: '🟩', near: '🟣', miss: '⬛' };
+const resultText = () => Results.text([`Letter Rip ${g.mode === 'daily' ? 'no. ' + (g.id + 1) : 'practice'} ${won() ? g.rows.length : 'X'}/${ROWS}${g.hard ? '*' : ''}`, '', ...g.rows.map(w => mark(w, g.answer).map(m => EMO[m]).join(''))], SHARE_URL);
+$('eCopy').textContent = Results.label();
+$('eCopy').onclick = async () => {
+  if (await Results.send(resultText()) !== 'copied') return;
+  $('eCopy').textContent = 'Copied'; $('say').textContent = 'Result copied'; audio(); sfx.exact(3); buzz(12);
+  setTimeout(() => $('eCopy').textContent = Results.label(), 1600);
+};
+const nextPractice = () => mod((store.get('practice', null)?.id ?? 0) + 1, practice.length);
+$('eNext').onclick = () => { const s = store.get('practice', null), a = s && practice[mod(s.id, practice.length)];
+  const done = s && (s.rows.at(-1) === a || s.rows.length >= ROWS);
+  load('practice', done ? nextPractice() : undefined); sfx.send(); $('eNext').blur(); };
+$('mDaily').onclick = () => { if (g.mode !== 'daily') load('daily'); $('mDaily').blur(); };
+$('mPractice').onclick = () => { if (g.mode !== 'practice') $('eNext').onclick(); $('mPractice').blur(); };
+
+const ICON = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+function paintToggles() {
+  const light = siteTheme.get() === 'light';
+  $('bSound').innerHTML = ICON('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>' + (sound ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'));
+  $('bSound').title = $('bSound').ariaLabel = (sound ? 'Turn sound off' : 'Turn sound on') + ' (Alt+M)';
+  $('bLook').innerHTML = ICON(light ? '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>' : '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>');
+  $('bLook').title = $('bLook').ariaLabel = (light ? 'Use dark colours' : 'Use light colours') + ' (Alt+L)';
+}
+function flipSound() { sound = !sound; store.set('sound', sound); paintToggles(); if (sound) sfx.exact(2); }
+function openHelp() {
+  $('sHard').checked = hard; $('sBuzz').checked = buzzOn; $('buzzRow').hidden = !navigator.vibrate; paintHard();
+  $('dHelp').showModal(); store.set('seen', true);
+}
+function paintHard() { $('hardNote').textContent = hard && g.rows.length && !g.hard && !over() ? 'Starts with your next word.' : 'Every clue you find must be used in later guesses.'; }
+$('sHard').onchange = e => { hard = e.target.checked; store.set('hard', hard); if (!hard || !g.rows.length) g.hard = hard; save(); paintHard(); };
+$('sBuzz').onchange = e => { buzzOn = e.target.checked; store.set('buzz', buzzOn); buzz(20); };
+$('bSound').onclick = () => { flipSound(); $('bSound').blur(); };
+$('bLook').onclick = () => { siteTheme.toggle(); $('bLook').blur(); };
+$('bHelp').onclick = openHelp;
+$('bStats').onclick = () => { $('dlgStats').innerHTML = statsHTML(); $('dStats').showModal(); };
+document.querySelectorAll('dialog').forEach(d => {
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+  d.addEventListener('close', () => document.activeElement?.blur?.());
+});
+
+/* a new day arrives while the page is open: an unfinished game may be finished first */
+function newDay() {
+  if (g.mode === 'daily' && g.id !== today() && !revealing && (over() || !g.rows.length)) { load('daily'); toast('A new daily word is ready', 2500); }
+}
+setInterval(() => { if (!$('end').hidden) tick(); newDay(); }, 1000);
+
+paintToggles();
+siteTheme.subscribe(paintToggles);
+load(mode === 'practice' ? 'practice' : 'daily');
+if (!store.get('seen', false)) { store.set('seen', true); toast('Find the five-letter word. Tap ? for the rules', 5000); }
+}
+</script>
+</body>
+</html>
