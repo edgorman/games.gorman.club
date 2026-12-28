@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <title>Sort It Out · Gorman Club Games</title>
 <meta name="description" content="Sort sixteen words into four groups of four. A new puzzle every day.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/results.css">
 <style>
 /* Shared design tokens for the games suite. Each game inlines this block and
    overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
@@ -38,16 +40,6 @@
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
-
-/* ---- shared stats and share box (results.js) ---- */
-.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
-.nums b{display:block;font:800 28px/1.1 var(--font-display)}
-.bars{display:grid;gap:5px;width:100%}
-.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
-.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
-.bars .on i{background:var(--accent);color:var(--on-accent)}
-.share-box .in{display:grid;gap:16px}
-.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 
 /* ---- Sort It Out: its own colours, then the page ---- */
 :root{--field:light-dark(#646d17,#2e3410);--field-deep:light-dark(#454c0e,#1c2008);--accent:#d9c5ff;--on-accent:#22124a;
@@ -124,13 +116,18 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 @media(max-width:560px){header{height:48px}header button,header a.btn{padding:0 10px}.play{padding:10px 8px;align-content:start;gap:12px}#board{gap:6px;grid-auto-rows:clamp(60px,calc((100dvh - 262px)/4),96px)}.t{border-radius:10px}
   .play .seg button{padding:0 12px;font-size:15px}#older,#newer{display:none}.play .date button{text-decoration:underline;text-underline-offset:4px}#acts button{padding:0 16px}.g{padding:4px 36px}.g .pips{left:10px}.card{padding:14px 16px}#toast{top:54px}}
 @media(max-height:480px) and (orientation:landscape){header{height:44px}.play{padding:6px 12px;gap:6px 14px;grid-template-columns:minmax(0,1fr) 170px;align-content:start}#board{grid-row:1/4;grid-auto-rows:calc((100dvh - 80px)/4)}.tools{flex-direction:column;gap:2px}#acts{flex-direction:column}#acts button{min-height:44px}#older,#newer{display:none}.lives span{display:none}.card{grid-column:1/-1}}
+@media(max-width:560px){header{gap:0;padding:0 4px}header button,header a.btn{min-width:44px;padding:0}header h1{font-size:16px;padding-left:4px;white-space:normal}}
+/* a tap anywhere in the track's height counts */
+.seg button{position:relative}.seg button::after{content:"";position:absolute;inset:-3px 0}
+.cal{grid-template-columns:repeat(7,minmax(0,1fr))}.month button{min-width:44px}@media(max-width:480px){.cal{gap:0;margin-inline:-16px}}
+dialog h2:focus{outline:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
 <header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Sort It Out</h1><span class="sp"></span>
-  <button id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button id="sound"></button><button id="look"></button><button id="helpBtn" aria-label="Help" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg></button></header>
+  <button id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button id="sound"></button><button id="look"></button><button id="helpBtn" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg></button></header>
 <main class="play">
   <div class="tools">
     <div class="seg" role="group" aria-label="Kind of puzzle"><button data-mode="daily">Daily</button><button data-mode="practice">Practice</button></div>
@@ -145,7 +142,7 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 <p id="say" class="sr" aria-live="polite"></p>
 
 <dialog id="help" aria-labelledby="helpH"><div>
-  <h2 id="helpH">How to play</h2>
+  <h2 id="helpH" tabindex="-1" autofocus>How to play</h2>
   <ul><li>Sort the sixteen words into four groups of four. The words in a group have something in common.</li>
     <li>Choose four words, then press Submit. Four wrong guesses end the puzzle.</li>
     <li>Some words seem to fit more than one group, but there is only one way to sort all sixteen.</li>
@@ -153,7 +150,7 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
     <li>Solve the daily puzzle on its own day to keep your streak.</li></ul>
   <h3>Colours, from easiest to hardest</h3>
   <div class="levels"><span style="--c:var(--g0)">Straightforward</span><span style="--c:var(--g1)">A bit of thought</span><span style="--c:var(--g2)">Tricky</span><span style="--c:var(--g3)">Sneaky</span></div>
-  <h3>Keys</h3>
+  <h3>Keyboard shortcuts</h3>
   <div class="sheet">
     <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span><span>Move</span>
     <span><kbd>Space</kbd></span><span>Choose a word, or put it back</span>
@@ -175,41 +172,6 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 </div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
-/* RESULTS. Stats figures, bars and result sharing, the same in every game.
-   build.sh puts this file and results.css into the page. Nothing here saves or sends anything by itself.
-   Results.nums([[figure, label], ...])          up to four headline figures
-   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
-   Results.text(lines, url)                      joins a summary; url is left out when empty
-   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
-const Results = (() => {
-  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
-  let box;
-  function manual(text) { // copying is blocked: show the text so it can be selected
-    if (!box) {
-      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
-      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go main" data-close>Close</button></div>';
-      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
-      document.body.append(box);
-    }
-    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
-  }
-  return {
-    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
-    bars(list, on, what) {
-      const top = Math.max(1, ...list.map(r => r[1]));
-      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
-    },
-    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
-    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
-    label: () => phone() ? 'Share result' : 'Copy result',
-    async send(text) {
-      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
-      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
-    }
-  };
-})();
-</script><script>
 // One puzzle a line, easiest group first: theme=four words|... Daily ones run in calendar order: add at the end, never reorder.
 const DAILY = `Breakfast foods=CEREAL,PORRIDGE,KIPPERS,TOAST|Said when clinking glasses=CHEERS,SKOL,PROST,SLAINTE|Philosophers=BACON,LOCKE,HUME,MILL|___stone=LIME,SAND,KEY,BRIM
 Parts of a tree=BARK,BRANCH,ROOT,LEAF|Dog noises=GROWL,YAP,HOWL,WOOF|Luggage=CASE,HOLDALL,RUCKSACK,TRUNK|Bank ___=BALANCE,HOLIDAY,STATEMENT,MANAGER
@@ -509,8 +471,9 @@ function drawCard() {
 }
 function drawHeader() {
   const dark = siteTheme.get() === 'dark';
-  $('sound').innerHTML = svg(soundOn ? ICON.on : ICON.off); $('sound').title = `Sound ${soundOn ? 'on' : 'off'} (M)`; $('sound').setAttribute('aria-label', 'Sound'); $('sound').setAttribute('aria-pressed', soundOn);
-  $('look').innerHTML = svg(dark ? ICON.light : ICON.dark); $('look').title = 'Light or dark (L)'; $('look').setAttribute('aria-label', dark ? 'Switch to light' : 'Switch to dark');
+  const label = (id, text, key) => { $(id).setAttribute('aria-label', text); $(id).title = `${text} (${key})`; };
+  $('sound').innerHTML = svg(soundOn ? ICON.on : ICON.off); label('sound', soundOn ? 'Turn sound off' : 'Turn sound on', 'M');
+  $('look').innerHTML = svg(dark ? ICON.light : ICON.dark); label('look', dark ? 'Use light mode' : 'Use dark mode', 'L');
 }
 const ICON = { on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>' };
 const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
@@ -544,7 +507,6 @@ setInterval(() => { if (wasToday !== today()) { wasToday = today(); drawTools();
 const focusTile = w => { for (const [k, e] of tiles) e.tabIndex = k === w ? 0 : -1; tiles.get(w)?.focus({ preventScroll: true }); };
 const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.pick(2); };
 const go = (m, d = day, next) => { mode = m; day = d; load(next); };
-const openHelp = () => { $('help').showModal(); $('help').scrollTop = 0; }; // the browser scrolls to the focused button at the end
 const ACTS = { shuffle, clear, submit };
 document.addEventListener('click', e => {
   if (e.target.tagName === 'DIALOG') return e.target.close();
@@ -559,7 +521,7 @@ document.addEventListener('click', e => {
   switch (b.id) {
     case 'sound': return flipSound();
     case 'look': return siteTheme.toggle();
-    case 'helpBtn': return openHelp();
+    case 'helpBtn': return $('help').showModal();
     case 'statsBtn': drawStats(); return $('stats').showModal();
     case 'day': if (mode === 'practice') return go('practice', day, true); { const t = dateOf(day); month = [t.getFullYear(), t.getMonth()]; drawDays(); return $('days').showModal(); }
     case 'older': return go('daily', shift(day, -1));
@@ -576,7 +538,7 @@ document.addEventListener('keydown', e => {
   if (k === 'Enter' && (w || document.activeElement === document.body)) { e.preventDefault(); if (!e.repeat) submit(); return; }
   if (e.repeat) return;
   if (k === 's') return shuffle(); if (k === 'Escape') return clear();
-  if (k === 'm') return flipSound(); if (k === 'l') return siteTheme.toggle(); if (k === '?') openHelp();
+  if (k === 'm') return flipSound(); if (k === 'l') return siteTheme.toggle(); if (k === '?') $('help').showModal();
 });
 siteTheme.subscribe(drawHeader); drawHeader(); load();
 if (!store.get('seen', false)) { store.set('seen', true); toast('Find four groups of four. Tap ? for the rules'); }
