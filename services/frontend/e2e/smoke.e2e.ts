@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
@@ -56,7 +56,7 @@ test('a finished daily golf round reopens at its scorecard, and leaving that goe
   await page.evaluate((round) => localStorage.setItem('games_golf_round', round), JSON.stringify({ day, scores: Array(9).fill(4), strokes: 0 }))
   await page.reload()
   await page.getByRole('button', { name: 'Daily', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Back to the menu' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Menu', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeVisible()
 })
 
@@ -88,17 +88,40 @@ test('a room carries the host and a player to the big screen', async ({ page, br
   await expect(player.getByRole('status')).toHaveText('The game has ended.')
 })
 
-test('two golfers who press Multiplayer play the same round', async ({ page, browser }) => {
+// Closing the page keeps a golfer's place, so the next real player would find them still in the round.
+const leaveGolf = (golfer: Page) => golfer.evaluate(() => {
+  const place = localStorage.getItem('games_golf_room_player')
+  if (!place) return
+  const { code, key } = JSON.parse(place)
+  return new Promise<void>((resolve) => {
+    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/rooms/${code}?${new URLSearchParams({ game: 'golf', role: 'player', key })}`)
+    socket.onmessage = ({ data }) => {
+      const { t } = JSON.parse(data)
+      if (t === 'welcome') socket.send(JSON.stringify({ t: 'leave' }))
+      if (t === 'bye') resolve()
+    }
+    socket.onerror = () => resolve()
+  })
+})
+
+test('two golfers who press Multiplayer play the same round, and leave nobody in it', async ({ page, browser }) => {
   const other = await (await browser.newContext()).newPage()
-  for (const golfer of [page, other]) {
-    await golfer.goto('/golf/')
-    await golfer.getByRole('button', { name: 'Multiplayer', exact: true }).click()
-    await golfer.getByRole('button', { name: 'Open the scorecard' }).click()
-    await expect(golfer.locator('#cBoard')).toContainText('Hole')
+  const names = async (golfer: Page) => (await golfer.locator('#cBoard tbody th').allInnerTexts()).map((name) => name.replace(/\s*\(you\)/, '')).sort()
+  try {
+    for (const golfer of [page, other]) {
+      await golfer.goto('/golf/')
+      await golfer.getByRole('button', { name: 'Multiplayer', exact: true }).click()
+      await golfer.getByRole('button', { name: 'Open the scorecard' }).click()
+      await expect(golfer.locator('#cBoard')).toContainText('Hole')
+    }
+    await expect.poll(async () => (await names(page)).length).toBeGreaterThan(1)
+    await expect.poll(() => names(other)).toEqual(await names(page))
+    const name = (await other.locator('#cBoard tr.me th').innerText()).replace(/\s*\(you\)/, '')
+    await leaveGolf(other)
+    await expect.poll(() => names(page)).not.toContain(name)
+  } finally {
+    await Promise.all([page, other].map(leaveGolf))
   }
-  const names = async (golfer: typeof page) => (await golfer.locator('#cBoard tbody th').allInnerTexts()).map((name) => name.replace(/\s*\(you\)/, '')).sort()
-  await expect.poll(async () => (await names(page)).length).toBeGreaterThan(1)
-  await expect.poll(() => names(other)).toEqual(await names(page))
 })
 
 // One test, because staging allows few rooms at once.

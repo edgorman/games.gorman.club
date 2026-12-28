@@ -220,12 +220,12 @@ tr.sc td{height:38px;color:var(--ink)}
   <div id="cBoard" hidden></div>
   <div id="cTable"></div>
   <ul class="chips" id="cChips"></ul>
-  <div class="row acts"><button class="share" id="cShare"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M5 13v7h14v-7"/></svg><span id="cShareT">Copy result</span></button><button class="play" id="cAgain" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Play another round</button><button class="play" id="cBack9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Back nine</button><button class="play" id="cNew"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>New course</button><button class="play" id="cKeep"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Keep playing</button><button class="shut" id="cClose"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Back to the menu</button></div>
+  <div class="row acts"><button class="share" id="cShare"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M5 13v7h14v-7"/></svg><span id="cShareT">Copy result</span></button><button class="play" id="cAgain" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>New round</button><button class="play" id="cBack9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Back nine</button><button class="play" id="cNew"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>New course</button><button class="play" id="cKeep"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>Keep playing</button><button class="shut" id="cClose"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Menu</button></div>
 </div></dialog>
 
 <dialog id="lobby" aria-labelledby="lTitle"><div class="in">
   <h2 id="lTitle" tabindex="-1" autofocus></h2><p id="lText" role="status"></p>
-  <div class="row"><button class="go" id="lAgain">Try again</button><button id="lSolo">Play solo</button><button id="lMenu">Back to the menu</button></div>
+  <div class="row"><button class="go" id="lAgain">Try again</button><button id="lSolo">Play solo</button><button id="lMenu">Menu</button></div>
 </div></dialog>
 
 <dialog id="help" aria-labelledby="helpT"><div class="in">
@@ -1082,7 +1082,7 @@ function tellShot() { // the ball has been struck: fly a copy to its end now, so
 }
 function keepLive() { const a = G.ahead; pref.set('match', { code: G.live, who: G.who, gone: G.gone, scores: G.scores, strokes: a ? a.strokes : G.strokes, at: a ? a.at : spot, sunk: !!a?.sunk, n: G.shot?.n || 0, t: G.t, cart: G.cart, ts: G.ts, cs: G.cs, hs: G.hs, tot: G.tot }); drawBoard(); }
 
-function lobby(title, text, stuck) { $('lTitle').textContent = title; $('lText').textContent = text; $('lAgain').hidden = $('lSolo').hidden = !stuck; $('lMenu').textContent = stuck ? 'Back to the menu' : 'Cancel'; if (!$('lobby').open) $('lobby').showModal(); }
+function lobby(title, text, stuck) { $('lTitle').textContent = title; $('lText').textContent = text; $('lAgain').hidden = $('lSolo').hidden = !stuck; $('lMenu').textContent = stuck ? 'Menu' : 'Cancel'; if (!$('lobby').open) $('lobby').showModal(); }
 const stuck = text => { stopLive(); lobby('No round to join', text, true); };
 function stopLive() { seek++; clearTimeout(joinT); room?.close(); room = null; online = false; others.clear(); here = []; bots = []; botsV = aloneFor = 0; botDue = {}; liveHoles = {}; if (G?.live && G.scores.length === HOLES) pref.set('match', null); }
 function startLive(another) { const s = kept(); stopLive(); if (s && !another) joinLive(s.code, s); else findRound(s?.code); }
