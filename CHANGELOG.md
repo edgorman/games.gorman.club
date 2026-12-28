@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/edgorman/games.gorman.club/compare/v1.0.0...v1.1.0) (2026-12-28)
+
+
+### Features
+
+* **frontend:** let the jigsaw finder use several photos of pieces ([#26](https://github.com/edgorman/games.gorman.club/issues/26)) ([7de4e3c](https://github.com/edgorman/games.gorman.club/commit/7de4e3c3f51229472b8d35cf054cda9b267cecb6))
+
 ## 1.0.0 (2026-12-28)
 
 
