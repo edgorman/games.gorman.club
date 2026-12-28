@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0](https://github.com/edgorman/games.gorman.club/compare/v1.2.0...v1.3.0) (2026-12-28)
+
+
+### Features
+
+* add multiplayer to Daily Golf, UK Mastermind Quiz and Slightly Richer-aire ([#37](https://github.com/edgorman/games.gorman.club/issues/37)) ([1701dd0](https://github.com/edgorman/games.gorman.club/commit/1701dd0255c629aa332932f09ba6bce8e1c41838))
+* **frontend:** add bots to multiplayer golf and show the other players ([#38](https://github.com/edgorman/games.gorman.club/issues/38)) ([5799d71](https://github.com/edgorman/games.gorman.club/commit/5799d7193c559b929e6f6456a04a7ce8edd7631b))
+* **frontend:** add the big dog swing to golf and tidy its screen ([#39](https://github.com/edgorman/games.gorman.club/issues/39)) ([018b41b](https://github.com/edgorman/games.gorman.club/commit/018b41b805419c147605a81fdb2806cb24682c38))
+* **frontend:** open every game to a menu with daily, solo and multiplayer ([#34](https://github.com/edgorman/games.gorman.club/issues/34)) ([50455c2](https://github.com/edgorman/games.gorman.club/commit/50455c23624a31317cb38c5a8108761d473c25c7))
+
+
+### Bug Fixes
+
+* **frontend:** go to the menu after a finished golf round's scorecard ([#36](https://github.com/edgorman/games.gorman.club/issues/36)) ([311c777](https://github.com/edgorman/games.gorman.club/commit/311c777a0134614419a99c9db7b9eebf228a22dd))
+
 ## [1.2.0](https://github.com/edgorman/games.gorman.club/compare/v1.1.0...v1.2.0) (2026-12-28)
 
 
