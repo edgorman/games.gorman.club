@@ -27,6 +27,7 @@
 - **Promotion** (`promote-release.yaml`) fetches the tagged commit's bundle and deploys it to `<app_name>-prod` with prod's `config.json`.
 - **Rollback** is running Promote Release by hand with an earlier tag, which redeploys that release's bundle.
 - **Retention.** The frontend bucket deletes a SHA folder after 90 days (`frontend_retention_days`), so a rollback reaches only that far back.
+- **The relay deploys with the site**, just before it, from the same commit and in the same action ([7](0007-realtime.md)). It has nothing to build and no packages at run time, so there is no artifact to promote.
 
 ## Consequences
 

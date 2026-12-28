@@ -10,9 +10,9 @@ The site is a hub and a set of games. The games are finished, self-contained pag
   - `worker/index.js` runs first on every request except `/assets/*`. It serves `robots.txt` and `sitemap.xml`, and marks every host other than production `noindex` (INDEXING-1, [6](0006-behaviour-contract.md)).
 - **The hub is a React app; a game is a page of its own.** `public/<game>/index.html` is copied into the build unchanged and served at `/<game>/`. The hub links to it with a plain link, outside the router.
   - A game keeps its scripts and styles in its own page, so it can be changed, replaced or removed without touching the hub or another game.
-  - Two things are shared, because every copy has to stay the same: the theme (`public/theme.js`), and how stats are drawn and results shared (`public/results.js` and `public/results.css`). A change to either changes every game that loads it.
+  - Three things are shared, because every copy has to stay the same: the theme (`public/theme.js`), how stats are drawn and results shared (`public/results.js` and `public/results.css`), and joining a room with other devices (`public/room.js`, [7](0007-realtime.md)). A change to either changes every game that loads it.
   - Vite's dev server gets a small plugin to serve those folders the way Cloudflare does.
-- **`src/games.json` lists the games**, and the hub, the sitemap and the smoke test all read it. Its order is the order the games were added, which is what the hub's Latest sort uses. A game with `live: false` shows as "Coming soon". A test fails if `live` and the pages in `public/` disagree.
+- **`src/games.json` lists the games**, and the hub, the sitemap and the smoke test all read it. Its order is the order the games were added, which is what the hub's Latest sort uses. A game with `live: false` shows as "Coming soon". One with `stagingOnly: true` is for trying things out: production runs the same bundle, so there the hub leaves it out and the Worker refuses its page (STAGING-1, [6](0006-behaviour-contract.md)). A test fails if `live` and the pages in `public/` disagree.
 - **Design tokens** are in `src/tokens.css`. Each game inlines its own copy and overrides only its field and accent colours. The hub repeats those colours on the game's card.
 - **All the games share one origin**, so they share one `localStorage`. Each prefixes its keys with `games_<game>_`; `games_theme` is the one key they share. The hub's own keys, `games_hub_favourites` and `games_hub_view`, hold the favourite games and the chosen sort, so both stay in one browser.
 - **Light or dark is one choice for the whole site.** `public/theme.js` stores it, and the hub and every game load that file and use its `siteTheme`. A game never stores a theme of its own. In Mind Over Matter-mind and Slightly Richer-aire the TV window is the exception: its look is set from the host remote.
@@ -25,4 +25,4 @@ The site is a hub and a set of games. The games are finished, self-contained pag
 
 - Anything that differs per environment goes in `config.json`, not a `VITE_` variable.
 - A script injected into one game could read what the others stored. Nothing sensitive goes in `localStorage`.
-- A backend would be reached through the Worker at `/api`, so the browser would keep calling its own origin.
+- A backend is reached through the Worker at `/api`, so the browser keeps calling its own origin. `/api/rooms` is the relay's ([7](0007-realtime.md)); a later API would take the rest.

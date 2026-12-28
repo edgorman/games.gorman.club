@@ -133,6 +133,16 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="17" cy="48" r="6" fill="#fff" stroke="var(--on-accent)" strokeWidth="1.500" />
     </>
   ),
+  'room-demo': (
+    <>
+      <rect x="4" y="6" width="44" height="31" rx="5" fill="#fff" />
+      <path d="M18 44h16" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="17" cy="21" r="5" fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="2" />
+      <circle cx="30" cy="16" r="5" fill="#2f7fe0" />
+      <rect x="38" y="24" width="22" height="36" rx="5" fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="2.500" />
+      <path d="M46 54h6" stroke="var(--on-accent)" strokeWidth="2.500" strokeLinecap="round" />
+    </>
+  ),
 }
 
 export function GameIcon({ slug }: { slug: string }) {

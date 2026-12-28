@@ -1,0 +1,16 @@
+{
+  // The deploy replaces this with <app_name>-realtime-<environment>.
+  "name": "app-realtime",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  // Reached only through the site's Worker, so it has no address of its own.
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "LOBBY", "class_name": "Lobby" },
+      { "name": "ROOM", "class_name": "Room" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room"] }]
+}

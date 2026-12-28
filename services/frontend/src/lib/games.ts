@@ -5,6 +5,8 @@ export interface Game {
   title: string
   description: string
   live: boolean
+  /** Never listed or served in production. */
+  stagingOnly?: boolean
 }
 
 /** Oldest first: a new game goes at the end of games.json. */

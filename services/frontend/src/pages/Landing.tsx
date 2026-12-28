@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { useApp } from '../context/AppContext'
 import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
 import { useView } from '../lib/view'
@@ -43,7 +44,9 @@ function FavouriteButton({ game, pressed, onClick }: { game: Game; pressed: bool
   )
 }
 
-export function Landing({ games = allGames }: { games?: Game[] }) {
+export function Landing({ games: list = allGames }: { games?: Game[] }) {
+  const { config } = useApp()
+  const games = list.filter((game) => !game.stagingOnly || config.environment !== 'production')
   const description = 'Free browser games to play alone or around a TV.'
   const [view, setView] = useView()
   const [query, setQuery] = useState('')

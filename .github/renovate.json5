@@ -63,6 +63,7 @@
       ],
       matchFileNames: [
         'services/frontend/**',
+        'services/realtime/**',
       ],
       groupName: 'frontend-deps',
       labels: [

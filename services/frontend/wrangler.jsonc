@@ -5,6 +5,8 @@
   // A deploy with a custom domain would otherwise turn off the workers.dev address Terraform turns on.
   "workers_dev": true,
   "preview_urls": false,
+  // The relay (services/realtime). The deploy replaces this with <app_name>-realtime-<environment>.
+  "services": [{ "binding": "REALTIME", "service": "app-realtime" }],
   "assets": {
     "directory": "dist",
     "binding": "ASSETS",

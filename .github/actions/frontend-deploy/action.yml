@@ -1,5 +1,5 @@
 name: 'Frontend Deploy'
-description: 'Deploys the built frontend in services/frontend/dist, with its Worker, to one environment on Cloudflare Workers'
+description: 'Deploys the relay in services/realtime, then the built frontend in services/frontend/dist with its Worker, to one environment on Cloudflare Workers'
 
 inputs:
   environment:
@@ -64,6 +64,24 @@ runs:
           '{version: $version, environment: $environment, siteUrl: $siteUrl, siteName: $siteName, githubRepo: $githubRepo} | with_entries(select(.value != ""))' \
           > services/frontend/dist/config.json
         echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    # First, because the site's Worker can't be deployed with a binding to a Worker that doesn't exist.
+    - name: Deploy the relay to Cloudflare Workers
+      # A rollback can reach a release from before there was one.
+      if: hashFiles('services/realtime/wrangler.jsonc') != ''
+      uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+      with:
+        apiToken: ${{ steps.secrets.outputs.cloudflare_api_token }}
+        accountId: ${{ inputs.cloudflare_account_id }}
+        # renovate: datasource=npm depName=wrangler
+        wranglerVersion: '4.176.0'
+        command: deploy --config services/realtime/wrangler.jsonc --name ${{ inputs.app_name }}-realtime-${{ inputs.environment }} --var ENVIRONMENT:${{ inputs.environment }} --message ${{ inputs.commit }} --tag ${{ steps.config.outputs.version }}
+
+    - name: Name this environment's relay
+      shell: bash
+      env:
+        RELAY: ${{ inputs.app_name }}-realtime-${{ inputs.environment }}
+      run: sed -i "s/\"app-realtime\"/\"$RELAY\"/" services/frontend/wrangler.jsonc
 
     - name: Deploy to Cloudflare Workers
       # Runs from the repository root: in services/frontend, installing wrangler would also install every

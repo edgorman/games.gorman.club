@@ -1,0 +1,26 @@
+# 7. Playing across devices
+
+## Context
+
+Some games need several devices to agree: a phone that hosts a quiz on a TV, or golfers who each play from their own phone. They may be in one room or far apart. The hosting has to stay free, and a mistake or a stranger must not be able to run up a bill.
+
+## Decision
+
+- **A relay passes messages between the devices in a room.** The game still runs in a browser: the host's, or each player's for their own part. The relay checks who may send what, remembers the latest of each, and knows no game's rules, so a new game doesn't change it.
+  - Connecting browsers directly (WebRTC) was rejected. It fails between some networks without a relay anyway.
+  - Cloud Run was rejected for this. It is billed for as long as anyone is connected, and two devices of one room could reach different instances.
+- **It is a Worker of its own**, `services/realtime`, with a Durable Object for each room. The site's Worker hands it `/api/rooms` over a service binding, so the browser stays on one origin and the relay has no address of its own.
+  - The site's Worker returns its answer untouched, because a WebSocket's can't be copied to add a header.
+- **A device joins with a code and a role**: `stage` (a big screen, which only watches), `host` (one for each room) or `player`. The first host or player to join gets a private key, which `public/room.js` keeps, so that a phone that was locked comes back as the same one.
+- **A room sleeps between messages** (the WebSocket Hibernation API), because the free plan charges for the time a room is awake. So it sets no timers, keeps what must last in storage, and answers a device's check that the line is alive without waking.
+- **A refusal is a last message, `bye`, with the reason**, not a close code. Browsers can't read why a WebSocket was refused, and the runtime can hold a close back for about ten seconds.
+- **Everything is limited** (ROOMS-5, [6](0006-behaviour-contract.md); the numbers are in `worker/limits.js`). One object, the lobby, hands out every code, which makes the cap on open rooms exact.
+  - Staging shares the account's free allowance, so it gets three rooms, but may open them more often.
+  - The lobby keeps a caller's address for up to an hour or two, only to count how many rooms it opened.
+- **Tests and `moon run :dev` run it in Miniflare**, Cloudflare's own runtime on the local machine, without `wrangler`.
+
+## Consequences
+
+- **On the free plan it can't cost anything.** Past the daily allowance (about 28 hours of rooms awake) it stops until midnight UTC, and games on one device still work. On a paid plan the caps would no longer be enough by themselves: add a daily limit on room time first.
+- A game must not send the relay anything a stage shouldn't show yet, such as an answer. Everyone in the room gets what the host sends.
+- The host's browser works out the score, so a result that reaches a shared leaderboard can't be trusted.

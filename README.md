@@ -15,12 +15,14 @@ flowchart LR
   browser(["Browser"])
   subgraph cloudflare["Cloudflare"]
     worker["Worker (services/frontend)<br/>hub, games, sitemap"]
+    relay["Worker (services/realtime)<br/>a Durable Object per room"]
   end
   subgraph gcp["GCP project"]
     storage[("Terraform state, secrets<br/>and built bundles")]
   end
   ci["GitHub Actions"]
   browser -->|"/, /mastermind/, ..."| worker
+  worker -->|"/api/rooms"| relay
   ci -.->|"wrangler deploy"| cloudflare
   ci -.->|"Workload Identity"| gcp
 ```
@@ -31,6 +33,7 @@ flowchart LR
 | --- | --- |
 | `services/frontend` | Vite/React hub on a Cloudflare Worker, which also serves the games |
 | `services/frontend/public/<game>` | A game: one self-contained page, served at `/<game>/` |
+| `services/realtime` | The relay that lets a game run across devices, such as a phone and a TV |
 | `infrastructure` | Terraform for the Workers and what the deploys need |
 | `.github` | Workflows and composite actions: PR checks, staging deploy on merge, release PR and promotion to prod |
 | `docs/decisions` | Why things are the way they are |
@@ -53,6 +56,7 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/snake/` | Snake It Off | Live |
 | `/connections/` | Sort It Out | Live |
 | `/golf/` | Daily Golf | Live |
+| `/room-demo/` | Room Demo | Staging only |
 
 Each game is developed outside this repository for now and [copied in](docs/getting-started.md#4-add-a-game) as a finished page.
 
@@ -65,7 +69,7 @@ Rules and local setup are in [`AGENTS.md`](AGENTS.md).
 ```sh
 proto install                                   # install the pinned toolchain
 
-moon run :dev                                   # the site locally, on http://localhost:5173
+moon run :dev                                   # the site and its relay locally, on http://localhost:5173
 moon run services/frontend:test                 # one task in one project
 moon run :lint                                  # one task across every project
 moon ci --base origin/main                      # everything your branch affects - what CI runs on a PR

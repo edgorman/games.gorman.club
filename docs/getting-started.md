@@ -57,4 +57,4 @@ The tests fail if a page and `games.json` disagree.
 
 ## 5. Add a backend
 
-Saved data and online multiplayer would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, more of `infrastructure/env`, and its decision records on the API contract and the backend. Give those the next free numbers here. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js`, the workflows and `infrastructure/root`.
+Playing across devices needs none: a game loads `/room.js` and uses the relay ([7](decisions/0007-realtime.md)), and `/room-demo/` is the smallest example. Saved data would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, more of `infrastructure/env`, and its decision records on the API contract and the backend. Give those the next free numbers here. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js` (it can take any path under `/api` but `/api/rooms`), the workflows and `infrastructure/root`.
