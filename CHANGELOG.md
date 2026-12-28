@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0](https://github.com/edgorman/games.gorman.club/compare/v1.3.0...v1.4.0) (2026-12-28)
+
+
+### Features
+
+* **frontend:** clear up golf's swing dial, scorecard and shots ([#40](https://github.com/edgorman/games.gorman.club/issues/40)) ([1ed3f3b](https://github.com/edgorman/games.gorman.club/commit/1ed3f3b48b8f99b6703a883964df94f300521d10))
+* **frontend:** improve all twelve games ([#55](https://github.com/edgorman/games.gorman.club/issues/55)) ([aa54bb8](https://github.com/edgorman/games.gorman.club/commit/aa54bb83c74dc56f82ed2e3861b9ab58b55427a1))
+
+
+### Bug Fixes
+
+* **frontend:** shorten golf's result buttons and clear up after the smoke test ([#56](https://github.com/edgorman/games.gorman.club/issues/56)) ([13c6d60](https://github.com/edgorman/games.gorman.club/commit/13c6d60c013c71a1531734aee793a01976dd1ee8))
+* **frontend:** shorten the how to play sections in every game ([#41](https://github.com/edgorman/games.gorman.club/issues/41)) ([1ed31e0](https://github.com/edgorman/games.gorman.club/commit/1ed31e0c28cfd45cf6e179aea2001396a63b031d))
+
 ## [1.3.0](https://github.com/edgorman/games.gorman.club/compare/v1.2.0...v1.3.0) (2026-12-28)
 
 
