@@ -88,9 +88,10 @@ test('two golfers who press Multiplayer play the same round', async ({ page, bro
   for (const golfer of [page, other]) {
     await golfer.goto('/golf/')
     await golfer.getByRole('button', { name: 'Multiplayer', exact: true }).click()
-    await expect(golfer.locator('#board')).toContainText('Hole')
+    await golfer.getByRole('button', { name: 'Open the scorecard' }).click()
+    await expect(golfer.locator('#cBoard')).toContainText('Hole')
   }
-  const names = async (golfer: typeof page) => (await golfer.locator('#board tbody th').allInnerTexts()).map((name) => name.replace(/\s*\(you\)/, '')).sort()
+  const names = async (golfer: typeof page) => (await golfer.locator('#cBoard tbody th').allInnerTexts()).map((name) => name.replace(/\s*\(you\)/, '')).sort()
   await expect.poll(async () => (await names(page)).length).toBeGreaterThan(1)
   await expect.poll(() => names(other)).toEqual(await names(page))
 })

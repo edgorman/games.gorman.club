@@ -105,3 +105,45 @@ Then(/^starting the game is (offered|not offered)$/, (_, offered: string) => {
 Then("it isn't one of the players", (world) => {
   expect(world.party.players.map((player: { name: string }) => player.name)).toEqual(['Ann', 'Bob'])
 })
+
+const loadBots = () => {
+  window.eval(readFileSync('public/golf/bots.js', 'utf8'))
+  return window.eval('Bots')
+}
+
+When('a golfer who has been alone for {int} seconds on hole {int}', (world, seconds: number, hole: number) => {
+  world.bots = loadBots().joining(seconds, hole - 1)
+})
+
+Then('{int} bots join the round', (world, bots: number) => {
+  expect(world.bots).toBe(bots)
+})
+
+When('a golf round with {int} bots', (world, bots: number) => {
+  world.bots = bots
+})
+
+When('{int} real players have a place in it', (world, players: number) => {
+  world.bots = loadBots().staying(world.bots, players)
+})
+
+Then('{int} bots stay', (world, bots: number) => {
+  expect(world.bots).toBe(bots)
+})
+
+When('a bot on hole 3 that has swung twice', (world) => {
+  world.bot = { hole: 2, strokes: 2 }
+})
+
+When('the only player is on hole {int} and has swung {int} times', (world, hole: number, strokes: number) => {
+  world.pace = loadBots().pace(world.bot, [{ hole: hole - 1, strokes }])
+})
+
+When('one player is on hole 2 and another is on hole 5', (world) => {
+  world.pace = loadBots().pace(world.bot, [{ hole: 1, strokes: 0 }, { hole: 4, strokes: 0 }])
+})
+
+Then(/^the bot (plays|lets the player go next|hurries|waits for the player)$/, (world, does: string) => {
+  const paces: Record<string, string> = { plays: 'play', 'lets the player go next': 'linger', hurries: 'hurry', 'waits for the player': 'wait' }
+  expect(world.pace).toBe(paces[does])
+})
