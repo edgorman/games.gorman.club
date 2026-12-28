@@ -236,7 +236,7 @@ tr.sc td{height:38px;color:var(--ink)}
   <h2 id="helpT" tabindex="-1" autofocus>How to play</h2>
   <ul><li><b>Icons:</b> 💨 is the wind in mph and where it blows, 🚩 is the distance to the hole, and ⏱️ is your time on this hole.</li>
     <li><b>Aim:</b> slide sideways anywhere, above or below the ball, or tap a spot on the map. The ring on the ground shows where a full swing lands in still air.</li>
-    <li><b>Swing:</b> press on the ball and pull down for power. A needle starts to sway. Let go as it crosses the middle for a pure strike. Early or late sends the ball left or right. With the driver, wood and irons, stopping on the white line is a perfect strike that carries 10% further.</li>
+    <li><b>Swing:</b> press on the ball and pull down for power. A needle starts to sway. Let go as it crosses the middle for a pure strike. Early or late sends the ball left or right. With the driver and 3 wood, stopping on the white line is a perfect strike that carries 10% further.</li>
     <li><b>Draw and fade:</b> while pulling back, move left to bend the ball left, or right to bend it right. The further you go, the more it bends. A draw runs on and a fade stops sooner. The dots show the flight.</li>
     <li><b>Shot:</b> the button beside the club changes the shot. A low shot stays under the wind and branches. With a wedge you can also play a flop, which goes high and stops. Close to the green you get a bump and run, which lands early and rolls.</li>
     <li><b>Wind:</b> the arrow shows where it blows, and the ring ignores it, so aim off to allow for it.</li>
@@ -384,7 +384,7 @@ const Golf = (() => {
     if (toCup(h, b) < NEAR && !wood) return wedge ? ['straight', 'bump', 'flop'] : ['straight', 'bump', 'low']; return wedge ? ['straight', 'low', 'flop'] : ['straight', 'low'];
   }
   const canShape = (club, shot) => club.id !== 'putter' && shot !== 'bump';
-  const canBePerfect = (club, shot) => club.carry > 100 && shot !== 'bump';
+  const canBePerfect = (club, shot) => club.carry > 180;
   const putterRange = d => RANGES.find(q => q >= d * 1.2) || RANGES[RANGES.length - 1];
   const reach = (h, b, club, shot = 'straight') => club.id === 'putter' ? putterRange(toCup(h, b)) : club.carry * SHOTS[shot].carry * (b.lie === 'sand' && club.id === 'sw' ? 0.85 : LIES[b.lie || lie(h, b.x, b.z)].power);
   function hit(h, b, club, heading, power, miss = 0, shot = 'straight', perfect = false, shape = 0) { // miss: -1 (pulled left) to 1 (pushed right); shape: -1 (full draw, runs on) to 1 (full fade, stops sooner)
