@@ -92,6 +92,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;j
 .btn.go{background:var(--accent);color:var(--on-accent);font-weight:700}
 .btn:hover{filter:brightness(1.07)}
 .picks{display:grid;gap:var(--s-2);width:min(100%,340px)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
 .seg{display:flex;padding:3px;border-radius:var(--r-full);background:var(--surface-2)}
 .seg button{flex:1 1 auto;height:40px;padding:0 6px;border-radius:var(--r-full);font-size:15px}
 /* a tap anywhere in the track's height counts */
@@ -189,17 +190,44 @@ const SPEEDS = { Slow: 175, Normal: 125, Fast: 92, Frantic: 68 };   // time per 
 const QUICKEN = .97, QUICKEN_EVERY = 5, QUICKEST = .7;              // each fifth bite shortens that time, down to 70%
 const GRACE_MS = 90;                                                // how long the snake waits at a wall for a late turn
 const TURNS_AHEAD = 3, BONUS_EVERY = 5, BONUS_STEPS = 50, BONUS_POINTS = 3;
+const SNIP_EVERY = 10, SNIP = 5, SHORTEST = 4;                        // every second star comes with scissors, and only one can be taken
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
 const opposite = (a, b) => DIRS[a][0] === -DIRS[b][0] && DIRS[a][1] === -DIRS[b][1];
 
+// Blocks for one board: one or two small shapes in each upper corner, repeated below. The middle stays clear for the start.
+const SHAPES = [[[0, 0], [1, 0]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [1, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]]];
+function makeBlocks(random = Math.random) {
+  const upTo = n => Math.floor(random() * n);
+  for (;;) {
+    const turned = random() < .5, found = new Map();
+    for (const right of [false, true]) for (let n = 1 + upTo(2); n > 0; n--) {
+      const shape = SHAPES[upTo(SHAPES.length)], tall = random() < .5, flip = random() < .5, px = 2 + upTo(4), py = 2 + upTo(4);
+      for (const [long, wide] of shape) {
+        const c = [long, flip ? 1 - wide : wide], left = px + c[tall ? 1 : 0], y = py + c[tall ? 0 : 1], x = right ? COLS - 1 - left : left;
+        for (const b of [[x, y], [turned ? COLS - 1 - x : x, ROWS - 1 - y]]) found.set(String(b), b);
+      }
+    }
+    const blocks = [...found.values()];
+    if (blocks.length <= 20 && blocks.every(([x, y]) => Math.abs(y - (ROWS >> 1)) > 1 && Math.abs(x - (COLS >> 1)) > 1) && roomy(found)) return blocks;
+  }
+}
+// Every free cell is part of a free two by two square, so there are no dead ends or tight corridors.
+function roomy(blocks) {
+  const free = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && !blocks.has(x + ',' + y);
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    if (free(x, y) && ![-1, 1].some(i => [-1, 1].some(j => free(x + i, y) && free(x, y + j) && free(x + i, y + j)))) return false;
+  }
+  return true;
+}
+
 class Game {
-  constructor({ speed = 'Normal', walls = true, random = Math.random } = {}) {
+  constructor({ speed = 'Normal', walls = true, blocks = [], random = Math.random } = {}) {
     this.random = random; this.events = [];
     const y = ROWS >> 1;
-    this.s = { speed, walls, body: [[5, y], [4, y], [3, y], [2, y]], tail: null, dir: 'right', queue: [], food: [12, y], bonus: null, score: 0, eaten: 0, stars: 0, t: 0, waited: false, over: false, won: false };
+    this.s = { speed, walls, blocks, body: [[5, y], [4, y], [3, y], [2, y]], tail: null, dir: 'right', queue: [], food: [12, y], bonus: null, score: 0, eaten: 0, stars: 0, longest: 4, t: 0, waited: false, over: false, won: false };
   }
-  static load(s, random = Math.random) { const g = new Game({ random }); g.s = s; return g; }
+  static load(s, random = Math.random) { const g = new Game({ random }); g.s = { blocks: [], longest: s.body.length, ...s }; return g; }
 
   get tickMs() { return SPEEDS[this.s.speed] * Math.max(QUICKEST, QUICKEN ** Math.floor(this.s.eaten / QUICKEN_EVERY)); }
   get facing() { return this.s.queue[0] ?? this.s.dir; }
@@ -221,9 +249,10 @@ class Game {
     const [x, y] = this.s.body[0], [dx, dy] = DIRS[dir];
     return this.s.walls ? [x + dx, y + dy] : [(x + dx + COLS) % COLS, (y + dy + ROWS) % ROWS];
   }
+  blocked(x, y) { return this.s.blocks.some(b => b[0] === x && b[1] === y); }
   // The tail's cell is free to enter, because the tail leaves it in the same step.
   fatal([x, y]) {
-    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return true;
+    if (x < 0 || y < 0 || x >= COLS || y >= ROWS || this.blocked(x, y)) return true;
     return this.s.body.some((c, i) => i < this.s.body.length - 1 && c[0] === x && c[1] === y);
   }
 
@@ -247,9 +276,12 @@ class Game {
   step() {
     const s = this.s;
     s.dir = s.queue.shift() ?? s.dir;
-    const to = this.ahead(s.dir), bite = same(to, s.food), star = same(to, s.bonus?.at);
+    const to = this.ahead(s.dir), bite = same(to, s.food), star = same(to, s.bonus?.at), snip = same(to, s.bonus?.snip);
     s.body.unshift(to);
-    s.tail = bite || star ? null : s.body.pop();
+    const lost = snip ? s.body.splice(Math.max(SHORTEST, s.body.length - 1 - SNIP)) : [];
+    s.tail = snip ? lost[0] : bite || star ? null : s.body.pop();
+    s.longest = Math.max(s.longest, s.body.length);
+    if (snip) { s.bonus = null; this.events.push({ type: 'snip', at: to, lost }); }
     if (s.bonus && --s.bonus.left <= 0 && !star) { s.bonus = null; this.events.push({ type: 'gone' }); }
     if (star) { s.bonus = null; s.stars++; s.score += BONUS_POINTS; this.events.push({ type: 'star', at: to, points: BONUS_POINTS }); }
     if (bite) {
@@ -258,13 +290,13 @@ class Game {
       s.food = this.freeCell();
       if (s.eaten % BONUS_EVERY === 0 && !s.bonus) {
         const at = this.freeCell();
-        if (at) { s.bonus = { at, left: BONUS_STEPS }; this.events.push({ type: 'bonus', at }); }
+        if (at) { s.bonus = { at, left: BONUS_STEPS }; if (s.eaten % SNIP_EVERY === 0) s.bonus.snip = this.freeCell(); this.events.push({ type: 'bonus', at }); }
       }
     }
     if (!s.food) { s.food = this.freeCell(); if (!s.food) { s.won = true; this.end(); } }
   }
   freeCell() {
-    const taken = new Set([...this.s.body, this.s.food, this.s.bonus?.at].filter(Boolean).map(([x, y]) => y * COLS + x));
+    const taken = new Set([...this.s.body, ...this.s.blocks, this.s.food, this.s.bonus?.at, this.s.bonus?.snip].filter(Boolean).map(([x, y]) => y * COLS + x));
     // Any cell first, so that a daily's fruit lands in the same places however the snake lies.
     for (let n = 0; n < 50; n++) { const i = Math.floor(this.random() * COLS * ROWS); if (!taken.has(i)) return [i % COLS, Math.floor(i / COLS)]; }
     const free = [];
@@ -275,7 +307,7 @@ class Game {
   }
   end() { this.s.over = true; this.events.push({ type: 'over', won: this.s.won }); }
 }
-if (typeof module !== 'undefined') module.exports = { Game, COLS, ROWS, SPEEDS, GRACE_MS, QUICKEST, BONUS_STEPS, DIRS };
+if (typeof module !== 'undefined') module.exports = { Game, makeBlocks, SNIP, SHORTEST, COLS, ROWS, SPEEDS, GRACE_MS, QUICKEST, BONUS_STEPS, DIRS };
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('games_snake_' + k)) ?? d; } catch { return d; } },
@@ -286,18 +318,27 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const fmt = n => n.toLocaleString('en-GB');
 const plural = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
 const PALETTE = {
-  dark: { snake: '#c9a2ff', mark: '#8a5fd0', dead: '#7d7f74', eye: '#ffffff', pupil: '#1d0b3a', tongue: '#ff5d7a', food: '#ffb52e', shine: '#ffe2a3', leaf: '#62d98f', star: '#5fe3f2', check: '#ffffff09', flash: '#ffffff' },
-  light: { snake: '#7a45d8', mark: '#b592f2', dead: '#a3a596', eye: '#ffffff', pupil: '#1d0b3a', tongue: '#e0284e', food: '#f07f00', shine: '#ffc070', leaf: '#1f9d57', star: '#0a93b0', check: '#4b530e10', flash: '#bd2b2b' },
+  dark: { snake: '#c9a2ff', mark: '#8a5fd0', dead: '#7d7f74', eye: '#ffffff', pupil: '#1d0b3a', tongue: '#ff5d7a', food: '#ffb52e', shine: '#ffe2a3', leaf: '#62d98f', star: '#5fe3f2', snip: '#f5f8f7', block: '#8b9733', edge: '#5f6820', check: '#ffffff09', flash: '#ffffff' },
+  light: { snake: '#7a45d8', mark: '#b592f2', dead: '#a3a596', eye: '#ffffff', pupil: '#1d0b3a', tongue: '#e0284e', food: '#f07f00', shine: '#ffc070', leaf: '#1f9d57', star: '#0a93b0', snip: '#10181a', block: '#7d8926', edge: '#565f14', check: '#4b530e10', flash: '#bd2b2b' },
 };
-const EDGES = { Walls: true, 'Wrap around': false };
+const EDGES = { Walls: true, 'Wrap around': false }, BOARDS = { Open: false, Blocks: true };
 const SHARE_URL = location.origin + location.pathname;
 
 let game = null, mode = 'menu', daily = false;  // menu, play, count, pause, dying, over
-let speed = store.get('speed', 'Normal'), walls = store.get('walls', true) !== false;
+let speed = store.get('speed', 'Normal'), walls = store.get('walls', true) !== false, blocky = store.get('blocks', false) === true;
 if (!SPEEDS[speed]) speed = 'Normal';
 const stats = { games: 0, longest: 0, total: 0, best: {}, ...store.get('stats', {}) };
-const kind = (s = { walls, speed }) => (s.walls ? 'walls-' : 'wrap-') + s.speed;
-const bestOf = s => stats.best[kind(s)] || 0;
+const kindOf = (walls, speed, blocky) => (walls ? 'walls-' : 'wrap-') + speed + (blocky ? '-blocks' : '');
+const kind = s => s ? kindOf(s.walls, s.speed, s.blocks.length) : kindOf(walls, speed, blocky);
+const bestOf = s => s?.day ? dailyBest() : stats.best[kind(s)] || 0;
+
+/* ---- the dailies played so far: { '2026-12-28': score } ---- */
+const lastDone = store.get('daily_done', null);
+const days = store.get('days', null) ?? (lastDone?.day ? { [lastDone.day]: lastDone.score } : {});
+const dailyBest = () => Math.max(0, ...Object.values(days));
+const dayBefore = day => { const d = new Date(day + 'T12:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+function streak() { let d = Menu.today(), n = 0; if (!(d in days)) d = dayBefore(d); while (d in days) { n++; d = dayBefore(d); } return n; }
+function bestStreak() { let n = 0, top = 0, last = ''; for (const d of Object.keys(days).sort()) { n = dayBefore(d) === last ? n + 1 : 1; top = Math.max(top, n); last = d; } return top; }
 
 /* ---- sound ---- */
 const Snd = {
@@ -320,6 +361,7 @@ const Snd = {
   // Each bite climbs a five-note scale, and the fifth, which brings a star, lands on the octave.
   eat(n) { const f = 440 * 2 ** ([0, 2, 4, 7, 12][(n - 1) % 5] / 12); this.tone(f * .75, 90, { to: f * 1.5, vol: .16 }); this.tone(f * 2, 60, { type: 'square', vol: .02, at: 45 }); },
   bonus() { this.tune([1047, 1319], 70, { type: 'sine', vol: .08 }); },
+  snip() { for (const at of [0, 110]) this.tone(2400, 45, { type: 'square', vol: .05, at, to: 900 }); },
   star() { this.tune([659, 831, 988, 1319], 55, { vol: .14 }); },
   crash() { this.tone(190, 260, { type: 'sawtooth', vol: .13, to: 45 }); this.tone(90, 200, { vol: .3, to: 35 }); this.tune([330, 262, 196], 130, { vol: .1, at: 0 }); },
   win() { this.tune([523, 659, 784, 1047, 1319, 1568], 110, { vol: .15 }); },
@@ -415,6 +457,16 @@ function draw() {
   for (let y = 0; y < ROWS; y++) for (let x = y % 2; x < COLS; x += 2) bx.fillRect(x, y, 1, 1);
   if (!game) return;
   const s = game.s, still = calm.matches;
+  for (const [colour, top] of [[col.edge, 0], [col.block, -.1]]) {
+    bx.fillStyle = colour; bx.beginPath();
+    for (const [x, y] of s.blocks) {
+      bx.roundRect(x + .04, y + .1 + top, .92, .86, .2);
+      if (game.blocked(x + 1, y)) bx.rect(x + .5, y + .1 + top, 1, .86);
+      if (game.blocked(x, y + 1)) bx.rect(x + .04, y + .5, .92, .9 + top);
+      if (game.blocked(x + 1, y) && game.blocked(x, y + 1) && game.blocked(x + 1, y + 1)) bx.rect(x + .5, y + .5, 1, 1);
+    }
+    bx.fill();
+  }
   if (s.food) {
     const age = clock - fx.born, grow = still ? 1 : age < 260 ? ease(age / 260) * (1 + .25 * Math.sin(age / 260 * Math.PI)) : 1 + .05 * Math.sin(clock / 260);
     bx.save(); bx.translate(s.food[0] + .5, s.food[1] + .5);
@@ -425,12 +477,17 @@ function draw() {
     bx.fillStyle = col.leaf; bx.beginPath(); bx.ellipse(.13, -.34, .18, .085, -.5, 0, 7); bx.fill();
     bx.restore();
   }
-  if (s.bonus) {
+  if (s.bonus) for (const [at, colour] of [[s.bonus.at, col.star], [s.bonus.snip, col.snip]]) {
+    if (!at) continue;
     const age = clock - fx.starBorn, left = Math.max(0, s.bonus.left - (mode === 'play' ? s.t / game.tickMs : 0)) / BONUS_STEPS, grow = still ? 1 : age < 260 ? ease(age / 260) : 1 + .08 * Math.sin(clock / 130);
-    bx.save(); bx.translate(s.bonus.at[0] + .5, s.bonus.at[1] + .5);
-    bx.strokeStyle = col.star; bx.lineWidth = .09; bx.lineCap = 'round'; bx.beginPath(); bx.arc(0, 0, .56, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); bx.stroke();
-    bx.scale(grow, grow); bx.fillStyle = col.star; bx.beginPath();
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .19 : .4; bx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    bx.save(); bx.translate(at[0] + .5, at[1] + .5);
+    bx.strokeStyle = colour; bx.lineWidth = .09; bx.lineCap = 'round'; bx.beginPath(); bx.arc(0, 0, .56, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); bx.stroke();
+    bx.scale(grow, grow); bx.fillStyle = colour; bx.beginPath();
+    if (at === s.bonus.snip) {
+      bx.lineWidth = .1;
+      for (const side of [-1, 1]) { bx.moveTo(side * .24, -.36); bx.lineTo(side * -.12, .12); bx.moveTo(side * -.17 + .11, .23); bx.arc(side * -.17, .23, .11, 0, 7); }
+      bx.stroke();
+    } else for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .19 : .4; bx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
     bx.fill(); bx.restore();
   }
   drawSnake();
@@ -501,6 +558,10 @@ const on = {
     Snd.star(); buzz(25); fx.gulps.push({ d: 0 }); burst(at, col.star, 20, 8);
     fx.texts.push({ text: '+' + points, x: at[0] + .5, y: at[1], size: 1.25, t: 0, colour: col.star }); bump('score'); bump('len');
   },
+  snip({ at, lost }) {
+    Snd.snip(); buzz(25); for (const c of lost) burst(c, col.snake, 5, 5);
+    fx.texts.push({ text: 'Snip!', x: at[0] + .5, y: at[1], size: 1, t: 0, colour: col.snip }); bump('len');
+  },
   gone() {},
   over({ won }) {
     letGo(); mode = 'dying'; $('pause').disabled = true; fx.crash = { t: 0 }; result = record();
@@ -532,8 +593,8 @@ function steer(dir) {
 }
 
 /* ---- game flow ---- */
-const seg = (list, on, name, label) => `<div class="seg" role="group" aria-label="${label}">${list.map(v => `<button data-${name}="${v}" aria-pressed="${v === on}">${v}</button>`).join('')}</div>`;
-const picks = () => daily ? '' : `<div class="picks">${seg(Object.keys(SPEEDS), speed, 'speed', 'Speed')}${seg(Object.keys(EDGES), walls ? 'Walls' : 'Wrap around', 'edge', 'Edges')}</div>`;
+const seg = (list, on, name, label) => `<div class="seg" role="group" aria-label="${label}">${list.map(v => `<button data-${name}="${v}" aria-pressed="${v === on}">${v.split(' ')[0]}</button>`).join('')}</div>`;
+const picks = () => daily ? '' : `<div class="picks">${seg(Object.keys(SPEEDS), speed, 'speed', 'Speed')}<div class="pair">${seg(Object.keys(EDGES), walls ? 'Walls' : 'Wrap around', 'edge', 'Edges')}${seg(Object.keys(BOARDS), blocky ? 'Blocks' : 'Open', 'board', 'Board')}</div></div>`;
 const touch = () => document.documentElement.classList.contains('touch');
 function cover(html) { $('cover').innerHTML = html; $('cover').hidden = !html; $('cover').scrollTop = 0; $('pause').disabled = mode !== 'play' && mode !== 'count'; }
 const choices = () => `<div class="row"><button class="btn go" data-do="resume">Carry on</button>${daily ? '' : '<button class="btn" data-do="new">New game</button>'}</div>${daily ? '' : '<p>For a new game:</p>'}${picks()}`;
@@ -549,11 +610,12 @@ function start() {
   letGo(); store.del(slot());
   if (daily) {
     const s = { day: Menu.today(), rolls: { n: 0 } };
-    game = new Game({ random: dailyFruit(s) }); Object.assign(game.s, s);
-  } else game = new Game({ speed, walls });
-  clearFx();
+    game = new Game({ random: dailyFruit(s), blocks: makeBlocks(Menu.random('snake board ' + s.day)) }); Object.assign(game.s, s);
+  } else game = new Game({ speed, walls, blocks: blocky ? makeBlocks() : [] });
+  clearFx(); say('Game started');
+  if (daily) return resume();                   // one attempt, so it counts in
   mode = 'play'; $('count').hidden = true; cover('');
-  hud(); Snd.wake(); say('Game started');
+  hud(); Snd.wake();
 }
 function pause() {
   if (mode !== 'play' && mode !== 'count') return;
@@ -570,27 +632,28 @@ function resume() {
 function save() { if (game && !game.s.over) store.set(slot(), game.s); }
 function record() {
   const s = game.s, best = s.score > bestOf(s);
-  stats.games++; stats.total += s.score; stats.longest = Math.max(stats.longest, s.body.length);
+  store.del(slot());
+  if (s.day) { days[s.day] = s.score; store.set('days', days); store.set('daily_done', s); return best; }
+  stats.games++; stats.total += s.score; stats.longest = Math.max(stats.longest, s.longest);
   stats.best[kind(s)] = Math.max(bestOf(s), s.score);
-  store.set('stats', stats); store.del(slot());
-  if (s.day) store.set('daily_done', s);
+  store.set('stats', stats);
   return best;
 }
-const setting = s => `${s.speed} speed, ${s.walls ? 'with walls' : 'wrapping around'}`;
+const setting = s => `${s.speed} speed, ${s.walls ? 'with walls' : 'wrapping around'}${s.blocks.length ? ' and blocks' : ''}`;
 let overAt = 0;
 function ended(best) { result = best; finish(); hud(); }
 function finish() {
   const s = game.s;
   mode = 'over'; overAt = performance.now();
-  cover(`<h1>${s.won ? 'You filled the board!' : 'Game over'}</h1>${result ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(s.score)}</div><p>${s.body.length} long${result ? '' : `, best ${fmt(bestOf(s))}`}</p>
+  cover(`<h1>${s.won ? 'You filled the board!' : 'Game over'}</h1>${result ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(s.score)}</div><p>${s.longest} long${result ? '' : `, ${s.day ? 'daily best' : 'best'} ${fmt(bestOf(s))}`}${s.day && streak() > 1 ? `<br>${streak()} days in a row` : ''}</p>
     <div class="row">${daily ? '<button class="btn go" data-do="solo">Play solo</button>' : '<button class="btn go" data-do="new">Play again</button>'}<button class="btn" data-do="share">${Results.label()}</button></div>${picks()}`);
   // Nobody means to press a button that appears under a thumb mid-game.
   $('cover').style.pointerEvents = 'none'; setTimeout(() => { $('cover').style.pointerEvents = ''; }, 350);
-  say(`Game over. ${plural(s.score, 'point')}, ${s.body.length} long.${result ? ' New best score.' : ''}`);
+  say(`Game over. ${plural(s.score, 'point')}, ${s.longest} long.${result ? ' New best score.' : ''}`);
 }
 function resultText() {
   const s = game.s;
-  return Results.text([`Snake It Off${s.day ? ' daily ' + s.day : ''}: ${plural(s.score, 'point')}`, setting(s), `${s.body.length} long${s.stars ? `, ${plural(s.stars, 'star')}` : ''}${s.won ? ', board filled!' : ''}`], SHARE_URL);
+  return Results.text([`Snake It Off${s.day ? ' daily ' + s.day : ''}: ${plural(s.score, 'point')}`, setting(s), `${s.longest} long${s.stars ? `, ${plural(s.stars, 'star')}` : ''}${s.won ? ', board filled!' : ''}`], SHARE_URL);
 }
 async function share(button) {
   if (await Results.send(resultText()) !== 'copied') return;
@@ -601,8 +664,8 @@ const togglePause = () => { if (mode === 'pause') resume(); else pause(); };
 
 $('cover').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.speed || b.dataset.edge) {
-    if (b.dataset.speed) store.set('speed', speed = b.dataset.speed); else store.set('walls', walls = EDGES[b.dataset.edge]);
+  if (b.dataset.speed || b.dataset.edge || b.dataset.board) {
+    if (b.dataset.speed) store.set('speed', speed = b.dataset.speed); else if (b.dataset.edge) store.set('walls', walls = EDGES[b.dataset.edge]); else store.set('blocks', blocky = BOARDS[b.dataset.board]);
     for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
     if (!game) hud();
   }
@@ -613,15 +676,19 @@ $('cover').onclick = e => {
 const KEYS = [['↑ ↓ ← →', 'turn, or W A S D'], ['Space', 'pause, or P or Esc'], ['Enter', 'play'], ['M', 'sound'], ['L', 'light or dark'], ['?', 'this help']];
 function help() {
   pause();
-  const names = Object.keys(SPEEDS), bars = (label, on) => { const list = names.map(n => [n, stats.best[(on ? 'walls-' : 'wrap-') + n] || 0]); return `<div><h3>${label}</h3>${Results.bars(list, walls === on ? names.indexOf(speed) : -1, label)}</div>`; };
+  const names = Object.keys(SPEEDS), bars = (label, on, b = false) => { const list = names.map(n => [n, stats.best[kindOf(on, n, b)] || 0]); return b && !list.some(r => r[1]) ? '' : `<div><h3>${label}</h3>${Results.bars(list, walls === on && blocky === b ? names.indexOf(speed) : -1, label)}</div>`; };
+  const played = Object.keys(days).sort(), recent = played.slice(-7).reverse(), short = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   $('dlgB').innerHTML = `<header><h2 id="dlgT">How to play</h2><button class="btn" data-close>Close</button></header>
     <ul><li>Eat the fruit to grow. Each one is a point.</li>
     <li>Every fifth fruit brings a star worth ${BONUS_POINTS}. Reach it before its ring runs out.</li>
-    <li>Don't run into yourself or a solid edge. A dashed edge lets you through to the far side.</li>
+    <li>Every tenth brings scissors too, which cut ${SNIP} off your tail. Take those or the star, not both.</li>
+    <li>Don't run into yourself, a block or a solid edge. A dashed edge lets you through to the far side.</li>
     <li>On a touch screen, swipe anywhere or slide your thumb around the pad.</li></ul>
     <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${v}</dd>`).join('')}</dl></div>
-    <div><h3>Your stats</h3>${Results.nums([[Math.max(0, ...Object.values(stats.best)), 'best score'], [stats.longest || '–', 'longest'], [fmt(stats.games), stats.games === 1 ? 'game' : 'games'], [fmt(stats.games ? Math.round(stats.total / stats.games) : 0), 'average']])}</div>
-    ${bars('Best with walls', true)}${bars('Best wrapping around', false)}`;
+    ${played.length ? `<div><h3>Your dailies</h3>${Results.nums([[played.length, 'played'], [streak(), 'streak'], [bestStreak(), 'best streak'], [fmt(dailyBest()), 'best score']])}</div>
+    <div><h3>Recent dailies</h3>${Results.bars(recent.map(d => [short(d), days[d]]), recent.indexOf(Menu.today()), 'Recent daily scores')}</div>` : ''}
+    <div><h3>Your ${played.length ? 'solo ' : ''}stats</h3>${Results.nums([[Math.max(0, ...Object.values(stats.best)), 'best score'], [stats.longest || '–', 'longest'], [fmt(stats.games), stats.games === 1 ? 'game' : 'games'], [fmt(stats.games ? Math.round(stats.total / stats.games) : 0), 'average']])}</div>
+    ${bars('Best with walls', true)}${bars('Best wrapping around', false)}${bars('Best with walls and blocks', true, true)}${bars('Best wrapping around with blocks', false, true)}`;
   $('dlg').showModal();
 }
 $('dlg').onclick = e => { if (e.target === $('dlg') || e.target.closest('[data-close]')) $('dlg').close(); };
@@ -713,12 +780,13 @@ Menu.page({
     return {
       title: 'Eat, grow, turn', text: 'Every fruit makes you longer. Every fifth brings a star, if you can reach it in time.',
       sets: [{ name: 'speed', title: 'Solo speed', value: speed, choices: Object.keys(SPEEDS).map(n => [n, n]) },
-        { name: 'edge', title: 'Solo edges', value: walls ? 'Walls' : 'Wrap around', choices: Object.keys(EDGES).map(n => [n, n]) }],
-      daily: done ? `You scored ${plural(done.score, 'point')} today.` : 'The same fruit for everyone, at normal speed with walls. One go each.',
+        { name: 'edge', title: 'Solo edges', value: walls ? 'Walls' : 'Wrap around', choices: Object.keys(EDGES).map(n => [n, n]) },
+        { name: 'board', title: 'Solo board', value: blocky ? 'Blocks' : 'Open', choices: Object.keys(BOARDS).map(n => [n, n]) }],
+      daily: (done ? `You scored ${plural(done.score, 'point')} today.` : 'A new board each day, the same for everyone, at normal speed with walls. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
       solo: old ? `Random fruit. Your last game is at ${plural(old.s.score, 'point')}.` : 'Random fruit, at your own speed.', resume: !!old
     };
   },
-  choose(name, v) { if (name === 'speed') store.set('speed', speed = v); else store.set('walls', walls = EDGES[v]); },
+  choose(name, v) { if (name === 'speed') store.set('speed', speed = v); else if (name === 'edge') store.set('walls', walls = EDGES[v]); else store.set('blocks', blocky = BOARDS[v]); },
   play(kind, fresh) {
     const done = kind === 'daily' && doneToday();
     daily = kind === 'daily'; game = done ? Game.load(done) : saved(slot()); clearFx(); layout();
