@@ -237,1643 +237,3167 @@ dialog h2:focus{outline:0}
   <div class="row"><button class="go" id="extra">Play a random extra puzzle</button><button data-close>Close</button></div>
 </div></dialog>
 <div id="toast" role="status" hidden></div>
-<!-- CLUES: one per line, ANSWER|clue. Spaces in an answer become the (3,5) style word lengths. Changing this list changes puzzles nobody has opened yet. -->
+<!-- CLUES: one per line, ANSWER|clue|another clue. Spaces in an answer become the (3,5) style word lengths. The schedule finds answers by line, so reword clues freely and add answers at the end, but never move or remove a line. -->
 <script type="text/plain" id="clue-bank">
-ACE|Serve nobody returns
-ACT|Part of a play
-ADD|Do a sum
-AGE|Number on a birthday card
-AIR|What tyres are filled with
-ALE|Pub pint
-ANT|Tiny colony worker
-APE|Gorilla or gibbon
-APP|Phone download
-ARC|Part of a circle
-ARM|It bends at the elbow
-ART|Gallery contents
-ASH|What a fire leaves behind
-ASK|Pose a question
-AWE|Sense of wonder
-AXE|Lumberjack's tool
-BAG|Handy holdall
-BAR|Place to order a drink
-BAT|Nocturnal flyer
-BAY|Horseshoe-shaped bit of coast
-BED|Place to sleep
-BEE|Honey maker
-BIN|Rubbish container
-BOW|Archer's need
-BOX|Cardboard container
-BUD|Flower-to-be
-BUN|Burger holder
-BUS|Double-decker, perhaps
-CAB|Taxi
-CAN|Tin for beans
-CAP|Peaked hat
-CAR|Garage occupant
-CAT|Pet that purrs
-COD|Fish in a chippy
-COW|Dairy animal
-CUB|Young bear
-CUE|Snooker stick
-CUP|Saucer's partner
-CUT|Use scissors
-DAM|Beaver's construction
-DAY|Twenty-four hours
-DEN|Lion's lair
-DEW|Morning moisture on the grass
-DIG|Use a spade
-DIP|Hummus, for example
-DOG|Man's best friend
-DOT|Top of an i
-DRY|Like a desert
-DYE|Change the colour of cloth
-EAR|Drum's place in the body
-EAT|Have a meal
-EEL|Slippery, snake-like fish
-EGG|Omelette ingredient
-ELF|Santa's helper
-ELK|Large deer
-ELM|Tree hit by a Dutch disease
-END|Finish
-ERA|Long period of history
-EVE|Day before a festival
-EWE|Female sheep
-EYE|Storm's calm centre
-FAN|Devoted supporter
-FIG|Fruit in a biscuit roll
-FIN|Shark's giveaway
-FIR|Evergreen with cones
-FLY|Travel by air
-FOG|Thick mist
-FOX|Bushy-tailed animal
-FUN|Enjoyment
-FUR|Mink's coat
-GAP|Mind this on the Tube
-GAS|Oxygen or helium
-GEM|Ruby or emerald
-GIN|Tonic's partner
-GUM|It holds your teeth
-GYM|Place for a workout
-HAM|Meat in a ploughman's
-HAT|Bowler or trilby
-HAY|Food for horses
-HEN|Egg layer
-HIP|Joint that may be replaced
-HIT|Chart success
-HOP|Move on one leg
-HOT|Like a vindaloo
-HUG|Friendly squeeze
-HUT|Simple wooden shelter
-ICE|Frozen water
-INK|Printer's need
-INN|Traveller's stopover
-IVY|Climbing plant
-JAM|Traffic problem
-JAR|Pickle container
-JAW|Chewing bone
-JET|Fast plane
-JOB|Paid work
-JOG|Run gently
-JOY|Great happiness
-JUG|Milk pourer
-KEY|Lock opener
-KID|Young goat
-KIT|Footballer's outfit
-LAP|Circuit of the track
-LAW|Judge's subject
-LEG|Table support
-LID|Pan cover
-LIP|Edge of a cup
-LOG|Piece of firewood
-MAP|Walker's aid
-MAT|Yoga need
-MOP|Floor cleaner
-MUD|Wellies get covered in it
-MUG|Tea holder
-NAP|Forty winks
-NET|Goalkeeper's concern
-NIL|No score
-NUT|Bolt's partner
-OAK|Acorn's tree
-OAR|Rower's need
-OAT|Porridge grain
-ODD|Like 1, 3 and 5
-OIL|Salad dressing ingredient
-OLD|Getting on in years
-ONE|Lowest whole score
-ORE|Metal-bearing rock
-OUR|Belonging to us
-OWL|Hooting bird
-OWN|Have in your possession
-PAN|Frying need
-PAW|Dog's foot
-PEA|Pod vegetable
-PEN|Biro, for example
-PET|Hamster, perhaps
-PIE|Shepherd's dish
-PIG|Farm animal in a sty
-PIN|Sharp sewing aid
-PIT|Racing driver's stop
-POD|Group of dolphins
-POT|Sink a snooker ball
-PUB|The Red Lion, perhaps
-RAM|Male sheep
-RAT|Sewer rodent
-RAW|Uncooked
-RAY|Beam of sunshine
-RED|Stop light colour
-RIB|Bone in a cage
-ROW|Line of seats
-RUG|Hearth covering
-RUM|Pirate's drink
-RUN|Single score in cricket
-RYE|Type of whisky or bread
-SAD|Feeling blue
-SAW|Toothed tool
-SEA|Baltic or Black
-SET|Tennis unit
-SEW|Use a needle and thread
-SHY|Bashful
-SIP|Drink a little
-SIX|Half a dozen
-SKI|Travel downhill in the snow
-SKY|Where clouds are
-SON|Male child
-SPA|Pampering place
-SPY|James Bond, for one
-SUM|Total
-SUN|Our nearest star
-TAP|Water source in the kitchen
-TAR|Sticky road material
-TAX|Chancellor's income
-TEA|Four o'clock drink
-TEN|Downing Street number
-TIE|Neckwear
-TIN|Baked bean container
-TIP|Waiter's extra
-TOE|Foot digit
-TOP|Highest point
-TOY|Teddy or train set
-TUB|Ice cream container
-TUG|Boat that pulls bigger ones
-TWO|Pair
-URN|Large tea-maker
-USE|Put to work
-VAN|White vehicle, often
-VET|Animal doctor
-WAR|Peace's opposite
-WAX|Candle material
-WEB|Spider's trap
-WET|Soaked through
-WIG|Judge's hairpiece
-WIN|Come first
-YAK|Shaggy Himalayan beast
-YES|Positive reply
-ZIP|Fly fastener
-ZOO|Place for penguins and pandas
-ABLE|Having the skill
-ACHE|Dull pain
-ACID|Lemon juice, for one
-ACRE|Area of farmland
-AREA|Length times width
-ARMY|Soldiers as a group
-ATOM|Tiny particle
-AUNT|Uncle's wife, perhaps
-AVID|Very keen
-AWAY|Not a home game
-BABY|Pram passenger
-BAKE|Cook a cake
-BALL|Formal dance
-BAND|Group of musicians
-BANK|River's edge
-BARK|Tree's outer layer
-BARN|Farm building
-BATH|Roman city in Somerset
-BEAK|Bird's bill
-BEAN|Runner in the garden
-BEAR|Grizzly animal
-BEEF|Sunday roast, perhaps
-BEER|Lager or stout
-BELL|Big Ben, for example
-BELT|Trouser supporter
-BIKE|Two-wheeler
-BIRD|Robin or raven
-BLUE|Cambridge or Oxford colour
-BOAT|Ferry or dinghy
-BOIL|Heat to 100 degrees
-BOLD|Fearless
-BOLT|Sprinter Usain
-BOMB|Blast maker
-BONE|Dog's treat
-BOOK|Library loan
-BOOT|Luggage space in a car
-BOSS|Person in charge
-BOWL|Send down an over
-BULB|Tulip's beginning
-BULL|Fifty points at darts
-CAFE|Place for a fry-up
-CAGE|Budgie's home
-CAKE|Victoria sponge, perhaps
-CALF|Back of the lower leg
-CAMP|Pitch a tent
-CAPE|Superhero's garment
-CARD|Birthday post
-CART|Horse's burden
-CASE|Detective's job
-CAVE|Stalactite's place
-CHEF|Restaurant worker
-CHIN|Beard's place
-CHIP|Fried piece of potato
-CITY|Leeds or Lincoln
-CLAY|Potter's material
-CLUB|Golfer's need
-COAL|Miner's haul
-COAT|Winter wear
-CODE|Enigma output
-COIN|It's tossed before a match
-COLD|Reason to sneeze
-COOK|Prepare dinner
-CORK|Bottle stopper
-CORN|Cob covering
-CRAB|Sideways walker
-CROP|Farmer's harvest
-CROW|Black bird of murders
-CUBE|Six-sided solid
-CURE|Doctor's hoped-for find
-DARK|Without light
-DART|Item thrown at the oche
-DATE|Romantic meeting
-DAWN|Break of day
-DEAF|Unable to hear
-DEEP|Like the ocean
-DEER|Bambi, for one
-DESK|Office furniture
-DICE|Monopoly rollers
-DIET|Slimmer's regime
-DISH|Satellite receiver
-DIVE|Enter the pool head first
-DOOR|Knocker's place
-DOVE|Bird of peace
-DRAW|One-all, perhaps
-DRUM|It's beaten in a band
-DUCK|Batsman's embarrassment
-DUNE|Sandy hill
-DUST|Hoover's target
-DUTY|Customs charge
-EACH|Apiece
-EARN|Bring home the bacon
-EAST|Sunrise direction
-EASY|Like a doddle
-ECHO|Sound that comes back
-EDGE|Border
-EDIT|Tidy up some text
-EPIC|Like a very long film
-EURO|Dublin money
-EVEN|Like 2, 4 and 6
-EXAM|Student's ordeal
-EXIT|Way out
-FACE|Clock's front
-FACT|True statement
-FAIR|Place for dodgems
-FALL|Autumn in America
-FAME|Celebrity's status
-FARM|Old MacDonald's place
-FAST|Go without food
-FEAR|Phobia
-FEET|Yard's trio
-FERN|Plant with fronds
-FILM|Cinema showing
-FIRE|Brigade's concern
-FISH|Chip's partner
-FIST|Clenched hand
-FLAG|Union Jack, for one
-FLAT|Block unit
-FLEA|Circus performer that bites
-FOAM|Cappuccino topping
-FOLK|Morris dancer's type of music
-FOOD|Hamper contents
-FOOT|Twelve inches
-FORK|Knife's partner
-FORT|Soldiers' stronghold
-FOUR|Boundary score
-FROG|Tadpole, later
-FUEL|Petrol or diesel
-GAME|Chess or Cluedo
-GATE|Garden entrance
-GERM|Tiny cause of illness
-GIFT|Christmas present
-GLUE|Sticky stuff
-GOAL|Striker's aim
-GOAT|Billy or nanny
-GOLD|First-place medal
-GOLF|Sport with birdies
-GOWN|Graduate's garment
-GREY|Cloudy colour
-GRIN|Smile broadly
-GULF|Mexico's bay
-GULL|Seaside chip thief
-HAIR|Comb's target
-HALF|Fifty per cent
-HALL|Room by the front door
-HAND|Cards dealt to a player
-HARE|Tortoise's rival
-HARP|Irish emblem with strings
-HAWK|Bird of prey
-HEAD|Lead teacher
-HEAR|Use your ears
-HEAT|Early race in a contest
-HEEL|Achilles' weak spot
-HERB|Basil or thyme
-HERO|Brave person
-HILL|Jack and Jill's climb
-HIVE|Buzzing home
-HOLE|Doughnut's centre
-HOME|Where the heart is
-HOOK|Peter Pan's enemy
-HOPE|Faith and charity's partner
-HORN|Car's warning
-HOUR|Sixty minutes
-HULL|Ship's body
-HYMN|Church song
-ICON|Desktop symbol
-IDEA|Brainwave
-IDLE|Doing nothing
-IRIS|Coloured part of the eye
-IRON|Shirt smoother
-ITEM|Thing on an agenda
-JAIL|Monopoly corner
-JAZZ|Music of Miles Davis
-JOKE|Cracker contents
-JUDO|Sport with black belts
-JUMP|Leap
-JUNE|Wimbledon's starting month
-KEEN|Enthusiastic
-KERB|Pavement's edge
-KILT|Highland dress
-KIND|Good-hearted
-KING|Chess piece in check
-KITE|Flyer on a string
-KIWI|Flightless bird of New Zealand
-KNEE|Middle of the leg
-KNOT|Scout's skill
-LACE|Trainer's tie
-LAKE|Windermere, for one
-LAMB|Mint sauce's partner
-LAMP|Aladdin's find
-LANE|Narrow country road
-LAST|Like Z in the alphabet
-LAVA|Volcano's flow
-LAWN|Mower's target
-LAZY|Not inclined to work
-LEAD|Dog walker's need
-LEAF|Autumn faller
-LEEK|Welsh emblem
-LENS|Camera part
-LIAR|Pinocchio, for one
-LIME|Green citrus fruit
-LINE|Fisherman's need
-LION|Pride member
-LIST|Shopper's aid
-LOAF|Bread unit
-LOAN|Bank's offer
-LOCK|Canal feature
-LOFT|Room under the roof
-LONG|Like a giraffe's neck
-LOOP|Bow part
-LOVE|Zero, in tennis
-LUCK|Four-leaf clover's gift
-LUNG|Breathing organ
-MAIL|Postman's delivery
-MALT|Whisky variety
-MASK|Superhero's disguise
-MATH|American sums
-MAZE|Hampton Court puzzle
-MEAL|Lunch or dinner
-MENU|Waiter's handout
-MILE|1,760 yards
-MILK|White stuff in tea
-MINT|Lamb sauce ingredient
-MOAT|Castle's water feature
-MOLE|Lawn-spoiling digger
-MOON|Armstrong's walking place
-MOSS|What a rolling stone doesn't gather
-MOTH|Insect drawn to light
-NAIL|Hammer's target
-NAME|John or Jane
-NAVY|Dark blue
-NECK|Scarf's place
-NEST|Home in a tree
-NEWS|Broadcast at ten
-NOON|Midday
-NOSE|Glasses rest on it
-NOTE|Do, re or mi
-OATH|Witness's promise
-OBOE|Woodwind instrument
-OPEN|Golf's oldest major, with "the"
-OPAL|October's birthstone
-OVAL|Egg-shaped
-OVEN|Roasting place
-OVER|Six balls
-PACK|Fifty-two cards
-PAGE|Book part
-PAIN|Ouch!
-PALM|Coconut tree
-PARK|Place for swings
-PATH|Garden walkway
-PEAR|Conference fruit
-PEEL|Banana's cover
-PIER|Brighton landmark
-PILE|Heap
-PINE|Tree with needles
-PINK|Colour of a flamingo
-PINT|Milkman's delivery
-PIPE|Plumber's concern
-PLAN|Architect's drawing
-PLAY|Hamlet, for example
-PLUG|It stops the bath emptying
-PLUM|Cluedo professor
-PLUS|And, in sums
-POEM|Work of Wordsworth
-POET|Rhyme writer
-POLO|Sport on horseback
-POND|Home for koi
-PONY|Child's mount
-POOL|Place for lengths
-PORT|Left, on board
-POST|Royal Mail's load
-RACE|Grand National, for one
-RAFT|Simple floating platform
-RAIN|Reason for an umbrella
-REEF|Coral formation
-RENT|Tenant's payment
-REST|Snooker player's aid
-RICE|Risotto ingredient
-RICH|Rolling in it
-RING|Wedding day gift
-RISK|Take a chance
-ROAD|Highway
-ROCK|Seaside sweet stick
-ROLE|Actor's part
-ROOF|Tiler's workplace
-ROOM|Study or lounge
-ROOT|Underground part of a plant
-ROPE|Climber's need
-ROSE|England's emblem
-RUBY|Fortieth anniversary gem
-RUGBY|Six Nations sport
-RULE|Something to obey
-RUST|Iron's enemy
-SAFE|Valuables keeper
-SAGA|Long story
-SAGE|Onion's stuffing partner
-SAIL|Yacht's need
-SALE|January event in shops
-SALT|Pepper's partner
-SAND|Castle material
-SCAR|Lion King villain
-SEAL|Animal that balances a ball
-SEAT|Chair or bench
-SEED|Gardener's purchase
-SHED|Garden building
-SHIP|Titanic, for one
-SHOE|Cobbler's concern
-SHOP|Place with a till
-SHOW|Chelsea flower event
-SIGN|Leo or Libra
-SILK|Worm's output
-SINK|Washing-up place
-SKIN|Largest organ of the body
-SLOW|Like a snail
-SNOW|White Christmas need
-SOAP|EastEnders, for one
-SOCK|One often lost in the wash
-SODA|Fizzy water
-SOFA|Living room seat
-SOIL|Plant's bed
-SOLO|Without company
-SONG|Eurovision entry
-SOUP|Minestrone, for one
-SPOT|Leopard's mark
-STAR|Bethlehem guide
-STEM|Wine glass part
-STEP|Ladder part
-SUIT|Hearts or spades
-SURF|Ride the waves
-SWAN|Ugly duckling, later
-SWIM|Do the front crawl
-TAIL|Kite's trailing part
-TALE|Story
-TALL|Like a skyscraper
-TANK|Goldfish's home
-TAPE|Sticky stuff on a roll
-TAXI|Knowledge driver's vehicle
-TEAM|Side of eleven, perhaps
-TENT|Glastonbury sleeping place
-TERM|School year part
-TIDE|Moon-driven movement
-TILE|Scrabble piece
-TIME|Clock's display
-TIRED|Ready for bed
-TOAD|Warty hopper
-TOAST|Best man's proposal
-TOWN|Smaller than a city
-TRAM|Blackpool transport
-TRAP|Mouse catcher
-TRAY|Butler's carrier
-TREE|Partridge's place
-TRIO|Musketeers, for example
-TUBA|Large brass instrument
-TUBE|London's Underground
-TUNA|Sandwich fish
-TUNE|Whistler's output
-TWIN|One of two born together
-TYRE|Spare in the boot
-UNIT|Gram or metre
-VASE|Flower holder
-VEIL|Bride's face covering
-VEST|Undergarment
-VIEW|Hotel room bonus
-VINE|Grape grower
-VOTE|Put a cross on a ballot
-WALL|Banksy's canvas
-WAND|Harry Potter's need
-WASP|Unwelcome picnic guest
-WAVE|Hand gesture of goodbye
-WEEK|Seven days
-WELL|Wishing place
-WEST|Sunset direction
-WHIP|Lion tamer's prop
-WIFE|Married woman
-WILD|Not tame
-WIND|Kite flyer's need
-WINE|Merlot or Malbec
-WING|Plane part
-WOLF|Red Riding Hood's foe
-WOOD|Carpenter's material
-WOOL|Knitter's need
-WORM|Early bird's catch
-YARD|Three feet
-YEAR|Twelve months
-YOGA|Exercise with a downward dog
-YOLK|Yellow part of an egg
-ZERO|Nought
-ZEST|Lemon peel
-ACORN|Oak tree's seed
-ACTOR|Oscar hopeful
-ALARM|Morning waker
-ALBUM|Abbey Road, for one
-ALIEN|E.T., for example
-ALLEY|Ten-pin bowling place
-ANGEL|Christmas tree topper
-ANGRY|Seeing red
-ANKLE|Joint above the foot
-APPLE|Newton's inspiration
-APRIL|Month that starts with fools
-APRON|Baker's cover-up
-ARENA|Gladiator's place
-ARROW|Robin Hood's missile
-ATLAS|Book of maps
-ATTIC|Place for old boxes
-BACON|Fry-up rasher
-BADGE|Scout's reward
-BADGER|Black and white sett dweller
-BAGEL|Bread roll with a hole
-BAKER|Loaf maker
-BEACH|Place for a towel and a tan
-BEARD|Santa's facial feature
-BEAST|Beauty's partner
-BENCH|Park seat
-BERRY|Holly's red fruit
-BIRTH|Midwife's event
-BISON|Shaggy American grazer
-BLACK|Highest value ball in snooker
-BLADE|Razor part
-BLAZE|Big fire
-BLIND|Window shade
-BLOOD|Vampire's drink
-BOARD|Surfer's need
-BOOTH|Place to vote
-BRAIN|Mastermind's need
-BRAKE|Car's slowing pedal
-BRAVE|Lion-hearted
-BREAD|Sandwich need
-BRICK|Lego piece
-BRIDE|Aisle walker
-BROOM|Witch's transport
-BRUSH|Painter's need
-BUNNY|Easter egg bringer
-CABIN|Log-built home
-CABLE|Electrician's need
-CAMEL|Ship of the desert
-CANAL|Venice waterway
-CANDY|American sweets
-CANOE|Paddler's craft
-CARGO|Ship's load
-CAROL|Silent Night, for one
-CHAIR|Musical party game item
-CHALK|Blackboard need
-CHARM|Bracelet attachment
-CHART|Pop music ranking
-CHEEK|Blusher's place
-CHESS|Game with bishops and pawns
-CHEST|Pirate's treasure holder
-CHIEF|Head of the tribe
-CHILD|Son or daughter
-CHILI|Spicy "con carne" dish, in America
-CHOIR|Group of carol singers
-CIDER|Apple drink from Somerset
-CIVIC|Of a town or city
-CLEAN|Spick and span
-CLIFF|White feature of Dover
-CLOCK|Grandfather, perhaps
-CLOTH|Snooker table covering
-CLOUD|Silver lining's place
-CLOWN|Red-nosed circus act
-COACH|Team trainer
-COAST|Seaside
-COBRA|Hooded snake
-COMET|Halley's sight in the sky
-COMIC|The Beano, for one
-CORAL|Barrier reef material
-COUCH|Potato's place
-COUGH|Tickly throat's result
-COURT|Place for a judge or Wimbledon player
-CRANE|Building site lifter
-CREAM|Scone topping
-CRIME|Agatha Christie's subject
-CRISP|Walkers snack
-CROWN|King's headgear
-CRUMB|Toaster tray find
-CRUST|Pizza edge
-CURRY|Korma or jalfrezi
-CYCLE|Ride in the Tour de France
-DAILY|Like a morning newspaper
-DAIRY|Cheese-making place
-DAISY|Flower for making chains
-DANCE|Do the tango
-DELAY|Reason for a late train
-DEVON|County of Exeter and Plymouth
-DIARY|Pepys's work
-DINER|Restaurant customer
-DOUBT|Lack of certainty
-DOUGH|Bread before baking
-DOZEN|Egg box number, often
-DRAIN|Plughole's destination
-DRAMA|Theatre studies
-DREAM|Night-time vision
-DRESS|Bride's big purchase
-DRINK|Squash or cola
-DRIVE|Pass a test to do this
-EAGLE|Two under par
-EARLY|Ahead of time
-EARTH|Third planet from the sun
-EASEL|Artist's stand
-EIGHT|Number of legs on a spider
-ELBOW|Funny bone's place
-EMAIL|Inbox item
-EMPTY|With nothing inside
-ENJOY|Take pleasure in
-ENTER|Go in
-EQUAL|Exactly the same in value
-ERROR|Mistake
-ESSAY|Student's written work
-EXTRA|Film crowd member
-FAIRY|Tooth collector
-FAITH|Religious belief
-FENCE|Garden boundary
-FERRY|Isle of Wight transport
-FEVER|High temperature
-FIELD|Cow's place
-FIFTY|Half a century
-FINAL|Last match in a cup
-FLAME|Candle's light
-FLASH|Lightning's burst
-FLOOD|Noah's problem
-FLOOR|Storey
-FLOUR|Miller's product
-FLUTE|James Galway's instrument
-FORTY|Life begins at this age, they say
-FRAME|Picture surround
-FRESH|Not stale
-FROST|Icy windscreen coating
-FRUIT|Mango or melon
-FUNNY|Making you laugh
-GHOST|Haunted house resident
-GIANT|Beanstalk dweller
-GLASS|Window material
-GLOBE|Shakespeare's theatre
-GLOVE|Boxer's need
-GOOSE|Golden egg layer
-GRAPE|Wine fruit
-GRASS|Wimbledon surface
-GRAVY|Roast dinner sauce
-GREEN|Putting place
-GRILL|Cook under high heat
-GROUP|Oasis or Blur
-GUARD|Buckingham Palace sentry
-GUEST|Hotel visitor
-GUIDE|Museum tour leader
-HABIT|Nun's outfit
-HAPPY|Like one of the seven dwarfs
-HEART|Pumping organ
-HEDGE|Privet boundary
-HELLO|Phone greeting
-HONEY|Pooh's favourite food
-HORSE|Racecourse runner
-HOTEL|Fawlty Towers, for one
-HOUSE|Estate agent's sale
-HUMAN|Person
-HUMID|Like the air in a jungle
-IGLOO|House of snow
-IMAGE|Picture
-INDEX|Finger next to the thumb
-INDIA|Taj Mahal's country
-IRISH|Like Guinness
-ISSUE|Magazine edition
-ITALY|Boot-shaped country
-IVORY|Tusk material
-JEANS|Denim trousers
-JELLY|Wobbly party food
-JEWEL|Crown's sparkler
-JUDGE|Bake Off's Paul, for one
-JUICE|Breakfast orange drink
-KAYAK|Boat spelt the same backwards
-KNIFE|Butcher's need
-KNOCK|Start of a doorstep joke
-KOALA|Eucalyptus eater
-LABEL|Clothing tag
-LAGER|Pale beer
-LARGE|T-shirt size
-LAUGH|Comedian's reward
-LAYER|Part of an onion or a cake
-LEMON|Pancake Day fruit
-LEVEL|Video game stage
-LIGHT|Not heavy
-LINEN|Table cloth fabric
-LLAMA|Woolly Peruvian
-LOCAL|From round here
-LORRY|HGV
-LOYAL|Faithful
-LUCKY|Like seven, they say
-LUNCH|Midday meal
-MAGIC|Paul Daniels's skill
-MANGO|Chutney fruit
-MAPLE|Syrup tree
-MARCH|Soldier's walk
-MATCH|Football fixture
-MAYOR|Town's chain wearer
-MEDAL|Olympian's prize
-MELON|Fruit with parma ham
-METAL|Zinc or tin
-METRE|Just over a yard
-MINCE|Festive pie filling
-MODEL|Catwalk worker
-MONEY|Notes and coins
-MONTH|March or May
-MOTEL|Roadside stopover
-MOTOR|Engine
-MOUSE|Computer pointer
-MOUTH|River's end
-MOVIE|Hollywood production
-MUSIC|Food of love, to Shakespeare
-NIECE|Brother's daughter
-NIGHT|Time for stars
-NINTH|Like September in the year
-NOISE|Neighbour's nuisance
-NORTH|Compass needle's direction
-NOVEL|Emma, for one
-NURSE|Hospital worker
-OCEAN|Atlantic or Arctic
-OFFER|Buy one get one free, perhaps
-OLIVE|Martini garnish
-ONION|Tear-jerking vegetable
-OPERA|Tosca or Carmen
-ORBIT|Go round the Earth
-ORGAN|Church instrument
-OTTER|Riverbank swimmer
-PAINT|Decorator's need
-PANDA|Bamboo eater
-PANIC|Mr Mainwaring was told not to do this
-PAPER|Scissors beat it
-PARIS|Eiffel Tower's city
-PARTY|Birthday bash
-PASTA|Penne or fusilli
-PATIO|Barbecue place
-PEACH|Fuzzy fruit
-PEARL|Oyster's treasure
-PEDAL|Cyclist's push
-PENNY|Copper coin
-PERCH|Parrot's place
-PETAL|Flower part
-PHONE|Pocket ringer
-PHOTO|Album picture
-PIANO|Elton John's instrument
-PIECE|Jigsaw bit
-PILOT|Cockpit worker
-PIZZA|Margherita, for one
-PLANE|Heathrow sight
-PLANT|Garden centre purchase
-PLATE|Dinner's place
-POINT|Compass needle's tip
-POLAR|Like an Arctic bear
-POPPY|Remembrance flower
-POUND|Hundred pence
-PRICE|What's on the tag
-PRIDE|Lion family
-PRINT|Finger's mark
-PRISM|Rainbow-making glass
-PRIZE|Raffle winner's reward
-PROOF|Mathematician's demonstration
-PROUD|Like a peacock
-PUPIL|School attender
-PUPPY|Young labrador
-PURSE|Place for loose change
-QUEEN|Most powerful chess piece
-QUICK|Speedy
-QUIET|Library request
-QUILT|Patchwork bed cover
-RADAR|Air traffic controller's screen
-RADIO|Archers medium
-RAVEN|Tower of London bird
-RELAY|Race with a baton
-RIVER|Thames or Tyne
-ROAST|Sunday lunch
-ROBIN|Batman's sidekick
-ROBOT|R2-D2, for one
-ROUND|Drinks order for friends
-ROYAL|Of the king or queen
-RULER|Twelve-inch measurer
-SALAD|Greek or Caesar dish
-SAUCE|Ketchup, for one
-SCALE|Mountaineer's verb
-SCARF|Football fan's neckwear
-SCONE|Cream tea item
-SCORE|Two-one, perhaps
-SEVEN|Number of deadly sins
-SHADE|Parasol's provision
-SHAPE|Square or circle
-SHARK|Jaws, for one
-SHEEP|Insomniac's counted animal
-SHELF|Library book's place
-SHELL|Tortoise's home
-SHIRT|Top with collar and cuffs
-SHORE|Where waves break
-SHOUT|Raise your voice
-SIREN|Ambulance noise
-SKATE|Glide on ice
-SKILL|Juggling, perhaps
-SKIRT|Mini garment
-SLEEP|Bedtime activity
-SLICE|Piece of cake
-SMALL|S on a label
-SMILE|Photographer's request
-SMOKE|Chimney output
-SNAIL|Slow garden pest
-SNAKE|Ladder's partner in a board game
-SOLAR|Of the sun
-SOUTH|Penguin's pole
-SPACE|Astronaut's destination
-SPADE|Sandcastle builder's need
-SPICE|Posh or Scary, for example
-SPOON|Pudding need
-SPORT|Boxing or badminton
-STAGE|Actor's workplace
-STAIR|Step up to bed
-STAMP|Envelope sticker
-STEAK|Meat with peppercorn sauce
-STEAM|Kettle's output
-STEEL|Sheffield's metal
-STONE|Fourteen pounds
-STOOL|Bar seat
-STORK|Baby-delivering bird
-STORM|Thunder and lightning event
-STORY|Bedtime reading
-STOUT|Dark beer
-SUGAR|Tea sweetener
-SWEET|Pudding
-SWORD|Excalibur, for one
-TABLE|Place to dine
-TEETH|Dentist's concern
-THEME|Fancy dress party idea
-THIEF|Stolen goods taker
-THORN|Rose's sharp bit
-THREE|Hat-trick's number
-THUMB|Hitchhiker's need
-TIGER|Striped big cat
-TITLE|Sir or Dame
-TOOTH|Fairy's collection
-TORCH|Light for campers
-TOTAL|Sum
-TOWEL|Pool-side dryer
-TOWER|Pisa's leaner
-TRAIN|King's Cross sight
-TREAT|Trick's alternative
-TRUCK|American lorry
-TRUTH|Dare's partner
-TULIP|Dutch bloom
-UNCLE|Bob, in a saying
-UNDER|Beneath
-VIDEO|YouTube upload
-VIOLA|Slightly larger relative of the violin
-VISIT|Go and see
-VOICE|Singer's asset
-WAIST|Belt's place
-WALES|Snowdonia's country
-WATCH|Wrist timepiece
-WATER|H2O
-WHALE|Moby Dick, for one
-WHEAT|Flour source
-WHEEL|Unicycle's single part
-WHITE|Cue ball colour
-WINDY|Good for kite flying
-WITCH|Macbeth trio member
-WOMAN|Emmeline Pankhurst, for one
-WORLD|Atlas subject
-WRIST|Bracelet's place
-WRITE|Use a pen
-WRONG|Marked with a cross
-YACHT|Millionaire's boat
-YOUNG|Like a kitten
-ZEBRA|Type of road crossing
-AFRICA|Kenya's continent
-ALMOND|Marzipan nut
-ANCHOR|Ship's stopper
-ANIMAL|Muppet drummer
-ANSWER|What you write in this grid
-ANTLER|Stag's horn
-ARCTIC|Polar bear's region
-ARTIST|Monet or Manet
-AUGUST|Bank holiday month
-AUTUMN|Conker season
-BAKERY|Bread shop
-BALLET|Swan Lake, for one
-BANANA|Slippery skinned fruit
-BANKER|City worker
-BARBER|Short back and sides provider
-BASKET|Picnic carrier
-BATTLE|Hastings event
-BEAUTY|Black horse in a novel
-BEETLE|Ladybird, for one
-BICEPS|Arm muscle
-BISHOP|Diagonal mover
-BORDER|Collie's type
-BOTTLE|Message holder at sea
-BOUNCE|Tigger's movement
-BRANCH|Bird's perch
-BREEZE|Light wind
-BRIDGE|Forth crossing
-BRONZE|Third-place medal
-BUBBLE|Squeak's partner
-BUCKET|Spade's beach partner
-BUTLER|Downton's Carson, for one
-BUTTER|Toast spread
-BUTTON|Shirt fastener
-CACTUS|Prickly desert plant
-CAMERA|Photographer's need
-CANARY|Yellow bird once taken down mines
-CANDLE|Birthday cake topper
-CANVAS|Oil painter's surface
-CARBON|Element in diamonds
-CAREER|Working life
-CARPET|Aladdin's transport
-CARROT|Bugs Bunny's snack
-CASINO|Roulette place
-CASTLE|Windsor landmark
-CATTLE|Rancher's herd
-CELERY|Waldorf salad stalk
-CEREAL|Breakfast in a bowl
-CHEESE|Cheddar, for example
-CHERRY|Bakewell tart topper
-CHORUS|Song's repeated part
-CHURCH|Vicar's workplace
-CINEMA|Popcorn place
-CIRCLE|Shape with a radius
-CIRCUS|Big top show
-COFFEE|Latte or espresso
-COLLAR|Dog's neckwear
-COOKIE|American biscuit
-COPPER|Penny's metal
-CORNER|Boxer's place
-COTTON|T-shirt material
-COUSIN|Aunt's child
-CREDIT|Type of card
-CRUISE|Holiday at sea
-CUSTARD|Yellow sauce for crumble
-DAGGER|Cloak's partner
-DANGER|Mouse of cartoon fame
-DECADE|Ten years
-DESERT|Sahara, for one
-DINNER|Evening meal
-DOCTOR|Surgery worker
-DONKEY|Blackpool beach ride
-DRAGON|Saint George's foe
-DRAWER|Sock's place
-EDITOR|Newspaper boss
-EIGHTY|Four score
-ELEVEN|Football team's number
-ENGINE|Thomas the Tank, for one
-ENERGY|What a runner needs
-ESCAPE|Houdini's speciality
-EUROPE|Spain's continent
-EXPERT|Person who really knows
-FABRIC|Tailor's need
-FAMILY|Relatives
-FARMER|Tractor driver
-FATHER|Third Sunday in June honouree
-FLIGHT|Set of stairs
-FLOWER|Florist's sale
-FOREST|Sherwood, for one
-FREEZE|Turn to ice
-FRENCH|Like croissants
-FRIDAY|Crusoe's companion
-FRIDGE|Milk's place
-FRIEND|Ross or Rachel
-FUTURE|Time to come
-GALAXY|Milky Way, for one
-GARAGE|MOT place
-GARDEN|Place for gnomes
-GARLIC|Vampire repellent
-GENIUS|Einstein, for one
-GINGER|Biscuit spice
-GOALIE|Player who wears gloves
-GOBLET|Harry Potter's fiery cup
-GRAVEL|Driveway material
-GROUND|Football stadium
-GUITAR|Brian May's instrument
-HAMMER|Nail hitter
-HAMLET|Prince of Denmark
-HARBOUR|Safe place for boats
-HEALTH|Doctor's concern
-HEAVEN|Seventh place of bliss
-HELMET|Cyclist's head protector
-HERMIT|Crab living in borrowed shells
-HOCKEY|Sport with a stick
-HUNGRY|Ready for lunch
-INSECT|Six-legged creature
-ISLAND|Jersey or Guernsey
-JACKET|Type of baked potato
-JERSEY|Channel island or jumper
-JIGSAW|Puzzle in pieces
-JOCKEY|Frankie Dettori, for one
-JUMPER|Knitted Christmas wear
-JUNGLE|Tarzan's home
-KENNEL|Dog's house
-KETTLE|Tea-maker's boiler
-KITTEN|Young cat
-LADDER|Window cleaner's need
-LAWYER|Court worker
-LEADER|Person at the front
-LEGEND|King Arthur's story, for one
-LEMONADE|Fizzy citrus drink
-LESSON|School period
-LETTER|A, B or C
-LITTER|Park bin's contents
-LIZARD|Gecko, for one
-LONDON|Big Ben's city
-MAGNET|Fridge door item
-MARBLE|Statue stone
-MARKET|Place for stalls
-MASCOT|Team's lucky character
-MEADOW|Wild flower field
-MEMORY|Elephant's asset
-MIDDLE|Centre
-MIRROR|Snow White's wall item
-MODERN|Up to date
-MONDAY|Start of the working week
-MONKEY|Organ grinder's pet
-MOTHER|March Sunday honouree
-MURDER|Group of crows
-MUSEUM|Dinosaur bones place
-MUSCLE|Bodybuilder's pride
-NAPKIN|Lap protector at dinner
-NATURE|David Attenborough's subject
-NEEDLE|Haystack's hidden item
-NEPHEW|Sister's son
-NORWAY|Land of fjords
-NOTICE|Item on a board
-NUMBER|Bingo caller's cry
-OFFICE|Place for a water cooler
-ORANGE|Marmalade fruit
-ORCHID|Exotic bloom
-OXYGEN|Diver's need
-OYSTER|London travel card
-PALACE|Buckingham residence
-PARADE|Procession through town
-PARROT|Pirate's pet
-PARSNIP|Pale roast root
-PASTRY|Pie's crust
-PEANUT|Butter nut
-PEBBLE|Brighton beach stone
-PENCIL|HB item
-PEOPLE|Folk
-PEPPER|Salt's partner
-PICKLE|Cheese sandwich extra
-PICNIC|Outdoor meal
-PIGEON|Trafalgar Square bird
-PILLOW|Head's rest
-PIRATE|Long John Silver, for one
-PLANET|Mars or Mercury
-POCKET|Snooker table's target
-POETRY|Verse
-POISON|Arsenic, for one
-POLICE|Sting's old band
-POTATO|King Edward, for one
-PRINCE|Cinderella's dancing partner
-PRISON|Dartmoor or Wormwood Scrubs
-PUDDLE|Peppa Pig's jumping place
-PUPPET|Punch or Judy
-PURPLE|Red and blue mixed
-PUZZLE|Sudoku or crossword
-RABBIT|Warren dweller
-RACKET|Tennis player's need
-RAISIN|Dried grape
-RIBBON|Gift wrapper's need
-ROCKET|Bonfire Night flyer
-RUBBER|Pencil mistake remover
-SADDLE|Rider's seat
-SAILOR|Popeye, for one
-SALMON|Pink fish
-SANDAL|Summer shoe
-SATURN|Planet with rings
-SCHOOL|Group of fish
-SCREEN|Laptop part
-SECRET|Something not to tell
-SHADOW|Peter Pan lost his
-SHOWER|Short spell of rain
-SILVER|Second-place medal
-SINGER|Adele, for one
-SISTER|Female sibling
-SPIDER|Web designer
-SPIRIT|Vodka or gin
-SPRING|Season of daffodils
-SQUARE|Trafalgar, for one
-STABLE|Nativity setting
-STATUE|Nelson's likeness, on a column
-STRING|Violin part
-STREET|Coronation, for one
-SUMMER|Season of Wimbledon
-SUNDAY|Day of rest
-SUNSET|Romantic end to the day
-SUPPER|Light evening meal
-SWITCH|Light controller
-TABLET|iPad, for one
-TAILOR|Savile Row worker
-TEAPOT|Mad Hatter's vessel
-TEMPLE|Greek ruin, perhaps
-TENNIS|Andy Murray's game
-THREAD|Needle's need
-THRONE|King's seat
-TICKET|Traffic warden's gift
-TIMBER|Lumberjack's cry
-TISSUE|Sneezer's need
-TOMATO|Ketchup fruit
-TONGUE|Taster in the mouth
-TRAVEL|See the world
-TROPHY|Winner's cup
-TUNNEL|Channel crossing
-TURKEY|Three strikes in a row at bowling
-TURTLE|Ninja of cartoon fame
-VELVET|Soft, plush fabric
-VIOLET|African bloom
-VIOLIN|Nigel Kennedy's instrument
-VOLUME|Remote control button
-VOYAGE|Long trip by sea
-WAITER|Restaurant worker
-WALNUT|Whip-topping nut
-WALRUS|Tusked sea animal
-WARDEN|Traffic officer
-WEALTH|Riches
-WEASEL|"Pop!" goes this animal
-WINDOW|View provider
-WINNER|First past the post
-WINTER|Season of snowmen
-WIZARD|Gandalf, for one
-YELLOW|Booking card's colour
-YOGURT|Greek dairy food
-ZOMBIE|Walking dead character
-ACROBAT|Circus tumbler
-AIRPORT|Gatwick, for one
-AMAZING|Astonishing
-AMERICA|Fifty states
-ANCIENT|Very, very old
-ANTIQUE|Roadshow item
-APRICOT|Orange stone fruit
-ARCHERY|Bullseye sport
-AVOCADO|Trendy toast topper
-AWKWARD|Clumsy or embarrassing
-BALANCE|Tightrope walker's need
-BALCONY|Juliet's place
-BALLOON|Party inflatable
-BANQUET|Lavish feast
-BARGAIN|Shopper's delight
-BATTERY|Remote control's need
-BEDROOM|Place for pyjamas
-BICYCLE|Bradley Wiggins's transport
-BISCUIT|Tea dunker
-BLANKET|Linus's comforter
-BLOSSOM|Cherry tree's spring show
-BOWLING|Sport with pins
-BRACKET|Shelf support
-BROTHER|Liam to Noel
-BUFFALO|Mozzarella source
-BUILDER|Bob, for one
-BURGLAR|House breaker
-CABBAGE|Coleslaw vegetable
-CABINET|Prime minister's team
-CAPTAIN|Armband wearer
-CARAVAN|Towed holiday home
-CARTOON|Tom and Jerry, for one
-CEILING|Sistine Chapel feature
-CENTURY|Hundred runs
-CHAPTER|Novel's section
-CHARIOT|Boadicea's vehicle
-CHEETAH|Fastest land animal
-CHICKEN|Nugget meat
-CHIMNEY|Santa's entrance
-CLARITY|Clearness
-CLIMATE|Greta Thunberg's concern
-COCKPIT|Pilot's place
-COLLEGE|Eton or Balliol
-COMPASS|Hiker's direction finder
-CONCERT|Royal Albert Hall event
-COOKERY|Delia Smith's subject
-COTTAGE|Thatched home, perhaps
-COUNTRY|Dolly Parton's music
-CRICKET|Lord's game
-CROQUET|Lawn game with hoops
-CRYSTAL|Ball for a fortune teller
-CULTURE|Boy George's club
-CUPCAKE|Small iced treat
-CURTAIN|Theatre stage divider
-CUSHION|Snooker table edge
-CUTLERY|Knives and forks
-DENTIST|Drill user
-DESSERT|Tiramisu, for one
-DIAMOND|Girl's best friend
-DISCO|Mirror ball place
-DOLPHIN|Flipper, for one
-DRESSER|Kitchen crockery holder
-DRUMMER|Ringo Starr, for one
-ECLIPSE|Sun-blocking event
-ELASTIC|Waistband material
-EMERALD|Green gem
-EMPEROR|Largest penguin
-ENGLAND|Three Lions team
-EVENING|Time for a gown
-EXPLORE|Do as Columbus did
-FACTORY|Willy Wonka's place
-FASHION|Vogue's subject
-FEATHER|Pillow filler
-FICTION|Library section of stories
-FIREMAN|Sam, for one
-FISHING|Angler's hobby
-FLANNEL|Face washer
-FOREIGN|From abroad
-FORTUNE|Teller's prediction
-FREEDOM|Mandela's long walk destination
-GALLERY|Tate Modern, for one
-GAZELLE|Graceful African antelope
-GIRAFFE|Long-necked animal
-GLACIER|Slow-moving river of ice
-GORILLA|King Kong, for one
-GRAVITY|Newton's discovery
-HAMMOCK|Bed between two trees
-HAMSTER|Wheel runner
-HARVEST|Autumn festival
-HEROINE|Lara Croft, for one
-HISTORY|Subject full of dates
-HOLIDAY|Travel agent's sale
-HUNDRED|C, in Roman numerals
-HUSBAND|Groom, later
-ICEBERG|Titanic's downfall
-IMAGINE|John Lennon hit
-IRELAND|Shamrock's country
-JAMAICA|Usain Bolt's country
-JANUARY|Month of resolutions
-JASMINE|Fragrant climbing plant
-JOURNEY|Trip
-JUGGLER|Multiple ball handler
-JUSTICE|Blindfolded lady with scales
-KETCHUP|Red burger sauce
-KINGDOM|United part of the UK
-KITCHEN|Room with a cooker
-LANTERN|Halloween pumpkin
-LASAGNE|Garfield's favourite food
-LEATHER|Biker's jacket material
-LEOPARD|Spotted cat
-LETTUCE|Iceberg, for one
-LIBRARY|Quiet place for books
-LOBSTER|Pot-caught crustacean
-LUGGAGE|Carousel contents
-MACHINE|Coin-operated device
-MAESTRO|Orchestra leader
-MAMMOTH|Woolly prehistoric beast
-MANSION|Stately home
-MEASURE|Use a ruler
-MERMAID|Ariel, for one
-MESSAGE|Text
-MILLION|One followed by six zeros
-MINERAL|Type of bottled water
-MIRACLE|Water into wine, for one
-MISSION|Tom Cruise's impossible task
-MONSTER|Loch Ness resident
-MORNING|Breakfast time
-MUSTARD|Cluedo colonel
-MYSTERY|Hercule Poirot's challenge
-NATURAL|Not artificial
-NETWORK|Connected computers
-NOTHING|Zilch
-NOVELTY|Fun but short-lived item
-OCTOBER|Halloween month
-OCTOPUS|Eight-armed sea creature
-ORCHARD|Apple-growing place
-OSTRICH|Largest living bird
-OUTSIDE|In the open air
-PACKAGE|Type of holiday
-PADDOCK|Horse's enclosure
-PAINTER|Van Gogh, for one
-PANCAKE|Shrove Tuesday treat
-PANTHER|Pink film character
-PARSLEY|Garnish herb
-PASSION|Fruit or strong feeling
-PATTERN|Dressmaker's guide
-PEACOCK|Bird with a showy tail
-PELICAN|Bird with a big pouch
-PENGUIN|Chocolate biscuit bird
-PENSION|Retired person's income
-PICTURE|It's worth a thousand words
-PILGRIM|Canterbury traveller
-PLASTER|Cut cover
-PLUMBER|Super Mario's trade
-POPCORN|Cinema snack
-POPULAR|Well liked
-PORTRAIT|Mona Lisa, for one
-POSTMAN|Pat, for one
-POTTERY|Stoke-on-Trent speciality
-PRESENT|Now
-PRINTER|Paper-jamming machine
-PROBLEM|Agony aunt's concern
-PROMISE|Word to be kept
-PUDDING|Yorkshire roast extra
-PUMPKIN|Cinderella's coach
-PYRAMID|Giza sight
-QUARTER|Fifteen minutes
-RAILWAY|Children's story setting by E. Nesbit
-RAINBOW|Pot of gold's place
-RECORDS|LPs and singles
-REFEREE|Whistle blower
-RESCUED|Saved
-RHUBARB|Pink crumble filling
-ROOSTER|Dawn crower
-SAILING|Rod Stewart hit
-SANDWICH|BLT, for one
-SAUSAGE|Toad in the hole need
-SCIENCE|Physics or biology
-SEAGULL|Brighton footballer
-SEASIDE|Bucket and spade place
-SERPENT|Garden of Eden tempter
-SILENCE|Golden quietness
-SNOWMAN|Carrot-nosed figure
-SOLDIER|Toast strip for a boiled egg
-SPANISH|Like paella
-SPANNER|Mechanic's tool
-SPARROW|Small brown garden bird
-SPINACH|Popeye's food
-STADIUM|Wembley, for one
-STATION|Paddington Bear's finding place
-STUDENT|University attender
-SUCCESS|Triumph
-SUNBURN|Result of forgetting the lotion
-SURGEON|Theatre worker with a scalpel
-SWALLOW|Summer visitor from Africa
-SWIMMER|Adam Peaty, for one
-TEACHER|Homework setter
-THEATRE|West End attraction
-THIRSTY|Needing a drink
-THUNDER|Lightning's follower
-TOASTER|Kitchen browner
-TORNADO|Dorothy's transport to Oz
-TOURIST|Holiday visitor
-TRACTOR|Farm vehicle
-TRAFFIC|Jam on the roads
-TRAINER|Gym shoe
-TREACLE|Dark sticky pudding syrup
-TRIDENT|Neptune's three-pronged spear
-TROUBLE|Hot water
-TRUMPET|Louis Armstrong's instrument
-TUESDAY|Pancake day
-TWELVES|Dozens
-UNICORN|Scotland's national animal
-UNIFORM|Police officer's clothes
-UMPIRES|Men and women in white coats at Lord's
-VAMPIRE|Dracula, for one
-VANILLA|Plain ice cream flavour
-VEHICLE|Car, van or truck
-VICTORY|V sign's meaning
-VILLAGE|Place with a green
-VILLAIN|Panto baddie
-VINEGAR|Chip shop sprinkling
-VISITOR|Guest
-VOLCANO|Etna, for one
-WARRIOR|Samurai, for one
-WEATHER|Michael Fish's subject
-WEBSITE|Internet place
-WEDDING|Confetti event
-WEEKEND|Saturday and Sunday
-WHISKEY|Jameson, for one
-WHISPER|Speak very softly
-WHISTLE|Kettle's sound
-WITNESS|Court speaker
-WRITING|Author's work
-AIR FORCE|RAF part
-AEROPLANE|Wright brothers' invention
-ADVENTURE|Indiana Jones's experience
-ALPHABET|Twenty-six letters
-AQUARIUM|Fish-watching place
-ASTRONAUT|Tim Peake, for one
-ATHLETICS|Mo Farah's sport
-AUDIENCE|Theatre crowd
-AUSTRALIA|Ashes rivals
-BACKPACK|Hiker's bag
-BALLROOM|Strictly dancing place
-BARBECUE|Burger-cooking event
-BASEBALL|Babe Ruth's sport
-BIRTHDAY|Annual cake day
-BLACKBIRD|Pie ingredient in a nursery rhyme
-BLUEBELL|Woodland spring flower
-BLUEBERRY|Muffin fruit
-BREAKFAST|First meal of the day
-BROCCOLI|Green florets
-BULLDOZER|Earth-moving machine
-BUTTERFLY|Caterpillar, later
-CALENDAR|Advent countdown
-CAMPFIRE|Marshmallow toaster
-CARDIGAN|Buttoned woolly
-CARNIVAL|Notting Hill event
-CATHEDRAL|Saint Paul's, for one
-CELLPHONE|American's mobile
-CHAMPAGNE|Bubbly
-CHAMPION|Title holder
-CHILDREN|Playground users
-CHOCOLATE|Easter egg material
-CHRISTMAS|Season of crackers
-CINNAMON|Bun spice
-CLASSROOM|Teacher's workplace
-COCKTAIL|Mojito, for one
-COMPUTER|Alan Turing's subject
-CORKSCREW|Wine opener
-CROCODILE|Snappy swimmer
-CROISSANT|French breakfast pastry
-CUCUMBER|Pimm's garnish
-CUPBOARD|Old Mother Hubbard's was bare
-CUSTOMER|One who's always right
-DAFFODIL|Yellow Welsh emblem
-DAUGHTER|Cordelia to Lear
-DECEMBER|Advent's month
-DETECTIVE|Sherlock Holmes, for one
-DIAMONDS|Red suit
-DINOSAUR|T. rex, for one
-DISCOVER|Find for the first time
-DOMINOES|Pub game with spots
-DOUGHNUT|Homer Simpson's treat
-DRAGONFLY|Pond-side darting insect
-DUCKLING|Ugly bird of a fairy tale
-EDUCATION|Schooling
-ELECTRIC|Like a Tesla
-ELEPHANT|Trunk owner
-EMERGENCY|Reason to dial 999
-ENVELOPE|Letter holder
-EVEREST|Hillary and Tenzing's climb
-EVERGREEN|Like holly, all year
-EXERCISE|Star jumps, for example
-FESTIVAL|Glastonbury, for one
-FIREPLACE|Christmas stocking's place
-FIREWORK|Catherine wheel, for one
-FLAMINGO|Pink bird on one leg
-FOOTBALL|The beautiful game
-FOOTPRINT|Beach walker's mark
-FOUNTAIN|Trevi, for one
-GARDENER|Monty Don, for one
-GLADIATOR|Russell Crowe film
-GOLDFISH|Bowl swimmer
-GRANDMA|Mum's mum
-GREYHOUND|Racing dog
-GUITARIST|Eric Clapton, for one
-HAMBURGER|Fast food in a bun
-HEADLINE|Front page feature
-HEDGEHOG|Prickly garden visitor
-HOMEWORK|Dog's supposed snack
-HOSPITAL|Casualty setting
-HURRICANE|Snooker's Alex Higgins
-ICE CREAM|Mr Whippy's product
-INTERNET|Tim Berners-Lee's web place
-INVENTOR|James Dyson, for one
-JELLYFISH|Stinging sea creature
-JEWELLERY|Hatton Garden wares
-KANGAROO|Skippy, for one
-KEYBOARD|QWERTY item
-KNITTING|Hobby with needles
-LADYBIRD|Spotted garden beetle
-LANDLORD|Pub boss
-LAVENDER|Purple plant with a calming scent
-LIGHTNING|Flash before the thunder
-LIPSTICK|Make-up on a collar
-LIVERPOOL|The Beatles' city
-MAGAZINE|Hello!, for one
-MAGICIAN|Merlin, for one
-MARATHON|26.2 miles
-MARMALADE|Paddington's favourite sandwich
-MEDICINE|A spoonful of sugar helps it go down
-MIDNIGHT|Cinderella's deadline
-MILKSHAKE|Thick drink through a straw
-MOONLIGHT|Beethoven sonata
-MOSQUITO|Malaria carrier
-MOUNTAIN|Ben Nevis, for one
-MOUSETRAP|Agatha Christie's record-breaking play, with "The"
-MOUSTACHE|Hercule Poirot's facial feature
-MUSHROOM|Portobello, for one
-MUSICIAN|Orchestra member
-NECKLACE|String of pearls
-NEWSPAPER|The Guardian, for one
-NIGHTMARE|Bad dream on Elm Street
-NOTEBOOK|Reporter's need
-NOVEMBER|Bonfire month
-OLYMPICS|Five-ringed event
-OMELETTE|You can't make one without breaking eggs
-ORCHESTRA|Conductor's group
-ORNAMENT|Mantelpiece item
-PAINTING|The Hay Wain, for one
-PALM TREE|Desert island sight
-PANTOMIME|"He's behind you!" show
-PARACHUTE|Skydiver's need
-PARAKEET|Small green parrot
-PASSPORT|Border control need
-PHEASANT|Game bird
-PINEAPPLE|Controversial pizza topping
-PLATYPUS|Duck-billed animal
-POLAR BEAR|White Arctic animal
-POSTCARD|"Wish you were here" item
-PRESIDENT|White House resident
-PRINCESS|Pea-detecting sleeper
-QUESTION|To be or not to be, for one
-RACEHORSE|Red Rum, for one
-RASPBERRY|Rude noise or red fruit
-REINDEER|Rudolph, for one
-SAPPHIRE|Blue gem
-SATURDAY|Match of the Day day
-SAXOPHONE|Lisa Simpson's instrument
-SCARECROW|Worzel Gummidge, for one
-SCISSORS|Rock's victim
-SCORPION|Creature with a sting in its tail
-SCOTLAND|Haggis country
-SCULPTURE|Rodin's art
-SEAHORSE|Small fish that swims upright
-SEPTEMBER|Back-to-school month
-SHOELACE|Something to tie in a bow
-SHOULDER|Parrot's place on a pirate
-SKELETON|Closet secret
-SNOWFLAKE|Unique winter faller
-SOMERSET|Glastonbury's county
-SPAGHETTI|Bolognese need
-SQUIRREL|Acorn hoarder
-STARFISH|Five-armed sea creature
-SUBMARINE|Yellow Beatles vessel
-SUITCASE|Packer's need
-SUNFLOWER|Van Gogh's vase bloom
-SUNSHINE|Morecambe and Wise's bringer
-SURPRISE|Unexpected party
-SWIMMING|Pool activity
-SWORDFISH|Pointy-nosed swimmer
-TELEPHONE|Alexander Graham Bell's invention
-TELESCOPE|Stargazer's need
-THIRTEEN|Baker's dozen
-THURSDAY|Election day
-TOBOGGAN|Snowy hill racer
-TOMORROW|Annie's song about the next day
-TORTOISE|Hare's slow rival
-TREASURE|X marks its spot
-TRIANGLE|Percussion with three sides
-TROMBONE|Brass instrument with a slide
-TROUSERS|Wallace and Gromit's wrong garment
-UMBRELLA|Mary Poppins's transport
-UNIVERSE|Everything there is
-VALENTINE|February card sender
-VEGETABLE|Sprout or swede
-VOLCANIC|Like Iceland's landscape
-WARDROBE|Way into Narnia
-WATERFALL|Niagara, for one
-WEDNESDAY|Addams Family daughter
-WEREWOLF|Full moon howler
-WOODLAND|Bluebell's place
-XYLOPHONE|Instrument with wooden bars
-YESTERDAY|McCartney ballad
-YORKSHIRE|Pudding county
+ACE|Serve nobody returns|One in a pack
+ACT|Part of a play|Do something
+ADD|Do a sum|Put two and two together
+AGE|Number on a birthday card|Get older
+AIR|What tyres are filled with|What we breathe
+ALE|Pub pint|Drink at a beer festival
+ANT|Tiny colony worker|Dec's partner
+APE|Gorilla or gibbon|Copy, like a primate
+APP|Phone download|Thing with an icon on a mobile
+ARC|Part of a circle|Rainbow's shape
+ARM|It bends at the elbow|Sleeve filler
+ART|Gallery contents|Turner Prize subject
+ASH|What a fire leaves behind|Tree, or a grate leftover
+ASK|Pose a question|Request
+AWE|Sense of wonder|"Shock and ..."
+AXE|Lumberjack's tool|Chopper
+BAG|Handy holdall|Tea holder in a mug
+BAR|Place to order a drink|Chocolate unit
+BAT|Nocturnal flyer|Cricketer's need
+BAY|Horseshoe-shaped bit of coast|Leaf in a stew
+BED|Place to sleep|Flowers grow in it
+BEE|Honey maker|Bumbling buzzer
+BIN|Rubbish container|Wheelie item put out weekly
+BOW|Archer's need|Violinist's need
+BOX|Cardboard container|Fight in a ring
+BUD|Flower-to-be|Rose, before it opens
+BUN|Burger holder|Hot cross item
+BUS|Double-decker, perhaps|Its wheels go round and round, in song
+CAB|Taxi|Black London vehicle
+CAN|Tin for beans|Is able to
+CAP|Peaked hat|Bottle top
+CAR|Garage occupant|Mini or Fiesta
+CAT|Pet that purrs|One with nine lives
+COD|Fish in a chippy|Popular fish with chips
+COW|Dairy animal|Jersey in a field
+CUB|Young bear|Junior Scout
+CUE|Snooker stick|Actor's prompt
+CUP|Saucer's partner|FA prize
+CUT|Use scissors|Director's cry
+DAM|Beaver's construction|Wall across a river
+DAY|Twenty-four hours|Night's opposite
+DEN|Lion's lair|Children's hideout
+DEW|Morning moisture on the grass|Early morning droplets
+DIG|Use a spade|Archaeologist's project
+DIP|Hummus, for example|Quick swim
+DOG|Man's best friend|Boxer, for example
+DOT|Top of an i|Half of a colon
+DRY|Like a desert|Not sweet, as wine
+DYE|Change the colour of cloth|Hair colouring
+EAR|Drum's place in the body|Lobe's place
+EAT|Have a meal|Tuck in
+EEL|Slippery, snake-like fish|Jellied East End food
+EGG|Omelette ingredient|It may be poached or scrambled
+ELF|Santa's helper|Legolas, for one
+ELK|Large deer|Moose, in Europe
+ELM|Tree hit by a Dutch disease|Freddy Krueger's street tree
+END|Finish|Last part
+ERA|Long period of history|Victorian or Jurassic
+EVE|Day before a festival|Adam's partner
+EWE|Female sheep|Lamb's mother
+EYE|Storm's calm centre|Needle's hole
+FAN|Devoted supporter|Cooling device in summer
+FIG|Fruit in a biscuit roll|Adam's leaf
+FIN|Shark's giveaway|Fish's steering aid
+FIR|Evergreen with cones|Christmas tree type
+FLY|Travel by air|Zip on trousers
+FOG|Thick mist|Pea-souper
+FOX|Bushy-tailed animal|Vixen's mate
+FUN|Enjoyment|What fairs are all about
+FUR|Mink's coat|Cat's coat
+GAP|Mind this on the Tube|School leaver's year
+GAS|Oxygen or helium|Hob fuel
+GEM|Ruby or emerald|Precious stone
+GIN|Tonic's partner|Mother's ruin
+GUM|It holds your teeth|Chewy stuff stuck under desks
+GYM|Place for a workout|Treadmill's place
+HAM|Meat in a ploughman's|Pea soup meat
+HAT|Bowler or trilby|Milliner's product
+HAY|Food for horses|It's made while the sun shines
+HEN|Egg layer|Pre-wedding party bird
+HIP|Joint that may be replaced|Rose's fruit
+HIT|Chart success|Struck
+HOP|Move on one leg|Beer flavouring
+HOT|Like a vindaloo|Like August in Seville
+HUG|Friendly squeeze|Bear's embrace
+HUT|Simple wooden shelter|Beach changing place
+ICE|Frozen water|Skater's surface
+INK|Printer's need|Tattooist's need
+INN|Traveller's stopover|It had no room at Christmas
+IVY|Climbing plant|Holly's partner
+JAM|Traffic problem|Scone's red topping
+JAR|Pickle container|Honey pot
+JAW|Chewing bone|Boxer's target
+JET|Fast plane|Jumbo in the sky
+JOB|Paid work|Biblical man of patience
+JOG|Run gently|Go for a slow run
+JOY|Great happiness|Ode subject for Beethoven
+JUG|Milk pourer|Sangria holder
+KEY|Lock opener|Piano part
+KID|Young goat|Child
+KIT|Footballer's outfit|Drummer's set
+LAP|Circuit of the track|Where a cat may sit
+LAW|Judge's subject|Newton's statement about motion
+LEG|Table support|Chicken drumstick
+LID|Pan cover|Bin's top
+LIP|Edge of a cup|Balm's place
+LOG|Piece of firewood|Captain's record
+MAP|Walker's aid|Atlas page
+MAT|Yoga need|Welcome item at the front door
+MOP|Floor cleaner|Curly head of hair
+MUD|Wellies get covered in it|What a pig wallows in
+MUG|Tea holder|Rob in the street
+NAP|Forty winks|Short sleep
+NET|Goalkeeper's concern|Tennis court divider
+NIL|No score|Nothing, in a football score
+NUT|Bolt's partner|Squirrel's snack
+OAK|Acorn's tree|Mighty tree
+OAR|Rower's need|Boat Race blade
+OAT|Porridge grain|Flapjack grain
+ODD|Like 1, 3 and 5|Strange
+OIL|Salad dressing ingredient|North Sea product
+OLD|Getting on in years|Like vintage wine
+ONE|Lowest whole score|I, in Rome
+ORE|Metal-bearing rock|Mine output
+OUR|Belonging to us|"... Friends in the North"
+OWL|Hooting bird|Hogwarts letter carrier
+OWN|Have in your possession|Possess
+PAN|Frying need|Peter who never grew up
+PAW|Dog's foot|Print left by a bear
+PEA|Pod vegetable|Mushy green ball
+PEN|Biro, for example|Mightier than the sword
+PET|Hamster, perhaps|Cat or goldfish
+PIE|Shepherd's dish|Pork product from Melton Mowbray
+PIG|Farm animal in a sty|Truffle hunter
+PIN|Sharp sewing aid|Bank card number
+PIT|Racing driver's stop|Orchestra's place
+POD|Group of dolphins|Pea holder
+POT|Sink a snooker ball|Kettle's accuser
+PUB|The Red Lion, perhaps|Place for a quiz and a pint
+RAM|Male sheep|Aries
+RAT|Sewer rodent|Cheese-stealing rodent
+RAW|Uncooked|Like sushi fish
+RAY|Beam of sunshine|Fish that may sting
+RED|Stop light colour|Ruby or scarlet
+RIB|Bone in a cage|Spare part at a barbecue?
+ROW|Line of seats|Heated argument
+RUG|Hearth covering|Toupee, slangily
+RUM|Pirate's drink|Mojito spirit
+RUN|Single score in cricket|Ladder in tights
+RYE|Type of whisky or bread|Pumpernickel grain
+SAD|Feeling blue|Unhappy
+SAW|Toothed tool|Noticed
+SEA|Baltic or Black|Sailor's workplace
+SET|Tennis unit|Go down, as the sun
+SEW|Use a needle and thread|Attach a button
+SHY|Bashful|Coconut stall at a fair
+SIP|Drink a little|Tiny taste of a drink
+SIX|Half a dozen|Maximum from one ball
+SKI|Travel downhill in the snow|One of a pair for the slopes
+SKY|Where clouds are|Blue thing overhead
+SON|Male child|Prince William to Charles
+SPA|Pampering place|Bath attraction
+SPY|James Bond, for one|"I ... with my little eye"
+SUM|Total|Two plus two, for one
+SUN|Our nearest star|Tabloid newspaper, with "The"
+TAP|Water source in the kitchen|Type of dance in noisy shoes
+TAR|Sticky road material|Black road stuff
+TAX|Chancellor's income|VAT, for one
+TEA|Four o'clock drink|Earl Grey, for one
+TEN|Downing Street number|Decimal base
+TIE|Neckwear|Draw
+TIN|Baked bean container|Metal, or a food container
+TIP|Waiter's extra|Rubbish dump
+TOE|Foot digit|Sock filler
+TOP|Highest point|Spinning plaything
+TOY|Teddy or train set|Woody or Buzz
+TUB|Ice cream container|Old-fashioned bath
+TUG|Boat that pulls bigger ones|Rope sport, with "of war"
+TWO|Pair|It takes this many to tango
+URN|Large tea-maker|Ashes holder
+USE|Put to work|Employ
+VAN|White vehicle, often|Removal vehicle
+VET|Animal doctor|James Herriot, for one
+WAR|Peace's opposite|"What is it good for?"
+WAX|Candle material|Hair remover
+WEB|Spider's trap|World Wide thing
+WET|Soaked through|Like an otter's pocket
+WIG|Judge's hairpiece|Panto dame's headwear
+WIN|Come first|Get the gold
+YAK|Shaggy Himalayan beast|Hairy ox, or chatter
+YES|Positive reply|Hoped-for answer to a proposal
+ZIP|Fly fastener|Jeans fastener
+ZOO|Place for penguins and pandas|Chester attraction with animals
+ABLE|Having the skill|Competent
+ACHE|Dull pain|What overworked muscles do
+ACID|Lemon juice, for one|Alkali's opposite
+ACRE|Area of farmland|About half a football pitch
+AREA|Length times width|Region
+ARMY|Soldiers as a group|Dad's lot on the BBC
+ATOM|Tiny particle|Bomb or ant type
+AUNT|Uncle's wife, perhaps|Bertie Wooster's Agatha, for one
+AVID|Very keen|Eager, like some readers
+AWAY|Not a home game|In a manger, in a carol
+BABY|Pram passenger|Cot sleeper
+BAKE|Cook a cake|Make bread
+BALL|Formal dance|Cinderella's big night out
+BAND|Group of musicians|Coldplay, for one
+BANK|River's edge|Place for a holiday Monday?
+BARK|Tree's outer layer|Dog's comment
+BARN|Farm building|Owl type
+BATH|Roman city in Somerset|Place for a rubber duck
+BEAK|Bird's bill|Toucan's big feature
+BEAN|Runner in the garden|Mr Atkinson?
+BEAR|Grizzly animal|Paddington or Rupert
+BEEF|Sunday roast, perhaps|Wellington meat
+BEER|Lager or stout|Oktoberfest order
+BELL|Big Ben, for example|Bicycle warning
+BELT|Trouser supporter|Karate rank marker
+BIKE|Two-wheeler|Tour de France need
+BIRD|Robin or raven|Twitcher's sighting
+BLUE|Cambridge or Oxford colour|Feeling down
+BOAT|Ferry or dinghy|Owl and the Pussycat's pea-green craft
+BOIL|Heat to 100 degrees|Prepare an egg, perhaps
+BOLD|Fearless|Heavy type
+BOLT|Sprinter Usain|Door fastener
+BOMB|Blast maker|Disposal expert's concern
+BONE|Dog's treat|Femur, for one
+BOOK|Library loan|Reserve a table
+BOOT|Luggage space in a car|Walker's footwear
+BOSS|Person in charge|Springsteen's nickname, with "The"
+BOWL|Send down an over|Cornflakes holder
+BULB|Tulip's beginning|Light fitting
+BULL|Fifty points at darts|China shop menace
+CAFE|Place for a fry-up|Place for tea and cake
+CAGE|Budgie's home|Nicolas of Hollywood
+CAKE|Victoria sponge, perhaps|Lemon drizzle, for one
+CALF|Back of the lower leg|Young cow
+CAMP|Pitch a tent|Scouts' summer trip
+CAPE|Superhero's garment|Cod or Horn
+CARD|Birthday post|Ace or jack
+CART|Horse's burden|It shouldn't be put before the horse
+CASE|Detective's job|Barrister's work
+CAVE|Stalactite's place|Batman's base
+CHEF|Restaurant worker|Gordon Ramsay, for one
+CHIN|Beard's place|It goes up to keep cheerful
+CHIP|Fried piece of potato|Micro part of a computer
+CITY|Leeds or Lincoln|Manchester football team
+CLAY|Potter's material|French Open surface
+CLUB|Golfer's need|Card suit member
+COAL|Miner's haul|Stocking filler for the naughty
+COAT|Winter wear|Paddington's duffel, for one
+CODE|Enigma output|Morse's invention
+COIN|It's tossed before a match|Slot machine need
+COLD|Reason to sneeze|Like a polar night
+COOK|Prepare dinner|Endeavour's captain
+CORK|Bottle stopper|Irish county and city
+CORN|Cob covering|Pop this for the cinema
+CRAB|Sideways walker|Cancer's symbol
+CROP|Farmer's harvest|Trim a photo
+CROW|Black bird of murders|Scary field figure's target
+CUBE|Six-sided solid|Rubik's puzzle
+CURE|Doctor's hoped-for find|Prevention is better than this
+DARK|Without light|Side of the moon for Pink Floyd
+DART|Item thrown at the oche|Item aimed at a treble twenty
+DATE|Romantic meeting|Sticky toffee pudding fruit
+DAWN|Break of day|Dusk's opposite
+DEAF|Unable to hear|Like Beethoven, later in life
+DEEP|Like the ocean|Not shallow
+DEER|Bambi, for one|Richmond Park grazer
+DESK|Office furniture|Pupil's place
+DICE|Monopoly rollers|Backgammon need
+DIET|Slimmer's regime|New Year regime
+DISH|Satellite receiver|Runaway partner of the spoon
+DIVE|Enter the pool head first|Tom Daley's move
+DOOR|Knocker's place|Number ten has a black one
+DOVE|Bird of peace|Noah's scout
+DRAW|One-all, perhaps|Use a pencil
+DRUM|It's beaten in a band|Oil container
+DUCK|Batsman's embarrassment|Quacking pond bird
+DUNE|Sandy hill|Desert mound
+DUST|Hoover's target|Feather remover's target
+DUTY|Customs charge|Airport shop's "free" thing
+EACH|Apiece|Per item
+EARN|Bring home the bacon|Get paid
+EAST|Sunrise direction|Right on a map
+EASY|Like a doddle|Like Sunday morning, in song
+ECHO|Sound that comes back|Canyon caller's reply
+EDGE|Border|U2 guitarist, with "The"
+EDIT|Tidy up some text|Cut a film
+EPIC|Like a very long film|Homer's kind of poem
+EURO|Dublin money|Coin spent in Paris
+EVEN|Like 2, 4 and 6|Level, as a score
+EXAM|Student's ordeal|A-level, for one
+EXIT|Way out|Leave the stage
+FACE|Clock's front|Make-up's place
+FACT|True statement|Fiction's opposite
+FAIR|Place for dodgems|Blonde
+FALL|Autumn in America|What pride comes before
+FAME|Celebrity's status|Fifteen minutes' worth, for Warhol
+FARM|Old MacDonald's place|Orwell's animals' place
+FAST|Go without food|Quick
+FEAR|Phobia|Factor in a TV show of scares
+FEET|Yard's trio|Things kept on the ground by the sensible
+FERN|Plant with fronds|Shady woodland plant
+FILM|Cinema showing|Jaws or Psycho
+FIRE|Brigade's concern|Give the sack
+FISH|Chip's partner|Trout or tuna
+FIST|Clenched hand|Paper or rock maker?
+FLAG|Union Jack, for one|Corner marker on a pitch
+FLAT|Block unit|Out of bubbles
+FLEA|Circus performer that bites|Itchy dog's problem
+FOAM|Cappuccino topping|Shaver's need
+FOLK|Morris dancer's type of music|Bob Dylan's early music
+FOOD|Hamper contents|Fridge filler
+FOOT|Twelve inches|Sock's place
+FORK|Knife's partner|Place where the road divides
+FORT|Soldiers' stronghold|Knox gold store
+FOUR|Boundary score|Number of Beatles
+FROG|Tadpole, later|Kermit, for one
+FUEL|Petrol or diesel|Logs or coal
+GAME|Chess or Cluedo|Venison or pheasant
+GATE|Garden entrance|Airport departure point
+GERM|Tiny cause of illness|Hand washer's target
+GIFT|Christmas present|Something wrapped
+GLUE|Sticky stuff|Pritt product
+GOAL|Striker's aim|Match of the Day highlight
+GOAT|Billy or nanny|Feta cheese source, sometimes
+GOLD|First-place medal|Klondike rush cause
+GOLF|Sport with birdies|Ryder Cup game
+GOWN|Graduate's garment|Ball dress
+GREY|Cloudy colour|Earl with a bergamot tea
+GRIN|Smile broadly|Cheshire cat's remainder
+GULF|Mexico's bay|Persian or Aden
+GULL|Seaside chip thief|Noisy seaside bird
+HAIR|Comb's target|Musical set in the Age of Aquarius
+HALF|Fifty per cent|Pub order for the less thirsty
+HALL|Room by the front door|Albert's Kensington place
+HAND|Cards dealt to a player|Palm's place
+HARE|Tortoise's rival|March animal
+HARP|Irish emblem with strings|Angel's instrument
+HAWK|Bird of prey|Warmonger
+HEAD|Lead teacher|Shoulders' partner
+HEAR|Use your ears|Listen to
+HEAT|Early race in a contest|Miami basketball player
+HEEL|Achilles' weak spot|Stiletto's feature
+HERB|Basil or thyme|Parsley or sage
+HERO|Brave person|Villain's opponent
+HILL|Jack and Jill's climb|Benny of saucy comedy
+HIVE|Buzzing home|Beekeeper's box
+HOLE|Doughnut's centre|One of eighteen on a course
+HOME|Where the heart is|Dorothy says there's no place like it
+HOOK|Peter Pan's enemy|Angler's need
+HOPE|Faith and charity's partner|Pandora's box leftover
+HORN|Car's warning|Unicorn's feature
+HOUR|Sixty minutes|Clock's small hand measure
+HULL|Ship's body|Humber city
+HYMN|Church song|Jerusalem, for one
+ICON|Desktop symbol|Holy Russian painting
+IDEA|Brainwave|Light bulb moment
+IDLE|Doing nothing|Eric of Monty Python
+IRIS|Coloured part of the eye|Van Gogh flower
+IRON|Shirt smoother|Fe, to a chemist
+ITEM|Thing on an agenda|Couple who are together
+JAIL|Monopoly corner|"Go to ..."
+JAZZ|Music of Miles Davis|Ronnie Scott's music
+JOKE|Cracker contents|Comedian's line
+JUDO|Sport with black belts|Olympic sport with throws
+JUMP|Leap|Triple athletics event
+JUNE|Wimbledon's starting month|D-Day's month
+KEEN|Enthusiastic|Like mustard, so they say
+KERB|Pavement's edge|Green Cross Code stopping place
+KILT|Highland dress|Tartan garment
+KIND|Good-hearted|Sort
+KING|Chess piece in check|Charles, for one
+KITE|Flyer on a string|Red bird of prey
+KIWI|Flightless bird of New Zealand|Fuzzy green fruit
+KNEE|Middle of the leg|Proposer's joint
+KNOT|Scout's skill|Granny or reef
+LACE|Trainer's tie|Nottingham's delicate fabric
+LAKE|Windermere, for one|Como or Garda
+LAMB|Mint sauce's partner|Mary's little follower
+LAMP|Aladdin's find|Genie's home
+LANE|Narrow country road|Penny place for the Beatles
+LAST|Like Z in the alphabet|Final
+LAVA|Volcano's flow|Hot rock
+LAWN|Mower's target|Croquet surface
+LAZY|Not inclined to work|Like a couch potato
+LEAD|Dog walker's need|Guitarist's role
+LEAF|Autumn faller|Tea unit
+LEEK|Welsh emblem|Potato's soup partner
+LENS|Camera part|Contact in the eye
+LIAR|Pinocchio, for one|One whose pants are on fire
+LIME|Green citrus fruit|Margarita fruit
+LINE|Fisherman's need|Actor's bit to learn
+LION|Pride member|Aslan, for one
+LIST|Shopper's aid|Santa checks it twice
+LOAF|Bread unit|Use this, meaning "head"
+LOAN|Bank's offer|Student's debt
+LOCK|Canal feature|Door's security
+LOFT|Room under the roof|Pigeon's home
+LONG|Like a giraffe's neck|Like War and Peace
+LOOP|Bow part|Fruit cereal shape
+LOVE|Zero, in tennis|All you need, said the Beatles
+LUCK|Four-leaf clover's gift|Horseshoe's gift
+LUNG|Breathing organ|Chest organ
+MAIL|Postman's delivery|Daily newspaper
+MALT|Whisky variety|Vinegar type
+MASK|Superhero's disguise|Phantom's face covering
+MATH|American sums|New Yorker's number subject
+MAZE|Hampton Court puzzle|Minotaur's home
+MEAL|Lunch or dinner|Two-course set, for one
+MENU|Waiter's handout|List of starters and mains
+MILE|1,760 yards|Runner's four laps
+MILK|White stuff in tea|Cow's output
+MINT|Lamb sauce ingredient|Polo, for one
+MOAT|Castle's water feature|Drawbridge crosses it
+MOLE|Lawn-spoiling digger|Ratty's friend
+MOON|Armstrong's walking place|Cow's high jump
+MOSS|What a rolling stone doesn't gather|Kate the model
+MOTH|Insect drawn to light|Jumper eater
+NAIL|Hammer's target|Manicurist's concern
+NAME|John or Jane|What's in a passport
+NAVY|Dark blue|Nelson's service
+NECK|Scarf's place|Giraffe's long part
+NEST|Home in a tree|Cuckoo's stolen home
+NEWS|Broadcast at ten|Headlines at six
+NOON|Midday|High time in a Western
+NOSE|Glasses rest on it|Rudolph's red feature
+NOTE|Do, re or mi|Fiver or tenner
+OATH|Witness's promise|Hippocratic promise
+OBOE|Woodwind instrument|Duck's part in Peter and the Wolf
+OPEN|Golf's oldest major, with "the"|Ajar
+OPAL|October's birthstone|Milky gemstone
+OVAL|Egg-shaped|Surrey cricket ground, with "The"
+OVEN|Roasting place|Dutch pot, or a baker's need
+OVER|Six balls|Finished
+PACK|Fifty-two cards|Wolves together
+PAGE|Book part|Wedding boy
+PAIN|Ouch!|French bread, or an ache
+PALM|Coconut tree|Fortune teller's reading matter
+PARK|Place for swings|Leave the car
+PATH|Garden walkway|Primrose way
+PEAR|Conference fruit|Partridge's tree
+PEEL|Banana's cover|Take the skin off a potato
+PIER|Brighton landmark|Southend's long attraction
+PILE|Heap|Laundry heap
+PINE|Tree with needles|Scandinavian furniture wood
+PINK|Colour of a flamingo|Panther's colour
+PINT|Milkman's delivery|Pub measure
+PIPE|Plumber's concern|Sherlock's smoke
+PLAN|Architect's drawing|A or B
+PLAY|Hamlet, for example|Button on a remote
+PLUG|It stops the bath emptying|Electrician's fitting
+PLUM|Cluedo professor|Little Jack Horner's find
+PLUS|And, in sums|Sign for adding
+POEM|Work of Wordsworth|Limerick, for one
+POET|Rhyme writer|Larkin or Hughes
+POLO|Sport on horseback|Mint with a hole
+POND|Home for koi|Duck's place
+PONY|Child's mount|Shetland animal
+POOL|Place for lengths|Swimmer's place
+PORT|Left, on board|Stilton's drinking partner
+POST|Royal Mail's load|Goalkeeper's upright
+RACE|Grand National, for one|Egg and spoon event
+RAFT|Simple floating platform|Castaway's craft
+RAIN|Reason for an umbrella|Wimbledon spoiler
+REEF|Coral formation|Great Barrier, for one
+RENT|Tenant's payment|Landlord's income
+REST|Snooker player's aid|Take a break
+RICE|Risotto ingredient|Paddy field crop
+RICH|Rolling in it|Like a millionaire
+RING|Wedding day gift|Frodo's burden
+RISK|Take a chance|Board game of world domination
+ROAD|Highway|Abbey, for one
+ROCK|Seaside sweet stick|Queen's music
+ROLE|Actor's part|Part to play
+ROOF|Tiler's workplace|Fiddler's place
+ROOM|Study or lounge|One in a hotel
+ROOT|Underground part of a plant|Carrot, for example
+ROPE|Climber's need|Cluedo weapon
+ROSE|England's emblem|Valentine's flower
+RUBY|Fortieth anniversary gem|Dorothy's slippers were this
+RUGBY|Six Nations sport|Twickenham game
+RULE|Something to obey|What Britannia does
+RUST|Iron's enemy|Old car's problem
+SAFE|Valuables keeper|Out of danger
+SAGA|Long story|Tale of the Vikings
+SAGE|Onion's stuffing partner|Wise person
+SAIL|Yacht's need|Go by yacht
+SALE|January event in shops|Black Friday event
+SALT|Pepper's partner|Gritter's load
+SAND|Castle material|Egg timer filler
+SCAR|Lion King villain|Harry Potter's forehead mark
+SEAL|Animal that balances a ball|Wax on a letter
+SEAT|Chair or bench|MP's place in Parliament
+SEED|Gardener's purchase|Wimbledon's ranked player
+SHED|Garden building|Lose, as leaves
+SHIP|Titanic, for one|Mayflower, for one
+SHOE|Cobbler's concern|Old woman's home
+SHOP|Place with a till|What the English keep, said Napoleon
+SHOW|Chelsea flower event|Reveal
+SIGN|Leo or Libra|Write your name
+SILK|Worm's output|Parachute material, once
+SINK|Washing-up place|Kitchen basin
+SKIN|Largest organ of the body|Sausage's outside
+SLOW|Like a snail|Like a tortoise
+SNOW|White Christmas need|Igloo material
+SOAP|EastEnders, for one|Bath bar
+SOCK|One often lost in the wash|Christmas gift for Dad
+SODA|Fizzy water|Scotch mixer
+SOFA|Living room seat|Place to watch telly
+SOIL|Plant's bed|Gardener's earth
+SOLO|Without company|Han of Star Wars
+SONG|Eurovision entry|Adele's work
+SOUP|Minestrone, for one|Tomato, for one
+SPOT|Leopard's mark|Dog in children's flap books
+STAR|Bethlehem guide|Sheriff's badge
+STEM|Wine glass part|Flower stalk
+STEP|Ladder part|Dance move
+SUIT|Hearts or spades|Business wear
+SURF|Ride the waves|Browse the web
+SWAN|Ugly duckling, later|Lake dancer for Tchaikovsky
+SWIM|Do the front crawl|Cross the Channel the hard way
+TAIL|Kite's trailing part|Dog's wagger
+TALE|Story|Tortoise and hare's, for one
+TALL|Like a skyscraper|Like a basketball player
+TANK|Goldfish's home|Army vehicle
+TAPE|Sticky stuff on a roll|Cassette
+TAXI|Knowledge driver's vehicle|Rank vehicle
+TEAM|Side of eleven, perhaps|United, for one
+TENT|Glastonbury sleeping place|Camper's need
+TERM|School year part|Autumn or spring for pupils
+TIDE|Moon-driven movement|Beach remover, twice a day
+TILE|Scrabble piece|Bathroom wall piece
+TIME|Clock's display|Tardis traveller's dimension
+TIRED|Ready for bed|Worn out
+TOAD|Warty hopper|Wild driver of literature
+TOAST|Best man's proposal|It always lands butter side down
+TOWN|Smaller than a city|Mayor's place
+TRAM|Blackpool transport|Edinburgh street transport
+TRAP|Mouse catcher|Greyhound's starting place
+TRAY|Butler's carrier|Tea carrier
+TREE|Partridge's place|Oak or ash
+TRIO|Musketeers, for example|Bee Gees, for one
+TUBA|Large brass instrument|Oompah instrument
+TUBE|London's Underground|Toothpaste holder
+TUNA|Sandwich fish|Jacket potato filling
+TUNE|Whistler's output|Something to hum
+TWIN|One of two born together|Romulus, to Remus
+TYRE|Spare in the boot|Pit stop change
+UNIT|Gram or metre|Kitchen cupboard
+VASE|Flower holder|Ming object
+VEIL|Bride's face covering|Lifted item at the altar
+VEST|Undergarment|What Bruce Willis wears in Die Hard
+VIEW|Hotel room bonus|A room should have one, for Forster
+VINE|Grape grower|Tarzan's swinger
+VOTE|Put a cross on a ballot|Polling station act
+WALL|Banksy's canvas|Humpty Dumpty's seat
+WAND|Harry Potter's need|Magician's stick
+WASP|Unwelcome picnic guest|Yellow and black stinger
+WAVE|Hand gesture of goodbye|Surfer's need
+WEEK|Seven days|Fortnight's half
+WELL|Wishing place|Jack and Jill's destination
+WEST|Sunset direction|Wild part of America
+WHIP|Lion tamer's prop|Party discipline enforcer
+WIFE|Married woman|One of six for Henry VIII
+WILD|Not tame|Like Tarzan's friends
+WIND|Kite flyer's need|Turbine turner
+WINE|Merlot or Malbec|Cellar contents
+WING|Plane part|Buffalo snack from a chicken
+WOLF|Red Riding Hood's foe|Three little pigs' enemy
+WOOD|Carpenter's material|Golf club, traditionally
+WOOL|Knitter's need|Black sheep's three bags
+WORM|Early bird's catch|Apple's unwelcome guest
+YARD|Three feet|Scotland's police place
+YEAR|Twelve months|Leap or light follower
+YOGA|Exercise with a downward dog|Lotus position exercise
+YOLK|Yellow part of an egg|Part to dip a soldier in
+ZERO|Nought|Freezing point, in Celsius
+ZEST|Lemon peel|Gusto
+ACORN|Oak tree's seed|Mighty oak's beginning
+ACTOR|Oscar hopeful|Equity member
+ALARM|Morning waker|Burglar's giveaway
+ALBUM|Abbey Road, for one|Stamp collector's book
+ALIEN|E.T., for example|Sigourney Weaver film
+ALLEY|Ten-pin bowling place|Cat's street
+ANGEL|Christmas tree topper|Islington Tube station
+ANGRY|Seeing red|Like twelve jurors
+ANKLE|Joint above the foot|Sprain site
+APPLE|Newton's inspiration|iPhone maker
+APRIL|Month that starts with fools|Month of showers
+APRON|Baker's cover-up|Cook's garment
+ARENA|Gladiator's place|O2, for one
+ARROW|Robin Hood's missile|Cupid's weapon
+ATLAS|Book of maps|Titan who held up the sky
+ATTIC|Place for old boxes|Top floor room
+BACON|Fry-up rasher|Bubble and squeak's breakfast neighbour
+BADGE|Scout's reward|Blue Peter reward
+BADGER|Black and white sett dweller|Grumpy friend of Mole and Ratty
+BAGEL|Bread roll with a hole|Cream cheese and salmon's place
+BAKER|Loaf maker|Sherlock's street
+BEACH|Place for a towel and a tan|Bondi, for one
+BEARD|Santa's facial feature|Gandalf's long feature
+BEAST|Beauty's partner|Belle's love
+BENCH|Park seat|Substitute's place
+BERRY|Holly's red fruit|Goose or straw ending
+BIRTH|Midwife's event|Certificate event
+BISON|Shaggy American grazer|Buffalo's lookalike
+BLACK|Highest value ball in snooker|Colour of a cab
+BLADE|Razor part|Lawnmower part
+BLAZE|Big fire|Firefighter's challenge
+BLIND|Window shade|Like three mice
+BLOOD|Vampire's drink|Donor's gift
+BOARD|Surfer's need|Get on a plane
+BOOTH|Place to vote|Place for a passport photo
+BRAIN|Mastermind's need|Grey matter
+BRAKE|Car's slowing pedal|Cyclist's stopper
+BRAVE|Lion-hearted|Courageous
+BREAD|Sandwich need|Rye or sourdough
+BRICK|Lego piece|Third little pig's material
+BRIDE|Aisle walker|One wearing something borrowed
+BROOM|Witch's transport|Quidditch need
+BRUSH|Painter's need|Dentist's advice, twice daily
+BUNNY|Easter egg bringer|Bugs, for one
+CABIN|Log-built home|Flight attendant's workplace
+CABLE|Electrician's need|San Francisco car type
+CAMEL|Ship of the desert|Humped animal
+CANAL|Venice waterway|Panama feature
+CANDY|American sweets|Floss at the fair
+CANOE|Paddler's craft|Craft for white water
+CARGO|Ship's load|Trousers with big pockets
+CAROL|Silent Night, for one|Dickens's Christmas story
+CHAIR|Musical party game item|Meeting's leader
+CHALK|Blackboard need|Cheese's opposite
+CHARM|Bracelet attachment|Third time's a lucky one
+CHART|Pop music ranking|Sailor's map
+CHEEK|Blusher's place|Impudence
+CHESS|Game with bishops and pawns|Game that ends with a mate
+CHEST|Pirate's treasure holder|Place for drawers
+CHIEF|Head of the tribe|Head
+CHILD|Son or daughter|Kindergarten attender
+CHILI|Spicy "con carne" dish, in America|Red hot pepper, to an American
+CHOIR|Group of carol singers|Gareth Malone's group
+CIDER|Apple drink from Somerset|Rosie's drink for Laurie Lee
+CIVIC|Of a town or city|Honda model
+CLEAN|Spick and span|Freshly washed
+CLIFF|White feature of Dover|Summer Holiday singer
+CLOCK|Grandfather, perhaps|Hickory dickory dock climb
+CLOTH|Snooker table covering|Tailor's material
+CLOUD|Silver lining's place|Online storage place
+CLOWN|Red-nosed circus act|Circus performer with big shoes
+COACH|Team trainer|Victoria station vehicle
+COAST|Seaside|Freewheel downhill
+COBRA|Hooded snake|Government emergency committee
+COMET|Halley's sight in the sky|Father Christmas's reindeer
+COMIC|The Beano, for one|Dandy, for one
+CORAL|Barrier reef material|Orangey-pink colour
+COUCH|Potato's place|Psychiatrist's furniture
+COUGH|Tickly throat's result|Smoker's symptom
+COURT|Place for a judge or Wimbledon player|Tennis place
+CRANE|Building site lifter|Origami bird
+CREAM|Scone topping|Strawberries' partner
+CRIME|Agatha Christie's subject|Punishment's partner
+CRISP|Walkers snack|Salt and vinegar snack
+CROWN|King's headgear|Netflix's royal drama, with "The"
+CRUMB|Toaster tray find|Picnic leftover for an ant
+CRUST|Pizza edge|Part of a loaf left by children
+CURRY|Korma or jalfrezi|Balti or bhuna
+CYCLE|Ride in the Tour de France|Washing machine programme
+DAILY|Like a morning newspaper|Every twenty-four hours
+DAIRY|Cheese-making place|Milk chocolate type
+DAISY|Flower for making chains|Donald Duck's girlfriend
+DANCE|Do the tango|Waltz or foxtrot
+DELAY|Reason for a late train|Hold-up at the airport
+DEVON|County of Exeter and Plymouth|Cream tea county
+DIARY|Pepys's work|Bridget Jones's book
+DINER|Restaurant customer|American roadside café
+DOUBT|Lack of certainty|Thomas's problem
+DOUGH|Bread before baking|Pizza base, before baking
+DOZEN|Egg box number, often|Number of eggs in a large box
+DRAIN|Plughole's destination|Pour the water off pasta
+DRAMA|Theatre studies|Line of Duty, for one
+DREAM|Night-time vision|Martin Luther King had one
+DRESS|Bride's big purchase|Garment often worn with heels
+DRINK|Squash or cola|Alice's bottle instruction
+DRIVE|Pass a test to do this|Way up to the house
+EAGLE|Two under par|Emblem of the USA
+EARLY|Ahead of time|Like the bird that gets the worm
+EARTH|Third planet from the sun|Our planet
+EASEL|Artist's stand|Painting support
+EIGHT|Number of legs on a spider|Crew in the Boat Race, without the cox
+ELBOW|Funny bone's place|Manchester band with "One Day Like This"
+EMAIL|Inbox item|Electronic post
+EMPTY|With nothing inside|Like Old Mother Hubbard's cupboard
+ENJOY|Take pleasure in|Waiter's word on serving
+ENTER|Go in|Computer key
+EQUAL|Exactly the same in value|Like the sides of a square
+ERROR|Mistake|404 page message
+ESSAY|Student's written work|Orwell's short work
+EXTRA|Film crowd member|No-ball or wide
+FAIRY|Tooth collector|Washing-up liquid brand
+FAITH|Religious belief|George Michael hit
+FENCE|Garden boundary|Stolen goods dealer
+FERRY|Isle of Wight transport|Bryan of Roxy Music
+FEVER|High temperature|Peggy Lee hit
+FIELD|Cow's place|Farmer's plot
+FIFTY|Half a century|Bullseye score
+FINAL|Last match in a cup|Wembley match in May
+FLAME|Candle's light|Olympic torch feature
+FLASH|Lightning's burst|Camera's burst of light
+FLOOD|Noah's problem|Genesis disaster
+FLOOR|Storey|Carpet's place
+FLOUR|Miller's product|Baker's need
+FLUTE|James Galway's instrument|Champagne glass
+FORTY|Life begins at this age, they say|Number of winks in a nap
+FRAME|Picture surround|Snooker unit
+FRESH|Not stale|Prince of Bel-Air's description
+FROST|Icy windscreen coating|Jack who nips at your nose
+FRUIT|Mango or melon|Apples and pears
+FUNNY|Making you laugh|Like a good joke
+GHOST|Haunted house resident|Banquo, later
+GIANT|Beanstalk dweller|Roald Dahl's big friendly character
+GLASS|Window material|Cinderella's slipper material
+GLOBE|Shakespeare's theatre|Spinning map
+GLOVE|Boxer's need|Michael Jackson wore just one
+GOOSE|Golden egg layer|Traditional Christmas bird
+GRAPE|Wine fruit|Raisin, once
+GRASS|Wimbledon surface|Informer
+GRAVY|Roast dinner sauce|Bisto product
+GREEN|Putting place|Robin Hood's colour
+GRILL|Cook under high heat|Question intensely
+GROUP|Oasis or Blur|World Cup's first stage
+GUARD|Buckingham Palace sentry|Dad's Army Home force
+GUEST|Hotel visitor|Party attender
+GUIDE|Museum tour leader|Brownie's older sister
+HABIT|Nun's outfit|Nail biting, for one
+HAPPY|Like one of the seven dwarfs|Pharrell Williams hit
+HEART|Pumping organ|Tin Man's wish
+HEDGE|Privet boundary|Topiarist's material
+HELLO|Phone greeting|Lionel Richie hit
+HONEY|Pooh's favourite food|Bee's product
+HORSE|Racecourse runner|Black Beauty, for one
+HOTEL|Fawlty Towers, for one|Monopoly building
+HOUSE|Estate agent's sale|Hugh Laurie's TV doctor
+HUMAN|Person|Homo sapiens
+HUMID|Like the air in a jungle|Muggy
+IGLOO|House of snow|Dome-shaped home in the cold
+IMAGE|Picture|Mirror's display
+INDEX|Finger next to the thumb|Back of the book list
+INDIA|Taj Mahal's country|Gandhi's country
+IRISH|Like Guinness|Type of coffee with whiskey
+ISSUE|Magazine edition|Problem
+ITALY|Boot-shaped country|Tuscany's place
+IVORY|Tusk material|Piano key material, once
+JEANS|Denim trousers|Levi's
+JELLY|Wobbly party food|Ice cream's party partner
+JEWEL|Crown's sparkler|Ruby, for one
+JUDGE|Bake Off's Paul, for one|Strictly's Craig, for one
+JUICE|Breakfast orange drink|Squeezed orange
+KAYAK|Boat spelt the same backwards|Inuit's boat
+KNIFE|Butcher's need|Mack's weapon in song
+KNOCK|Start of a doorstep joke|Rap on the door
+KOALA|Eucalyptus eater|Sleepy Australian tree dweller
+LABEL|Clothing tag|Designer's name
+LAGER|Pale beer|Pilsner
+LARGE|T-shirt size|Big
+LAUGH|Comedian's reward|Hyena's sound
+LAYER|Part of an onion or a cake|Hen
+LEMON|Pancake Day fruit|Sour yellow fruit
+LEVEL|Video game stage|Spirit tool
+LIGHT|Not heavy|Brigade that charged
+LINEN|Table cloth fabric|Creased summer suit material
+LLAMA|Woolly Peruvian|Andean pack animal
+LOCAL|From round here|Nearby pub
+LORRY|HGV|Eddie Stobart vehicle
+LOYAL|Faithful|Like a supermarket card holder
+LUCKY|Like seven, they say|Like someone with a four-leaf clover
+LUNCH|Midday meal|Packed meal
+MAGIC|Paul Daniels's skill|Paul Daniels's business
+MANGO|Chutney fruit|Lassi flavour
+MAPLE|Syrup tree|Canada's leaf
+MARCH|Soldier's walk|Spring month
+MATCH|Football fixture|Fire starter
+MAYOR|Town's chain wearer|Sadiq Khan's job
+MEDAL|Olympian's prize|Soldier's award
+MELON|Fruit with parma ham|Cantaloupe, for one
+METAL|Zinc or tin|Iron Maiden's music, with "heavy"
+METRE|Just over a yard|Usain Bolt ran a hundred
+MINCE|Festive pie filling|Cottage pie need
+MODEL|Catwalk worker|Naomi Campbell, for one
+MONEY|Notes and coins|Root of all evil, some say
+MONTH|March or May|Lunar cycle, roughly
+MOTEL|Roadside stopover|Bates business
+MOTOR|Engine|Show for cars
+MOUSE|Computer pointer|Mickey, for one
+MOUTH|River's end|Tongue's home
+MOVIE|Hollywood production|Film
+MUSIC|Food of love, to Shakespeare|The Sound of this has hills in it
+NIECE|Brother's daughter|Uncle's female relative
+NIGHT|Time for stars|Owl's working hours
+NINTH|Like September in the year|Beethoven's Ode to Joy symphony
+NOISE|Neighbour's nuisance|Racket
+NORTH|Compass needle's direction|Top of a map
+NOVEL|Emma, for one|New and original
+NURSE|Hospital worker|Florence Nightingale, for one
+OCEAN|Atlantic or Arctic|Danny with eleven friends
+OFFER|Buy one get one free, perhaps|Special deal
+OLIVE|Martini garnish|Popeye's Oyl
+ONION|Tear-jerking vegetable|Bhaji ingredient
+OPERA|Tosca or Carmen|Pavarotti's art
+ORBIT|Go round the Earth|Satellite's path
+ORGAN|Church instrument|Liver or kidney
+OTTER|Riverbank swimmer|Tarka, for one
+PAINT|Decorator's need|Dulux product
+PANDA|Bamboo eater|Black and white bear
+PANIC|Mr Mainwaring was told not to do this|Hitchhiker's Guide's "Don't ..."
+PAPER|Scissors beat it|Origami need
+PARIS|Eiffel Tower's city|Helen of Troy's man
+PARTY|Birthday bash|Labour, for one
+PASTA|Penne or fusilli|Macaroni, for one
+PATIO|Barbecue place|Paved garden area
+PEACH|Fuzzy fruit|James's giant fruit
+PEARL|Oyster's treasure|Harbor in Hawaii
+PEDAL|Cyclist's push|Bike part
+PENNY|Copper coin|Black on the first stamp
+PERCH|Parrot's place|Freshwater fish
+PETAL|Flower part|Daisy chain puller's "loves me not" piece
+PHONE|Pocket ringer|Tardis box, supposedly
+PHOTO|Album picture|Instagram post
+PIANO|Elton John's instrument|Chopin's instrument
+PIECE|Jigsaw bit|Pawn or rook
+PILOT|Cockpit worker|Amelia Earhart, for one
+PIZZA|Margherita, for one|Delivery in a flat box
+PLANE|Heathrow sight|Spitfire, for one
+PLANT|Garden centre purchase|Triffid, for one
+PLATE|Dinner's place|Spinner's prop
+POINT|Compass needle's tip|What it's rude to do
+POLAR|Like an Arctic bear|Like the Express in a Christmas film
+POPPY|Remembrance flower|Red field flower
+POUND|Hundred pence|Stray dog's place
+PRICE|What's on the tag|Cost
+PRIDE|Lion family|Prejudice's partner
+PRINT|Finger's mark|Send to paper
+PRISM|Rainbow-making glass|Dark Side of the Moon cover feature
+PRIZE|Raffle winner's reward|Nobel's award
+PROOF|Mathematician's demonstration|It's in the pudding
+PROUD|Like a peacock|Like new parents
+PUPIL|School attender|Eye part
+PUPPY|Young labrador|Not just for Christmas
+PURSE|Place for loose change|Sow's ear can't make a silk one
+QUEEN|Most powerful chess piece|Freddie Mercury's band
+QUICK|Speedy|Swift
+QUIET|Library request|"All ... on the Western Front"
+QUILT|Patchwork bed cover|Duvet
+RADAR|Air traffic controller's screen|Same-both-ways ship finder
+RADIO|Archers medium|Ga Ga thing for Queen
+RAVEN|Tower of London bird|Poe's "Nevermore" bird
+RELAY|Race with a baton|Baton race
+RIVER|Thames or Tyne|Avon, for example
+ROAST|Sunday lunch|Cook in the oven
+ROBIN|Batman's sidekick|Christmas card bird
+ROBOT|R2-D2, for one|Dalek lookalike
+ROUND|Drinks order for friends|Circular
+ROYAL|Of the king or queen|Ascot's description
+RULER|Twelve-inch measurer|King or queen
+SALAD|Greek or Caesar dish|Side dish of leaves
+SAUCE|Ketchup, for one|Mint or tartare
+SCALE|Mountaineer's verb|Fish's skin piece
+SCARF|Football fan's neckwear|Doctor Who's long wear, for Tom Baker
+SCONE|Cream tea item|Jam and cream's place
+SCORE|Two-one, perhaps|Twenty
+SEVEN|Number of deadly sins|Snow White's number of friends
+SHADE|Parasol's provision|Lamp's cover
+SHAPE|Square or circle|Triangle, for one
+SHARK|Jaws, for one|Great white, for one
+SHEEP|Insomniac's counted animal|Shaun, for one
+SHELF|Library book's place|Elf's place at Christmas
+SHELL|Tortoise's home|Petrol company
+SHIRT|Top with collar and cuffs|Tie's place
+SHORE|Where waves break|She sells sea shells there
+SHOUT|Raise your voice|Lulu hit
+SIREN|Ambulance noise|Police car's sound
+SKATE|Glide on ice|Fish that may be found with chips
+SKILL|Juggling, perhaps|Ability
+SKIRT|Mini garment|Kilt, for example
+SLEEP|Bedtime activity|Lullaby's aim
+SLICE|Piece of cake|Golfer's bad shot
+SMALL|S on a label|Tiny
+SMILE|Photographer's request|Mona Lisa's mystery
+SMOKE|Chimney output|There's none without fire
+SNAIL|Slow garden pest|Gary, SpongeBob's pet
+SNAKE|Ladder's partner in a board game|Adder, for one
+SOLAR|Of the sun|Kind of roof panel
+SOUTH|Penguin's pole|Brighton's direction from London
+SPACE|Astronaut's destination|Final frontier
+SPADE|Sandcastle builder's need|Digging tool
+SPICE|Posh or Scary, for example|Cumin or turmeric
+SPOON|Pudding need|Uri Geller's bender
+SPORT|Boxing or badminton|Tennis or rugby
+STAGE|Actor's workplace|All the world, said Shakespeare
+STAIR|Step up to bed|Case or lift alternative
+STAMP|Envelope sticker|Penny Black, for one
+STEAK|Meat with peppercorn sauce|Diane or tartare
+STEAM|Kettle's output|Rocket's power for Stephenson
+STEEL|Sheffield's metal|Superman's man description
+STONE|Fourteen pounds|Rolling thing
+STOOL|Bar seat|Milking seat
+STORK|Baby-delivering bird|Margarine brand
+STORM|Thunder and lightning event|What comes after the calm
+STORY|Bedtime reading|Tale
+STOUT|Dark beer|Guinness, for one
+SUGAR|Tea sweetener|Lord Alan of The Apprentice
+SWEET|Pudding|Sour's partner in a Chinese dish
+SWORD|Excalibur, for one|Knight's weapon
+TABLE|Place to dine|Leg-owning furniture
+TEETH|Dentist's concern|Dracula's sharp features
+THEME|Fancy dress party idea|Park type with rides
+THIEF|Stolen goods taker|Ali Baba's foe
+THORN|Rose's sharp bit|Rose stem hazard
+THREE|Hat-trick's number|Number of blind mice
+THUMB|Hitchhiker's need|Jack Horner's plum picker
+TIGER|Striped big cat|Tea guest for Judith Kerr
+TITLE|Sir or Dame|Book's name
+TOOTH|Fairy's collection|Molar or canine
+TORCH|Light for campers|Olympic flame carrier
+TOTAL|Sum|Final figure
+TOWEL|Pool-side dryer|Hitchhiker's most useful item
+TOWER|Pisa's leaner|Rapunzel's place
+TRAIN|King's Cross sight|Orient Express, for one
+TREAT|Trick's alternative|Good dog's reward
+TRUCK|American lorry|Monster vehicle
+TRUTH|Dare's partner|Whole thing sworn in court
+TULIP|Dutch bloom|Spring flower from Amsterdam
+UNCLE|Bob, in a saying|Vernon Dursley, to Harry Potter
+UNDER|Beneath|"... Milk Wood"
+VIDEO|YouTube upload|It killed the radio star
+VIOLA|Slightly larger relative of the violin|Twin in Twelfth Night
+VISIT|Go and see|Call on
+VOICE|Singer's asset|TV talent show with spinning chairs, with "The"
+WAIST|Belt's place|Corset's place
+WALES|Snowdonia's country|Prince William's title country
+WATCH|Wrist timepiece|Look at
+WATER|H2O|Tap's output
+WHALE|Moby Dick, for one|Blue giant of the sea
+WHEAT|Flour source|Shredded breakfast crop
+WHEEL|Unicycle's single part|Hamster's exerciser
+WHITE|Cue ball colour|Snow's colour
+WINDY|Good for kite flying|Like Chicago, by nickname
+WITCH|Macbeth trio member|Hermione, for one
+WOMAN|Emmeline Pankhurst, for one|Roy Orbison's pretty one
+WORLD|Atlas subject|Louis Armstrong's was wonderful
+WRIST|Bracelet's place|Watch's place
+WRITE|Use a pen|Do an author's job
+WRONG|Marked with a cross|Not right
+YACHT|Millionaire's boat|Cowes sight
+YOUNG|Like a kitten|Neil of "Heart of Gold"
+ZEBRA|Type of road crossing|Striped African animal
+AFRICA|Kenya's continent|Toto hit
+ALMOND|Marzipan nut|Frangipane nut
+ANCHOR|Ship's stopper|Butter brand, or a ship's need
+ANIMAL|Muppet drummer|Vegetable or mineral's alternative
+ANSWER|What you write in this grid|Reply
+ANTLER|Stag's horn|Reindeer's headgear
+ARCTIC|Polar bear's region|Monkeys' description, for a Sheffield band
+ARTIST|Monet or Manet|Banksy or Hockney
+AUGUST|Bank holiday month|Edinburgh Fringe month
+AUTUMN|Conker season|Season of mists, for Keats
+BAKERY|Bread shop|Greggs, for one
+BALLET|Swan Lake, for one|Darcey Bussell's art
+BANANA|Slippery skinned fruit|Fruit in a split
+BANKER|City worker|Mr with the phone on Deal or No Deal
+BARBER|Short back and sides provider|Seville opera character
+BASKET|Picnic carrier|Netball target
+BATTLE|Hastings event|Trafalgar, for one
+BEAUTY|Black horse in a novel|It's in the eye of the beholder
+BEETLE|Ladybird, for one|Volkswagen car
+BICEPS|Arm muscle|What bodybuilders flex
+BISHOP|Diagonal mover|Church leader with a mitre
+BORDER|Collie's type|Scotland and England's line
+BOTTLE|Message holder at sea|Courage, slangily
+BOUNCE|Tigger's movement|Use a trampoline
+BRANCH|Bird's perch|Bank's local office
+BREEZE|Light wind|Gentle wind
+BRIDGE|Forth crossing|Card game for four
+BRONZE|Third-place medal|Statue metal
+BUBBLE|Squeak's partner|Bath filler
+BUCKET|Spade's beach partner|There's a hole in mine, in song
+BUTLER|Downton's Carson, for one|Country house servant
+BUTTER|Toast spread|Bread's spread
+BUTTON|Shirt fastener|Benjamin of film
+CACTUS|Prickly desert plant|Mexican houseplant
+CAMERA|Photographer's need|It never lies
+CANARY|Yellow bird once taken down mines|Norwich City player
+CANDLE|Birthday cake topper|Elton's wind sufferer
+CANVAS|Oil painter's surface|Tent material
+CARBON|Element in diamonds|Kind of footprint
+CAREER|Working life|Job for life
+CARPET|Aladdin's transport|Red thing for film stars
+CARROT|Bugs Bunny's snack|Stick's alternative
+CASINO|Roulette place|Las Vegas attraction
+CASTLE|Windsor landmark|Rook
+CATTLE|Rancher's herd|Grid users
+CELERY|Waldorf salad stalk|Bloody Mary stirrer
+CEREAL|Breakfast in a bowl|Milk's morning partner
+CHEESE|Cheddar, for example|Photographer's word
+CHERRY|Bakewell tart topper|Cocktail stick fruit
+CHORUS|Song's repeated part|Dawn birdsong
+CHURCH|Vicar's workplace|Wedding place
+CINEMA|Popcorn place|Odeon, for one
+CIRCLE|Shape with a radius|Stonehenge's shape
+CIRCUS|Big top show|Piccadilly place
+COFFEE|Latte or espresso|Costa product
+COLLAR|Dog's neckwear|Vicar's neckwear
+COOKIE|American biscuit|Monster's Sesame Street treat
+COPPER|Penny's metal|Policeman
+CORNER|Boxer's place|Kick from the flag
+COTTON|T-shirt material|It comes on a reel
+COUSIN|Aunt's child|Beatrice, to Prince William
+CREDIT|Type of card|End of film name
+CRUISE|Holiday at sea|Tom of Top Gun
+CUSTARD|Yellow sauce for crumble|Kind of pie thrown by clowns
+DAGGER|Cloak's partner|Macbeth's vision
+DANGER|Mouse of cartoon fame|Peril
+DECADE|Ten years|The sixties, for one
+DESERT|Sahara, for one|Camel's place
+DINNER|Evening meal|Come Dine with Me event
+DOCTOR|Surgery worker|Time-travelling Gallifreyan, with "The"
+DONKEY|Blackpool beach ride|Eeyore, for one
+DRAGON|Saint George's foe|Welsh flag feature
+DRAWER|Sock's place|Cutlery's place
+EDITOR|Newspaper boss|Vogue's Anna Wintour, for one
+EIGHTY|Four score|Days for Phileas Fogg
+ELEVEN|Football team's number|One louder, on Spinal Tap's amp
+ENGINE|Thomas the Tank, for one|What's under the bonnet
+ENERGY|What a runner needs|E, in Einstein's equation
+ESCAPE|Houdini's speciality|Great Steve McQueen film
+EUROPE|Spain's continent|"The Final Countdown" band
+EXPERT|Person who really knows|Antiques Roadshow valuer
+FABRIC|Tailor's need|Cotton or silk
+FAMILY|Relatives|Monopoly's kind of game
+FARMER|Tractor driver|Jeremy Clarkson, lately
+FATHER|Third Sunday in June honouree|Ted on Craggy Island
+FLIGHT|Set of stairs|BA booking
+FLOWER|Florist's sale|Rose or lily
+FOREST|Sherwood, for one|Nottingham football team
+FREEZE|Turn to ice|Police officer's order
+FRENCH|Like croissants|Dawn, or a type of bean
+FRIDAY|Crusoe's companion|End of the working week
+FRIDGE|Milk's place|Kitchen cooler
+FRIEND|Ross or Rachel|Facebook contact
+FUTURE|Time to come|Marty McFly went back to it
+GALAXY|Milky Way, for one|Chocolate bar, or stars
+GARAGE|MOT place|Car's home
+GARDEN|Place for gnomes|Eden, for one
+GARLIC|Vampire repellent|Kind of bread with pasta
+GENIUS|Einstein, for one|Mensa member, perhaps
+GINGER|Biscuit spice|Bread man's flavour
+GOALIE|Player who wears gloves|One between the posts
+GOBLET|Harry Potter's fiery cup|Wine glass
+GRAVEL|Driveway material|Small stones
+GROUND|Football stadium|Like coffee beans
+GUITAR|Brian May's instrument|Fender, for one
+HAMMER|Nail hitter|West Ham player
+HAMLET|Prince of Denmark|"To be or not to be" speaker
+HARBOUR|Safe place for boats|Sydney's bridge place
+HEALTH|Doctor's concern|NHS concern
+HEAVEN|Seventh place of bliss|Knocking place for Bob Dylan
+HELMET|Cyclist's head protector|Darth Vader's headgear
+HERMIT|Crab living in borrowed shells|One who lives alone
+HOCKEY|Sport with a stick|Jolly sticks game
+HUNGRY|Ready for lunch|Like a certain caterpillar
+INSECT|Six-legged creature|Ant or bee
+ISLAND|Jersey or Guernsey|Desert discs place
+JACKET|Type of baked potato|Dinner suit part
+JERSEY|Channel island or jumper|Bergerac's place
+JIGSAW|Puzzle in pieces|Thousand-piece pastime
+JOCKEY|Frankie Dettori, for one|Racehorse rider
+JUMPER|Knitted Christmas wear|Sweater
+JUNGLE|Tarzan's home|I'm a Celebrity setting
+KENNEL|Dog's house|Holiday home for a dog
+KETTLE|Tea-maker's boiler|Polly put it on
+KITTEN|Young cat|One lost its mittens
+LADDER|Window cleaner's need|Fire engine feature
+LAWYER|Court worker|Solicitor
+LEADER|Person at the front|Prime minister, for one
+LEGEND|King Arthur's story, for one|Robin Hood's story
+LEMONADE|Fizzy citrus drink|Shandy need
+LESSON|School period|Maths, for example
+LETTER|A, B or C|Postman's delivery
+LITTER|Park bin's contents|Puppies born together
+LIZARD|Gecko, for one|Cornwall's southern point
+LONDON|Big Ben's city|Its bridge is falling down
+MAGNET|Fridge door item|Iron attractor
+MARBLE|Statue stone|Glass ball in a playground
+MARKET|Place for stalls|Camden attraction
+MASCOT|Team's lucky character|World Cup Willie, for one
+MEADOW|Wild flower field|One man went to mow it
+MEMORY|Elephant's asset|Cats song
+MIDDLE|Centre|Malcolm's TV place
+MIRROR|Snow White's wall item|Driver's rear view need
+MODERN|Up to date|Tate on the South Bank
+MONDAY|Start of the working week|Boomtown Rats' disliked day
+MONKEY|Organ grinder's pet|Barrel of fun animal
+MOTHER|March Sunday honouree|Superior nun
+MURDER|Group of crows|Miss Marple's puzzle
+MUSEUM|Dinosaur bones place|The Ashmolean, for one
+MUSCLE|Bodybuilder's pride|Weightlifter's asset
+NAPKIN|Lap protector at dinner|Table linen item
+NATURE|David Attenborough's subject|Nurture's opposite
+NEEDLE|Haystack's hidden item|Injection giver
+NEPHEW|Sister's son|Huey, to Donald Duck
+NORWAY|Land of fjords|Oslo's country
+NOTICE|Item on a board|Spot
+NUMBER|Bingo caller's cry|Six or seven
+OFFICE|Place for a water cooler|David Brent's sitcom, with "The"
+ORANGE|Marmalade fruit|Fruit in a Christmas stocking
+ORCHID|Exotic bloom|Phalaenopsis, for one
+OXYGEN|Diver's need|O, to a chemist
+OYSTER|London travel card|The world's yours, in a saying
+PALACE|Buckingham residence|Selhurst Park team
+PARADE|Procession through town|Easter event for bonnets
+PARROT|Pirate's pet|Dead Monty Python bird
+PARSNIP|Pale roast root|Carrot's pale cousin
+PASTRY|Pie's crust|Filo or puff
+PEANUT|Butter nut|Elephant's snack
+PEBBLE|Brighton beach stone|Smooth beach stone
+PENCIL|HB item|Artist's sketching need
+PEOPLE|Folk|Human beings
+PEPPER|Salt's partner|Stuffed vegetable
+PICKLE|Cheese sandwich extra|Awkward situation
+PICNIC|Outdoor meal|Yogi Bear's stolen meal
+PIGEON|Trafalgar Square bird|Message-carrying bird
+PILLOW|Head's rest|Tooth fairy's place to look
+PIRATE|Long John Silver, for one|Jack Sparrow, for one
+PLANET|Mars or Mercury|Venus, for one
+POCKET|Snooker table's target|Lucy Locket's loss
+POETRY|Verse|Limericks and sonnets
+POISON|Arsenic, for one|Ivy type
+POLICE|Sting's old band|Force for law and order
+POTATO|King Edward, for one|Smash ingredient
+PRINCE|Cinderella's dancing partner|Purple Rain singer
+PRISON|Dartmoor or Wormwood Scrubs|Porridge setting
+PUDDLE|Peppa Pig's jumping place|Doctor Foster's soaker
+PUPPET|Punch or Judy|Sooty, for one
+PURPLE|Red and blue mixed|Deep colour of rock
+PUZZLE|Sudoku or crossword|Wordle, for one
+RABBIT|Warren dweller|Peter for Beatrix Potter
+RACKET|Tennis player's need|Loud din
+RAISIN|Dried grape|Rum's ice cream partner
+RIBBON|Gift wrapper's need|Gymnast's twirler
+ROCKET|Bonfire Night flyer|Peppery salad leaf
+RUBBER|Pencil mistake remover|Duck's bath material
+SADDLE|Rider's seat|Bike seat
+SAILOR|Popeye, for one|Sinbad, for one
+SALMON|Pink fish|Leaping fish
+SANDAL|Summer shoe|Roman's footwear
+SATURN|Planet with rings|Ringed planet
+SCHOOL|Group of fish|Grange Hill, for one
+SCREEN|Laptop part|TV part
+SECRET|Something not to tell|Victoria's lingerie thing
+SHADOW|Peter Pan lost his|Hank Marvin, for one
+SHOWER|Short spell of rain|Bathroom feature in Psycho
+SILVER|Second-place medal|Lone Ranger's horse
+SINGER|Adele, for one|Sewing machine brand
+SISTER|Female sibling|Mary, to Kitty Bennet
+SPIDER|Web designer|Miss Muffet's visitor
+SPIRIT|Vodka or gin|Ghost
+SPRING|Season of daffodils|Mattress part
+SQUARE|Trafalgar, for one|Sixteen or twenty-five
+STABLE|Nativity setting|Horse's home
+STATUE|Nelson's likeness, on a column|Liberty in New York
+STRING|Violin part|Parcel tie
+STREET|Coronation, for one|Sesame, for one
+SUMMER|Season of Wimbledon|Longest day's season
+SUNDAY|Day of rest|Roast dinner day
+SUNSET|Romantic end to the day|Cowboy's riding destination
+SUPPER|Light evening meal|Last meal for Leonardo
+SWITCH|Light controller|Nintendo console
+TABLET|iPad, for one|Pill
+TAILOR|Savile Row worker|Gloucester worker for Beatrix Potter
+TEAPOT|Mad Hatter's vessel|"I'm a little ..., short and stout"
+TEMPLE|Greek ruin, perhaps|Place beside the eye
+TENNIS|Andy Murray's game|Emma Raducanu's game
+THREAD|Needle's need|Cotton on a reel
+THRONE|King's seat|Game prize for Lannisters and Starks
+TICKET|Traffic warden's gift|Concert-goer's need
+TIMBER|Lumberjack's cry|Wood for building
+TISSUE|Sneezer's need|Box of paper hankies item
+TOMATO|Ketchup fruit|Pizza sauce need
+TONGUE|Taster in the mouth|Twister's place
+TRAVEL|See the world|Go on a journey
+TROPHY|Winner's cup|Cabinet item for a football club
+TUNNEL|Channel crossing|Mole's work
+TURKEY|Three strikes in a row at bowling|Christmas dinner bird
+TURTLE|Ninja of cartoon fame|Michelangelo or Donatello
+VELVET|Soft, plush fabric|Underground group's fabric
+VIOLET|African bloom|Miss Beauregarde, who became a blueberry
+VIOLIN|Nigel Kennedy's instrument|Sherlock Holmes's instrument
+VOLUME|Remote control button|Book in a set
+VOYAGE|Long trip by sea|Titanic's maiden trip
+WAITER|Restaurant worker|Manuel, for one
+WALNUT|Whip-topping nut|Coffee cake topper
+WALRUS|Tusked sea animal|Carpenter's companion
+WARDEN|Traffic officer|Hodges of Dad's Army, for one
+WEALTH|Riches|Billionaire's asset
+WEASEL|"Pop!" goes this animal|Stoat's cousin
+WINDOW|View provider|Play School's round thing
+WINNER|First past the post|"It Takes It All", for Abba
+WINTER|Season of snowmen|Skiing season
+WIZARD|Gandalf, for one|Merlin, for one
+YELLOW|Booking card's colour|Coldplay hit
+YOGURT|Greek dairy food|Tzatziki base
+ZOMBIE|Walking dead character|Shaun of the Dead foe
+ACROBAT|Circus tumbler|Trapeze artist
+AIRPORT|Gatwick, for one|Place for duty-free shopping
+AMAZING|Astonishing|Like Grace in the hymn
+AMERICA|Fifty states|Uncle Sam's land
+ANCIENT|Very, very old|Like the Pyramids
+ANTIQUE|Roadshow item|Item at a collector's fair
+APRICOT|Orange stone fruit|Jam under the chocolate on a Sachertorte
+ARCHERY|Bullseye sport|Robin Hood's skill
+AVOCADO|Trendy toast topper|Guacamole need
+AWKWARD|Clumsy or embarrassing|Like a long silence
+BALANCE|Tightrope walker's need|Beam gymnast's need
+BALCONY|Juliet's place|Theatre's upper seating
+BALLOON|Party inflatable|Phileas Fogg's film transport
+BANQUET|Lavish feast|Macbeth's ghost scene event
+BARGAIN|Shopper's delight|Car boot sale find
+BATTERY|Remote control's need|Kind of hen
+BEDROOM|Place for pyjamas|Upstairs room, usually
+BICYCLE|Bradley Wiggins's transport|Queen hit with a bell
+BISCUIT|Tea dunker|Digestive, for one
+BLANKET|Linus's comforter|Picnic need for sitting on
+BLOSSOM|Cherry tree's spring show|Spring tree cover
+BOWLING|Sport with pins|What Shane Warne was good at
+BRACKET|Shelf support|Punctuation mark, one of a pair
+BROTHER|Liam to Noel|Big watcher in Orwell
+BUFFALO|Mozzarella source|Bill's animal
+BUILDER|Bob, for one|Strong tea drinker
+BURGLAR|House breaker|Bilbo Baggins, for the dwarves
+CABBAGE|Coleslaw vegetable|Bubble and squeak need
+CABINET|Prime minister's team|Filing place
+CAPTAIN|Armband wearer|Kirk or Hook
+CARAVAN|Towed holiday home|Desert traders' procession
+CARTOON|Tom and Jerry, for one|The Simpsons, for one
+CEILING|Sistine Chapel feature|Place for a chandelier
+CENTURY|Hundred runs|Hundred years
+CHAPTER|Novel's section|Part of a book
+CHARIOT|Boadicea's vehicle|Ben-Hur's racing vehicle
+CHEETAH|Fastest land animal|Spotted sprinter
+CHICKEN|Nugget meat|Road-crossing joke bird
+CHIMNEY|Santa's entrance|Sweep's workplace
+CLARITY|Clearness|Diamond's quality
+CLIMATE|Greta Thunberg's concern|Weather over many years
+COCKPIT|Pilot's place|Plane's front part
+COLLEGE|Eton or Balliol|Place for students
+COMPASS|Hiker's direction finder|Circle drawer
+CONCERT|Royal Albert Hall event|Live Aid, for one
+COOKERY|Delia Smith's subject|Mary Berry's field
+COTTAGE|Thatched home, perhaps|Kind of cheese or pie
+COUNTRY|Dolly Parton's music|France or Finland
+CRICKET|Lord's game|Chirping insect
+CROQUET|Lawn game with hoops|Game with flamingos in Wonderland
+CRYSTAL|Ball for a fortune teller|Maze material on TV
+CULTURE|Boy George's club|Yogurt's live ingredient
+CUPCAKE|Small iced treat|Fairy bun's American cousin
+CURTAIN|Theatre stage divider|Shower screen
+CUSHION|Snooker table edge|Sofa item
+CUTLERY|Knives and forks|Spoons and things
+DENTIST|Drill user|Person who fills in at work
+DESSERT|Tiramisu, for one|Final course
+DIAMOND|Girl's best friend|Hardest gemstone
+DISCO|Mirror ball place|Seventies dance place
+DOLPHIN|Flipper, for one|Clever sea mammal that clicks
+DRESSER|Kitchen crockery holder|Bedroom furniture
+DRUMMER|Ringo Starr, for one|Phil Collins, for one
+ECLIPSE|Sun-blocking event|Bonnie Tyler's total event of the heart
+ELASTIC|Waistband material|Stretchy band material
+EMERALD|Green gem|Wizard of Oz city
+EMPEROR|Largest penguin|One with new clothes in a tale
+ENGLAND|Three Lions team|1966 World Cup winners
+EVENING|Time for a gown|Dusk time
+EXPLORE|Do as Columbus did|Travel through unknown land
+FACTORY|Willy Wonka's place|Assembly line place
+FASHION|Vogue's subject|London week event
+FEATHER|Pillow filler|Quill's origin
+FICTION|Library section of stories|Pulp film
+FIREMAN|Sam, for one|Ladder and hose user
+FISHING|Angler's hobby|Izaak Walton's pastime
+FLANNEL|Face washer|Pyjama material
+FOREIGN|From abroad|Kind of Office in Whitehall
+FORTUNE|Teller's prediction|Kind of cookie
+FREEDOM|Mandela's long walk destination|Braveheart's cry
+GALLERY|Tate Modern, for one|Place for paintings
+GAZELLE|Graceful African antelope|Thomson's or Grant's animal
+GIRAFFE|Long-necked animal|Tallest animal
+GLACIER|Slow-moving river of ice|Fox's mint
+GORILLA|King Kong, for one|Silverback, for one
+GRAVITY|Newton's discovery|What goes up comes down because of this
+HAMMOCK|Bed between two trees|Swinging garden bed
+HAMSTER|Wheel runner|Pet with cheek pouches
+HARVEST|Autumn festival|Neil Young album
+HEROINE|Lara Croft, for one|Jane Eyre, for one
+HISTORY|Subject full of dates|Simon Schama's subject
+HOLIDAY|Travel agent's sale|Madonna hit
+HUNDRED|C, in Roman numerals|Pooh's Acre Wood number
+HUSBAND|Groom, later|Mr Bennet, to Mrs Bennet
+ICEBERG|Titanic's downfall|Crisp salad leaf
+IMAGINE|John Lennon hit|Picture in the mind
+IRELAND|Shamrock's country|Dublin's country
+JAMAICA|Usain Bolt's country|Bob Marley's country
+JANUARY|Month of resolutions|Burns Night month
+JASMINE|Fragrant climbing plant|Aladdin's princess
+JOURNEY|Trip|"Don't Stop Believin'" band
+JUGGLER|Multiple ball handler|Circus performer with clubs
+JUSTICE|Blindfolded lady with scales|Batman's League
+KETCHUP|Red burger sauce|Heinz product
+KINGDOM|United part of the UK|Richard III's offer for a horse
+KITCHEN|Room with a cooker|Come Dine with Me room
+LANTERN|Halloween pumpkin|Green superhero's need
+LASAGNE|Garfield's favourite food|Layered pasta dish
+LEATHER|Biker's jacket material|Shoe material
+LEOPARD|Spotted cat|Animal that can't change its spots
+LETTUCE|Iceberg, for one|Peter Rabbit's snack in the garden
+LIBRARY|Quiet place for books|Cluedo room
+LOBSTER|Pot-caught crustacean|Thermidor dish
+LUGGAGE|Carousel contents|Holiday bags
+MACHINE|Coin-operated device|Washing or slot device
+MAESTRO|Orchestra leader|Leonard Bernstein film
+MAMMOTH|Woolly prehistoric beast|Huge
+MANSION|Stately home|Millionaire's home
+MEASURE|Use a ruler|Shakespeare's "... for ..."
+MERMAID|Ariel, for one|Copenhagen statue, the Little one
+MESSAGE|Text|Bottle's contents, for the Police
+MILLION|One followed by six zeros|Chris Tarrant's top prize in pounds
+MINERAL|Type of bottled water|Quartz, for one
+MIRACLE|Water into wine, for one|Event on 34th Street
+MISSION|Tom Cruise's impossible task|Apollo 11, for one
+MONSTER|Loch Ness resident|Frankenstein's creation
+MORNING|Breakfast time|Peer Gynt piece
+MUSTARD|Cluedo colonel|Hot dog topping
+MYSTERY|Hercule Poirot's challenge|Whodunit
+NATURAL|Not artificial|Neither sharp nor flat
+NETWORK|Connected computers|Make business contacts
+NOTHING|Zilch|"Much Ado About ..."
+NOVELTY|Fun but short-lived item|Christmas jumper's appeal
+OCTOBER|Halloween month|Clocks go back this month
+OCTOPUS|Eight-armed sea creature|Garden owner for Ringo
+ORCHARD|Apple-growing place|Cider maker's land
+OSTRICH|Largest living bird|Head-burying bird, supposedly
+OUTSIDE|In the open air|In the garden
+PACKAGE|Type of holiday|Amazon delivery
+PADDOCK|Horse's enclosure|Racecourse parade place
+PAINTER|Van Gogh, for one|Decorator's partner
+PANCAKE|Shrove Tuesday treat|Tossed treat
+PANTHER|Pink film character|Black big cat
+PARSLEY|Garnish herb|Simon and Garfunkel's first herb
+PASSION|Fruit or strong feeling|Love's strong feeling
+PATTERN|Dressmaker's guide|Stripes or checks
+PEACOCK|Bird with a showy tail|Mrs in Cluedo
+PELICAN|Bird with a big pouch|Kind of road crossing
+PENGUIN|Chocolate biscuit bird|Batman villain
+PENSION|Retired person's income|Later life income
+PICTURE|It's worth a thousand words|Framed item on the wall
+PILGRIM|Canterbury traveller|Mayflower passenger
+PLASTER|Cut cover|Broken leg's covering
+PLUMBER|Super Mario's trade|Leaky tap fixer
+POPCORN|Cinema snack|Microwave snack that goes bang
+POPULAR|Well liked|Like the in crowd
+PORTRAIT|Mona Lisa, for one|Dorian Gray's attic item
+POSTMAN|Pat, for one|He always rings twice in a film
+POTTERY|Stoke-on-Trent speciality|Grayson Perry's craft
+PRESENT|Now|Under-tree item
+PRINTER|Paper-jamming machine|Caxton, for one
+PROBLEM|Agony aunt's concern|Houston had one
+PROMISE|Word to be kept|Give your word
+PUDDING|Yorkshire roast extra|Sticky toffee, for one
+PUMPKIN|Cinderella's coach|Halloween vegetable
+PYRAMID|Giza sight|Pharaoh's tomb
+QUARTER|Fifteen minutes|Moon phase
+RAILWAY|Children's story setting by E. Nesbit|Thomas the Tank's track
+RAINBOW|Pot of gold's place|Zippy and George's show
+RECORDS|LPs and singles|Guinness book contents
+REFEREE|Whistle blower|Card shower
+RESCUED|Saved|Brought to safety
+RHUBARB|Pink crumble filling|Custard's partner
+ROOSTER|Dawn crower|Cockerel, to an American
+SAILING|Rod Stewart hit|Ben Ainslie's sport
+SANDWICH|BLT, for one|Kent town, or a lunch
+SAUSAGE|Toad in the hole need|Cumberland, for one
+SCIENCE|Physics or biology|Brian Cox's subject
+SEAGULL|Brighton footballer|Chekhov play, with "The"
+SEASIDE|Bucket and spade place|Donkey ride place
+SERPENT|Garden of Eden tempter|Cleopatra's killer, to a poet
+SILENCE|Golden quietness|Hush
+SNOWMAN|Carrot-nosed figure|"Walking in the Air" character
+SOLDIER|Toast strip for a boiled egg|Private, for one
+SPANISH|Like paella|Language of Madrid
+SPANNER|Mechanic's tool|Thing thrown in the works
+SPARROW|Small brown garden bird|Captain Jack
+SPINACH|Popeye's food|Florentine ingredient
+STADIUM|Wembley, for one|Old Trafford, for one
+STATION|Paddington Bear's finding place|King's Cross, for one
+STUDENT|University attender|Rag week participant
+SUCCESS|Triumph|Failure's opposite
+SUNBURN|Result of forgetting the lotion|Aloe vera target
+SURGEON|Theatre worker with a scalpel|Knife-wielding healer
+SWALLOW|Summer visitor from Africa|Gulp down
+SWIMMER|Adam Peaty, for one|One in the fast lane at the baths
+TEACHER|Homework setter|Marker of books
+THEATRE|West End attraction|Place for a hospital operation
+THIRSTY|Needing a drink|Parched
+THUNDER|Lightning's follower|Rumble in a storm
+TOASTER|Kitchen browner|Bread popper
+TORNADO|Dorothy's transport to Oz|Twister
+TOURIST|Holiday visitor|One with a map and camera
+TRACTOR|Farm vehicle|Ploughing vehicle
+TRAFFIC|Jam on the roads|M25 problem
+TRAINER|Gym shoe|Nike product
+TREACLE|Dark sticky pudding syrup|Dormouse's well contents
+TRIDENT|Neptune's three-pronged spear|Britannia's weapon
+TROUBLE|Hot water|Double's partner, for witches
+TRUMPET|Louis Armstrong's instrument|Elephant's sound
+TUESDAY|Pancake day|Ruby in a Stones song
+TWELVES|Dozens|Eggs are sold in these, or in sixes
+UNICORN|Scotland's national animal|Lion's royal arms partner
+UNIFORM|Police officer's clothes|School wear
+UMPIRES|Men and women in white coats at Lord's|Pair at a Test match
+VAMPIRE|Dracula, for one|Buffy's target
+VANILLA|Plain ice cream flavour|Custard flavouring
+VEHICLE|Car, van or truck|DVLA's concern
+VICTORY|V sign's meaning|Nelson's ship
+VILLAGE|Place with a green|Ambridge, for one
+VILLAIN|Panto baddie|Blofeld or Goldfinger
+VINEGAR|Chip shop sprinkling|Pickled onion need
+VISITOR|Guest|Away team player
+VOLCANO|Etna, for one|Vesuvius, for one
+WARRIOR|Samurai, for one|Yoga pose
+WEATHER|Michael Fish's subject|Forecaster's topic
+WEBSITE|Internet place|Wikipedia, for one
+WEDDING|Confetti event|Four of these and a funeral
+WEEKEND|Saturday and Sunday|Time off work
+WHISKEY|Jameson, for one|Bourbon, for one
+WHISPER|Speak very softly|Careless thing for George Michael
+WHISTLE|Kettle's sound|Do as Snow White says while you work
+WITNESS|Court speaker|Harrison Ford film set among the Amish
+WRITING|Author's work|One of the three Rs, despite its spelling
+AIR FORCE|RAF part|Top Gun's rivals to the navy
+AEROPLANE|Wright brothers' invention|Boeing product
+ADVENTURE|Indiana Jones's experience|Famous Five experience
+ALPHABET|Twenty-six letters|Kind of spaghetti
+AQUARIUM|Fish-watching place|Home for tropical fish
+ASTRONAUT|Tim Peake, for one|Neil Armstrong, for one
+ATHLETICS|Mo Farah's sport|Track and field
+AUDIENCE|Theatre crowd|Clappers
+AUSTRALIA|Ashes rivals|Neighbours setting
+BACKPACK|Hiker's bag|School bag
+BALLROOM|Strictly dancing place|Blitz venue for Sweet
+BARBECUE|Burger-cooking event|Ribs sauce
+BASEBALL|Babe Ruth's sport|Yankees' sport
+BIRTHDAY|Annual cake day|Candle-blowing occasion
+BLACKBIRD|Pie ingredient in a nursery rhyme|Beatles song on the White Album
+BLUEBELL|Woodland spring flower|Purple carpet flower in May
+BLUEBERRY|Muffin fruit|Small superfood
+BREAKFAST|First meal of the day|Tiffany's meal
+BROCCOLI|Green florets|Bond film producer Cubby
+BULLDOZER|Earth-moving machine|Building site shover
+BUTTERFLY|Caterpillar, later|Swimming stroke
+CALENDAR|Advent countdown|Girls' charity film item
+CAMPFIRE|Marshmallow toaster|Scouts sing around it
+CARDIGAN|Buttoned woolly|Taylor Swift hit
+CARNIVAL|Notting Hill event|Rio event
+CATHEDRAL|Saint Paul's, for one|Durham landmark
+CELLPHONE|American's mobile|New Yorker's portable caller
+CHAMPAGNE|Bubbly|Oasis supernova
+CHAMPION|Title holder|Wonder Horse
+CHILDREN|Playground users|They should be seen and not heard, once
+CHOCOLATE|Easter egg material|Charlie's factory product
+CHRISTMAS|Season of crackers|Scrooge's humbug
+CINNAMON|Bun spice|Danish pastry flavouring
+CLASSROOM|Teacher's workplace|Blackboard's place
+COCKTAIL|Mojito, for one|Prawn starter
+COMPUTER|Alan Turing's subject|Laptop, for one
+CORKSCREW|Wine opener|Twisting ride feature
+CROCODILE|Snappy swimmer|Captain Hook's nemesis
+CROISSANT|French breakfast pastry|Crescent-shaped pastry
+CUCUMBER|Pimm's garnish|Dainty sandwich filling
+CUPBOARD|Old Mother Hubbard's was bare|Under-stairs place for Harry Potter
+CUSTOMER|One who's always right|Shop visitor
+DAFFODIL|Yellow Welsh emblem|Wordsworth's golden flower
+DAUGHTER|Cordelia to Lear|Goneril, to Lear
+DECEMBER|Advent's month|Last of twelve
+DETECTIVE|Sherlock Holmes, for one|Inspector Morse, for one
+DIAMONDS|Red suit|They're forever, for Bond
+DINOSAUR|T. rex, for one|Jurassic Park beast
+DISCOVER|Find for the first time|Find out
+DOMINOES|Pub game with spots|Topple rally pieces
+DOUGHNUT|Homer Simpson's treat|Ring with a sugary coating
+DRAGONFLY|Pond-side darting insect|Four-winged pond hunter
+DUCKLING|Ugly bird of a fairy tale|Jemima's offspring
+EDUCATION|Schooling|Blair's priority, said three times
+ELECTRIC|Like a Tesla|Kind of guitar or eel
+ELEPHANT|Trunk owner|Large thing in the room
+EMERGENCY|Reason to dial 999|Kind of exit
+ENVELOPE|Letter holder|Stamp's place
+EVEREST|Hillary and Tenzing's climb|Double glazing firm, or a peak
+EVERGREEN|Like holly, all year|Pine or holly, for example
+EXERCISE|Star jumps, for example|Joe Wicks's concern
+FESTIVAL|Glastonbury, for one|Reading event
+FIREPLACE|Christmas stocking's place|Hearth
+FIREWORK|Catherine wheel, for one|Katy Perry hit
+FLAMINGO|Pink bird on one leg|Wading bird with a bent beak
+FOOTBALL|The beautiful game|It's coming home, in song
+FOOTPRINT|Beach walker's mark|Man Friday's trace
+FOUNTAIN|Trevi, for one|Water feature with coins
+GARDENER|Monty Don, for one|Titchmarsh, for one
+GLADIATOR|Russell Crowe film|Spartacus, for one
+GOLDFISH|Bowl swimmer|Forgetful pet, supposedly
+GRANDMA|Mum's mum|Nan
+GREYHOUND|Racing dog|American bus
+GUITARIST|Eric Clapton, for one|Jimi Hendrix, for one
+HAMBURGER|Fast food in a bun|McDonald's order
+HEADLINE|Front page feature|Tabloid's big words
+HEDGEHOG|Prickly garden visitor|Sonic, for one
+HOMEWORK|Dog's supposed snack|Evening task for pupils
+HOSPITAL|Casualty setting|Holby City setting
+HURRICANE|Snooker's Alex Higgins|Battle of Britain plane
+ICE CREAM|Mr Whippy's product|Cornet filler
+INTERNET|Tim Berners-Lee's web place|Surfer's place
+INVENTOR|James Dyson, for one|Edison, for one
+JELLYFISH|Stinging sea creature|Portuguese man o' war's lookalike
+JEWELLERY|Hatton Garden wares|Rings and bracelets
+KANGAROO|Skippy, for one|Boxing marsupial
+KEYBOARD|QWERTY item|Pianist's place
+KNITTING|Hobby with needles|Purl one activity
+LADYBIRD|Spotted garden beetle|Children's book publisher
+LANDLORD|Pub boss|Rent collector
+LAVENDER|Purple plant with a calming scent|Blue, dilly dilly
+LIGHTNING|Flash before the thunder|Usain Bolt's pose
+LIPSTICK|Make-up on a collar|Mirror message writer in films
+LIVERPOOL|The Beatles' city|Anfield team
+MAGAZINE|Hello!, for one|Vogue, for one
+MAGICIAN|Merlin, for one|Rabbit's hat owner
+MARATHON|26.2 miles|London event in April
+MARMALADE|Paddington's favourite sandwich|Lady in a Labelle hit
+MEDICINE|A spoonful of sugar helps it go down|Doctor's prescription
+MIDNIGHT|Cinderella's deadline|Witching hour
+MILKSHAKE|Thick drink through a straw|Kelis hit
+MOONLIGHT|Beethoven sonata|Have a second job
+MOSQUITO|Malaria carrier|Second World War wooden plane
+MOUNTAIN|Ben Nevis, for one|Snowdon, for one
+MOUSETRAP|Agatha Christie's record-breaking play, with "The"|Cheese's place in the kitchen
+MOUSTACHE|Hercule Poirot's facial feature|Movember growth
+MUSHROOM|Portobello, for one|Alice's size-changing snack
+MUSICIAN|Orchestra member|Sting or Slash
+NECKLACE|String of pearls|Pendant's place
+NEWSPAPER|The Guardian, for one|Paper round item
+NIGHTMARE|Bad dream on Elm Street|Sleeper's horror
+NOTEBOOK|Reporter's need|Ryan Gosling romance, with "The"
+NOVEMBER|Bonfire month|Guy Fawkes's month
+OLYMPICS|Five-ringed event|London 2012 event
+OMELETTE|You can't make one without breaking eggs|Spanish egg dish
+ORCHESTRA|Conductor's group|Hallé, for one
+ORNAMENT|Mantelpiece item|Bauble
+PAINTING|The Hay Wain, for one|Constable's work
+PALM TREE|Desert island sight|Date producer
+PANTOMIME|"He's behind you!" show|Aladdin or Cinderella
+PARACHUTE|Skydiver's need|Item with a ripcord
+PARAKEET|Small green parrot|Green London park flyer
+PASSPORT|Border control need|Photo and visa holder
+PHEASANT|Game bird|Danny the Champion's quarry
+PINEAPPLE|Controversial pizza topping|SpongeBob's home
+PLATYPUS|Duck-billed animal|Egg-laying Australian mammal
+POLAR BEAR|White Arctic animal|Fox's Glacier Mints animal
+POSTCARD|"Wish you were here" item|Seaside souvenir to send
+PRESIDENT|White House resident|Lincoln, for one
+PRINCESS|Pea-detecting sleeper|Leia, for one
+QUESTION|To be or not to be, for one|David Dimbleby's Time
+RACEHORSE|Red Rum, for one|Desert Orchid, for one
+RASPBERRY|Rude noise or red fruit|Ripple flavour
+REINDEER|Rudolph, for one|Sleigh puller
+SAPPHIRE|Blue gem|Stone in Kate's engagement ring
+SATURDAY|Match of the Day day|Night fever time
+SAXOPHONE|Lisa Simpson's instrument|Baker Street instrument
+SCARECROW|Worzel Gummidge, for one|Dorothy's brainless friend
+SCISSORS|Rock's victim|Paper's vanquisher
+SCORPION|Creature with a sting in its tail|Desert stinger
+SCOTLAND|Haggis country|Land of lochs
+SCULPTURE|Rodin's art|Henry Moore's work
+SEAHORSE|Small fish that swims upright|Fish whose males give birth
+SEPTEMBER|Back-to-school month|Month of the autumn equinox
+SHOELACE|Something to tie in a bow|Trip hazard on a trainer
+SHOULDER|Parrot's place on a pirate|Devil's place in a cartoon
+SKELETON|Closet secret|Halloween costume of bones
+SNOWFLAKE|Unique winter faller|Paper decoration cut with scissors
+SOMERSET|Glastonbury's county|Cheddar's county
+SPAGHETTI|Bolognese need|Kind of Western
+SQUIRREL|Acorn hoarder|Nutkin, for one
+STARFISH|Five-armed sea creature|Patrick in SpongeBob
+SUBMARINE|Yellow Beatles vessel|U-boat, for one
+SUITCASE|Packer's need|Paddington's marmalade carrier
+SUNFLOWER|Van Gogh's vase bloom|Tall yellow bloom
+SUNSHINE|Morecambe and Wise's bringer|"Ain't No ..." for Bill Withers
+SURPRISE|Unexpected party|Kinder egg feature
+SWIMMING|Pool activity|Triathlon's first part
+SWORDFISH|Pointy-nosed swimmer|Fish with a built-in weapon
+TELEPHONE|Alexander Graham Bell's invention|Directory's subject
+TELESCOPE|Stargazer's need|Hubble, for one
+THIRTEEN|Baker's dozen|Unlucky number
+THURSDAY|Election day|Thor's day
+TOBOGGAN|Snowy hill racer|Sledge
+TOMORROW|Annie's song about the next day|"... Never Dies"
+TORTOISE|Hare's slow rival|Blue Peter's Freda, for one
+TREASURE|X marks its spot|Silver in Stevenson's Island
+TRIANGLE|Percussion with three sides|Bermuda mystery
+TROMBONE|Brass instrument with a slide|76 of these led the big parade
+TROUSERS|Wallace and Gromit's wrong garment|Flares, for one
+UMBRELLA|Mary Poppins's transport|Rihanna hit
+UNIVERSE|Everything there is|Miss contest
+VALENTINE|February card sender|February saint
+VEGETABLE|Sprout or swede|Broccoli or beetroot
+VOLCANIC|Like Iceland's landscape|Like pumice
+WARDROBE|Way into Narnia|Lion and Witch's companion
+WATERFALL|Niagara, for one|Angel, in Venezuela
+WEDNESDAY|Addams Family daughter|Child full of woe
+WEREWOLF|Full moon howler|Professor Lupin, for one
+WOODLAND|Bluebell's place|Trust that looks after trees
+XYLOPHONE|Instrument with wooden bars|X in an alphabet book
+YESTERDAY|McCartney ballad|The day before today
+YORKSHIRE|Pudding county|All Creatures Great and Small setting
+ACCIDENT|Unplanned event|It's waiting to happen, they say
+AIRCRAFT|Jet or glider|Hangar contents
+ALFRESCO|How to eat on the terrace|In the open air, like some dining
+ALLERGIC|Like a hay fever sufferer|Unable to eat nuts, perhaps
+AMBITION|Drive to succeed|Career climber's quality
+ANTELOPE|Impala, for one|Kudu or oryx
+APPETITE|Starter's stimulation|Hunger
+APPLAUSE|Clapping|Lady Gaga hit
+ARGUMENT|Row|Monty Python's five-minute purchase
+BACHELOR|Unmarried man|Bridgerton's most wanted
+BAGUETTE|French stick|Long loaf
+BANKNOTE|Fiver, for one|Jane Austen's place in your wallet
+BEDSTEAD|Mattress supporter|Sleeper's frame
+BIRDCAGE|Budgie's home|Canary's quarters
+BLIZZARD|Severe snowstorm|White-out cause
+BOOKCASE|Library furniture|Billy from Ikea, for one
+BOOKSHOP|Waterstones, for one|Hugh Grant's Notting Hill business
+BRACELET|Wrist jewellery|Charm holder
+BUNGALOW|House with no stairs|Single-storey home
+BUSINESS|Company|Monkey's mischief
+CAMPSITE|Tent pitcher's place|Holiday spot with a shower block
+CASHMERE|Soft goat's wool|Luxury jumper material
+CAULDRON|Witch's pot|Olympic flame's place
+CHAIRMAN|Board leader|Mao's title
+CHEDDAR|Somerset cheese|Gorge or ploughman's need
+CHEMICAL|Bleach, for one|Brothers' description in dance music
+CHESTNUT|Conker's edible cousin|Item roasting on an open fire
+CLARINET|Acker Bilk's instrument|Woodwind with a single reed
+CLIMBING|Everest activity|Sport on indoor walls
+CLOTHING|Shirts and skirts|Wolf's sheepish disguise
+COCONUTS|Fairground shy targets|Horse noises for Monty Python
+CORRIDOR|Hotel passage|Long part of a school or hospital
+COVENTRY|Lady Godiva's city|Place to send someone you ignore
+CRAYFISH|Freshwater crustacean|Small relative of the lobster
+CREATURE|Living being|Great or small thing, in a hymn
+CROSSING|Zebra or pelican|Abbey Road album cover feature
+CRUMPETS|Buttery teatime treats with holes|Toasted snacks by the fire
+CUTHBERT|Aldi's caterpillar cake|Pugh, Pugh, Barney McGrew's next man
+DARKNESS|Lack of light|"I Believe in a Thing Called Love" band, with "The"
+DELICATE|Easily broken|Gentle washing cycle
+DELIVERY|Midwife's job|Ball from a bowler
+DIPLOMAT|Embassy worker|Tactful person
+DISASTER|Catastrophe|Towering Inferno film type
+DISGUISE|False beard, for one|Spy's cover
+DISTANCE|Mileage|Speed multiplied by time
+DIVISION|Long sum|Multiplication's opposite
+DOORBELL|Visitor's ringer|Ding-dong maker
+DOORSTEP|Milk bottle's place|Thick slice of bread
+DOWNHILL|Skiing event|Easy way to cycle
+DRESSING|Vinaigrette, for one|Wound's cover
+EGGSHELL|Matt paint finish|Humpty Dumpty's outside
+ELEVATOR|American lift|Way up in a Manhattan skyscraper
+EQUATION|x + 2 = 5, for one|Einstein's E = mc², for one
+ESTIMATE|Educated guess|Builder's likely price
+EVIDENCE|Fingerprints, for example|Courtroom exhibits
+EXCHANGE|Swap|Stock market
+FAREWELL|Goodbye|"So long, ..., auf Wiedersehen"
+FESTIVE|Christmassy|Like December's season
+FIREARMS|Pistols and rifles|Guns
+FLAGPOLE|Union Jack's support|Place to run something up
+FOLKLORE|Traditional tales|Taylor Swift lockdown album
+FORECAST|Weather prediction|What Carol Kirkwood gives
+FORTRESS|Superman's place of solitude|Stronghold
+FRACTION|Half, for one|Two-thirds or three-quarters
+FRAGMENT|Broken bit|Small piece of a pot for Time Team
+FRIENDLY|International match with nothing at stake|Like Casper the ghost
+GOODNIGHT|Bedtime words|"... Mister Tom"
+GRACEFUL|Like a swan|Elegant
+GRADUATE|Dustin Hoffman film, with "The"|Mortarboard wearer
+GRANDSON|Prince George, to King Charles|Boy with a doting nan
+HANDBAGS|Mulberry products|Gladrags' partners in song
+HANDMADE|Not from a factory|Like crafts at a fair
+HANDSOME|Like Prince Charming|Good-looking
+HAPPENED|Took place|"A Funny Thing ... on the Way to the Forum"
+HARDWARE|Computer's physical parts|Hammers and nails shop stock
+HAYSTACK|Needle's hiding place|Monet's farm subject
+HEDGEROW|Country lane's border|Blackberry picker's place
+HERITAGE|Blue plaque organisation's concern|What the National Trust preserves
+HIGHLAND|Fling type|Kind of Scottish cow
+HILLSIDE|Sheep's sloping place|Cerne Abbas Giant's place
+HORSEMAN|One of four of the Apocalypse|Headless rider of Sleepy Hollow
+HYDROGEN|Lightest element|H, in H2O
+IDENTITY|Matt Damon's Bourne film|Passport's proof
+INNOCENT|Not guilty|Smoothie brand
+JUNCTION|Clapham rail place|Motorway turn-off
+KNITWEAR|Aran jumpers and such|Woolly clothes
+LANGUAGE|French or Finnish|Duolingo subject
+LAUGHTER|The best medicine, they say|Sitcom's soundtrack
+LIFEBOAT|RNLI vessel|Titanic didn't have enough
+LIFETIME|Cradle to grave|David Attenborough's long one
+LOCATION|Kirstie and Phil say it three times|Place
+LOLLIPOP|Crossing patrol's stick|Kojak's sucker
+LUNCHBOX|Schoolchild's sandwich carrier|Midday meal holder
+MAINLAND|Orkney's largest island|Not one of the offshore islands
+MATCHBOX|Toy car brand|Fire starters' holder
+MEATBALL|Ikea café treat|Swedish mouthful
+MERCHANT|Venice's Antonio, for one|Trader
+MONARCHY|King's system of rule|Republican's dislike
+MONOPOLY|Game with a top hat and a boot|Exclusive control of a market
+MOORLAND|Heathery country|Brontë landscape
+MORTGAGE|House buyer's loan|Homeowner's monthly payment
+MOVEMENT|Symphony section|Motion
+MULTIPLY|Do times tables|Go forth and do this
+NAUTICAL|To do with ships|Kind of mile
+NINETEEN|Prime number in the teens|Paul Hardcastle's number one
+NORTHERN|Black Tube line|Like Leeds or Newcastle
+NUMBERED|Like days that are running out|Like raffle tickets
+OBSTACLE|Sports day race type|Thing in the way
+OPERATOR|Switchboard worker|Sade's smooth one
+OPPOSITE|Black, to white|Antonym
+OPTIMIST|One with a glass half full|Person who looks on the bright side
+OVERCOAT|Winter outer wear|Heavy garment for a cold day
+PARADISE|Milton's loss|Coldplay hit
+PAVEMENT|Pedestrian's place|Chalk artist's canvas
+PEDIGREE|Kennel Club concern|Chum in a dog bowl
+PENTAGON|Five-sided shape|US defence headquarters
+PLATFORM|Harry Potter's nine and three-quarters|Seventies shoe
+PLEASANT|Nice|Enjoyable
+PLIMSOLL|School gym shoe|Line on a ship
+POLITICS|Westminster business|PMQs subject
+PORRIDGE|Goldilocks's meal|Ronnie Barker sitcom
+PRACTICE|It makes perfect|Doctor's workplace
+PRISONER|Azkaban captive|Number Six, on TV, with "The"
+PUNCTURE|Cyclist's flat problem|Tyre trouble
+PUSHCHAIR|Toddler's transport|Buggy
+QUANTITY|Amount|Quality's rival
+RAILINGS|Park's iron fencing|Suffragettes chained themselves to these
+RAINCOAT|Columbo's garment|Wet weather wear
+RAINFALL|Forecaster's measurement|Manchester's plentiful supply
+RELATIVE|Aunt or uncle|Family member
+RESEARCH|Scientist's work|PhD student's activity
+ROMANTIC|Like candlelit dinners|Byron or Shelley
+SATSUMAS|Easy-peel Christmas fruits|Small oranges
+SCAFFOLD|Building site framework|Anne Boleyn's last place
+SCHEDULE|Timetable|TV planner's list
+SCRABBLE|Game with a triple word score|Board game with letters
+SEASHELL|Beachcomber's find|Mollusc's old home
+SENTENCE|Judge's pronouncement|It ends in a full stop
+SHAMROCK|Irish emblem|Saint Patrick's Day plant
+SHEPHERD|Flock tender|One delighted by a red sky at night
+SHOPPING|Trolley's contents|Bond Street activity
+SHORTCUT|Quicker route|Desktop icon
+SLIPPERS|Dorothy's ruby pair|Comfy indoor footwear
+SMUGGLER|Jamaica Inn criminal|Contraband carrier
+SNOWBALL|Playground missile in winter|Animal Farm pig
+SNOWDROP|White January flower|Early sign of spring
+SOFTWARE|Microsoft product|Computer programs
+SOLUTION|Answer|Crossword's completed grid
+SOUTHERN|Fried chicken style|Like Kent or Sussex
+SPEEDWAY|Motorbike racing with no brakes|Dirt track sport
+SPLENDID|Magnificent|Jolly good
+SPRINGER|Spaniel type|Jerry of chat show fame
+STALLION|Male horse|Stud farm resident
+STARLING|Murmuration bird|Clarice in The Silence of the Lambs
+STOCKING|Father Christmas fills it|Leg covering
+STRANGER|Children shouldn't accept lifts from one|Unknown person
+STRENGTH|Samson's gift|Tug of war need
+SUFFRAGE|Pankhurst's cause|Right to vote
+SURVIVOR|"Eye of the Tiger" band|Destiny's Child hit
+SYMPHONY|Mahler wrote nine and a bit|Beethoven's Fifth, for one
+TAPESTRY|Bayeux attraction|Carole King album
+TEASPOON|Small stirrer|5ml measure
+TEENAGER|Adrian Mole, for one|Kevin, to Harry Enfield
+TELEGRAM|Singing message|King's message to a hundred-year-old
+TERRIBLE|Like Ivan|Awful
+TOGETHER|"Come ..." for the Beatles|Side by side
+TREASURY|Chancellor's department|Government money department
+TWILIGHT|Bella and Edward's saga|Dusk
+UNDERDOG|One not expected to win|David, against Goliath
+VACATION|American's holiday|Chevy Chase's National Lampoon trip
+VENDETTA|Blood feud|Long bitter quarrel
+VERTICAL|Upright|Like the down answers here
+VIOLENCE|Eighteen certificate reason|Tarantino film feature
+VOCATION|Calling|Nursing or teaching, for some
+VOLCANOES|Etna and Fuji|Lava spouters
+WAISTCOAT|Gareth Southgate's garment|Snooker player's garment
+WATERLOO|Abba's Eurovision winner|Napoleon's final battle
+WHIRLWIND|Dust devil|Kind of romance
+WINDMILL|Don Quixote's target|Dutch landmark
+WORKSHOP|Elf's place at the North Pole|Carpenter's place
+WORMHOLE|Space traveller's shortcut|Time travel route in sci-fi
+YEARBOOK|American high school souvenir|Annual school publication
+YOUNGEST|Benjamin, of Jacob's sons|Last-born
+AFTERNOON|Tea time|Time between lunch and evening
+ALLIGATOR|Florida swamp reptile|Crocodile's cousin
+ALLOTMENT|Jeremy Corbyn's hobby place|Rented vegetable plot
+AMBULANCE|Paramedic's vehicle|Blue light vehicle
+APARTMENT|New Yorker's flat|Jack Lemmon film, with "The"
+ARCHITECT|Christopher Wren, for one|Building designer
+ARTICHOKE|Globe vegetable|Jerusalem vegetable
+ASPARAGUS|Spears served with butter|Vale of Evesham vegetable
+AUTOGRAPH|Fan's request|Celebrity's signature
+BADMINTON|Shuttlecock sport|Horse trials place
+BALLERINA|Tutu wearer|Swan Lake performer
+BANDSTAND|Brass players' place in the park|Oompah venue at the seaside
+BEEFEATER|Tower of London guard|Gin brand
+BIOGRAPHY|Life story|Boswell's work on Johnson
+BLINDFOLD|Pin the tail on the donkey need|Eye cover
+BOOKMAKER|Ladbrokes, for one|Odds setter
+BRUSSELS|Sprouts city|Belgian capital
+BUCCANEER|Pirate|Caribbean sea robber
+BUTTERCUP|Yellow flower held under the chin|Princess Bride heroine
+CAFETIERE|Coffee pot with a plunger|Kitchen item you push down
+CARPENTER|Joseph, for one|Walrus's companion
+CARTWHEEL|Sideways gymnastic turn|Playground tumble
+CASSEROLE|Slow-cooked dish|Oven stew
+CELEBRITY|"I'm a ..., Get Me Out of Here!"|Famous person
+CELEBRATE|Pop the champagne|Kool and the Gang's good-times verb
+CENTIPEDE|Many-legged crawler|James's giant peach companion
+CHALLENGE|Anneka's Saturday night show|Dare
+CHARACTER|Oliver Twist, for one|Novel's person
+CHEMISTRY|Walter White's subject|Periodic table subject
+CHIPOLATA|Pig in a blanket|Thin sausage
+CIGARETTE|Packet of twenty item|Filter tip
+CLIPBOARD|Copy and paste's holding place|Survey taker's need
+COCKROACH|Kitchen pest|Nuclear war survivor, supposedly
+COMMUNITY|Neighbourhood|Kind of centre with a hall
+COMPANION|Doctor Who's assistant|Friend on a journey
+COMPOSER|Elgar or Holst|Score writer
+CONDUCTOR|Baton holder|Simon Rattle, for one
+COPYRIGHT|C in a circle|Author's legal protection
+COURGETTE|Ratatouille vegetable|Small marrow
+CRANBERRY|Turkey's red sauce|Cosmopolitan juice
+CRICKETER|Ben Stokes, for one|Lord's player
+CROSSBOWS|William Tell's weapons|Medieval bolt shooters
+CROSSWORD|What you are doing now|Puzzle first set by Arthur Wynne
+CUPBOARDS|Kitchen storage units|Crockery places
+DACHSHUND|Sausage dog|Short-legged German hound
+DANDELION|Clock for blowing|Burdock's partner
+DECORATOR|Wallpaper hanger|Laurence Llewelyn-Bowen, for one
+DELICIOUS|Very tasty|Golden apple's quality
+DETERGENT|Washing powder|Persil, for one
+DIFFERENT|Not the same|Monty Python's "completely" thing
+DISAPPEAR|Vanish|What a magician makes a rabbit do
+DISCOVERY|Space shuttle|Penicillin, for Fleming
+ELECTRICS|House's wiring|Sparky's concern
+EDINBURGH|Festival city|Arthur's Seat city
+EIGHTEEN|Voting age|Number of golf holes
+ELEPHANTS|Hannibal's Alpine transport|Herd with trunks
+EMMERDALE|Woolpack soap|Yorkshire soap
+ENTRANCE|Way in|Put under a spell
+EQUALISER|Goal to make it one-all|Denzel Washington film, with "The"
+ESCALATOR|Tube station's moving stairs|Stand on its right
+EXCELLENT|Bill and Ted's kind of adventure|Mr Burns's word
+EXPENSIVE|Mayfair, in Monopoly|Costing a lot
+EXPLOSION|Big Bang|Demolition expert's aim
+EXTRACTOR|Kitchen fan|Cooker hood
+FAIRYTALE|New York Christmas story for the Pogues|Rapunzel, for one
+FANTASTIC|Marvel's Four|Roald Dahl's Mr Fox
+FIREFLIES|Glowing night insects|Owl City hit
+FIREWORKS|November the fifth display|Rockets and sparklers
+FISHERMAN|Net user|Captain Birdseye, for one
+FLOWERPOT|Bill or Ben|Terracotta item in the garden
+FOOTSTEPS|Sounds of someone coming|Robin's guide behind Wenceslas
+FORTNIGHT|Wimbledon's length|Two weeks
+GEOGRAPHY|Oxbow lakes and capitals subject|Michael Palin's subject
+GONDOLIER|Venetian boatman|Gilbert and Sullivan boat pusher
+GOLDSMITH|Ring maker|She Stoops to Conquer playwright
+GUIDEBOOK|Lonely Planet product|Tourist's reading
+HAIRBRUSH|Pretend microphone|Dressing table item
+HALLOWEEN|Trick or treat time|Jamie Lee Curtis horror
+HANDSHAKE|Deal sealer|Formal greeting
+HAPPINESS|Ken Dodd hit|"The Pursuit of ..."
+HEADLIGHT|Car's front lamp|Beam at night
+HIGHLANDS|Ben Nevis's region|Scotland's northern hills
+HONEYMOON|Newlyweds' trip|Holiday for two after the big day
+HOPSCOTCH|Playground chalk game|Numbered squares game on one leg
+HOROSCOPE|Russell Grant's prediction|Star sign reading
+HOURGLASS|Figure with a small waist|Sandy timekeeper
+HOUSEBOAT|Canal home|Amsterdam floating home
+HOUSEWORK|Dusting and hoovering|Domestic chores
+IDENTICAL|Like some twins|Exactly the same
+IMPORTANT|Significant|Like an email with a red flag
+INVISIBLE|Like Harry Potter in his cloak|H.G. Wells's man's description
+INVENTION|Mother of necessity's child|Patent need
+KNOWLEDGE|London cabbie's test, with "The"|Power, to Francis Bacon
+LANDSCAPE|Constable's kind of picture|Portrait's alternative
+LAUNDERED|Washed, as money|Cleaned, like shirts
+LEICESTER|City of Richard III's car park|2016 Premier League champions
+LIBRARIAN|Shushing worker|Dewey Decimal user
+LIFEGUARD|Baywatch character|Swimming pool worker
+LIMERICKS|Edward Lear's verses|Five-line funny poems
+LIMOUSINE|Hen night vehicle|Stretched car
+MACARONI|Cheese's pasta partner|Yankee Doodle's feather
+MADELEINE|Proust's cake|Small shell-shaped sponge
+MAHARAJAH|Indian prince|Royal elephant rider
+MANHATTAN|Whiskey and vermouth cocktail|Woody Allen film
+MAYFLOWER|Pilgrims' ship|Plymouth's 1620 departure
+MECHANICS|Garage workers|Pit crew members
+MERINGUES|Eton mess needs|Egg white treats
+MICROWAVE|Ready meal heater|Kitchen pinger
+MILLIPEDE|Thousand-legged crawler, in name|Curling garden arthropod
+MISTLETOE|Kissing plant|Wine's partner for Cliff Richard
+MOTORBIKE|Harley-Davidson, for one|Isle of Man TT vehicle
+NECTARINE|Smooth peach|Fuzz-free stone fruit
+NEWCASTLE|Tyneside city|Magpies' home
+NORMANDY|D-Day beaches' place|Camembert's home
+NOSTALGIA|Fond feeling for the past|It isn't what it used to be
+NUTRITION|Healthy eating subject|Food label information
+OPERATION|Buzzing board game|Surgeon's task
+ORIGINALS|Not copies|Werther's sweets
+OVERBOARD|Off the side of a ship|"Man ...!"
+PAPERBACK|Beatles writer's book|Penguin, for one
+PASSENGER|"Let Her Go" singer|One not driving
+PATCHWORK|Quilt style|Elmer the elephant's look
+PENINSULA|Land almost surrounded by water|Gower or Iberia
+PERMANENT|Like some marker pens|Lasting for ever
+PHOTOCOPY|Office duplicate|Xerox
+PINOCCHIO|Long-nosed puppet|Geppetto's boy
+PORCUPINE|Quilled animal|Prickly rodent
+PRESCRIBE|Do a doctor's job|Order medicine
+PROFESSOR|Snape or McGonagall|University chair holder
+PROGRAMME|Theatregoer's purchase|Match day souvenir
+QUICKSAND|Desert film hazard|It swallows careless walkers
+QUARTERED|Hanged and drawn's follow-up|Cut in four
+RECTANGLE|Football pitch's shape|Oblong
+RESERVOIR|Tarantino's Dogs place|Man-made lake
+RIGMAROLE|Long complicated procedure|Fuss and bother
+SATELLITE|Sputnik, for one|Sky dish's signal source
+SAUCEPAN|Hob item|Milk boiler
+SECRETARY|Miss Moneypenny, for one|Letter typer
+SHIPWRECK|Mary Rose, for one|Robinson Crusoe's misfortune
+SHOEHORN|Heel helper|Squeeze in
+SIGNATURE|Bake Off's first challenge|Cheque need
+SPACESHIP|E.T.'s way home|Alien's vehicle
+SPEARMINT|Chewing gum flavour|Toothpaste flavour
+SPECTACLE|Impressive sight|Half of Harry Potter's eyewear
+SPOTLIGHT|Best Picture winner about reporters|Stage beam
+SPRINGBOK|South African rugby player|Leaping antelope
+STAIRCASE|Banister's place|Hogwarts mover
+STARGAZER|Patrick Moore, for one|Telescope user
+STATEMENT|Bank's monthly report|Witness's account
+STONEWALL|Refuse to answer|Confederate general Jackson
+STOPWATCH|Race timer|Sports teacher's need
+STOWAWAY|Ship's secret passenger|Hidden traveller
+SUNBATHER|Lounger user|Deckchair occupant
+SUPERHERO|Cape wearer|Marvel or DC character
+SUSPICION|Alfred Hitchcock film|Detective's hunch
+SWIMSUIT|Beach wear|One-piece at the pool
+TANGERINE|Blackpool footballer|Dream band's fruit
+TEARDROPS|Shakin' Stevens hit|Signs of sadness
+TECHNICAL|Bake Off's second challenge|Like a complicated hitch
+TELEGRAPH|Broadsheet newspaper|Morse code system
+THERAPIST|Freud, for one|Person who listens from beside a couch
+THUMBNAIL|Small preview picture|Hand part that may be painted
+TOOTHPICK|Olive holder|Cocktail sausage stick
+TOOTHACHE|Dentist visit reason|Molar misery
+TRADITION|Fiddler on the Roof opener|Turkey at Christmas, for one
+TURQUOISE|Greeny-blue|Aztec mask stone
+UNDERWEAR|Marks and Spencer staple|Superman's outer layer, seemingly
+UNICYCLE|Clown's single-wheeler|Juggler's transport
+WAREHOUSE|Amazon building|Storage place
+WASHBASIN|Bathroom fixture|Hands go here to get clean
+WATERMARK|Banknote security feature|Hidden sign in paper
+WHOLEMEAL|Brown bread type|Like healthy flour
+WIMBLEDON|Wombles' home|Strawberries and cream event
+WINDSWEPT|Like Heathcliff's moors|Having untidy hair after a cliff walk
+WOMANISER|Casanova, for one|Britney Spears hit
+WOODLOUSE|Creature that rolls into a ball|Rotting log dweller
+WORCESTER|Spicy sauce city|Elgar's nearest city
+ZOOKEEPER|Penguin feeder|Johnny Morris played one
+AMMONITE|Coiled fossil|Lyme Regis beach find
+BASSOONS|Low woodwind pair|Orchestra's deep double reeds
+BEANBAGS|Squashy seats|Juggler's soft props
+BEESWAX|Polish ingredient|Hive product for candles
+BOOKWORM|Matilda, for one|Avid reader
+BRUNETTE|Dark-haired woman|Not a blonde
+BUTTONS|Cinderella's friend|Chocolate treats, or shirt fasteners
+CHUTNEY|Mango relish|Ploughman's spoonful
+COBBLER|Shoe mender|Peach pudding
+CONKERS|Autumn game on strings|Horse chestnuts
+CORGIS|Queen Elizabeth's dogs|Short-legged Welsh dogs
+CROUTON|Soup topping|Caesar salad crunch
+CRUMBLE|Apple pudding|Fall apart
+DUNGEON|Castle's cellar prison|Dragons' game place
+ESPRESSO|Small strong coffee|Sabrina Carpenter hit
+FALCON|Millennium flyer|Peregrine, for one
+FIDDLER|Folk band member|Topol's rooftop role
+GARGOYLE|Church's ugly water spout|Notre-Dame stone face
+GOGGLES|Swimmer's eyewear|Laboratory need
+GRANITE|Aberdeen's stone|Kitchen worktop material
+HAIRCUT|Barber's job|Short back and sides, for one
+HARPOON|Captain Ahab's weapon|Whaler's spear
+HEATHER|Purple moorland plant|Scottish hillside cover
+HORIZON|Where the sky meets the sea|BBC science programme
+KITTENS|Mittens losers in rhyme|Cat's litter
+LAPWING|Crested farmland bird|Peewit
+LOTTERY|Saturday draw|Balls and a bonus game
+MAGENTA|Printer's pinky ink|Purplish red
+MARQUEE|Wedding reception tent|Bake Off's setting
+MARZIPAN|Battenberg cover|Simnel cake need
+MEERKAT|Aleksandr of TV ads|Animal that stands guard
+MITTENS|Three kittens' loss|Gloves without fingers
+NOSTRIL|One of two in the nose|Stud's place on a face
+NUTMEG|Rice pudding spice|Ball through the legs
+OATMEAL|Haggis need|Scottish porridge need
+PAPRIKA|Goulash spice|Red Hungarian powder
+PICCOLO|Small flute|High-pitched woodwind
+PIRANHA|Toothy river fish|Amazon biter
+RAVIOLI|Stuffed pasta squares|Tinned pasta parcels
+RIVIERA|French coast of glamour|Torquay's English coast
+ROULETTE|Wheel game in Monte Carlo|Red or black game
+SARDINE|Tightly packed fish|Tinned fish on toast
+SAWDUST|Carpenter's floor covering|Circus ring cover
+SCOOTER|Vespa, for one|Mod's transport
+SHAMPOO|Head and Shoulders, for one|Hairdresser's lather
+SKYLARK|Shelley's blithe spirit|Bird that sings high over fields
+SNORKEL|Reef explorer's tube|Underwater breathing aid
+SPATULA|Pancake flipper|Fried egg lifter
+STAPLER|Office item trapped in jelly|Paper joiner
+STILTON|Blue Christmas cheese|Port's cheesy partner
+SUNRISE|Dawn event|Tequila cocktail
+TADPOLE|Young frog|Pond wriggler
+TEDDY|Bear at a picnic|Mr Bean's best friend
+TOFFEE|Everton player|Apple coating at the fair
+TOMBOLA|Fête prize draw|Village fair game with tickets
+TRIFLE|Sherry and custard dessert|Small amount
+TRUFFLE|Pig's expensive find|Rich chocolate
+TWEED|Harris fabric|Country gent's jacket material
+WALLABY|Kangaroo's small cousin|Australian rugby player
+WHISKER|Cat's sensor|Narrow winning margin
+WIGWAM|Dome-shaped tent of North America|Runner bean support
+WAFFLE|Belgian breakfast|Talk on and on
+WOMBLE|Uncle Bulgaria, for one|Common litter picker
+WOMBAT|Burrowing Australian animal|Marsupial with cube-shaped droppings
+</script>
+<!-- SCHEDULE: the daily puzzles from Crossword.FROM on, one per line: 2 characters for the shape, then 2 for each answer. No answer comes back within 60 days. -->
+<script type="text/plain" id="schedule">
+kTEKcVGwYlL_USCHNZMmNaLNAzHTId
+dJdVEnLuC9ABEbc9WjK7DBIechA3AxdN
+ZFdQK6cwGFe6CRYwI_IHOhE2ecCceQ
+ivVzblB9YIMebBNgcmKBJQA5Ud
+J9CFCAXwO5ZXeJLTWkenOMUcAyMYBx
+M8Z4diHneIITBwcWBDC8FaFqAMdJYb
+6hMdVbZGUCOIT8B_XBK0BGMpXh
+InAIDHfrFoIJWWYaWPMnH4GpdxGlC-
+j4cZN1VHX7JFf_NdAie2A1OUK5
+HwDtEEeCIlZcEkWACaChVWDzHCBTA4EuFk
+9Qd3GSCMTYIFZUUPTvEeGDcoCweL
+QyIUe4dHIKfAYLTCCkB4dkAkC0EiFE
+P2YfbaHScpImdUejBPHGJCcXea
+dFJyT9DFOcAlYPF7L6HwKfD0Y8CZWK
+EHCDM3e0GoeEZFdELcLPe5HyBO
+yNfzOFWvCBbNaQLSAHMxN-A7A0MEUu
+2AW1cgALFyLqdGU-H8KOHgHsUvBWdF
+xUdaE9RcdMIaOlQJUIIIGGMhdb
+yIDiAbYVDPWsL5TEOPCyeOM0CoNbClGzIG
+j1atMAetAqR0O1gFC3d8OYBpCELncC
+qOfkcbeUbGY7GtDUA6KEHzHBcA
+kmcaAJXMXcOdKTKFeqODJIBZXf
+O5C5fFTOKPD6cxeZUQEaIQGBe1NcCO
+fkHXeHE1d2CrT5T4A9XCBvBtLrG6Eg
+8tBrVTD4WSeTftA2FcBQE4FLeWA8Vu
+HGGxB8I0UWM-WEYqTadSKxepCmGUEo
+wTINIPF-F8DCDjS9eSAtHEGuHVF5d1FKHu
+04FuFvAuICMoHIeDNWfwJNHWIEduAAFYEM
+oCe_IXebAFaeISDnKoMgfICYei
+DIQ-BqT6DVTnToMJfDIyUpDAfV
+YWDJdCAdTmSTezP8RCNrXsB3Gq
+ZQUNdfUofGF_IfVpBsehFmFTVC
+nPabBCCUXFN4DGdedIERN8cMB5Cfaf
+YHdPEhHjdtK4OkJ2T0ElENZbe3
+qkX-fnXrY1EcFOS_BjX2HbGIaV
+SSZyANLtXed5TGJKcdOSTJB2aw
+mHGdGeBmDOEGV1YUCCU7B1DEIkXLCVEfFx
+ftJGTDeBAvP9QSWLQKcuSpBgKu
+D4EAKcCTDDKWAoTWc2dRKZOadrBNB-IhF4
+e6ZBByd4O4HiZ6MvLJLObFAEXA
+4UdKDWVmBScnAQf9FAEBARFVeVCJey
+hBaYRYeFILcrYsCNLvDKEvFZMTB6Rl
+-YdoFXc1WFBVWYJ7TkD9KpArXv
+E4LbSKcKCPZZB7JkJjYnf7KJAgAhf8
+qMdwMCdydgCpEDNYBYfCIiCeCjJEMU
+ppJ9DpKweuAZEIBFNCTgMqH5DXL9AVC4Ms
+yFTHW6GkQIcvPwPAEXGaFDS8Ur
+iPHlH1dWHFd0GYf2BJMtVLGvELM6CqGnEC
+GuXNKGJHCtdvOHdZNwMkckAUXU
+L2CiR2ViEYIzZdUbFeFiIpEVe7CSfo
+ABceTUAwOWGyH7VaBBdmLeHRG3APXi
+YJYjCGWoEjU4MaKAVhJDT-ADex
+EbYQXpJ4D2ccYrVDCsCQG8TdK3
+AnVEdjWcfTMrLRBALHXIBzJOUO
+Kybjb9JTBoarGjFnBkJ_LIGmC1JAZS
+N7Dxc_DhW7UjR3G0GEekRaEWEZ
+HQYZBuOTaTZ0T2N7LFLAfuACeG
+-9Acc3G5JPdsf4U6cYJbTFGsB0
+xpd7LlHQBbOfVnKyIxE-NXHhVoCgdn
+snZoZrBHIZbKHUIvAmc5MiFCIDCIY4
+oHfQXGVwZYHPTZIuBaY_GbHvWD
+EETBUDXleKAfNzOBUndTOgAOWQ
+CiAGDBcVBMUVGZUtTRUhESIbfyCLBI
+p3Cdf5OeIeWgZ2TqVlFpF3GHUBMPCX
+81bpdpHMdQWnDIEdGrE2DZZ-aA
+DqAnAKDSJMamY3URUTNJMwVUCREbB9
+aABXUmJlchKrWlVrWtJRVAOuBK
+8KK9A-diCWKdfZLQOOeRMuWCAyAMMf
+u8EPT3GwM_fiJQBnXuYaJzApgADoHm
+DqBcABH-MlZmYxRiTrJfJUTiBiH3BL
+9ELME_XxAXfNI9A5S-MZfSIJEpO5ChBxNf
+g_HadAHqcWCvVdBfVMagCuVxCcHOIc
+D-FULfcmWBFtC6WMJ5fsIFDHOUCMOX
+jKbaYfejcXeaHSHGC2cpImJCdU
+CvDyDuOpHxBUG4WeeNV6MpIKDcfAB4GgIM
+aAAjTKLodhMjT1WJe2Ohf_OjAe
+fNHJeQMBFqCxYIWRWaMFMGT_CKIgIl
+p1ayBdVGFECwTIMSMWZTInONA1A_av
+PwfBMdGNAsJVfzMmEOEKK7DTXhA7W4
+_leAGcc6WpEiBlNaNZUdHrEuJLC0dF
+X9AYDfK1AxVfJBYEWZT9ErIGcZCyMLC_
+00DqJxLUASAITEcidMMeNxYlBpAHDU
+YCOtCnClObVcYvVtM0MOMYWsAJAzO6
+0pe-I5OECbGoJJL7VeK5DlH0NFCBYw
+E9XRE7GMATWvOMMEBeBOGGEUCZdNVs
+WBYmPuJ3eLCzcBV-ctJFWICoQ6
+5BZGKldDe5fFGOEoAaeTGtFzNc
+-1T5KiGLBRbHa5WbGJEQLwIWfqCDVb
+p3BEfXMzG_f3VKVPUAGDE0IEVqJYA4
+3SHfM8EgAuShUEbhSRe4J0fICYEkFk
+6fDgDmUuGRHHUxC7JNVVfpFlIdJ-CmGlFK
+c_dcBhKED5OocxebGpO3IQGVXwBWOd
+HzHYHkelH6YVIwU0OJTlH2HtLrF2DY
+FJY2SMEeTLYtVTPHEaGAF1WuXf
+qNTQcjJSdxCrdzLqNhKgCAKkWh
+0SDNAWfgGQFNTeBwKxf1UGD3L8BjAtI-HE
+jhaVA3KVBGEtT8MDfDI1N8UJAFCaaq
+ToemHceEDOZVDsGiC9FoI7b8Zc
+YtBrYeN2efdtA9EyFmD1erG9AlOGBq
+xtNQNNeUI_AicyC8eJEmE3MQGuc0AkA8K0
+aLakBTByLVHTZHNtdGENK-ZBC5CVcC
+UZfmYMOcdRCkdJJ1LjMnLWANff
+cvfPc7TXF6eCVmftFMGxF8WGWf
+u8DRTOD0LhWHJ2ALWPczLZA6ORIrDL
+-xWUIsd-dSI6NPNBUoEfDwKtV7
+bERlM1WwCHbgcaLudkNrYqCOPR
+ABeVVQB-NuF-HWQoCec9LxGqIfCNd9
+C_FgdoB_EhM9XAKMJ8crNiOiDAFYFF
+PwcbOaD4B3OkWENdGFFyKuFbVgAqX7
+lOG1SZcNFhPnXsSfUXDEG7XFQH
+gXcRMoFxBNYgZgd0HXDQJIHFecCpYb
+aUaCVpYLIIBPdPfwUwHCB6d1bI
+AKbSCETGEnEBA2KDT6E1EqFZH5MVCjBtbv
+HkbnA0IVMgSIdmSAEMK3HwEDZXAEXm
+05XCXIePFGXiJEAPBYFLB1Old8
+79BoGTKjFIB2E8TMcwU9NbDDHyc1AdEXCq
+ZWMxG2eZZFC3fCHZKKfxH9HoLeADLm
+3PbAYHGmYjF9aQNYBvAQDFJAB8M7Wz
+0xOwBQWoB0GvDteMYUI4HVdWBDCtL0
+4nReZdZMHhBSb5MsCQUyE-AVCSLvQd
+uqFHBHdyHscvNWCgLcLSMKN3LXBzCsDzEL
+wfd_BsNgGsNsUrHNM3FPJTFWT2Abd3
+bJFVdqJKFTAAeOU6LTdfLtLBBCHnIO
+04GPGBBAHzLnHIe9LkV2MvI0F4dnB5G0Fn
+GeIPIhCIIDM6IjUsceT-MTEsF5cVB7IeIz
+ceKPD6MMXLCGCFGrccVwKqIiFpe7AwAOO1
+3XdvduJsdKCJKBJ6NDM2JGAfe0
+loXQVyGzPMcfPOUcDIGXFOe1ZI
+wldjFdenAMEbfdBMTAAhDhICVEAmcn
+sKYrf0DkAoKpMqTTIZDKHmGbJMBkc5
+L8EHETCTDWK4E2VOUzf2MwDnFJWTCXDbIk
+3ndBKrP8ApEcGyWWC-eiM-FuBaDCeB
+kQbUd4eKQ-Y3FeEwARXcDJFRXj
+ANEWArKJDHCuMPWKddJaKsL4WtBVCWEZHv
+pkJ9TYdQChAZchcmVnDBHSdUAGBbOX
+dSXGKZAgJmejf6KoetMffiACIX
+rMA-QUdeI3ZYeHCUEYRueqF0BJDGAB
+PdBma4e_HBYnZ-D2JCBFe6GwFXH4Cv
+0gSJH8B9dTIqD7XBVCD_HxIoX2AKPA
+IjDuKNCCFqOgBucgcYJfKvdHAsA5G-GC
+BTaZCPHDeSJQdOfUbaNjUpCMFa
+kKNKRgexBKfaRNU3QvdCP7B4Ky
+4nQwekWnEJBZaIOqCRTcImBnBxKcSp
+j4dbO7UNdAMpT_JOBleuAxL_Ne
+RWCLTFH0IxAIWNeWfjUfIJC6fEGnAU
+j4XvLyVvdMK7WMJHAHdhC0MROZ
+HwFSFQeaHeYaIgV1CcAcVdIGEFCyCZG4Hp
+CAEEciC4WsTRNnfvNodpaHBLIF
+FwdET9UCcpBpOfOWWjXMMlCDV0
+ANEdA4N_DTA1L3f9XaKOKzOyd6AnAzIWIy
+aWWXOpTuCfOCOSCiV3e2MGC2C1K5Vk
+6FIRIYHKVFERfKTBTfRiGEIbWBExHd
+PweoJFFEC_O0WOObITEiOmGWUaCYeY
+yPZUFBDdcdJRLaLpCdHAF3cPXU
+IhO8GOYAcoAvbGAaK8cXgANRCKA7Ev
+yfBgQzK6XfOQXrQEcWMEYcLYBE
+xpcsMFDeBXT4TtOhIADaLqGDfpCoey
+GcJlDMJNdDBIGhfrflJJFlH_TvBwNf
+6NLbBGeQUQOUNFUtAFY_OIAyKwBOf7
+iQSTCwdtLUYdblJxcZJSKWBWSK
+EjDPckDlY2UeCBMyAeKUYIBiAkHjE9
+07f5VsU-FoazeIUdI9ISGuctZ2
+gBezWJCmWpLPcqTbJvJUfTAWUn
+BZO6VNM0Y8ByTre4KFKxA3WlU2
+iPHfHQYeGpdNIBTiA_LoVXH7IEMnALG8G6
+AxENdGYwIKfFYPTgUFA6A8VqIaEC
+DJTZAjTSeFItAXOxT8U4DcMCCHCxUb
+DJTOASTxcuI2ClMjWYWVH6MeANBjWh
+yyBfLRDxc6CeMBW9K1eDLwZKAYElC9
+kxFgFjCAEhNMDqU5WmWiLlD1FiQoCVHHDX
+bEPZJZWwBdbgcaLudkN1YqCOPR
+5sacebHbecRdJXPYCnGxE0GiDAMoZq
+VLPlAJeVIccAYZeAAqHGZHB-SP
+PJV8IHXFEkb3YxcyAiDVGKeJV-
+qkZVVGaAbtGjDETdBcXwGFGHbc
+pgXhXidJZGdFEjE1BBOkEgHgV7
+NdHLNNGGUACbfcB2WGJLXlKuM9B_AtGqDr
+VyZRHZUuAPFKeZTyI-IvG5FCepCacQ
+DIZtATVzFkUDaXJ-dZEzf4A9b_
+sTcrTmf3D3FyUBTXCzYlIlFbXx
+MqbDa_GfbneEJzLrHXHqE6dibw
+OwFUP-DDfYHPZOWdAQCgFwE-FsURQK
+L8EeEfBUHcMmE_WIUPWRMhFvD8WSBtG7Gv
+cNHlerDzBRdcfPB3Mse-OaCtBvFYF_
+DbGkYUdwDsWodaIwIfB1YjG2F9HTHU
+ALG1XuLWAuAEXsLvU1LZH5fAC5B8TL
+sPAbDfHoE5GtEGUkd0AAIDFLEQHueTIOBN
+v6H1eeEAB7YVT0TwdRfsCFJAGS
+GcMdGdNyXLBeDSS9T2NXHzGUUZCEO5
+ORegB0dlNbQNRZL6eCNpJKBqbR
+H0FWBTAOFnKtK3fbe1e7OlKkc5CqCQEbFZ
+EdYMGXB6d3LQIUOHB5TkMAEUF5CTJwAVfC
+Y0Z3BQGcKQSNVYS7ESMqHEI8TUBSZj
+OwHkP6HRXYINX8V5A0BYGQGyDvfuQk
+HQfMCNOdXdaYWkLtMQMaVpARbp
+v5gCdjHrXcSOePO-HYErDbe5Wg
+WlHveidUDCc3dSVuJTBrBVKBHNF4
+wsMkNgdKCJWQeBU8NcMfccAwLm
+gdZBf2Gld4I7UxUUBhJCFTTAfG
+43F6d2J2GYADdnVjULddM6UwBsEIHC
+UoEsUGY0DBcmWDKSUmduOTEuFp
+haXID7S_enGeKpBPUVUsEBFOCSJQch
+BZMOV_OFcbC8WFdoOgLiBuUqfU
+OwFuQTGIcRHWXOT7CkAMFxE2ImTJRX
+-lChVaEaUWCpeNVVfaDGIQCCexHaC-
+QyIee0dQHxX2eOT6AfCMdfABA5FhIx
+K2GNBoWvGweSMDU7OBC3OrAdMJA2IdD-
+SSYkBlMubmX3TaJPc1KPU3CUd5
+CcAGZge6I6fBdyZ9BFMLdPKAACDUAx
+yRYEGLWUF7CjJgJrTFWbHsEMJ8AHea
+0zGzeLEwUcd8EdV0EJApcfDJFXEHH4
+6kdADyMwCLH9ViNeWNL9IGJDWEC0Yn
+RWBHTBG3GaCIUzYaf6VwFrA4cVGJCP
+SOFALcMYDRBxTpWsdEMpN5euCiI_Dp
+HBXNJ9PDCrfWJORAejOSPpAlYf
+wdIuDIdIBCE7XtbrfnBDHDHtTnCvJB
+RBD_P1YrBZZTTHbJSGJnbXBLEv
+p3BaUgJyD9U0VUVcUyFmGBEoT-OuBE
+LhXUXaCsLxXfAINvN-LYLXLEAaAUZc
+SddsLhVEBkJFWONdAge2MHCcCXf7ZX
+HmbafqH8cwDFVHVBBOIAELfpci
+2wHwK4DtAKRtV6XQSDcXK0aHCGF-FE
+kxDmDjC7F8JIDQUEUQUvJRG0DoS-CoF3Ep
+yPW7IVE3ctKRJoKyAoFNHJdrZb
+5vbiRpcoUnaRCuVhLDMTJMBzQv
+8saCYLT9IECWALWCMEWfGpC2K7AkY5
+aWVNMzfyBgOMMKAvT3cdLkBAA-KYUY
+vlc_KEVFAsIZJHWKc0KrA1LodY
+LJF2TZAWIMezJ4J7TbIKEDfFA8U9
+WeXBAhMFG4K5dDG9MvE9MrGVeHAFcv
+lYYzAmJEXVYYf9McKiKqUbBJb9
+PAEOArJ6EVCOMZWlUSfDO3N9TPAXClIaI0
+SDFccMBWcpWeReB4RbKvcZLTCmANEC
+MiGTBnXMFoebagMeeqdgBjEPGD
+3VTRZpB9etMXY3ByMgM1MxOcCYCefw
+JMadHVcyFqGsBbcaAYFJEtF0BXeJeG
+C0SeWLeFVfWiCVOtWMd-OQA6SU
+L2CRR2VJEZIFcNVCGjGiDHH6emBiQF
+05eYeXe4HfdFLqCHCbEKAPKWdG
+p1YDBpTYHGCDWHL7MCdqFgNEAyCxb4
+zUKVLbbKB_cTXiLSYIK6c-AcJY
+qOaTY6WtXeaZGRHyAnLLGxGKXj
+nqaVfVKCDEBIbneWEiFGMoGHevCgdO
+5oPRXxfrFUBMJGTDAifSGZCZAJLVSg
+6FFPFfDDThETUHVGWIfiFMIbWBE8HF
+o6fddkTCeZG5EhVSAzNSEjHXVy
+LeYjG1BwcYNHEeBGJuNhN1DlFiMlCyCwY2
+ypGfBtAAH7MnM-T8eUcuJ_MjdvATA7E4Il
+ABelV-B7LUHSICVOBBdRKJGqGuASce
+weckDSeKdxHhILDhC1U4DODVDKEfdH
+nNCBbVWoFHXsYCbSJKMtKMG6BK
+lyC6e9KccrTidMaXUIOGWRKuAb
+6hLJfbdtTzOlZ2CfdJNtB5J1VM
+I1HKYhYUB6eIBvcFfxHBFbB3VgCzF5
+bWNwHpMqeyAZEXd1V7MhIDDYYeCnOI
+nACTe7GbdTZRasVtLtCKdpAOLaEGBY
+AEA_eEHOYwRjEWQAGABdepHRFKDZC4
+dWe-WjN8CdFnElWPAjeTLrHjBmFRX7
+FfX_ZdEQC9ccM7LdU6FlAwcxbI
+VPZUTNDdGyd9TEKLAeDiE-TUUB
+YMO6XLe1Brd6RfQZQ9N6R8AqOh
+_0OpWWehINAtdCdmV2I-XcADKk
+0-MIfzY8eRB-D5GhA3LjJqGtB1FtVk
+CKXGEENXekBsHvJVCqfhNbEBFWCQAVKUch
+UIC5e_TWKzfCOVLFBPUZKoAELlL5Au
+6fF_GCf1FIEmUNDAJTWGf0GvD0NFAMGoEA
+C-f5CkMfA5OUYVIXeDMdLuZFB0BSUk
+08Ise3DBcnEaVLbhfOFyaUDaGw
+3zY7B2NmCtFTcbKbYlMDHTdnBQB8bZ
+oHV5eoU2czDGU3HEBfdeJCImUo
+V5WuABdPKAFxe6fBI6MLdyAxZ9
+_0NsVrdSExAQW1duWFFOXwAHNW
+50CaIJZYKOXAYPIhACOYVnHsF4KDCUNfCE
+4zd7YMHZQ1djSCQ3GFGGFvQfZG
+gXXzK3FFBRXrcIdUEHDCKXIoexBxZj
+qpFDA9IGCrRzVmX4PlWsbOCLCiIWFk
+ztKPDsdABNQoIeBlVYNRM8EUIkNgCNC3Nx
+r-eMCAVeL4I8IQTFC0ZHOkGIInA2eO
+BwaiBLWve0EcGXE2A4dcEyH2F9CCYH
+N7DgW3ITd8UMR1IHD4cfR9JAH1
+UAejCjHdUcgAeAfQG_NGI3I1YnCvZc
+hreCUtBqDbOaYrOPGLNrFZESMmBFT_
+qkZeTyZLa-EbI9fpBccwDIFacC
+DqC-A0HWLvalaQTQfZKgKsUdAIF7Ch
+mCSReeWqGSdlcDAlOoEkG7FBJQBUSH
+kWD2Dqe2H0dsIyFEFjARJpE1D8GMIAIVH4
+vRd2GOdWFNWpEIJzC2CXAGF8FmIEALKlcm
+WedoBVNBD1Lke5HINADLJNIpfGCMcX
+u_cVf6U-D7TxEgT2AUeVDFGadQ
+1rGPdzAKS-YLTTOmT5dEK7ApGg
+tHAhSFXFL_JWXaQRNPLQeQCuRB
+nOC_WJLOJ4ePMkdDT4J7eiCJVD
+6fDuDtVIDnDNWTBuMSWNfeDwIKJMAXIYIR
+rcdZEqA8U5GrfmWOVhH-GYfsCScd
+nNCIbWXUFedid_X9L9KKLeEvCW
+JqZ_Z6EnVxYOBWXhJ2DWDUFYMeCob2
+tFSSCmIfbzZ4X2AFHmBHFVG2eHBJPJ
+GudgLXMpBkcZOXenJOKwfFC7df
+YdXMAgGzYaFqK2WLLHBnE0FuUrA6eb
+mAc6KaM0YqCpKFe4JxKyL8BodG
+CvHQHPK-GpAyIIP8c5T1OKFLIdeaCeGkD3
+JkClb-eSECc8eJaMVKKNUWHLBy
+8tBTTrIjTBezTkBpGxB4ELIzd0CRTv
+ppOFH3JFbaBhFCBzOETtKxDcGmMECYA1NZ
+qqX6UuI_fcCFVUAffTGEEiF3CVAaeB
+RBFAQcYQANecU_fvRkOeYyCPHU
+aXblAdJsdLbTGJF1C8caKBDDFSAPZI
+yPemHeDTXNJ9NlOdBeGiHneqdI
+kxHlH_BEGRMoG1f4VATdK0EhIPVPBiD9Il
+Z2MvMucvBCUJBIUsJGcYK6OgCwATK1
+gMNcR_W7GqCcevfNPVEjG8FpUKAvMg
+wfYfCGNYDxK5WbGeMMEoJEIBfrBgXf
+obTAcWAzdwJJceMBM4NOMnA7fU
+VBdkLgCBdtKuNDBKMTMKOwArKcAkdR
+SkEdEfeuDzdrE4WfBGK4T6EeHFJ-B9GuIF
+TyXIRSXDXiaeJRO5AALbB7LTRP
+PGFwBaVBD6OSUqMcAcTuXBKGBZNeAnE_DH
+sncFZKBXLhbKDMIvA-XsJIDJIDCHX5
+tFPNAJIcaAe8eEBYDpBAF5DXcpCsQM
+JLJ_c1FodaAbDVepcyCZFKGAWoBOIZ
+BuFianOlAeAOUjZqVTdJLrVHB_B6GD
+muGlYUMREDCOfAUegBYjNIUvBrHfDY
+JTHMfqHzUUTHMzV8BtVMKMADJ3ENHD
+aPDKJHHGfgCfciVEd-OHXCAmIUG3
+u8FdfbDEJ1ULLqBwVccoLGCyMhH9IS
+-FcjDPAwEPWCOfOhWAFQI5S9ASYC
+uMCKHBchKQcxeZGBM-AiVQFnEVAuOZKvA3
+yTAoEYJacgS_EGNnWYAET9HSH5A5JKLBAq
+-xTYEFW4dNIrLoLjf0GwFzM9WM
+rPapaqTgYsAsVWJhJbXcMqCtbY
+lWA_EmMiM5eNCTXGThJTFyc7CzKkAj
+0gSsIsB8dPIxEOe6WQI4HCHvdyAMRc
+SCVoHYOJAtEZelMAU0LuGnEMdSCDWB
+6xLpFUMLdHAWAVfCToORG6crCbBBNW
+wefBI7eDdCGsGtImBjWKDBGGDeERdM
+Y1EzdXDCTZdKVdNaWcMDK3HyDS
+N7E6XpHuexTIfWD0HteUQwIgG-
+JTDkTVIkWhViLPfnAxVpN7B1LtHbEB
+uMBlF_YlNCeTWsIeN8CqfSFTFkAHLwNRCr
+hBZySKehGIdUZhBvMYH7IwHwOjCxQ8
+wTG5HOIhHxFOHHTbY_BbH6IJIGFxeFIuGv
+1JBmYAe-HceKawGoI2CNd1HgIQF4Ci
+N7HoefDhcnTWSXICFgfEQIF0I0
+2UX0FcZXC6ZULZJZflC0IbetWx
+FrEacbdpBRXxDfMsBsdBEXDAMrCEEb
+yKKITFeLB3fpOVL-dhLlC9UFUl
+9aa_TnJACnJPVqMfBqfZGjACB2gAao
+mmekChUCITEcccUQCgARIEF8e1CvYr
+EjGdYIErd8f1C1OpCkNhWvABA4ElFh
+qGHrejEUNXfDVRUMCQJnB-UcIOGH
+hBYTQLdTDyeRYBAlOoGKETEtKWB5QK
+tFRHALD_ZpW8cVB0EkAGH4DGdFA0Sv
+WbYzcwIMWtSNM2BMRGEKFWGyCMOqaE
+0peVHAMlCXHjKzJUWRNgFPDlLDBFdY
+L2AZQOUGDQE-dDWHD8DqGUE9deCUPm
+KaGLYDZBAIYeS-cBVSZGWdAKIR
+p3BdUiMCGCUNUOfaT8GMIoIKVkKqA8
+mVDvc9HkE2GScdVmLvC2BDEJHmCoKpHTGY
+ZWMdGWY2c-CJeWIiM8UzIqEsJtC3OQ
+SfUHEnCSd_BxDFczTsHEEud4BuBWT2
+U9dVEpUdZdEgKwUVUwH0GzKtfF
+dyc2D-Mbe7JBOmWDOkGQD3Oxdd
+FldoG4cuIYfsNLO2CdFVFRT-ZY
+DxKXcteQClOaeML8CucmJ8AFK7A2Oi
+qkXbWSXrZvHRHsTlBfXMF9F6cA
+liVaHNCaeAMeIWCRKVVCJ7E1IdMEAfAhWP
+FvEwdbFlfPeIUSWaNdMjKyIIDR
+WzKEfQdAC4WkByUuNKWILQOEAyAPOP
+jdO8JDBNILY8JOLfOUVeItFqcXBnJ6
+2wFJOuEhCFPkWUb5O9XlJQX4CpDIHq
+FAZgZlA9dQJ9dOCCKFOsO4N0C8C5cC
+ySCAUod0H2XwcPGFFsDcecA6Vx
+Q9H8H1c5FLebGrVvBJBHTXDDD4AgB4EHFZ
+Y_PtfVeaUTbBBQUYOMK5T4ANQX
+Y_gGYGcaWLZeAQfKKcKBOvA7SS
+Q-d3GTeBXFHlDsFIU2D1FXFYDrYn
+N5BSFeCGO1cNMUGqUyUpKxFvFpfyCwM_Aa
+iQPABzYML9Zkb0M0dRJ5LRAAQ5
+3SEyNiECCLR4V6XQPRdtJ-avArG1IF
+kKOYSnceAYTLRMfjSdX2PdCVMk
+GtI1TmAkVhIjdZV7TxFaIlXfBGVD
+ToeOIcdnGubdIaHXBLIfE0fYag
+Hka8AOD2JjRmdJSRDpLAFmEDYEB9aW
+_PAXJde_O6I_XACmWFI-GpN1FEf3CYJMBp
+yJYLd7euJEXiBPM7NxNzL2B7di
+NdDHJHEdTDC-f2AUT7MxYQK1JyAcCsDbHh
+bJEEc0JXEeAeeJVBLbcfLqLmBVEIGN
+jhY-CWJNCZFKVVJIcxDtIZfiBKAwYZ
+qzIPZHCHE5MpdGVjUrenJFWCCyEiE8
+Z0BaBeMWMKeCKDcgd9MROyYCBIMhA3
+NyckDoYPHSBoKeOlKUU3HGHpL_A5Yv
+L2CeR7ftDxFCdvTJIDHnHFGDdgBkRD
+6lIzezO0Ixe5BOeeB6C_EoELeEBwNF
+GiUqF7cZKrH-L6A1T1K0GwHDCBK4fh
+yNU4MZeZAmXjbeJTCtNbOgAJAdLSUn
+HAJlWodCCIeNajGmI6M-XnAVMi
+YCL1ApBrMaVPePVJMgJ1KJe3BZCPL3
+cAEzdWCjGhMoYVAvU7DCLpImBTf9AMD7Hy
+XOAWDXeHEMdNHfK6O7BtUfHzIyBULWHCAz
+aPIHN4IvS_CDduVXdSK3elCcHKES
+j-bJAbeyJxEjAHMzfXLrFTBiMnBYYi
+qpFMBlIGCxRhUmb1SOeSfvCzCrISH6
+oCbaOOcqADaMF-DnOfNeWyCTfB
+_8erf_fdFAUPU1IgBcNkE3G6dM
+HzInIpY0DEXLEfWEN9V1I0FkKvG7IJ
+81Z3djGccpYAGIGgGXJCEYZoaA
+M6cnJie6XNB_EABBdPNWD0Ajch
+CNHxetBXHLZcf4ffcYQoCNHaDK
+4nPsXxaREbBbYgJGAxU-GvC6CELURU
+bJE6XpMmG5AEdrVYLIeTLsJaARITEl
+55TRDLYaHoYJbKCKKAAqGbDhOhB-Vp
+flXGVwWvLudUCQNuOcf7MVBRf0
+UPH9eodEErWpd8VFJSC1DAKTHUEv
+EtD5AlWsIEexNfVnVOfAO5TAACFBHv
+5xDlDmehFOcWHdgCC7LjVtDzGGLnCqE_Fo
+a1YTeGcocyW2HQFbABcbEPDua9
+xpemNYGoASNhWbHiGJF1LtFiT3AGZX
+YtAneDMBd1cMALDGDZDVYIF3B8NSCg
+p-GUQ6YUBhX6TgaOSfMybLB1Hw
+qWdmaXBCIALvdKfZGAOnFyIRT6CkVz
+QvQRcVauHVAKXqVqf1F8CvTFPJ
+I7c1TZTvHZATAIVgXhGsFnIkBmBWdc
+xUc3D9REcdGnMCRLVREtF4JPYq
+aFRiMveFVdAuV5OrcwNXO3C3Uw
+FldpHeY_GzWNOWKnAoFuGRWRda
+65e0WJF_XsDBV_WlBjF9E-Tfcc
+zPYjHOMeCJEkOQIXCoKwLhGjDSB5AsKpdo
+B-DjMrGiV-U6AtT5MsdyJRLiCUGlIK
+mqG0KEXCC2XMIUKMB3V3H5H0BqK9A-Ku
+aLb7CfBALeEuZdOEeQHBNgYlA8CMZm
+MjHqejBnAZJVdIWVUAJsJfVyByCpD3
+nqZqWwKgILAPYscuG8FlKYFVcrChXr
+5saCe7G9e1PPMQRRA6IIDwH4C0L4fM
+-HCbY8JBJkGydFcXOkE2FJZGLwBx
+DJUYBQUudHDiCFNnWYf6FqOUAFAyUV
+B-EqMTICVbVaBsU8MqekJ2JQCOEQHJ
+nHGOQ_c9EhYeT-ZERuB0B4b2E7Hu
+LBBEXmMfH8YwAhbPXugAT4VmAfEUB2
+8qF6d0Z2EBW7WeKyUQA4AAOXHWId
+Z0BuBvKkN2eqK5defFO1OVd-CdMjBD
+WedqBMOmFNNtd6DRJeGxOoIQebA7X2
+khLddfdRBSdleUTrOSL7UbBNOa
+ZbKqEGKxd_AiI9eaUJK7DDIec5ArOD
+1FW4JnQHCnPFOARKeIMkBLQ8eB
+yyA0LVEadJAgKcZ-MUdtJ4W-CVGpCL
+hCGLVvGtFgTdeiUWT0DJDWZTEW
+iPHYHjeuHsczHbUvBpJKTEJAIfMlCmDHFa
+-FdXE9BFH3TyKBJJTOEDGHVkC8fD
+FAbmbzANdkL9Y4A2M5NJMwJNAUAabY
+qkX9T8aPb4IVGZS-BgdAFmD8ai
+PQcgUZLmGkCSdGVAH2HPJIDMfaBJfU
+MPZ4Z8UCIYYoAeJFWLGqDUD1OTAkbs
+8DIrcHC9JECibnXBIaOxF5CXeJA3F2
+0NXdD6XPYxKNJpClOiH7EiGuB6JYed
+WeXvBHK0FSKrenHpOKHGMEI5eKCWd2
+DHCRfCKQDseZfhLDUMAmEcEmGYAwJLMOA1
+s0cZIMWCeCU4CuHgCYIDHEcvXi
+XOCaHte_DOWtEZJTKPBVWOFZHTA5KWDaCZ
+PdCtb-XcEseeacHFEeApepHRIwImC-
+zYEodbLqFHB7dCWSUnY6JOT_CCIBHC
+yPeED-Fpc_J_ONKtBfI3EndVce
+XQBzYVSlJrW3dxQfPfe2QZK2AO
+UqKzTmctMxCwTXe-N8MiAbUpVx
+P0ENQKdNdQagAvCjKCUdAHGwNCBGSH
+GcMdGVNic6CrGrWTTNMpDcDdUoAzIZ
+rXExdWCTFFMnYCWKU7caKGWMCyDpGQ
+6fIgIPTKHzHIfrCGLrTGTxIGHyOdAMG_Ef
+0tXLfuH6C5ftCPUcEMGWCxHmAjS_cm
+SeA_dwD4d4ZwanTQMAePMhEXCB
+qWZFVUCHGFNZYPfpELK3IlFsWBBPfe
+KqEddPf5G3d9WWCzK6fzOICAHcES
+aXbKB_OhfvZvHXGbADc7OlGTEHAEcE
+6lEOdUM0HHe6B9XAAQBKFEDYecCcNR
+LlGPL8XpDNcYUrLTAYM6MPCeJ0D2G6
+-xUaFfevdDDgMFMGUsEgFrKffn
+4mBZWZIFa-YHcWLYf9JGdnGmC4
+0hAxJSGvCEbGbrVBdiNsLBcoA9IiAC
+qqeMVKHkUkB-VCCDVJIbEyDhAVCsYr
+rZEIP_exDCXFAcXHSyEPH9AXXWFKGG
+eOGIMBYLIEe4CNUfWcN9MSAJTDDzGa
+xfdYdZCQI2etTJB1ElBYDFECU3BlYU
+FJX7Q0F8UBXOTcQBEbF3I8ZKZB
+pqfJARWvXwFnHUF0BwYIGXIAFzCqZo
+Pwd7LlHdBdO2VqNWHSDbLtFiT3ABZX
+1_PoDub8FxaDYfKUfsIkHDfARw
+p3BkUlKZDxWRUgUhXhEVFdFbUyMHAG
+KSBeFwKOD5fiIReHV0BBBXDEHLErcyKvBI
+UNGneFDBJuXfT9fEAINBBUe5EjHh
+sQKXD7baWHCIdBTlTPFLcwAdNc
+AKa4BoTaINFkAsMITfHZHfG2DyMuCoAKcB
+6lG0fGO8JDW1ALXNAqCfGjF4dTA8Kw
+KyWzW5NrBmbtGzIKB8NHKmGCDAFjcD
+4mBaS9GfcAZ1dpOEVGJbeDGoC6
+LherY_B3ObdmAZO5OtO0O4LuCkCgdM
+Q-eAGec3cXEkGlE2UxEwFhFoJCd8
+2wFDLNHxBRR3TTaNPicbMscIByHqDG
+hrX6ffBiITK4efL_I-NfH5HwLiAoUY
+4hCJG5ZGEYe3DXZHChCbFlFGGDXMBj
+2cXaETTAYaJBJyUzWaIcDkNbeQ
+kWIUIhdHD0dsGsDlDIC_NMI0GBFYH-HNH4
+IJBuUudydgWsKuT1crKVTFB2fl
+CvHlH8K-IQAFFqWXcuaXOoE1D3YEC1IODL
+caCFMzLbNFYlCMelccLeNjcfASOZA7
+5aaOEQfFdjdzCpNxC0VwA4DKBxJRaf
+wedoFQeVe1FeGKFCAWVQEhI_HOFccp
+cAHBeNCKIqLvfBBTTREaJ2IoB5URAAHeEv
+JqZ0c4EJVFfMBrVVOuGxH1GAK7BNZN
+ArakJPAPV-G4VXFWBcYjNOGtCmGheG
+ilFvBtAiKBWhTsT6VfdSNDV3C3CVEU
+nlYMfmeBdJeuB4N1OQd0LdBWWQ
+2-a3Q-BFeyMQazU0MVMZWNAabY
+-FdXE4BCIIUiLyMCVHFmHWT2A0cd
+haXGEDVnemHnMmBhUeXuFyFXA6JsW4
+3YVsPFdFBOEtQHPUeaHYAlSeYd
+-HAec1HMLGGudIc-OFEBHQWoLfCv
+6pa5eLF_YeN-bTMtEEJAF1YGbQ
+7aHjYqd3E5eJdGDtGEA-X2HPG-EcF5
+2wIsOaHEBnQdVLb5QLekKcZgBAEiDT
+-1TbKPHTC2bHaUU6EWDSJMHJU_ClUC
+eqZOCUWtLULFa6OLepJNb1BJaP
+dyW6DeMEXUHaJFTIMgGiFTMoei
+MjD9csBpCaOPfCU4fgJ4J8T8CCC9Im
+nHEnQacqDJZTUHcCSUCRBzbfItIz
+MsCuf6eSJgchWpKgTtKFOiLHAy
+j0dlLmBqUQe0UqGRHAf7eYCtZY
+1JApaFeEFgeRaCGOE9ANXIILFtIyC-
+O0UVXxCSdQOWXiMKB7MRMdBHOUA5Ty
+iNOSIeTVdRC7FAA1J6S-UNIDG7M7B6CrOd
+0FcgATeqTGKhf1V8eeOHT-AOeC
+ToY6GwdWDHbdIWICBbHoEebXdE
+UqOsfrczMpB0UoenJEKxAhVDfU
+rzW7JfOgdNBECYMXMiLpHiKNAbBvZc
+PwdaMlEfCBKEUAKjIrHmJTEzTgAHdt
+9afVVvGyBQLqUpMqADQoG3CiAMOkfk
+FKFuN_ehcadPFBAtKaftHzIGLnCZK3
+N7GdYQGpecVlQnGTHsezPjEgI4
+pud-XCduF9NNCAIvDDdAArE3cx
+pgThc5dKdrcWGkDoAnJoIlE6UU
+poERaJAgTBVjcTCcVIOle7NvCyCeD_
+yyBSNEIncMCjONaHJcdUOcXPCEGGBM
+Y1Dvc0ELT_YnTdLrTDNgMkEIIH
+B6eWMxUvCLUwJUJeejIXMOAxc_
+-xUIEpY2XsFPK0KyVRIdHGNdVm
+DqBsAJIJOxYXbMV9VTL7MAfjCzIjBY
+Z2NkORdZAkTkAzf5N3dCMhNLCDCqMe
+nOAfVeL9MPYrJZcmJXJ-XvAvfh
+6fEmE8TvH_GITJCOJHTUf4H0IFLjBVI7EV
+71H9V2KrEKA2THJQBkWIeHLWCQARJ7EFG6
+CWRlM2fJAmYJcZIZd1MfYCBlQU
+GZBweFbaKOcwYPe5f2KUWFK5CG
+oibgHZevDEctCXWvABIAEscyax
+piHVf0CWZdJOF3KDCNWkLoHtFkA3LxB-Un
+eiPnD7YueIEZaWAuAGWKIEDVCoA8PC
+wgEOENJzFnAqEbVWZBTlOTIKFEfAB9GgHy
+yRdkFUVSHrC8JwKbTLUsDBFKJvAEXf
+PlI8e_B1GSMndMTwe6MTMYcVB8FzFo
+kWDmDWe-Ike9GlEdIbBgJmECHCHgFNHKFx
+HQX3AjK4a8aQTPN4LaLZXhCxa0
+tFSSCwIMYZbFcYByIYAIDcFLc6BKPw
+B-FJOzD1VUVrAdToJKd9OvJIAKH6IS
+2QRaA9XAQzGeX-RXYaEAZWAXQT
+unciMwNGeTCTceViO7LcfqCHgA
+liWWIpBPXFKuDPCgMrfyKMH4F4L6B_CJWC
+BuDhWwMUCnALUkcBTpeULsWECsChEk
+aSH5byeKBBd4fPasWSdhTAC0Hv
+LBC5cQJYGcd8BofHUlNbOXUtAVDUA7
+DodYBDVqOGZbUuNBOpLRYwC6e1
+OnBrGZeVF8ccDQUFfGTeEhDGeNDwCf
+pqZqAUdHcXGYEYE2AAdoFOFqFVAwfM
+yhM4MzYVCKeQH1FpCIWsOjGMGbAFOt
+aCYTYWcpGPXMaeCmLIDXGQDFMsBWYb
+XndOXgexACcva1C1KpGFE0NKCpBxYs
+pqXYAseBXcG1G9IgBLdVEuEjGHCVbn
+QCZtAQB4N0HwdfNmDCOCN9dsB3BiZJ
+Q9IUITdFGzZUHfV4CMBGfaIxElA6AYF2DZ
+ugY8NsdjSpBZQKQidbNrP0Accn
+eyeMRiHLeZGoYjMvCkAeHuDlAPLbff
+wLPVckD5cuRCeJQGGVIQE1dxSR
+u_c9UcVnH7V0I6VCBdd0FmGuYq
+Edc-D2B2ekMmHnOaBCP8OmEDFWCPJxASfF
+AnUWeLVLWQJNNHAiJ5e2A4JMWg
+-FeOHFBUFyUiLyMDfwGvI_VaBtYU
+HzHlH8XlD4dyDiWGJ2V1HxF5KoG8JD
+NdDIJSINS9BmVJBpfsJRemL3J1AlCvHDG0
+OxF6Q6XBDzX2UBaGRkdSYOE_Iz
+0td7fbHRBRWmC3XuHPIuAoEMCRWPZX
+SCU1GiN5A0GtelMFVPKRDKEvfEB5T5
+IjFtL0BjEyLtBOZYd2LDKkdnBTB7IVEt
+D9c8MSU7IPXiWoS-DeE-DrebOw
+qGH3eiG5JJdpVNf3A5JPC-fcG_Dq
+EjFldvDnW4VzA_K8CtOUefATAOEaDd
+Y_JWXWdRUTXyCrWDKVNhNiBXSU
+clYkMHe0CFb9clNfBIMCOWA1BEJEZC
+s3EPK7DSANUXDAU_U-IREeKAAyUSBJF-Ef
+YFFIddDHWLeCWXVGWBJTUVI-I1
+p3CdfxNnHoWVVuWAUAImHEGjf9MNBu
+81cFcNGLXwewHmGpFBEqEwbVaT
+ydEnfQIqWdTMetV3QoK3eaI5If
+s3GsOeEgArWMAWTSTXHbFdMpApVcCCHXFR
+fEGrBzeqGAcaAHfOe4dJepCiClJBIG
+HBXGKZRMCaSILfPdW3O6RzCAfC
+G0gBd3JVUfT-JGAne7KgCUJ3Wf
+zrSoZGbIcoWzF9DsC_YnGyF7Qh
+6NL2BhdUVwJ9LQVEADd-MdCYOhCyNX
+uMBNFiezOFejWtHBOlBSf1IvI0AJLuM_Cc
+oCdCMhdNBYXVIBGGKwLhesB6ch
+4yVecmT9f_TiCLU3KLdWL9AkTk
+oIFSTFBFHSAMY6LFS_TbIFCee3BsJA
+cVMMV8fzdACbCBNQVddTMeKCAhCqT6
+lWBfFvLVNFYlBnYMTNMqIcY2CDMZCu
+EuMOeAIZXxA-BAXsJ6OYJqARLdAxNW
+JnC4DJHcGxaZYyVBcyC2JCHsdtGqAv
+aNeXVjLvF1f5UCIeFTJHEoVpeW
+IlYLD8TxdudaBlM0WKenJQBwIE
+TydGSXbqZHauLGKqB9N1A3MLSl
+Ood6GaAtYCLqEcfZV6OdH-ESVFBVcW
+-9AacfDDJ-dDT0UrdQJ4TDDEAE
+YuXCc_eSFKXfMoA8ABFoB8LodI
+yic1JyJOBQYPK0N6OEMTdlBMYI
+qzGOd1AmFxKxeFUhfNWvOHXhAzGlDc
+ecCSUQOVIbK_cwWHG2M6EZHhe6MICo
+9EKSDxdkAZTKEUCWT1MuTCDfDBMnCwAuNo
+g5cJdPIhcqBqIDVWIMIKGeEBBHV-bl
+ToXLHZY_HaWyEiDYBaHGHJa5cr
+CvFgFYM-E9B-HkWidMfKJFFHG3YaAfEHEV
+3SDpLHH4BkRWfSaNSNeTLwaHB_HTIl
+qaWTHWV7RJYfRyfuGSFaH2cxTG
+KybdbfLrAIZsGNGwCzK5NeIsCsIib0
+OuGBGTOuHHB1GWXAK4WNMJDvELcYAbEQHz
+PwZBMjGUC7MKWaNZFMFFMlFQTrCxdm
+eiQSEzX4doHIcOCZAATTEhFnCEBoSg
+6ZBeJzNdYrf7cgcsKULxcVByK1
+_8dcURWFDhTRU9DFAqNtHvFOd9
+LHIHNqdwGbXcC0AGWpF0GYLiAFcPC6IOF4
+K2FwBbeHIJfDMfVYOMChNkBxLXBBE3Id
+ibgFC8d5GDNSYDeECmOZCgIAdeCOQt
+3iDtctYQFPcbXpfiALcnAgEjFX
+-HCQeZDTKzDjfBXIN9DVEYXvKvCp
+RBEWQAc7BLZdWCbyP9LSb3BPG6
+6lGIcMKJD1eJAweBCNBcH9FZXMAeMz
+3YX3PhXNBrE0RDRKdfFbCMSDZI
+kSVUSGD7R3dzR8fUHfGKFLeDQ9
+6FIjIaDCTzEdUqWlWOVhDOGvRiEID0
+KcDuEEM8I6B0E7T_ckUKLWEsFqWsCnIQFC
+R9O7C9FNVgLBdxVDD2KcI3EDc6CvOz
+K1fReKecDRBWc9L3TOGuACW1SM
+FAfHZgBveIOiY4BCOjKsKtKBAUAQcA
+4zcdccFGO_djfWRaHQDlF_Qlek
+o9dBAjY8OmP-JlPDYqKKMsCVcu
+O0T5dFBmX2MkX7OfCRN2OQA7JNCIWP
+IKZFVaeNH6d8YVOBEMHqFsLRfe
+RBGoRTefA2dyf4YcQvOsQ-CfHU
+JHWrWuHVWRbmXUWGEbGiE1cvXo
+ySCTfddpDIdrd_HYIoE4eRC-fl
+OWHnfqNIeUANdgVPKAF5evCXWh
+6lFueyNhH5d2AoXaB3A0FhIpXFAcJf
+VPYjTVDSDHeLf6KlBUHpE-VVUB
+kHdqFVWSCkJIMgC1WVU7FfBKBGLjeM
+j-bJATe0KQEeB5MHVvK3H0A4JEB4cS
+nNASWwe2DLcecjavKdJjJ7HCAp
+tFRxB7H1bGXkXiA5IUArEnIGZUAVP2
+XQCjeeROJRcZfCPiQ5dJQ4O6Bz
+qpFDA9HxBRRtTdX5S1dRb6CUCrGJIm
+TRDNTaeQTBGrd3U5NyHFDGd0U6
+ftNNVQdbCKRsP0VoPTc-foA6OR
+tObFJTe1BpI9fpd-LtIIC5TWZq
+HkbhB2DKOaQsdUR_GdMDFyITexBYYb
+mqGPLLdWAPdNHBK-BtUDI0HwBNKLAdJ1
+dfW3Dee7AYeaI_LsCYTEDsGGAHM7CAdY
+ivfbatBZcpOSaKL_epJGOgAJU4
+iiAKVcVOOhBsJsJYUcW4JVKkBXBiT8
+9eCJNRZGNPYeYnUndTMeVfOUCq
+fNGsYUOeFmAsWoUlWjMCObfrAkHSHy
+zPezIWKEAlF-McKwCCJ3L9GpJCAyClLleu
+Y_R6ZpduWdWqCGVbNFMiK7ARSS
+Hmerf5GtfFIVU-T2CPFeF3VGej
+FvD-c2F9S-ePUyfXJPT4LqI-Ig
+aXcFC3LTcDYiFSGQCHcaKWDJIwAEcE
+22EcaVenABczCicBXCDEIeBjXsBIIR
+UhBTBVe5KPcoeAKTWJcNO2UdAnKgA3
+2QRnB9d4S7I5Z6PvXxGVbcBJQ3
+w2GnJ4AXB8f3EfeYXlEyJOYwADCDD3
+0pc0D6LuAOEXLvNxWDgAEUGmMUBuZY
+E9X_JBEGBddQJ2OkAvA1DBIbA8ciaT
+wfdXA_NaEqOIWUExLMGxOnGCT-Aadn
+-Pb7YtBALUYKftOodiL-VpAWZ4
+1FdGKrQXCtQGMpSfeiMyBgPkZc
+VBeOM_CodlMrMEBHMRMVLdAhLVB6cX
+o6VIYlT6cxGFFEUrBDNwEiHkTq
+bJEJdEOuEgAuZHVtIZXGMYKyAzH2Dc
+ORYSCacyJFQyShOrdAMwNCCxZO
+AZN1H_dMCECSebFJUbZ2F8H4U_CyAbMl
+l4BndPDzdsEuAMV2Y0TQDDCBcrEHCe
+sKehfZDFBhL2KxV7L8FnGUIlK6AxYa
+FleSGkc5FYVuN7M1BEHJEwVFeW
+aWU8MMV5BOM9MqBBULdKLfBaBeOYVx
+3VUFadAFdkNbY1AANDNuNzMnBbBfUo
+qvIPRJYIeCYrAIMxCcgBC0HzChOcPq
+loZRTREjR1eVRfV0GLHGDMc3aY
+_le_I1e6cVFzBFMSMTTwF4FKMhB1Xf
+R0WnNceJAiQKJxPnC8etLhBxCmLwfM
+ANHgCLOKIDCFOdUJYMMmMJLgdaB-CpHXFk
+lWBLFAMPMNYLCNd9TvJKELeZAfOXBl
+AKaqBSfUEkFWB_JMUkDWDhIED5MLBMBra5
+I7dfUOUqH8DAAmWQUUGEFCIkAqC2fD
+CPHtYvDCTydSUMK5T9JQOWEaDy
+6AI2cPHmAGcWfOA-LmYCBWLrALEIG8
+39H-HldZGuchElUmaXWBGRHLUwG-Id
+0-M3VibaeBAtENE0CdKBO0GfBvJDUP
+TydhQWYWdoZVLxO7CsKZCzLQQt
+s0WvHZTDcwTYCuDaBkEhJAWsXc
+65YqfuDpX2HRUKVBBQDkFITFW7
+nJIYcbFlcuG5MvH6OxBweEECG7IxDZ
+Sdc7KNWGA7JtVCMKCVcdLiCwCvKJZd
+EjFjdpEAYVUACgOLAQJXelB0ByEbIr
+WbXVdvGbeHQFNYCXS3IzG2HvCQKubz
+kxGXGcCWD4MADbV9T7UaOlIcErVmCZHHIF
+IhKIHDbQcYAZcUB3JkdmOPKFAcA0IS
+aVLXFFemfiHOccVeU7HsDTctL5
+hBZxQ_dyH0eKcGCkMoGoFcEvNpACSe
+nNCIbOdHGid8ZBbrMgM2OQFpCM
+rPaEaFVyafBqXuNgNZcvf7A4b-
+-xVUG4YEd6HNKDJ5WLEeEZKHfh
+JdDmDLZXDXdRHfWfcnEoFqcZHjDH
+GeIMIhBoGwM0GJWYceV_OwFZImXiA5DSDw
+TyZUS2XRfCXKLbNOA9M8ASKtQM
+ZDJRHefEBRFOWCXMTmB5FLHAeTCrK3
+3lEFXBHrTBdFTkMFfQAgMkB7OaEdDg
+5rE8dCKsdIdwF0CUNnUWIKF5OyBYMW
+0zD_XLFsTAfGHafPFaCOY_HbIvI9GH
+YucgcmY2DKdDKXAJC-GGA6Jbea
+w_HMeLd3e9ZyfVOHCTJeCYKaIG
+9eC6O4ZGNGYeYnUndTMeVfM-Cq
+JHaCZ_HKWHXyWpWZEpI3HyY8Zj
+yhJ_KEdtCbeuIqGvBPXAMGF6EtB4ON
+CoXTAwc1GadUEVTfE7EmG3FbTgCCXE
+5OXOZ8fSGhYsXFS_GsDRDUexcA
+ISYQMZTtA2e3VGLnOiL9d0BpeU
+WpBmF_OvNqekAHF2epT1OAFmHuXUClJNAy
+kKNsSPdWCnWISWfxQqeFPcABKY
+0-L1WJeydVAkEKERC_KeJYH5CjFUU1
+C0R0VcduVMTMAPMzV4ejK7AESZ
+cvWKe4S-GqfFVqWMFfEOIQTrVJ
+fcC7IyMCdzLeIed4UZOmDIEBe7IXCK
+uqGeBtYUIJfAMiCALIK8K1NJNQA3BsI-E1
+DLe-eoDPenJnJfOMHnIfGAJGeQ
+nJFBezILWoG0NPFoNrC9YjGOFTD9HT
+FjHYHhNlGYANFhT-ckTNMsIpEDdQAjIgEU
+9aYkfsH9CRMpXhJSCPTdHPCDAONjdO
+8qD2cpf_GMdbgCLjUuA1BHOUHdGp
+FAa3X_BCZHMaZ4ArL-LvLtNXAWAVbP
+wsJVKpdJAsVXeif4JTKWe5BzOG
+GIYme1EGCieNODLRTbDEA8cxaS
+liWWIsBUcoK0HICxLEf2MtGzDGOqARAUWP
+Q-agFMYaXwIOGTGKfKIBDVGtG9Xs
+MPZlWuVSDFbSApKxfyEgE6IlJ0CycB
+mLWtDDBOdNLqH3BZMRV3NNDJGWOoCoCtdG
+4tEnUGDuE2F9WkAeLpT2AMGyF7MjAAI4FX
+QvR8cXb1GlAIbMVYfmH7ADUbRz
+ppJaDjJFdEC5DoB2MBTTK4FnG6T4C0AzN8
+RmYhY6ebN_DdOZBGLSd2ChHcaG
+LABcO5HBeMCJJJX1MlczOTWqCBDQBN
+zcV8eeAdEjOJdiJ1B9EcN1JCE3AFMnBXVh
+5XXGDqHXeqGVIIdeBiDlEuF3F4eJec
+OWEQTPJcYwCmetThJLIEc6AfVk
+4zc9XCFxSbYrQfQcHCDhF1QhXf
+zrRJd9a9dcXYI_ESC4d1ItGQSX
+VPeCTnDvEidMVnLOAlInE-WFUB
+7ebicVYICfFPMyMwXlEfLHA_bG
+aNZTWbMDGrfnUrIiIDNLFifteW
+6_GubNBJUdTvX-V-f1XNTGBBHE
+gMLDQTeIGFATcffpSUEhHUEaUcCzLh
+DSE5B8DBJsQHaBN4SEcaKBZSCeGkEz
+vIEYAXcPCcVuG_evV2VrDCGDcuAxAo
+R5WGe0NdWsB1dkUtOWMhVwCaWl
+TXI7C3BjKqUUeZKULQXIJwchCNBxH6
+B9BIUELLY0BWGnUzUqNcICfTAmA7VO
+Y1DnW6HmTDWvTlL7TOKPOdHSJA
+ztMdGbcwBKfZGgByUoJKN3EMElKyCdCVNb
+17ViCHYMKoJ9f9dmLkLZUAAtVA
+56MxHDemBufiENccVeU7HsIxctCLL3
+s3FgMvGxC1UpCkVRRiHVGjMqCwVWCFG1IF
+UqJHWcdyJQB6THYLL8KwAbUQVx
+TodAG8eKHZarEbETCEEvH-aRdj
+lwAhVDHGbpbrBgWNTWHfHWB0P8INAL
+sTe2WOWRImDzUaUHBneVIjErfB
+twK9BEdlBhFGeHN2LTU2FVXiBwAvOk
+nwYVGoLbAGerOzV1N0D0X6Boce
+OeLABAAcTcJqYqTaLmO6M0cvA4CpLc
+pcdoBVc5LoOgJPBMLiKANeBYgAAudF
+YHd7GZFSfGMoK6M8U5H0F5dncN
+1FcnJZSjCGPBKuSAdqOIAJRVcq
+pMEqLBYPEecyB-ASXcEPGiNtBkX2BTIPFr
+DMGSGLcMFqe6GfV0QoI6D1VFEsEL
+_7GNGBJMDYA5GIVLL6WeK3IHD8J-AiIaFL
+N7DiW1IudCTSP4IUI8dxQwEWH4
+s0c-H8VzeSVbBRIWBrDHFddTZc
+_lbaHHehcbHjA0M6M1UeIGIzOjB7Yn
+ftOFWAYlC2StO-T6SReDR_A6NW
+Lhd6d_AnLwdUCTNCNRJdJUOlCZCXZB
+hCFefrGEE_feeAS_UYFlIoXMGm
+IhKzFuaydDAKYHAaJ6ZXMJOOCWBPFp
+FFNhF-dHCsIRVIcgTUAHGUHLdsCSNf
+aFWJOedZfSBdWSOCd0NaJtAQU6
+bJGdd-MFGwB_YEVvKFcWOaM_CCHrHt
+I7cmTLTZDKCQABWEUNDIFNFyCqAwc8
+xpeoJGFCDAMKS-OfFAH5L_IqTkAEdY
+sTXATmWKD5HFfgflBaYjITH2el
+iYfAeLdSFKLXCAOwB5cYCYFDe7
+LQG4NAfuDsBFTBWaURAOCPKnUJA-FHEJ
+NTY_fxTIOsNrBLfaU9MpCvNMX7
+qaWTHaV7RAYfRyVmF6JDEtcpfw
+LJFRT0CuI-YUO3MuT3EHHxcdBHWD
+xEZ_XOcZExY8bgJ4APGYHyE9A8MsY-
+HmeOVTIVdrGvTwfNCDDxIQTFdJ
+aTM5VHHkAYDkcrK0T9BlDEISdRAkJT
+lYYNB4LrYYe8UsJiLEK-TpCrXe
+eTJjDrWtfVAZWnLuCIdGOhBbBeLvEd
+m3eiJEBSRoa5MCR9MfIZZqAqeF
+ybenHqADeaJSEgKxXhOpEUD-NwCoe_
+2gepCgJFAzIbU-NYUSOUEDfUApBzfC
+wdHzFUeQC8I0bHesWdCMGpFmWhC-Id
+XATRDjejBsEkYaAeV3B2DDFkcxA2Um
+y6GcUvHwBNWLczBGT_NBAydQAgDSDX
+OuHlHnLIE0BqFBagMgVdK4IKFZe9CUGeD4
+6fEmEyToG5FQVNCjJOVqUyFnGRT4CyEcEC
+eydBUiFvdfF8ebJyBvAMGaHCC0LqT5
+uMArEQXsNzekduGHN-CBUXIkIEC6KMMkCm
+cNIhe4HcB3dcS9B9KDdiKNARCxEiFz
+p1alBQT1D3CKTJJzJxcsDqLVClCJax
+yefDOxfjK5NXA9UKdzKrCtMndM
+AtTAMcHgAjUIUFdvFYDwJIHQeEAfWm
+dYSveJcXdNDOBOAAMAUDIDCiNIAIfo
+LQHOM4f1DFACVCVETEC9AdMeTnAlG-Il
+wdE1F9exC_JCYdc4U3AVGCF4V6COEj
+yhNQNNeRBDXpGuFtCadaOTGhI1BZMO
+FvDtc_DffpXaUWT2K7NvMlEIDL
+ySBfU4d8Hec0deIcDBFiWsCnUZ
+sBd3BmYIc3IBC3O1OvTbDCKUBXBiXf
+WzOEV_eZCRftAFUCKETqM9O5BWA7K2
+j_dkFWVXdtCfJNCbVrfnHTBJBKKWYM
+ANGXBtOKEKA3LMVeeWMdL7MEeqB1BpEAIv
+TockGxeBF0bcH1FoAWHvIYY5ZY
+OwE4QLIJWuEfabUqAUBxDeIeIFTDRB
+qqeMVYHdffCcV8AmfTD9FwH6AxAbef
+PAI9C7NbD6B8OSWZUQecOLLtTWAXCVF3Iw
+1_SJHmbKD7XPXvLjgBHsFxXFSz
+lwANVxGtapanAsVkgCG7HAAtU_EXAv
+PQdET8KyGDCEdKUuD2EBNgDRf3ChV2
+Y0a-A1D_JQQYVnSrEZOZHoE-UPBCbC
+JTHMfqEhfsWHM0WICNWiJPAGNqE8DG
+mAdoLoMxcwBMJHeHLbJJLfBUdd
+kxIAHpBnFjOmGMVlXuTsMoDoJAWRByGGE2
+QCYJBuAuMhDTXUKRF2NiOBe3BYBkX4
+JnCpEaDlGyYuWyU2caBBHWGAcyEeAo
+zUNsKGawBEYsXiLWdWKbchASOc
+ZMY7eKevQ2ImCkRUBcXwA5G8fI
+M6c9KXdwe6CLEVB6ePJMDJAJcu
+qkZEWjfYaQFLI_T-B7euEbGVQ-
+CPH3ZFDcUndPTrOWf9MTMrFXG6
+1FYwN6PGC5PEN9RLd4K6CwPuW3
+mVI2e-GNFqIgd9VQNoATA_EwIfCeJRGlES
+Tyc1Qzb2fBXSJ7OVAKLaALLGQs
+RGKzdTcnIxAndCeCVOGzIyDvTgBwKg
+0-LKWkcNeyA6HRDpCzIXOtH0CXGPWl
+4nQrdUYGIWA0YgLRBIUeFPA4AHOgQa
+oHfQcoVwemEzV1FOBAe5ElFyUT
+yTC4I7KidFWbGsMqTHCZTkGQD0B-KwLdB_
+DSHBCHGwNLQ9b4KFO9dZNnX5B0DIH4
+9abYVAHfBVOlTfK3CsTaD1AwBRHibW
+yfCCRwKcc8KCaRReYrN8Z5KvBF
+xfXLXGCTIGfEUwCqH7ABHtDWfmCYY6
+eqfvB5d1OXLTX_LZcmKVaFAOXY
+ecCFfZOoIsJKYCUbGgMQIoH_dIMHBL
+JdGTGIc7GYWoFgU1YPFTDzcdHIHS
+24G0eODuHxFhYnThCuLlC2FaDMMpAPF5DZ
+qOWqdycfcAZhGJFEBgNmFFFcZ3
+6gHVCQcpYjNHQoTLeLMmWOCrDU
+OwH-QjHXZVF7cHUJAcC1HGIMHuUcSL
+qaWJE9TlPreTRfVmGOHPDKcqf0
+E4JTRmZ1BoW9CoJlJkdAOQKAAkADQI
+CVCGNPeIJhW7cZCDIZd0NZJ_AzLPCv
+j0YLMZCgTBezfPHhDYL9cWBHdp
+IqZxWwY2GnepcCVHHHDVG2TYfM
+ImYDPzXBE7dJaCYlIPDHFJXMSe
+ySAqU8d_HwcVfFHKFKITdsBjVa
+2bToc2BrWvN3etMzKQKOMRBzWF
+0gQUEsCSenEuFuehV3G1IbDXebB2RA
+zrQidfWzXAaLGLEPAgY_FnGHSo
+4tHqVtGFFkJBWVC0JSf4B4EEHzK4BTE_Gv
+QHdXCMXlLwfyfzWGNGMvVKAyYa
+XQAhXCP9NObadGPFS2eUPhK5C6
+VPeiTODmD8dMWfJoBlFpIEUVVL
+sKeNV9EcAaJfNkTFLFICH9I0MgAMZb
+2QSFBPeJREEgcGO_eFIzX1AEQK
+4nSZfCZMFRCWbDJECUVSF9A2AAKxRz
+DIW0AQTGF4TiTpLvdjFUWhARb5
+GiUkF1diNAGqMjDAS9J9GuIlAVK1f5
+24Dsc6GBF8DBcifXCALqB3GhDNLUAIIiHD
+wlZUIre1AZEiZ2AfWLBqIkEOWgArYV
+rzdDT4KPeaCmCjNxJ2MnJYM9ACBXe7
+RwI1fDEnDODDdHfid-CPGaDCekHbEM
+aIXxFfURHYVCWQJXVvGmHLWcZc
+LBA-adLQDFWsA7aZfpObLiVEAlIDA8
+00IhOeJtCdBWTNfAd3KMOHeAAiCyIF
+aBIeZGT_EDZYBpMICIVWYfB1AUEkId
+AtVPKuEFAmVuTdczEjGkJIIuc3BsV7
+4nPLcXZoHTCaZnK0BJfOGRBbB9K7Rt
+s3FDLDHyBOUABaUfUgH2FmKpAvU0BvEfDy
+Nyd7GjYqFSCxLYKDKkUvHEENL_CVdg
+qfApT1YUMMeDeQOuTCduNJNRCt
+6lHle4N1HvdSCJdaCbAGHrIpeEBxgA
+kmdkBSYeXcOILJLMeqN2LuBiXf
+5sZzZBGWeZSOJzPpAeIVEoE0BmMCae
+g_Eqd6H6eHC3VRBdT6e0BUVrCcG7IL
+aOBhXsJ6D_caRPTDStFoDaIjUrMkCn
+BTcQBNDlceN5ZZf6eBL7UtCNHC
+aNeXVjLsFzT5U_IQE1MEEtfue_
+CvEdEeOPIJC8GrT9dmTvJQHsGocuByHjF_
+jPWtJNBQEbLreMEaKWELM2E6cyAJdt
+yIFABGd8FZXiJbgBMuA5dlLfASJqAuIOIm
+lYZeAjK6ZLbJTRMoKfKtTjC-Xj
+Uwbsd2HNdNPyUHRZDqEVGUf2bQ
+uMBeFwchJ8cxdQF0MeAdWWEpH5ALOdMGCR
+z8ZFH8XUBYFdfSB7VoA3GiEUWAChYw
+_7FGFIJMEhCBDxTML6TeNfH0GCK_BEI5D3
+yRX6FsfgFbC_L0LzWjWZFPGGJLCEdY
+P4EYKmeuJCdUB8TZVVX2K2VcCKDkDG
+6pbicbIIYMORcOLyHaDcFeZKYZ
+-hXedOAxdrMhYse6OUOWXFAFaz
+aFUMK9dEU6A9VXMDdoLmM8B_fn
+2yG_HBMiFqCsBuf1RiTgMsEvC5WCCwDLFL
+zCcnJUCpdPD2c5A1OaHJXNAKeW
+yKO7WUYIA6WTNKNuXwIXBfWIUN
+JMYkGAexHFIGClWpCCGQG8F6ANeKXr
+9acJTyGIAYMqTQOYCLU-E3BLB0Jva8
+b9e-gEYvcmY8BDD5ScM1GSCuej
+2cerHnVGZXFhOZUPUsETDgMpdR
+w2FvMLCiCHTJDEdWdxFxKsdTCFA0H4
+2-WuZkAsdKKUaDfqJxJyU4AcWq
+SkDdDhccFlcpGpUxBtJRT7FWFyKyCqHUEB
+iQgGB-W4Ohd5X3J1c9LtJPCTPG
+wlXLDrelCQIxWNCoVkADE2HkUoCYcZ
+vDdZQWCZMTaTMSQrcoLLWxB6Yn
+_hbSbXJTdccKJFCeezKFAkLZbn
+00GXMdOEC9AOU1epXGMZNrc7CzA4EC
+nJHZcVDHe5G5MwIvM-BKeTHcG9DPF5
+ppNdHeJVZHBZI-B5L8T2NWGyDKOnAqBzKv
+DLeYcWITebNFNQKjG1HmIqLxcq
+-PZgZjBCKBajUQJGd1JdViAtav
+LvfBC7U2GLdfUcBTHRCSHQI8deCOX7
+0cH3VsAbWRB4axeIWGI9IABBcvAXIS
+rzeSM_MfctBMBnMAOSK5MYOoB2CMXA
+HkX_ABJALwQecdQuGTJ4FkDScwCra-
+jhYuCkOgAPIETBKLetH-LlUFAMC1ZI
+tNXvFKAydpEGK3BAWPG3IcAEMmBFYP
+FJcjPSEPVFfvWSPtElEQGbcDc2
+iQPlAAYjIZZRaOMleFOyM3AwQI
+AbLKUJHfbzblXCUSDIDvIycfKh
+5xFuFtdFF3dvFnTlBkMBVfIKFVOwAVGYGD
+5BcMKTc1e1dGGOGEAHWoGwERLh
+SCVnHhLNA2DbckMRf4MnDJDUZTBlVO
+LHHONPY6DDXMAoAheRGPHHMVCfW1AZEMHt
+yFUGdVFpRWdXP2PnI_EKDwPAVD
+loXQVtGtQ9YQRHTYH7GuDBeLaW
+dFNVVCIiJsCUdwIWMUIRMXDTdCAnfl
+v6EXdBGxC2YETXTueofzCXEJFr
+5vb9QpWvWBb0BsWQOFKwMjCPQL
+DHBwYlOTIUdMUYNhV8AzEAHwIkA8OzNxCW
+E6BjUlArLdFBK0YVXhEWKcFEIaeAAINSCD
+AtVPKuEFAmUbfdczDXEHJODzYqAff_
+-YfCItekUCCvWKK1TcGzMvCAfF
+3zasBWJIApH9eJJScYJtEcdbA_A7bI
+6pYxc0HvYaJcaUOIEEJDIHZoZq
+2UXJDtZGBIeCNzOXS-CbF4diXg
+oCdDJ-eaCyb_GmI3OcLiXVACe7
+o3DncgHEBqXsTaeHCaOuCVcaAgEIE9
+DMHWHPcrD0djGnTzT1FaEgVEGvIz
+TdbteDd0HSBrAGOqOpT6IDBdNECtZN
+qkb6WLamYYGFIJWmBcd-FmEwb7
+iiAWP8TrKqBxNRMzVqXIJ7JQCxBHWE
+aTKDTmESBoGKc-N9V-AaD-Eee4BXKK
+o6VTeMfTY2HGFTTGATJgDFF8TW
+ybdHEZCcYfKxHgMxfrLqFMGfL-BQda
+pcdlBRd2OfOVLvAiJ3KlOPC0JJC-ey
+mAYwNtJHdNC3MPd3J9N8KNAleV
+UqJNUke0LoCGVeXfK7O6B9WJUp
+1wD9DuI0fcG4T9VYVQTRH0IlTjI4In
+MIbkTpdJO9K-CKVHPIdtALLraI
+UIBUdkXuO8WsNCgABVUaKrA5KpNyAu
+X_GZfGEheUTnBPfAWlIeDCBYdSIIFY
+wdHzFgeQAQDiahbvfsC4EjFQfuB_IN
+zUMeNsXdBEbRXiLRdUHiYCBpM4
+UnKXDqdubaCgeqGsBGOOTtD4EtMEAFASNg
+D-FsN1dQRiE5C_VRJ2UAHsIFKaCJMi
+8aWFCme6JpVmKON4d4MJWMCnfK
+9ELSFCeuAUTKEUCLUzMufbHxImLnCpCEMq
+m5ZzDGdrEfAxD1XxCBFXH1F-cyAdbG
+2-ZKZLARXwJKfYU7M2M0WDChbw
+OeL2BgCHVJOUZdVoOROkNwdzAvCIKd
+IbGed9H5UqZYUUT3fUdyWhHTGC
+3DCsRvCCcuK4DQePEyLaLWeiBOCFPq
+mpBaLyMMOGenA6WqejLuOhYFANJMBN
+MsBvU5agO0fDe3OMfhMgOAMsBi
+z8dYEzcNCTIBV5ADTeCQIgHuWNCocZ
+kYFidhWTGieeTbM9fpNbNpFOHD
+nQGNVaemMKGrccV4NLELHydKVh
+3XdodmOdX2BJMZMTM6MtMhCYec
+79AeDrM7DhB3DWTkdxTNMpEaFqcXBmFUAK
+K2FwBhYUG0cbL4WbOrBSLgAkM8C6I-DZ
+jhZfAJNdA9ENTHL9e_IvJFV7CzCqZS
+fNFedqMdH6Bye9Uef3J6MSTDCSHnDc
+dSXGIXCuKteYfqM-epJTfmCiJ0
+DIZACjfwHCfnVAN0eIGpWkB4aQ
+DVKPDxMLctCRExZBf9L8IbDVeZAjK5
+6LFFUPcVIfebVxCMA0VcXlB-B7FREu
+74becWGqWtQ-bpLjBMG1FxFlAyKAaE
+kmezCldAXBMGNFMyciJqKvBZdI
+RNdcJyKEd8chNYB6eELwBKIZLk
+zEDjTVB1DEKVTwULVXAPK3BtWGAAE8Ev
+yFWecPFWR6cxRFQeGMF3F5QwT0
+TKdFdEOZHjA3exBnMAD_FnT4IcMmBDCeYv
+cbA1EkBFKzdTJoIxWofyKFGwIGYnA4MDAs
+OpDscsMFGGehWaTdcfLtUdJAEm
+kwc_DpB8MnEYdXLDVdNeFZFLdPCZce
+Y1IYe2FyT_cmWgOlTyNWMkGUGH
+cvWXZUToGyddUwWCIdG6HkTPVb
+p9WwfLTiYjX5MoCkV1L6CUNKcD
+RBEsQOY6CXWvVCZtSgLHcOC5F7
+cXBubBXUC2Ioe1byVGGOHqHoUcAzCr
+P0FJP_dCcodGBLC8LCUFAODYO4A8Qv
+bMUEVrKeEJefT-ffFoHUIEYVLA
+ZDKIGtdpA-E3UNZXWjAMHLDleRCOK6
+HJFHXaCdV0NGbJf5NnYeWnAwJB
+hrcnVnCNE4NXdROeEbNaHMDHOSAZVi
+KcHaHVKQIqBWI6WAcqTlOaHdILYaAmGjG7
+flXCUfeFJSZcAHOsLXLVLQBjXh
+PdAcXPW7F2e5YKG5IQBbeJHQF1FkBz
+SkEqEnd6DDcpEXUgAhJPVWF9GQJICyHIE-
+wgIhIPJfEgAtITU_eNVzJEE2FEYEC1DIF4
+FlY8DKdiIaV_NlO5DAG8GbUbd_
+sIGlVEVDc1EPBsKcZ2NRIDIkMzAqWB
+5rFfeDNhevd0EMB2N2WKEeIpKBCtMl
+lwB0S_GYaqXHCfTGTFGkIsAGfiGoAY
+HeEdXjekABczU3Z0UBXATfBdDU
+FdMvVIfrdBBkTmVVXNf7TuAgWE
+ROcaAEXMXcIMHcFNBAUYGuDeI5BHdM
+R9JrAXFzfXMWfBfjFSLpD3GaYPCDMC
+CND2c7CwGReOUyTTdff6A7EiDT
+6gFvBeYLdeOmUhTJeaNcTAAIEC
+5_B5GzOxfFT9GFdNU9OQFbE0dtL_BC
+F3DODLeHEheVD7AbLGK8TZFPIlJLCbE1Ie
+nJEOcvDCXFGEMBHbKxAocMGJGVFKIS
+p1a0BlfaHlCKTLKpKmeTHBM1A5ALX4
+3uBrQoUZYqHeeSUVTEIie7CVTB
+5xGIGBYIDNWsGDWfC3K7VNDzIRLhAFE_IF
+q7EQdHOKFVA2dDf1OBYlKuC-KyHYEt
+I7YCUsfZIVAQBpVPfPDBF8IKCaB9ck
+C8TRDMeKeteCG-BYCgU4GvD8CBBVV-
+zEF_UuChGnKwUXUQU6ACKoBPS9AVHXDX
+Y_gGYHcYVgXKAfThJkOkOWCxSH
+rPb6VsWMbnBwVKOqOpfCKMCpYT
+kWHfHhYfHFdzGdDRFjBfKJEfGAEVDFEjFm
+hBVZS1ZYDGdUXECPMOHSItElLsCmRe
+AKaGApfhIrD0BxMiVqHwHpGhD4MHCsCIbI
+w8BIe-OPenXvNfU1O2JeVvBoKg
+p9YibYT8elbKLqAlTrM_A6LRaz
+URF6d2TxHGejTCCCCEVOXsADC0ETIm
+fNGKd3MsHxBTeQTbWINbOUTYAUH9FX
+snXzX1ArMpbSHmHtAvduNMDJJCAxcB
+fkDqagHrcZAnUoOoAKdWCFB_MeGsFq
+eiSJH-YYdSIUY7BBB3V2ErIwAJCYQ4
+SDFAd9ANY2UDRAATPOJNcXOfARCzED
+AKatBQUnH7DcCGJOVlHHHAGcH0MgASCves
+m5ZvHTcrGNCqD1djBiHvHsDyeABvXr
+yeeWM9fpJTJwCcV6eLKrByMhdm
+o3H_epI_A0YrWNccCHOjBRdQAjIgEZ
+keAdXGJxcwJXXieZK0K4YQN8A_
+QCbOCACMOEH4e_NgGLNFMweuAyB7fM
+B-I7MrDffUTvC7gBNYdyJKJQBJI-HE
+YtCueMMfYUXwBGFDI0ENXlFTBXJYCn
+mqDhJ6dAAPeBG1MMBqT5HKHyB1OTCoN7
+2QRpAid4REF3ZESSe6HRcFBMQs
+B9BUVHNAXBAAEcUOWUNZEBVeCJBtTM
+piI2fNAWexMqH3MDAaVBMmGGG2A1LtAuVx
+9lH2ZBGTIGIfYnfteEC_GiEEfEHgHu
+4-Duc_eUFydPceWOB6NeJyMnCZELFp
+6pZzWpFddTLzXgOJF-D6EyYSXe
+ywdXE7ebBEdwIAMjTIDEGmKCCSXf
+nHEWQActFlcyUAb0P6CQB8a7EuGW
+F3GrGpYvDscbE6C4M0M4V4G_F5LxB-FxIz
+yRecIIf9EaCLKEKWWYURDbJDLrAOdF
+UXWWIndlAkdJIWN_A3TkH5HDBnNzCeWD
+p3CWVyKhEHUqTcTqU-GqDwIOT-L3Az
+BIX6BcMALiU8NjYjM5NCfuAMdo
+ppLlFYNXdRBgJBA4JzTnLdDoIyOlA8BmOd
 </script>
 <script>
 /* ENGINE. Builds crosswords from the clue bank. No page code here.
    Everything is driven by a text seed, so the same date gives the same puzzle on every device.
-   Changing the bank, SIZES or this file changes future puzzles; saved games keep their own copy. */
+   Daily puzzles come from the schedule. Changing SIZES or this file can change them; saved games keep their own copy. */
 const Crossword = (() => {
   const SIZES = {
     small: { n: 7, blocks: [2, 6], words: [7, 10] },
@@ -1888,7 +3412,7 @@ const Crossword = (() => {
   const shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   function parseBank(text) {
-    return text.trim().split('\n').map(line => { const [answer, clue] = line.trim().split('|'); return { word: answer.replace(/ /g, ''), clue, parts: answer.split(' ').map(p => p.length) }; });
+    return text.trim().split('\n').map(line => { const [answer, ...clues] = line.trim().split('|'); return { word: answer.replace(/ /g, ''), clues, parts: answer.split(' ').map(p => p.length) }; });
   }
 
   // Words in a grid. open[i] is true for a white square. Null if the shape breaks a crossword rule.
@@ -1950,6 +3474,13 @@ const Crossword = (() => {
     return go() ? pick : null;
   }
 
+  // which: a number that picks one of a word's clues
+  function build(size, seed, s, picked, which) {
+    const n = SIZES[size].n, solution = Array(n * n).fill('');
+    const words = s.slots.map((slot, i) => { const b = picked[i]; slot.cells.forEach((c, j) => solution[c] = b.word[j]); return { num: slot.num, dir: slot.dir, cells: slot.cells, clue: b.clues[which(b) % b.clues.length], parts: b.parts }; });
+    return { size, n, seed, solution, words };
+  }
+
   // turn: every word sits at a fixed point on a wheel, and a daily puzzle tries the words just ahead of
   // the wheel's pointer first. The pointer moves on each day, which keeps answers from repeating soon.
   function make(size, seed, bank, turn = null) {
@@ -1958,15 +3489,24 @@ const Crossword = (() => {
     for (let k = 0; k < 500; k++) {
       const r = rng(seed + ' ' + size + ' ' + k), s = shape(size, r); if (!s) continue;
       const pick = fill(s, bank, r, fresh, n); if (!pick) continue;
-      const solution = Array(n * n).fill('');
-      const words = s.slots.map((slot, i) => { const b = bank[pick[i]]; slot.cells.forEach((c, j) => solution[c] = b.word[j]); return { num: slot.num, dir: slot.dir, cells: slot.cells, clue: b.clue, parts: b.parts }; });
-      return { size, n, seed, solution, words, tries: k + 1 };
+      return build(size, seed, s, pick.map(i => bank[i]), b => turn === null ? Math.floor(r() * b.clues.length) : 0);
     }
     return null;
   }
   const dayNumber = key => { const [y, m, d] = key.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
-  const daily = (size, key, bank) => make(size, 'day ' + key, bank, (dayNumber(key) * .382 + Object.keys(SIZES).indexOf(size) / 3) % 1);
-  return { SIZES, parseBank, slotsOf, make, daily, dayNumber };
+  const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const pack = list => list.map(x => DIGITS[x >> 6] + DIGITS[x & 63]).join('');
+  const unpack = text => text.match(/../g).map(p => DIGITS.indexOf(p[0]) * 64 + DIGITS.indexOf(p[1]));
+
+  // Days before FROM are made on the spot from the first OLD_WORDS answers, as they always were, and so are days past the schedule's end.
+  const FROM = '2027-01-01', OLD_WORDS = 1630;
+  function daily(size, key, bank, schedule) {
+    const day = dayNumber(key), line = size === 'medium' && schedule[day - dayNumber(FROM)];
+    if (!line) return make(size, 'day ' + key, key < FROM ? bank.slice(0, OLD_WORDS) : bank, (day * .382 + Object.keys(SIZES).indexOf(size) / 3) % 1);
+    const [k, ...ids] = unpack(line), before = schedule.slice(0, day - dayNumber(FROM)).flatMap(l => unpack(l).slice(1));
+    return build(size, 'day ' + key, shape(size, rng('shape ' + k)), ids.map(i => bank[i]), b => before.filter(i => bank[i] === b).length); // a new clue each time round
+  }
+  return { SIZES, FROM, parseBank, slotsOf, shape, fill, rng, pack, make, daily, dayNumber };
 })();
 </script><script>
 /* PAGE. Draws the puzzle, turns keys and taps into moves, and saves as you go. */
@@ -1980,7 +3520,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('games_crossword_' + k, JSON.stringify(v)); } catch { /* private window: play on without saving */ } },
   tidy() { try { const old = Object.keys(localStorage).filter(k => k.startsWith('games_crossword_game_')); if (old.length > 60) old.map(k => [JSON.parse(localStorage[k]).at || 0, k]).sort((a, b) => a[0] - b[0]).slice(0, -60).forEach(x => localStorage.removeItem(x[1])); } catch { /* same */ } }
 };
-const bank = Crossword.parseBank($('clue-bank').textContent);
+const bank = Crossword.parseBank($('clue-bank').textContent), schedule = $('schedule').textContent.trim().split('\n');
 const SIZES = Object.keys(Crossword.SIZES), Cap = s => s[0].toUpperCase() + s.slice(1);
 const keyOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -2054,7 +3594,7 @@ function load() {
     if (mine !== slot()) return;
     G = store.get('game_' + mine, null);
     if (!G?.puzzle?.words) {
-      const puzzle = extra ? Crossword.make(size, extra, bank) : Crossword.daily(size, day, bank);
+      const puzzle = extra ? Crossword.make(size, extra, bank) : Crossword.daily(size, day, bank, schedule);
       G = { puzzle, fill: puzzle.solution.map(() => ''), flag: puzzle.solution.map(() => ''), ms: 0, help: 0, cur: puzzle.words[0].cells[0], dir: puzzle.words[0].dir, done: false };
     }
     P = G.puzzle; at = { across: {}, down: {} }; P.words.forEach((w, i) => w.cells.forEach(c => at[w.dir][c] = i));
