@@ -10,9 +10,12 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js"></script>
 <script src="/results.js"></script>
+<script src="/room.js"></script>
+<script src="/party.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/results.css">
+<link rel="stylesheet" href="/party.css">
 <style>
 /* Shared design tokens for the games suite. Each game inlines this block and
    overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
@@ -140,6 +143,18 @@ button.opt{cursor:pointer}button.opt:hover:not(:disabled){background:var(--accen
 .act p{flex:1 1 260px;font-size:17px}
 .wake{position:absolute;left:39.5%;top:3vh;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);z-index:3}
 .wake.small{left:auto;right:23vw;top:auto;bottom:12px;transform:none;font-size:14px}
+
+/* With friends */
+.pt{min-height:calc(100% - 52px)}
+.tree.folk{flex-direction:column;justify-content:center;gap:.5em;font-size:clamp(15px,min(1.5vw,3vh),32px)}
+.tree.folk li{display:grid;gap:.1em;color:#fff;border-top:1px solid #fff4;border-radius:0;padding:.5em 0}
+.tree.folk li>span{margin:0;width:auto;text-align:left;overflow:hidden;text-overflow:ellipsis}
+.tree.folk small{font:500 .8em/1.3 var(--font-body)}
+@media(max-width:760px){.stage .tree.folk{display:flex}
+  .live .floor{gap:8px;padding-bottom:0}.live .arena{flex:0 0 auto}.live .dial{font-size:44px}.live .arena .big{font-size:40px}.live .chart{height:96px;font-size:16px;line-height:1.1}.live .lead{font-size:17px}
+  .live .ask>span{min-height:76px;font-size:20px}.live .opts{gap:6px}.live .opt>span{min-height:48px}
+  .live .act{position:sticky;bottom:0;margin:auto -12px 0;padding:8px 12px;background:var(--stg-bg);z-index:2}.live .act p{flex-basis:140px;font-size:16px}}
+.wake.aside{right:12px}
 
 /* Host remote */
 .host{max-width:620px;margin:auto;padding:var(--s-3) var(--s-4) 150px;display:grid;gap:var(--s-3)}
@@ -492,8 +507,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
 </script>
 
 <script>
-/* 3. SYNC ADAPTER. The game only calls createSync(). A transport is any object with
-   send(message), onMessage(callback) and close(), so changing how windows talk never touches the game. */
+/* 3. SYNC ADAPTER. The TV window in the same browser. A TV on another device goes through /party.js instead. */
 const Sync = (() => {
   /* Same browser, two windows. */
   function localTransport(room) {
@@ -507,26 +521,12 @@ const Sync = (() => {
     addEventListener('storage', hear);
     return { send: m => { try { localStorage.setItem(key, JSON.stringify({ m, n: Math.random() })); } catch {} }, onMessage: f => { cb = f; }, close: () => removeEventListener('storage', hear) };
   }
-  /* Any device. Needs a small relay that passes each message to the others in the same room.
-     The relay should accept "state" only from the host of that room. */
-  function socketTransport(url, room) {
-    let ws, cb = () => {}, done = false, wait = 500;
-    const go = () => {
-      ws = new WebSocket(url + '?room=' + encodeURIComponent(room));
-      ws.onopen = () => { wait = 500; cb({ type: 'open' }); };
-      ws.onmessage = e => { try { cb(JSON.parse(e.data)); } catch {} };
-      ws.onclose = () => { if (!done) { setTimeout(go, wait); wait = Math.min(wait * 2, 8000); } };
-    };
-    go();
-    return { send: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, onMessage: f => { cb = f; }, close: () => { done = true; ws.close(); } };
-  }
   /* Host sends: state, ping. Stage sends: hello, here, bye. */
   function createSync({ role, transport, getState, onState, onPeer }) {
     let seen = 0, on = false, off = 0;
     const post = (type, data) => transport.send({ type, data, at: Date.now() });
     const mark = v => { if (v) seen = Date.now(); if (v !== on) { on = v; onPeer && onPeer(v); } };
     transport.onMessage(m => {
-      if (m.type === 'open') return role === 'host' ? post('state', getState()) : post('hello');
       if (role === 'host') {
         if (m.type === 'hello') { mark(true); post('state', getState()); }
         if (m.type === 'here') mark(true);
@@ -542,7 +542,7 @@ const Sync = (() => {
     if (role === 'host') { post('state', getState()); post('ping'); } else post('hello');
     return { push: () => post('state', getState()), clockOffset: () => off, close() { bye(); clearInterval(beat); removeEventListener('pagehide', bye); transport.close(); } };
   }
-  return { createSync, localTransport, socketTransport };
+  return { createSync, localTransport };
 })();
 </script>
 
@@ -551,8 +551,6 @@ const Sync = (() => {
 /* 4. APP: settings for hosting, sound, views and keys. */
 {
   const SHARE_URL = location.origin + '/millionaire/';   // added under a shared result
-  const SYNC_URL = null;     // set to 'wss://your-relay' to play across devices
-  const ROOM = 'main';       // replace with a room code when SYNC_URL is set
   const KEY = 'games_millionaire_';
 
   const $ = (s, r = document) => r.querySelector(s), app = $('#app'), dlg = $('#dlg');
@@ -565,7 +563,7 @@ const Sync = (() => {
   const LET = 'ABCD', builtIn = JSON.parse($('#question-bank').textContent);
   let bank = store.get('bank'); if (Engine.checkBank(bank)) bank = builtIn;
   const stageHref = '#stage';
-  const transport = () => SYNC_URL ? Sync.socketTransport(SYNC_URL, ROOM) : Sync.localTransport(ROOM);
+  const transport = () => Sync.localTransport('main');
 
   let toastT; const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3200); };
 
@@ -573,7 +571,7 @@ const Sync = (() => {
   let look = null;   // the TV window's own choice, made with its L key
   const root = document.documentElement;
   const applyLook = d => { root.dataset.look = look || d || siteTheme.get(); };
-  const flipLook = () => { if (route !== 'stage') return siteTheme.toggle(); look = root.dataset.look === 'dark' ? 'light' : 'dark'; applyLook(); };
+  const flipLook = () => { if (!onTv()) return siteTheme.toggle(); look = root.dataset.look === 'dark' ? 'light' : 'dark'; applyLook(); };
 
   /* ---- sound, all synthesised ---- */
   const Snd = {
@@ -638,7 +636,7 @@ const Sync = (() => {
     help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.4-1.300 1-1.300 1.900M12 17v.1"/></svg>',
   });
   const LIFE = { fifty: ['50:50', '50:50'], audience: ['Ask the Audience', ICON.audience], phone: ['Phone a Friend', ICON.phone] };
-  const bars = v => `<div class="chart" role="img" aria-label="Audience votes: ${v.map((n, i) => LET[i] + ' ' + n + '%').join(', ')}">${v.map((n, i) => `<div><span>${n}%</span><u style="height:${n * .75}%"></u><span>${LET[i]}</span></div>`).join('')}</div>`;
+  const bars = (v, unit = '%') => `<div class="chart" role="img" aria-label="Audience votes: ${v.map((n, i) => LET[i] + ' ' + n + unit).join(', ')}">${v.map((n, i) => `<div><span>${n}${unit}</span><u style="height:${(unit ? n : 100 * n / (Math.max(...v) || 1)) * .75}%"></u><span>${LET[i]}</span></div>`).join('')}</div>`;
 
   let offset = () => 0;
   const secs = t => !t ? 0 : Math.ceil((t.endsAt ? Math.max(0, t.endsAt + offset() - Date.now()) : t.left) / 1000);
@@ -659,6 +657,14 @@ const Sync = (() => {
   /* ---- stage: used by the TV window and by solo play ---- */
   const STAGE = '<div class="floor"><div class="top"></div><div class="strip"></div><div class="arena"></div><div class="askbox"></div><div class="act" hidden></div></div><ol class="tree" aria-label="Money tree"></ol>';
   let shownBefore = 0;
+  const askHtml = (v, solo) => `<div class="lz ask"><span>${esc(v.q.text)}</span></div><div class="opts" style="margin-top:clamp(8px,1.8vh,24px)">` + v.q.options.map((o, i) => {
+    const gone = v.gone.includes(i); let c = 'lz opt', m = '';
+    if (gone) c += ' gone';
+    if (i === v.answer) { c += ' right'; m = '<i aria-label="correct">✓</i>'; } else if (i === v.locked) { c += v.answer === null ? ' lock' : ' bad'; if (v.answer !== null) m = '<i aria-label="wrong">✕</i>'; } else if (solo && i === v.pick) c += ' pick';
+    if (o !== null && i >= shownBefore) c += ' in';
+    const body = `<span>${o === null || gone ? '' : `<b>${LET[i]}</b> <em style="font-style:normal">${esc(o)}</em>${m}`}</span>`;
+    return solo ? `<button class="${c}" id="o${i}" data-do="pick" data-i="${i}" ${gone || v.phase !== 'question' ? 'disabled' : ''} aria-pressed="${i === v.pick}">${body}</button>` : `<div class="${c}">${body}</div>`;
+  }).join('') + '</div>';
   function drawStage(el, v, solo) {
     const at = s => $(s, el), on = v.phase, mid = ['question', 'locked', 'revealed'].includes(on);
     const life = Object.keys(LIFE).map(k => {
@@ -683,32 +689,25 @@ const Sync = (() => {
     else a = `<p class="lead">${esc(v.q.category)}, for</p><p class="num big">${v.ladder[v.level]}</p>`;
     put(at('.arena'), a);
     let q = '';
-    if (mid) {
-      const vis = v.q.options.filter(o => o !== null).length;
-      q = `<div class="lz ask"><span>${esc(v.q.text)}</span></div><div class="opts" style="margin-top:clamp(8px,1.8vh,24px)">` + v.q.options.map((o, i) => {
-        const gone = v.gone.includes(i); let c = 'lz opt', m = '';
-        if (gone) c += ' gone';
-        if (i === v.answer) { c += ' right'; m = '<i aria-label="correct">✓</i>'; } else if (i === v.locked) { c += v.answer === null ? ' lock' : ' bad'; if (v.answer !== null) m = '<i aria-label="wrong">✕</i>'; } else if (solo && i === v.pick) c += ' pick';
-        if (o !== null && i >= shownBefore) c += ' in';
-        const body = `<span>${o === null || gone ? '' : `<b>${LET[i]}</b> <em style="font-style:normal">${esc(o)}</em>${m}`}</span>`;
-        return solo ? `<button class="${c}" id="o${i}" data-do="pick" data-i="${i}" ${gone || on !== 'question' ? 'disabled' : ''} aria-pressed="${i === v.pick}">${body}</button>` : `<div class="${c}">${body}</div>`;
-      }).join('') + '</div>';
-      shownBefore = vis;
-    } else shownBefore = 0;
+    if (mid) { q = askHtml(v, solo); shownBefore = v.q.options.filter(o => o !== null).length; } else shownBefore = 0;
     put(at('.askbox'), q);
     put(at('.tree'), v.ladder.map((m, i) => `<li class="${v.havens.includes(i) || i === 14 ? 'safe ' : ''}${on !== 'lobby' && i === v.level && on !== 'over' ? 'now' : on !== 'lobby' && i < v.level ? 'done' : ''}"><span>${i + 1}</span><span>${m}</span></li>`).join(''));
   }
 
   /* ---- routes ---- */
-  let route = 'home', eng = null, sync = null, view = null, tvOn = false, peek = false, walkAsk = false, revealT = null, stageAwake = false, lastTick = {};
+  let route = 'home', eng = null, sync = null, view = null, near = false, peek = false, walkAsk = false, revealT = null, stageAwake = false, lastTick = {};
   const soundOn = () => eng ? eng.state.settings.sound : store.get('sound', true);
-  const NAMES = ['host', 'stage', 'solo', 'daily'];
+  const cast = Party.cast('millionaire', { heard() {}, changed() { sendCast(); paintHost(); } });   // the TV on another device
+  const sendCast = () => { if (route === 'host' && eng && cast.code) cast.send({ ...Engine.stageView(eng.state), at: Date.now() }); };
+  const tvOn = () => near || cast.screens > 0, onTv = () => route === 'stage' || route === 'screen';
+  const NAMES = ['host', 'stage', 'solo', 'daily'], routeOf = h => /^multiplayer(\/|$)/.test(h) ? 'room' : /^screen\//.test(h) ? 'screen' : NAMES.includes(h) ? h : 'home';
   const go = r => { if (location.hash.slice(1) === r) open(); else location.hash = r; };
-  function close() { if (sync) sync.close(); clearTimeout(revealT); revealT = null; sync = eng = view = null; tvOn = peek = walkAsk = false; offset = () => 0; shownBefore = 0; if (dlg.open) dlg.close(); }
+  function close() { cast.close(); if (sync) sync.close(); clearTimeout(revealT); revealT = null; sync = eng = view = null; near = peek = walkAsk = false; offset = () => 0; shownBefore = 0; if (dlg.open) dlg.close(); }
   function open() {
-    close(); const h = location.hash.slice(1); route = NAMES.includes(h) ? h : 'home'; app._h = null;
+    close(); route = routeOf(location.hash.slice(1)); app._h = null;
+    if (route !== 'room' && route !== 'screen') party.close();
     look = null;
-    ({ home: openHome, host: openHost, stage: openStage, solo: openSolo, daily: openSolo })[route]();
+    ({ home: openHome, host: openHost, stage: openStage, solo: openSolo, daily: openSolo, room: openRoom, screen: openScreen })[route]();
   }
 
   /* The menu. The daily is one attempt: its questions come from the day, and it carries on where it was left. */
@@ -722,7 +721,7 @@ const Sync = (() => {
         title: 'Who Wants to Be a Slightly Richer-aire?', text: 'Fifteen questions, three lifelines and a top prize of £1,000,001. Take the hot seat, or put the stage on the TV and run the show.',
         sets: [{ name: 'ladder', title: 'Solo top prize', value: ladder, choices: [['classic', '1,000,001'], ['pocket', '100']] }],
         daily: day?.phase === 'over' ? `You took home ${Engine.stageView(day).won} today.` : "Today's fifteen questions, the same for everyone. One go each.",
-        solo: 'New questions each time.', resume: !!old && !['lobby', 'over'].includes(old.phase),
+        solo: 'New questions each time.', multiplayer: 'Everyone on their own phone. Share a code to play.', resume: !!old && !['lobby', 'over'].includes(old.phase),
         more: `<div class="gm-more"><h2>Host it on the TV</h2><div class="row"><button id="h1" data-do="go" data-to="host">Host a game</button><a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a></div></div>`
       };
     },
@@ -733,8 +732,8 @@ const Sync = (() => {
   function openHome() {
     applyLook();
     put(app, bar() + `<main class="home"><div id="menu"></div>
-      <section class="how"><div><div><h2>Set up the TV</h2><p>Open the stage window, drag it to the TV or cast that tab, then click it once for sound and full screen.</p></div>
-      <div><h2>Run the show</h2><p>Keep the host remote open in the same browser. Nothing reaches the TV until you send it, and the answer stays hidden until you reveal it.</p></div>
+      <section class="how"><div><div><h2>Set up the TV</h2><p>Open the stage window, drag it to the TV or cast that tab, then click it once for sound and full screen. For a TV on another device, press that button on the host remote to get a code.</p></div>
+      <div><h2>Run the show</h2><p>Keep the host remote open on your own screen. Nothing reaches the TV until you send it, and the answer stays hidden until you reveal it.</p></div>
       <div><h2>Use your own questions</h2><p>${bank === builtIn ? `The built-in set has ${builtIn.questions.length} questions in six subjects.` : `Playing with your own set of ${bank.questions.length} questions.`}</p><button class="btn" id="hbank" data-do="bank" style="margin-top:12px">Question sets</button></div></div></section></main>`);
     Menu($('#menu'), MENU).draw();
   }
@@ -763,7 +762,7 @@ const Sync = (() => {
     } });
     offset = () => sync.clockOffset(); wakeBtn();
   }
-  function wakeBtn() { const b = $('#wake'); if (!b) return; b.hidden = stageAwake; b.classList.toggle('small', !!view && view.phase !== 'lobby'); }
+  function wakeBtn() { const b = $('#wake'); if (!b) return; b.hidden = stageAwake; b.classList.toggle('small', route === 'screen' || !!view && view.phase !== 'lobby'); }
   function fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else try { const p = root.requestFullscreen && root.requestFullscreen(); if (p) p.catch(() => {}); } catch {} }
 
   /* Solo stats: counted once when a game ends. Prizes differ by ladder and currency, so the chart uses questions answered. */
@@ -810,6 +809,158 @@ const Sync = (() => {
   }
   const walkBtn = s => `<button class="btn ${walkAsk ? 'danger' : ''}" id="walk" data-do="walk">${walkAsk ? 'Tap again to walk' : `Walk away with ${Engine.stageView(s).banked}`}</button>`;
 
+  /* With friends. The host's phone runs the game, and everyone's phone draws what it sends.
+     party.game  { seed, phase: 'q' | 'r' | 'end', n, q: { category, text, options }, ids: [{ id, name, out }], steps: { id: 0 to 15 },
+                   locked: [id], used: { id: ['fifty'] }, life: { id: { fifty: [4 numbers] } }, and from the reveal on: answer, note, picks }
+     say         { seed, n, lock, fifty, audience }, repeated until the game shows that it arrived
+     Everybody can read party.game. So a lifeline's result has the asker's own four random numbers added to it, which only
+     they and the host know, and the right answer and the picks stay in the host's browser until the reveal. */
+  const GSECS = 30, SHOWN = 8000, PRIZES = Engine.LADDERS.classic.steps, cash = n => Engine.money(n ? PRIZES[n - 1] : 0, { currency: '£' });
+  const safeStep = n => Math.max(0, ...Engine.HAVENS.map(h => h + 1).filter(h => h <= n)), stepOf = (g, id) => Math.min(15, Math.max(0, Math.floor(+g.steps[id]) || 0));
+  const roomEl = document.createElement('main');
+  let hand = {}, held = {}, beat = store.get('group_beat'), said = 0, lastRoom = '';   // hand: this player's own question. held: the host's secrets
+  const party = Party(roomEl, { slug: 'millionaire', title: 'Slightly Richer-aire', show: open, draw: drawRoom, screen: drawScreen, start: startRoom, heard: (p, id, d) => take(id, d), sync() { const st = $('.stage'); if (st && !game()) { st.hidden = true; roomEl.hidden = false; } } });
+  const names = l => l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} others` : l.join(' and ');
+
+  function openRoom() {
+    applyLook(); Snd.on = soundOn(); lastRoom = '';
+    app.innerHTML = `<div id="b"></div><main class="stage solo live" hidden>${STAGE}</main>`; app.append(roomEl); put($('#b'), bar());
+    party.open(location.hash);
+  }
+  function openScreen() {
+    applyLook('dark'); lastRoom = '';
+    app.innerHTML = `<main class="stage">${STAGE}<button class="btn wake small aside" id="wake" data-do="wake">Turn on sound and full screen</button></main>`; wakeBtn();
+    party.open(location.hash);
+  }
+  function game() {   // what the host sent, or null while waiting or when it makes no sense
+    const g = party.game, map = x => x && typeof x === 'object';
+    return map(g) && ['q', 'r', 'end'].includes(g.phase) && Number.isInteger(g.n) && map(g.q) && Array.isArray(g.q.options) && Array.isArray(g.ids) && Array.isArray(g.locked) && map(g.steps) && map(g.used) && map(g.life) && (g.phase === 'q' || map(g.picks)) ? g : null;
+  }
+
+  /* the host's part */
+  function secrets(g) { if (held.seed !== g.seed || held.n !== g.n) { held = store.get('group_held', {}); if (held.seed !== g.seed || held.n !== g.n) held = { seed: g.seed, n: g.n, picks: {}, gone: {} }; } return held; }
+  function deal(g, n) {
+    const recent = store.get('group_recent', []), age = q => recent.lastIndexOf(q.question);
+    const tier = builtIn.questions.filter(q => q.tier === n + 1).map(q => [age(q), q.category === g.q?.category, Math.random(), q]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    const q = tier[0][3], options = [q.correct, ...q.wrong].map(o => [Math.random(), o]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+    store.set('group_recent', [...recent.filter(x => x !== q.question), q.question]);
+    const { answer, note, picks, ...rest } = g;
+    held = { seed: g.seed, n, picks: {}, gone: {} }; store.set('group_held', held);
+    party.show({ ...rest, phase: 'q', n, q: { category: q.category, text: q.question, options }, locked: [], life: {} }, GSECS * 1000); mark();
+  }
+  function startRoom(p) {
+    const ids = p.players.map(x => ({ id: x.id, name: x.name })); Snd.wake();
+    deal({ seed: Math.random().toString(36).slice(2, 10), ids, steps: Object.fromEntries(ids.map(x => [x.id, 0])), used: {} }, 0);
+  }
+  const padOk = a => Array.isArray(a) && a.length === 4 && a.every(x => Number.isInteger(x) && x >= 0 && x < 16);
+  function take(id, d) {
+    const g = game(); if (!g || g.phase !== 'q' || !d || d.seed !== g.seed || d.n !== g.n || !g.ids.some(x => x.id === id && !x.out)) return;
+    const h = secrets(g), right = builtIn.questions.find(q => q.question === g.q.text).correct; let next = g;
+    const life = (kind, pad, result) => { next = { ...next, used: { ...next.used, [id]: [...next.used[id] || [], kind] }, life: { ...next.life, [id]: { ...next.life[id], [kind]: result.map((v, i) => (v + pad[i]) % 16) } } }; };
+    const free = kind => !(id in h.picks) && padOk(d[kind]) && !(next.used[id] || []).includes(kind);
+    if (free('fifty')) {
+      const wrong = [0, 1, 2, 3].filter(i => g.q.options[i] !== right); wrong.splice(Math.floor(Math.random() * 3), 1); h.gone[id] = wrong;
+      life('fifty', d.fifty, [0, 1, 2, 3].map(i => +wrong.includes(i)));
+    }
+    if (free('audience')) life('audience', d.audience, [0, 1, 2, 3].map(i => Object.values(h.picks).filter(x => x === i).length));
+    if (!(id in h.picks) && [0, 1, 2, 3].includes(d.lock) && !h.gone[id]?.includes(d.lock)) { h.picks[id] = d.lock; next = { ...next, locked: Object.keys(h.picks) }; }
+    if (next !== g) { store.set('group_held', h); party.show(next); }
+  }
+  function reveal(g) {
+    const h = secrets(g), q = builtIn.questions.find(q => q.question === g.q.text), answer = g.q.options.indexOf(q.correct), steps = { ...g.steps };
+    for (const x of g.ids) if (!x.out) steps[x.id] = h.picks[x.id] === answer ? stepOf(g, x.id) + 1 : safeStep(stepOf(g, x.id));
+    party.show({ ...g, phase: 'r', steps, answer, note: q.note || '', picks: h.picks }, SHOWN); mark();
+  }
+  const mark = () => { beat = { seed: party.game.seed, at: Date.now(), left: party.left() }; store.set('group_beat', beat); };
+  function steer() {   // a sleeping phone, or one with no connection, stops the clock for everyone
+    const g = game(), now = Date.now(); if (!g || g.phase === 'end' || !party.up) return;
+    if (beat?.seed === g.seed && now - beat.at > 2500) party.show(g, beat.left);
+    mark();
+    const left = g.ids.filter(x => !x.out && !party.players.some(y => y.id === x.id));
+    if (left.length) return party.show({ ...g, ids: g.ids.map(x => left.includes(x) ? { ...x, out: true } : x) });
+    if (g.phase === 'r') { if (beat.left) return; return g.n < 14 ? deal(g, g.n + 1) : party.show({ ...g, phase: 'end' }, null); }
+    late = beat.left ? 0 : late || now;   // a moment for answers still on their way
+    if (g.ids.every(x => x.out || g.locked.includes(x.id)) || late && now - late > 700) { late = 0; reveal(g); }
+  }
+  let late = 0;
+
+  /* a player's part, the host's own included */
+  function myHand(g) { if (hand.seed !== g.seed || hand.n !== g.n) { hand = store.get('group_hand', {}); if (hand.seed !== g.seed || hand.n !== g.n) hand = { seed: g.seed, n: g.n, sel: null }; } return hand; }
+  function sayHand() {
+    const g = game(); if (!g || g.phase !== 'q') return; const { seed, n, lock, fifty, audience } = myHand(g), used = g.used[party.me] || [], d = { seed, n };
+    store.set('group_hand', hand);
+    if (fifty && !used.includes('fifty')) d.fifty = fifty; if (audience && !used.includes('audience')) d.audience = audience;
+    if (lock !== undefined && !g.locked.includes(party.me)) d.lock = lock;
+    if (Object.keys(d).length > 2) { said = Date.now(); party.role === 'host' ? take('host', d) : party.say(d); }
+    party.draw();
+  }
+  const undo = (g, kind) => { const got = g.life[party.me]?.[kind], pad = myHand(g)[kind]; return padOk(got) && padOk(pad) ? got.map((v, i) => (v - pad[i] + 16) % 16) : null; };
+  const goneFor = g => (undo(g, 'fifty') || []).flatMap((v, i) => v ? [i] : []);
+  const canAnswer = g => g?.phase === 'q' && myHand(g).lock === undefined && party.up && party.left() > 0;
+  function choose(i) { const g = game(); if (!canAnswer(g) || goneFor(g).includes(i)) return; hand.sel = hand.sel === i ? null : i; sayHand(); }
+  function lockin() { const g = game(); if (!canAnswer(g) || hand.sel === null) return; hand.lock = hand.sel; Snd.play('lock'); sayHand(); }
+  function useLife(kind) { const g = game(); if (!canAnswer(g) || hand[kind] || (g.used[party.me] || []).includes(kind)) return; hand[kind] = [...crypto.getRandomValues(new Uint8Array(4))].map(x => x % 16); if (kind === 'fifty') hand.sel = null; Snd.play(kind); sayHand(); }
+
+  const standing = g => g.ids.map(x => { const now = party.players.find(y => y.id === x.id); return { id: x.id, name: Party.clean(x.name), step: stepOf(g, x.id), away: !x.out && !now?.here, out: !!x.out, locked: g.locked.includes(x.id) }; }).sort((a, b) => b.step - a.step);
+  const winners = all => { const top = all.filter(x => x.step === all[0]?.step).map(x => x.name); return !top.length ? 'The end' : top.length > 1 ? `${names(top)} tie` : `${top[0]} wins`; };
+  const moneyTable = all => `<table class="pt-table"><thead><tr><th scope="col">Player</th><th scope="col">Money</th></tr></thead><tbody>${all.map(x => `<tr class="${x.id === party.me ? 'me' : ''}"><th scope="row">${esc(x.name)}${x.out || x.away ? `<small>${x.out ? 'left' : 'away'}</small>` : ''}</th><td><b>${cash(x.step)}</b></td></tr>`).join('')}</tbody></table>`;
+  const timer = '<span class="num dial" data-g></span>';
+  function tune(g, me) { const now = g ? g.seed + g.phase + g.n : ''; if (now === lastRoom) return; const first = !lastRoom; lastRoom = now; shownBefore = 0; if (g && !first) Snd.play(g.phase === 'q' ? 'question' : g.phase === 'end' ? 'win' : !me || g.picks[me] === g.answer ? 'right' : 'wrong'); }
+
+  function drawRoom(p) {
+    const stage = $('.stage'), g = game(), me = p.me; if (!stage) return;
+    const on = !!g && g.phase !== 'end' && g.ids.some(x => x.id === me); stage.hidden = !on; roomEl.hidden = on; tune(g, me);
+    if (!g) return;
+    const all = standing(g), leave = `<div class="pt-row"><button type="button" id="gleave" data-party="leave">${p.role === 'host' ? 'Close the room' : 'Leave the room'}</button></div>`;
+    if (g.phase === 'end') return p.put(`<div class="pt-in"><h1>${esc(winners(all))}</h1>${moneyTable(all)}<div class="pt-row">${p.role === 'host' ? '<button type="button" class="go" id="gover" data-do="over">Play again</button>' : `<p role="status">${esc(p.hostName)} can start another game in this room.</p>`}</div>${leave}</div>`, 'end');
+    if (!on) return p.put(`<div class="pt-in"><h1>A game is on</h1><p>You are in the room, and will play in the next one.</p>${moneyTable(all)}${leave}</div>`, 'watch');
+    const h = myHand(g), at = s => $(s, stage), step = stepOf(g, me), asking = g.phase === 'q', locked = g.locked.includes(me), used = g.used[me] || [], votes = asking && undo(g, 'audience'), gone = goneFor(g), can = asking && h.lock === undefined;
+    const others = g.locked.filter(id => id !== me).length, mine = asking ? (locked ? h.lock ?? null : null) : g.picks[me] ?? null, right = mine === g.answer;
+    put(at('.top'), `<span>${cash(step)}</span><span class="lifes">${['fifty', 'audience'].map(k => { const off = used.includes(k) || !!h[k]; return `<button class="life${off ? ' used' : ''}" id="l${k}" data-do="${k}" aria-label="${LIFE[k][0]}${off ? ', used' : ''}" ${off || !can || k === 'audience' && !others ? 'disabled' : ''}>${LIFE[k][1]}</button>`; }).join('')}</span>`);
+    put(at('.strip'), `<span>Question ${g.n + 1} of 15</span><span>Safe ${cash(safeStep(step))}</span>`);
+    const place = 1 + all.filter(x => x.step > step).length;
+    put(at('.arena'), votes ? `<p class="lead"><b data-g></b> seconds left. What the others have locked in:</p>${bars(votes, '')}`
+      : asking ? `<p class="lead">Question ${g.n + 1}, for ${cash(Math.min(15, step + 1))}</p>${timer}`
+        : `<p class="lead">${right ? 'Correct. You have' : mine === null ? 'No answer. You drop to' : 'Not this time. You drop to'}</p><p class="num big">${cash(step)}</p><p class="lead">${all.length > 1 ? (place === 1 ? 'You are in the lead' : `${esc(all[0].name)} leads with ${cash(all[0].step)}`) : ''}</p>`);
+    put(at('.askbox'), askHtml({ q: g.q, gone, phase: can ? 'question' : 'locked', answer: asking ? null : g.answer, locked: mine, pick: h.sel }, true));
+    const waiting = all.filter(x => !x.out && !x.locked).map(x => x.name), act = at('.act'); act.hidden = false;
+    put(act, !asking ? `<p role="status">${h.lock !== undefined && mine === null ? 'Your answer did not reach the host in time, so it was not counted. ' : ''}It was ${esc(g.q.options[g.answer])}. ${esc(g.note)}</p>`
+      : locked ? `<p role="status">Locked in.${waiting.length ? ` Waiting for ${esc(names(waiting))}.` : ''}</p>`
+        : h.lock !== undefined ? '<p role="status">Sending your answer…</p>'
+          : h.sel !== null ? `<p>Is ${LET[h.sel]} your final answer?</p><button class="btn main" id="glock" data-do="lockin">Final answer</button>` : `<p>Pick an answer or use a lifeline.${others ? ` ${others} locked in.` : ''}</p>`);
+    put(at('.tree'), PRIZES.map((m, i) => `<li class="${Engine.HAVENS.includes(i) || i === 14 ? 'safe ' : ''}${i === step ? 'now' : i < step ? 'done' : ''}"><span>${i + 1}</span><span>${cash(i + 1)}</span></li>`).join(''));
+    shownBefore = 4; tickDigits(g);
+  }
+  function drawScreen(p) {   // the big screen: a hosted show, or a game with friends
+    const el = $('.stage'), at = s => $(s, el), folk = at('.tree'); if (!el) return;
+    if (p.cast) {
+      if (p.cast === view || !Array.isArray(p.cast.ladder)) return; const was = view, v = view = p.cast, off = Date.now() - v.at;
+      if (v.panel?.votes) v.panel.votes = v.panel.votes.map(Number);
+      offset = () => off; folk.classList.remove('folk'); applyLook(v.look === 'light' ? 'light' : 'dark'); Snd.diff(was, v); drawStage(el, v, false); return wakeBtn();
+    }
+    const g = game(); view = null; folk.classList.add('folk'); tune(g);
+    const all = g ? standing(g) : p.players.map(x => ({ name: x.name, away: !x.here })), asking = g?.phase === 'q';
+    put(at('.top'), g ? `<span>${g.phase === 'end' ? 'Final result' : `Question ${g.n + 1} of 15`}</span><span>Room ${esc(p.code)}</span>` : ''); put(at('.strip'), '');
+    put(at('.arena'), !p.ready ? `${coins(3)}<h1>Who Wants to Be a Slightly Richer-aire?</h1><p class="lead">${esc(p.status)}</p>`
+      : !g ? `<p class="lead">Room code</p><p class="num big">${esc(p.code)}</p><p class="lead">Open ${esc(location.host + location.pathname)} on your phone, press Multiplayer and type this code.</p>`
+        : g.phase === 'end' ? `${coins(all[0]?.step || 0)}<h1>${esc(winners(all))}</h1><p class="num big">${cash(all[0]?.step || 0)}</p>`
+          : asking ? `<p class="lead">${esc(g.q.category)}</p>${timer}<p class="lead">${g.locked.length} of ${all.filter(x => !x.out).length} locked in</p>` : `<p class="lead">The answer is</p><h1>${esc(g.q.options[g.answer])}</h1><p class="lead">${esc(g.note)}</p>`);
+    put(at('.askbox'), g && g.phase !== 'end' ? askHtml({ q: g.q, gone: [], phase: g.phase, answer: asking ? null : g.answer, locked: null }, false) : '');
+    folk.setAttribute('aria-label', 'Players');
+    put(folk, all.map(x => `<li><span>${esc(x.name)}</span>${g ? `<span class="num">${cash(x.step)}</span>` : ''}<small>${x.out ? 'Left' : x.away ? 'Away' : asking ? (x.locked ? 'Locked in ✓' : 'Thinking') : !g ? 'Ready' : g.phase === 'r' ? (Number.isInteger(g.picks[x.id]) ? `Said ${LET[g.picks[x.id]] || ''}` : 'No answer') : ''}</small></li>`).join(''));
+    shownBefore = g ? 4 : 0; tickDigits(g);
+  }
+  function tickDigits(g) {
+    const n = Math.ceil(party.left() / 1000);
+    document.querySelectorAll('[data-g]').forEach(e => { const t = party.up ? String(n) : 'Paused'; if (e.textContent !== t) { e.textContent = t; if (n <= 5 && n > 0 && party.up) Snd.play('tick'); } e.classList.toggle('low', n <= 5); e.classList.toggle('few', !party.up); });
+  }
+  function tickRoom() {
+    const g = game(); if (!g || !party.ready) return;
+    if (party.role === 'host') steer();
+    if (party.role !== 'stage' && Date.now() - said > 1000 && (hand.lock !== undefined || hand.fifty || hand.audience)) { said = Date.now(); sayHand(); }
+    tickDigits(g);
+  }
+
   /* Host remote */
   const primary = s => ({
     lobby: ['new', 'Start with a contestant'], ladder: ['next', `Show question ${s.level + 1} on TV`], locked: ['next', 'Reveal the answer'], over: ['new', 'Next contestant'],
@@ -819,16 +970,17 @@ const Sync = (() => {
   function openHost() {
     applyLook(); engine('host', false);
     app.innerHTML = '<div id="b"></div><main class="host" id="m"></main><div class="deck" id="d"></div>';
-    sync = Sync.createSync({ role: 'host', transport: transport(), getState: () => Engine.stageView(eng.state), onPeer: v => { tvOn = v; paintHost(); } });
+    sync = Sync.createSync({ role: 'host', transport: transport(), getState: () => Engine.stageView(eng.state), onPeer: v => { near = v; paintHost(); } });
     let prev = Engine.stageView(eng.state);
-    eng.subscribe(s => { if (s.phase !== 'question') peek = false; sync.push(); const v = Engine.stageView(s); if (!tvOn) Snd.diff(prev, v); prev = v; paintHost(); });
-    paintHost();
+    eng.subscribe(s => { if (s.phase !== 'question') peek = false; sync.push(); sendCast(); const v = Engine.stageView(s); if (!tvOn()) Snd.diff(prev, v); prev = v; paintHost(); });
+    cast.resume(); paintHost();
   }
   function paintHost() {
     if (route !== 'host' || !eng) return;
     const s = eng.state, v = Engine.stageView(s), live = s.phase === 'question' && s.shown === 4, mid = s.q && ['question', 'locked', 'revealed'].includes(s.phase);
     const btn = (id, d, t, extra = '', cls = '') => `<button class="btn ${cls}" id="${id}" data-do="${d}" ${extra}>${t}</button>`;
-    let h = `<div class="link ${tvOn ? 'on' : ''}"><span>${tvOn ? 'TV stage connected' : 'No TV stage yet'}</span>${tvOn ? '' : `<a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a>`}</div>`;
+    let h = `<div class="link ${tvOn() ? 'on' : ''}"><span>${tvOn() ? 'TV stage connected' : 'No TV stage yet'}</span></div>
+      <div class="row">${tvOn() ? '' : `<a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a>`}${cast.code ? `<p>For a TV on another device, open ${esc(location.host + location.pathname)} there, press Multiplayer and type <b id="tvcode">${cast.code}</b> for the big screen.</p>` : btn('tv', 'cast', 'TV on another device')}</div>`;
     if (s.phase === 'lobby') h += `<div class="card"><h2>Ready when you are</h2><p>Open the stage window on your TV, then start with a contestant. The TV shows only what you send it.</p>${btn('set', 'settings', 'Game settings')}</div>`;
     else h += `<div class="stats"><div>Question ${s.level + 1}<span class="num">${v.ladder[s.level]}</span></div><div>Banked<span class="num">${s.phase === 'over' ? v.won : v.banked}</span></div><div>Streak<span class="num">${s.streak}</span></div></div>`;
     if (s.phase === 'ladder') h += `<div class="card"><h2>${esc(s.name)} is in the chair</h2><p>The TV is showing the money tree. A wrong answer now leaves them with ${v.safe}.</p></div>`;
@@ -888,7 +1040,7 @@ const Sync = (() => {
     help() {
       const k = (a, b) => `<dt>${a.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${b}</dd>`;
       show(`<div class="body" id="rules"><h2 id="dlgT" tabindex="-1" autofocus>How to play</h2><p>Answer 15 questions to reach the top prize. Pass question 5 or 10 and that prize is safe, even after a wrong answer. Walk away at any time with what is banked.</p>
-        <dl>${k('Space', 'Next step: show, lock in, reveal')}${k('A B C D', 'Pick an answer (or 1 to 4)')}${k('5 6 7', '50:50, Ask the Audience, Phone a Friend')}${k('W', 'Walk away (press twice)')}${k('T', 'Host: start or pause the timer')}${k('P', 'Host: peek at the answer')}${k('U', 'Host: undo')}${k('F', 'Full screen')}${k('M', 'Sound on or off')}${k('L', 'Light or dark')}${k('?', 'This help')}</dl><p>The host remote and the stage must be open in the same browser on the same device.</p><div class="row"><button class="btn main" data-do="shut">Close</button></div></div>`);
+        <dl>${k('Space', 'Next step: show, lock in, reveal')}${k('A B C D', 'Pick an answer (or 1 to 4)')}${k('5 6 7', '50:50, Ask the Audience, Phone a Friend')}${k('W', 'Walk away (press twice)')}${k('T', 'Host: start or pause the timer')}${k('P', 'Host: peek at the answer')}${k('U', 'Host: undo')}${k('F', 'Full screen')}${k('M', 'Sound on or off')}${k('L', 'Light or dark')}${k('?', 'This help')}</dl><p>With friends, a wrong answer or none drops you to your last safe sum, but you stay in. Each lifeline can be used once, and there is no Phone a Friend. The most money after 15 questions wins.</p><div class="row"><button class="btn main" data-do="shut">Close</button></div></div>`);
     },
   };
   function loadBank(text) {
@@ -911,14 +1063,16 @@ const Sync = (() => {
   const tm = (which, op, s) => () => eng.dispatch('TIMER', { which, op, secs: s });
   const DO = {
     home() { go(''); if (location.hash) location.hash = ''; }, go: e => go(e.dataset.to), look: flipLook, help: () => D.help(), stats: () => D.stats(), share: () => Results.send(soloText(eng.state)).then(r => r === 'copied' && toast('Result copied.')), settings: () => D.settings(), bank: () => D.bank(), shut: () => dlg.close(),
-    sound() { const on = !soundOn(); store.set('sound', on); if (eng) eng.dispatch('SETTINGS', { patch: { sound: on } }); else { app._h = null; if (route === 'home') openHome(); } },
+    sound() { const on = !soundOn(); store.set('sound', on); if (eng) eng.dispatch('SETTINGS', { patch: { sound: on } }); else { Snd.on = on; repaint(); } },
+    cast: () => cast.open().catch(e => toast(e.message)), lockin, over: () => party.show(null, null),
     new() {
       if (route === 'host') return D.name();
       if (route === 'daily' && eng.state.phase === 'over') { anew = ['lobby', 'over', undefined].includes(store.get('solo')?.phase); return go('solo'); }
       if (route === 'solo') eng.dispatch('SETTINGS', { patch: { ladder } });
       eng.dispatch('NEW', { name: 'You' });
     },
-    next: step, all: D1('SHOW_ALL'), pick: D1('SELECT', e => ({ i: +e.dataset.i })), fifty: D1('FIFTY'), audience: D1('AUDIENCE'),
+    next: step, all: D1('SHOW_ALL'), pick: e => route === 'room' ? choose(+e.dataset.i) : eng.dispatch('SELECT', { i: +e.dataset.i }),
+    fifty: () => route === 'room' ? useLife('fifty') : eng.dispatch('FIFTY'), audience: () => route === 'room' ? useLife('audience') : eng.dispatch('AUDIENCE'),
     phone() { if (eng.dispatch('PHONE') && alone()) eng.dispatch('FRIEND'); },
     friend: D1('FRIEND'), closepanel: D1('CLOSE_PANEL'), correct: D1('SHOW_CORRECT'), swap: D1('SWAP'), lobby: D1('LOBBY'), clearscores: D1('CLEAR_SCORES'),
     lvl: D1('LEVEL', e => ({ by: +e.dataset.by })), stk: D1('STREAK', e => ({ by: +e.dataset.by })), restore: D1('RESTORE', e => ({ key: e.dataset.k })),
@@ -930,7 +1084,7 @@ const Sync = (() => {
     copybank() { const t = JSON.stringify(bank, null, 1); const no = () => { $('#bk').value = t; $('#bk').select(); $('#bm').textContent = 'Copying was blocked, so the set is in the box above. Copy it from there.'; }; try { navigator.clipboard.writeText(t).then(() => toast('Question set copied.'), no); } catch { no(); } },
   };
   function repaint() {
-    if (route === 'home') { app._h = null; openHome(); } else if (route === 'host') paintHost(); else if (alone()) eng.dispatch('SETTINGS', { patch: {} });
+    if (route === 'home') { app._h = null; openHome(); } else if (route === 'room') { put($('#b'), bar()); party.draw(); } else if (route === 'host') paintHost(); else if (alone()) eng.dispatch('SETTINGS', { patch: {} });
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b); });
   // Beside the help or the stats. The other dialogs hold typing, which a stray click must not lose.
@@ -953,9 +1107,13 @@ const Sync = (() => {
     const k = e.key.toLowerCase();
     if (k === 'f') return fullscreen();
     if (k === 'l') return DO.look();
-    if (k === '?' && route !== 'stage') return DO.help();
-    if (route === 'stage') { if (k === ' ' || k === 'enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!stageAwake) DO.wake(); } } return; }
+    if (k === '?' && !onTv()) return DO.help();
+    if (onTv()) { if (k === ' ' || k === 'enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!stageAwake) DO.wake(); } } return; }
     if (k === 'm') return DO.sound();
+    if (route === 'room') {
+      const b = { ' ': 'glock', enter: 'glock', 5: 'lfifty', 6: 'laudience' }[k] || 'o' + ('abcd'.includes(k) ? 'abcd'.indexOf(k) : '1234'.indexOf(k)), at = document.getElementById(b);
+      if (at && !e.target.closest('button,a')) { e.preventDefault(); at.click(); } return;
+    }
     if (!eng) return;
     if ((k === ' ' || k === 'enter') && !e.target.closest('button,a,summary')) { e.preventDefault(); return step(); }
     const i = 'abcd'.indexOf(k) >= 0 ? 'abcd'.indexOf(k) : '1234'.indexOf(k);
@@ -971,12 +1129,13 @@ const Sync = (() => {
 
   /* ---- timers: repaint the digits, tick, expire ---- */
   setInterval(() => {
-    const s = route === 'stage' ? view : eng && eng.state; if (!s) return;
+    if (route === 'room' || route === 'screen') tickRoom();
+    const s = onTv() ? view : eng && eng.state; if (!s) return;
     for (const w of ['clock', 'call']) {
       const t = s[w]; if (!t) { lastTick[w] = null; continue; }
       const n = secs(t);
       document.querySelectorAll(`[data-t=${w}]`).forEach(e => { e.textContent = n; e.classList.toggle('low', n <= 5); });
-      const speak = route !== 'host' || !tvOn;
+      const speak = route !== 'host' || !tvOn();
       if (t.endsAt && n !== lastTick[w]) { if (speak && n <= 5 && n > 0) Snd.play('tick'); }
       if (n === 0 && lastTick[w] > 0 && speak) Snd.play('up');
       lastTick[w] = n;
@@ -986,7 +1145,7 @@ const Sync = (() => {
 
   addEventListener('hashchange', open);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && route === 'home') Menu($('#menu'), MENU).draw(); });
-  siteTheme.subscribe(() => { if (route !== 'stage') { applyLook(); repaint(); } });
+  siteTheme.subscribe(() => { if (!onTv()) { applyLook(); repaint(); } });
   open();
 }
 </script>

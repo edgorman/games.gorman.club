@@ -17,6 +17,7 @@
    game.show()             go to where location.hash says, as the page does by itself on a hashchange
 
    p.role                  'host', 'player' or 'stage'. p.me is this player's id
+   p.up                    is the game's host connected, and this device too? A shared clock means little while not
    p.players               [{ id, name, data, here, host }], the host first. data came from another device: check it
    p.game                  what the host last showed, or null. On other devices, check it too
    p.show(game, ms)        host: a new game, a change to it, or null to go back to waiting. ms sets the shared clock, null
@@ -52,7 +53,7 @@ window.Party = (() => {
     const p = {
       role: '', me: '',
       get code() { return code; }, get name() { return store.get(NAME) || (p.role === 'host' ? 'Host' : 'Player'); },
-      get game() { return state?.game ?? null; }, get cast() { return state?.show ?? null; }, get ready() { return !!p.me; }, get status() { return late ? Room.WHY.offline : 'Connecting…'; },
+      get game() { return state?.game ?? null; }, get cast() { return state?.show ?? null; }, get ready() { return !!p.me; }, get up() { return online && here.host; }, get status() { return late ? Room.WHY.offline : 'Connecting…'; },
       get hostName() { return clean(state?.host?.name) || 'the host'; },
       get players() {
         const host = state?.host ? [{ id: 'host', name: p.hostName, data: state.host.data ?? null, here: here.host, host: true }] : [];
