@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>UK Mastermind Quiz</title>
+<title>UK Mastermind Quiz · Gorman Club Games</title>
 <meta name="description" content="A specialist subject, then general knowledge.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
@@ -1175,6 +1175,7 @@ addEventListener('change', e => {
   if (t.dataset.cfg || t.id === 'showQ') store.set('cfg', host.s.cfg);
 });
 addEventListener('keydown', e => {
+  if (e.key === '?' && $('help').open) { e.preventDefault(); return $('help').close(); }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();

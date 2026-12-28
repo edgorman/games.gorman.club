@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Who Wants to Be a Slightly Richer-aire?</title>
+<title>Who Wants to Be a Slightly Richer-aire? · Gorman Club Games</title>
 <meta name="description" content="Climb the quiz ladder, with a host and a TV view.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
@@ -958,6 +958,7 @@ const Results = (() => {
   dlg.addEventListener('input', e => { if (e.target.id === 'nm' || e.target.id === 'bk') draft.set(e.target.id, e.target.value); });
   dlg.addEventListener('change', e => { if (e.target.id === 'bf' && e.target.files[0]) e.target.files[0].text().then(loadBank); });
   addEventListener('keydown', e => {
+    if (e.key === '?' && dlg.open && $('#dlgT').textContent === 'Rules and shortcuts') { e.preventDefault(); return dlg.close(); }
     if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase();
     if (k === 'f') return fullscreen();

@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Block and Roll</title>
+<title>Block and Roll · Gorman Club Games</title>
 <meta name="description" content="Stack the falling blocks, clear the lines, keep up.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
@@ -888,6 +888,7 @@ siteTheme.subscribe(chrome);
 const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'soft', ArrowUp: 'cw', a: 'left', d: 'right', s: 'soft', w: 'cw', x: 'cw', z: 'ccw', ' ': 'drop', c: 'hold', Shift: 'hold' };
 const byCode = new Map();                       // what each held key began, in case Shift changes its letter
 addEventListener('keydown', e => {
+  if (e.key === '?' && $('dlg').open) { e.preventDefault(); return $('dlg').close(); }
   if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || document.querySelector('dialog[open]')) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if ((key === ' ' || key === 'Enter') && e.target.closest?.('button,a')) return;
