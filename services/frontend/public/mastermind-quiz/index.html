@@ -6,6 +6,8 @@
 <meta name="description" content="A specialist subject, then general knowledge.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js"></script>
 <script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -81,18 +83,11 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 
 /* start screen */
 #home{min-height:100%;display:grid;grid-template-rows:auto 1fr}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.intro{padding:clamp(24px,4vw,56px) clamp(16px,4vw,56px);display:grid;gap:var(--s-5);align-content:center}
-.intro h1{font-size:clamp(34px,4.6vw,52px);letter-spacing:-.02em}
-.intro>p{max-width:46ch;font-size:17px}
 .field{background:var(--field);color:#fff}
-.poster{position:relative;overflow:hidden;min-height:300px;background:linear-gradient(var(--field-deep),var(--field) 78%,var(--field-deep) 78%)}
-.poster .chair{position:absolute;inset:0}
-.picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.picks button{justify-content:flex-start;text-align:left;min-height:48px;line-height:1.2}
-.picks button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.host-it{border-top:1px solid var(--line);padding-top:var(--s-5)}
-.fine{font-size:14px;color:var(--muted)}
+.gm-art{background:linear-gradient(var(--field-deep),var(--field) 78%,var(--field-deep) 78%)}
+.gm-art .chair{position:absolute;inset:0}
+.gm-picks{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.gm .fine{font-size:14px;color:var(--muted)}
 
 /* solo */
 #solo{min-height:100%;display:grid;grid-template-rows:auto 1fr}
@@ -173,8 +168,7 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 dialog h2{font-size:26px}dialog h3{font-size:18px}
 .keysheet{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
 #toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;max-width:calc(100vw - 32px)}
-@media(min-width:1100px){.picks{grid-template-columns:1fr 1fr 1fr}}
-@media(max-width:800px){.cols,.split{grid-template-columns:minmax(0,1fr)}.poster{order:-1;min-height:min(44vh,340px)}}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}.gm-art{min-height:min(36vh,300px)}}
 @media(max-width:480px){.person{grid-template-columns:minmax(0,1fr) auto}.person select{grid-column:1/-1;order:3}header.bar button{padding:0 8px}.sm-hide{display:none!important}.judge button kbd{display:none}.q{font-size:21px}}
 #statBody{display:grid;gap:var(--s-4)}#statBody p{margin:0}dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}.bars{--lab:84px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -184,23 +178,11 @@ dialog h2:focus{outline:0}
 </style>
 </head>
 <body>
+<template id="menu-art"></template>
 <div id="home" hidden>
   <header class="bar"><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>UK Mastermind Quiz</b><span class="sp"></span>
     <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
-  <main class="split">
-    <section class="intro">
-      <h1>Take the black chair</h1>
-      <p>Two minutes on your specialist subject, then two and a half on general knowledge. Pass if you must, but the clock keeps running.</p>
-      <div class="stack"><h2>Choose your specialist subject</h2><div id="picks" class="picks" role="group" aria-label="Specialist subject"></div>
-        <div class="row"><button class="go" data-do="soloNew">Play solo</button><button data-do="soloResume" id="resume" hidden>Resume last game</button></div>
-        <p id="best" class="fine"></p></div>
-      <div class="host-it stack"><h2>Host a quiz night</h2>
-        <p>Up to six contestants. The questions go on the TV and the answers stay on your remote.</p>
-        <div class="row"><button class="go" data-do="nav" data-v="host">Start hosting</button><button data-do="open" data-v="bank">Question sets</button></div></div>
-      <p class="fine">A fan-made game. Not connected with the BBC or the makers of the TV programme.</p>
-    </section>
-    <section class="poster" id="poster" aria-hidden="true"></section>
-  </main>
+  <main id="menu"></main>
 </div>
 
 <div id="solo" hidden>
@@ -890,12 +872,13 @@ const chair = k => `<svg class="chair" viewBox="0 0 600 700" preserveAspectRatio
 <path d="M148 352v128h40M452 352v128h-40" fill="none" stroke="url(#cMetal${k})" stroke-width="12" stroke-linejoin="round"/><path d="M148 354v124M452 354v124" stroke="#e8dacd" stroke-width="9"/>
 <rect x="120" y="328" width="66" height="34" rx="16" fill="url(#cSeat${k})"/><rect x="414" y="328" width="66" height="34" rx="16" fill="url(#cSeat${k})"/>
 <rect x="164" y="412" width="272" height="68" rx="27" fill="url(#cSeat${k})"/><path d="M188 420h224" stroke="#a08f85" stroke-width="3" stroke-linecap="round" opacity=".7"/><rect x="180" y="474" width="240" height="30" rx="12" fill="#0c0908"/></svg>`;
-$('poster').innerHTML = chair('Home');
+$('menu-art').innerHTML = chair('Home');
 
 /* ---- questions ---- */
 const builtIn = JSON.parse($('content-bank').textContent);
 let bank = store.get('bank', null); if (!bank || Quiz.validateBank(bank).length) bank = builtIn;
-let E = Quiz.createEngine(bank), used = store.get('used', {});
+let rnd = Math.random; // swapped for repeatable numbers while the daily deals its questions
+let E = Quiz.createEngine(bank, () => rnd()), used = store.get('used', {});
 let pick = store.get('pick', ''); if (!bank.specialist.some(s => s.id === pick)) pick = bank.specialist[0].id;
 let route = '', wire = null, rival = false, lastSeen = 0, tvSound = false, armed = false;
 const me = Math.random().toString(36).slice(2);
@@ -909,10 +892,11 @@ function controller(key, onChange) {
       if (s?.clock?.ends) s.clock = { left: Math.max(0, s.clock.ends - (store.get(key + '_at', 0) || Date.now())), ends: null };
       c.s = s; c.hist = []; return s;
     },
-    save() { store.set(key, c.s); store.set(key + '_at', Date.now()); if (c.s) { used = c.s.used; store.set('used', used); } },
+    save() { store.set(key, c.s); store.set(key + '_at', Date.now()); if (c.s && key !== 'daily') { used = c.s.used; store.set('used', used); } },
     set(s) { c.s = s; c.hist = []; c.save(); onChange(); },
     do(a) {
-      const before = c.s, next = E.reduce(before, a, Date.now()); if (next === before) return;
+      if (key === 'daily') rnd = Menu.random(`quiz ${c.s.day} ${c.s.turn?.round}`);
+      const before = c.s, next = E.reduce(before, a, Date.now()); rnd = Math.random; if (next === before) return;
       if (!['toggle', 'expire', 'rename', 'config', 'add', 'remove', 'subject'].includes(a.type)) c.hist = [...c.hist.slice(-39), before];
       c.s = next; c.save(); if (next.fx.n !== before.fx.n) play(next.fx.name); onChange(a);
     },
@@ -927,38 +911,58 @@ function controller(key, onChange) {
   };
   return c;
 }
-const solo = controller('solo', a => drawSolo(a)), host = controller('host', a => { if (a?.type !== 'rename') { armed = false; drawHost(); } sendView(); });
-const active = () => route === 'solo' ? solo : route === 'host' ? host : null;
+const solo = controller('solo', a => drawSolo(a)), daily = controller('daily', a => drawSolo(a)), host = controller('host', a => { if (a?.type !== 'rename') { armed = false; drawHost(); } sendView(); });
+let one = solo; // the game for one that is on screen: solo or daily
+const alone = () => route === 'solo' || route === 'daily';
+const active = () => alone() ? one : route === 'host' ? host : null;
 const play = name => { if (route === 'host' && tvOn() && tvSound) return; sound.play(name); }; // the TV plays it instead
 
 /* ---- start screen ---- */
-function drawHome() {
-  draw($('picks'), bank.specialist.map(s => `<button id="pick-${esc(s.id)}" data-do="pick" data-v="${esc(s.id)}" aria-pressed="${s.id === pick}">${esc(s.title)}</button>`).join(''));
-  const saved = store.get('solo', null); $('resume').hidden = !saved || saved.phase === 'final';
-  const b = store.get('best', null); $('best').textContent = b ? `Your best so far: ${b.total}, with ${plural(b.passes, 'pass')}. Subject: ${b.subject}.` : `${bank.specialist.length} subjects and ${bank.general.questions.length} general knowledge questions.`;
+const menu = Menu($('menu'), {
+  view() {
+    const old = store.get('solo', null), day = todaysGame(), b = store.get('best', null), done = day?.phase === 'final' && E.publicView(day, Date.now()).table[0];
+    return {
+      title: 'Take the black chair', text: 'Two minutes on your specialist subject, then two and a half on general knowledge. Pass if you must, but the clock keeps running.',
+      sets: [{ name: 'pick', title: 'Your solo specialist subject', value: pick, choices: bank.specialist.map(s => [s.id, s.title]) }],
+      daily: done ? `You scored ${done.total} today, with ${plural(done.passes, 'pass')}.` : `Today's subject is ${subjectToday().title}. The same questions for everyone, one go each.`,
+      solo: b ? `Your best so far: ${b.total}, on ${b.subject}.` : 'Your subject, and new questions each time.', resume: !!old && old.phase !== 'final',
+      more: `<div class="gm-more"><h2>Host a quiz night</h2><p>Up to six contestants. The questions go on the TV and the answers stay on your remote.</p>
+        <div class="row"><button data-do="nav" data-v="host">Start hosting</button><button data-do="open" data-v="bank">Question sets</button></div></div>
+        <p class="fine">A fan-made game. Not connected with the BBC or the makers of the TV programme.</p>`
+    };
+  },
+  choose(_, id) { pick = id; store.set('pick', id); },
+  play(kind, fresh) { if (fresh) newSolo(); else go(kind); }
+});
+const subjectToday = () => bank.specialist[Math.floor(Menu.random('quiz ' + Menu.today())() * bank.specialist.length)];
+const todaysGame = () => { const s = store.get('daily', null); return s?.day === Menu.today() ? s : null; };
+function openDaily() { // no history of asked questions goes in, so everyone is dealt the same ones
+  one = daily; if (todaysGame() && daily.load()) return drawSolo();
+  const s = E.create({ names: ['You'] }); s.players[0].subject = subjectToday().id; s.day = Menu.today();
+  daily.set(E.reduce(s, { type: 'begin' }, Date.now())); play('intro');
 }
 
 /* ---- solo ---- */
 const BANDS = [[0, 4], [5, 9], [10, 14], [15, 19], [20, 99]], band = n => BANDS.findIndex(b => n <= b[1]);
 const getStats = () => ({ played: 0, points: 0, passes: 0, dist: [0, 0, 0, 0, 0], ...store.get('stats', {}) });
 function countSolo(t) { // once for each finished game, however often the result is drawn
-  if (solo.s.counted) return; solo.s.counted = true; solo.save();
+  if (one.s.counted) return; one.s.counted = true; one.save();
   const s = getStats(); s.played++; s.points += t.total; s.passes += t.passes; s.dist[band(t.total)]++; store.set('stats', s);
 }
 function drawStats() {
-  const s = getStats(), b = store.get('best', null), last = solo.s?.counted ? E.publicView(solo.s, Date.now()).table[0].total : null, avg = n => s.played ? (n / s.played).toFixed(1) : '0';
+  const s = getStats(), b = store.get('best', null), last = one.s?.counted ? E.publicView(one.s, Date.now()).table[0].total : null, avg = n => s.played ? (n / s.played).toFixed(1) : '0';
   $('statBody').innerHTML = Results.nums([[s.played, 'played'], [avg(s.points), 'average'], [b ? b.total : 0, 'best'], [avg(s.passes), 'passes a game']])
     + Results.bars(BANDS.map(([a, z], i) => [i === 4 ? '20 or more' : `${a} to ${z}`, s.dist[i]]), last === null ? -1 : band(last), 'Games by points scored')
     + `<p>${b ? `Best game: ${plural(b.total, 'point')} on ${esc(b.subject)}, with ${plural(b.passes, 'pass')}.` : 'Finish a solo game to see your scores.'}</p>`;
 }
 function soloText() { // one square per question, and no answers
-  const t = E.publicView(solo.s, Date.now()).table[0], p = solo.s.players[0], SQ = { right: '🟩', wrong: '🟥', pass: '⬜' };
+  const t = E.publicView(one.s, Date.now()).table[0], p = one.s.players[0], SQ = { right: '🟩', wrong: '🟥', pass: '⬜' };
   const strip = r => [...(p[r]?.log || [])].reduce((out, l, i) => { if (i % 10 === 0) out.push(''); out[out.length - 1] += SQ[l.r]; return out; }, []);
-  return Results.text([`UK Mastermind Quiz: ${plural(t.total, 'point')}, ${plural(t.passes, 'pass')}`, '', `${t.subject}: ${t.sp}`, ...strip('sp'), `General knowledge: ${t.gk}`, ...strip('gk')], SHARE_URL);
+  return Results.text([`UK Mastermind Quiz${one.s.day ? ' daily ' + one.s.day : ''}: ${plural(t.total, 'point')}, ${plural(t.passes, 'pass')}`, '', `${t.subject}: ${t.sp}`, ...strip('sp'), `General knowledge: ${t.gk}`, ...strip('gk')], SHARE_URL);
 }
 const soloLine = v => !v.last ? 'Type your answer. Enter on an empty box passes.' : v.last.r === 'right' ? 'Correct: ' + v.last.a : v.last.r === 'pass' ? 'Passed. You will see the answer after the round.' : 'No. The answer was ' + v.last.a;
 function drawSolo(a) {
-  const s = solo.s; if (!s) return go('');
+  const s = one.s; if (!s) return go('');
   const now = Date.now(), v = E.publicView(s, now), p = s.players[0], paused = v.phase === 'playing' && !v.running && !v.over;
   let html = '';
   if (v.phase === 'ready') html = `<p>${v.round === 'sp' ? 'Your specialist subject' : 'Round two'}</p><h1>${esc(v.subject)}</h1><p>${mins(s.cfg[v.round])} on the clock.${v.before != null ? ` You have ${plural(v.before, 'point')} so far.` : ' A pass costs nothing but time.'}</p><div><button class="go" id="soloGo" data-do="act" data-v='{"type":"start"}'>Start the clock</button></div>`;
@@ -969,7 +973,7 @@ function drawSolo(a) {
   if (v.phase === 'roundEnd' || v.phase === 'final') {
     const fin = v.phase === 'final', t = v.table[0], log = fin ? [] : p[v.round].log;
     if (fin) countSolo(t);
-    html = fin ? `<h1>You scored ${t.total}</h1><div class="figs"><div><b class="num">${t.sp}</b>${esc(t.subject)}</div><div><b class="num">${t.gk}</b>General knowledge</div><div><b class="num">${t.passes}</b>${t.passes === 1 ? 'Pass' : 'Passes'}</div></div><div class="row"><button class="go" data-do="soloNew">Play again</button><button data-do="nav" data-v="">Choose another subject</button><button data-do="share">${Results.label()}</button></div>`
+    html = fin ? `<h1>You scored ${t.total}</h1><div class="figs"><div><b class="num">${t.sp}</b>${esc(t.subject)}</div><div><b class="num">${t.gk}</b>General knowledge</div><div><b class="num">${t.passes}</b>${t.passes === 1 ? 'Pass' : 'Passes'}</div></div><div class="row"><button class="go" data-do="soloNew">${s.day ? 'Play solo' : 'Play again'}</button><button data-do="nav" data-v="">${s.day ? 'Back to the menu' : 'Choose another subject'}</button><button data-do="share">${Results.label()}</button></div>`
       : `<h1>${esc(v.subject)}: ${plural(v.score, 'point')}</h1><div class="row"><button class="go" id="soloGo" data-do="act" data-v='{"type":"next"}'>${v.round === 'sp' ? 'On to general knowledge' : 'See your result'}</button></div>` +
       (log.length ? `<ul class="log">${log.map((l, i) => { const q = E.question(l.k); return `<li><span>${esc(q.q)}<b>${esc(q.a)}</b>${l.typed ? `You said: ${esc(l.typed)}` : ''}</span><span class="btns">${{ right: 'Correct', wrong: 'Wrong', pass: 'Pass' }[l.r]}${l.r === 'pass' ? '' : act({ type: 'overrule', i }, l.r === 'right' ? 'Take off' : 'Count it')}</span></li>`; }).join('')}</ul>` : '<p>No questions answered this time.</p>');
     if (fin) { const b = store.get('best', null); if (!b || t.total > b.total || t.total === b.total && t.passes < b.passes) store.set('best', { total: t.total, passes: t.passes, subject: t.subject }); }
@@ -980,13 +984,13 @@ function drawSolo(a) {
   if (changed) { const f = $('soloText'); if (f) { if (a?.type === 'expire' && kept) f.value = kept; f.focus(); } else if (a?.type !== 'overrule') { scrollTo(0, 0); $('soloGo')?.focus({ preventScroll: true }); } }
   tickSolo();
 }
-function tickSolo() { const n = $('soloNum'); if (!n) return; const l = E.left(solo.s, Date.now()); n.textContent = mmss(l); $('soloBar').style.width = l / solo.s.cfg[solo.s.turn.round] / 10 + '%'; }
+function tickSolo() { const n = $('soloNum'); if (!n) return; const l = E.left(one.s, Date.now()); n.textContent = mmss(l); $('soloBar').style.width = l / one.s.cfg[one.s.turn.round] / 10 + '%'; }
 function soloAnswer(pass) {
-  if (route !== 'solo' || solo.s?.phase !== 'playing' || !$('soloText')) return;
+  if (!alone() || one.s?.phase !== 'playing' || !$('soloText')) return;
   const typed = $('soloText').value.trim();
-  solo.do(pass || !typed ? { type: 'judge', result: 'pass' } : { type: 'judge', result: Quiz.isCorrect(typed, E.question(E.current(solo.s))) ? 'right' : 'wrong', typed });
+  one.do(pass || !typed ? { type: 'judge', result: 'pass' } : { type: 'judge', result: Quiz.isCorrect(typed, E.question(E.current(one.s))) ? 'right' : 'wrong', typed });
 }
-const newSolo = () => { sound.wake(); const s = E.create({ names: ['You'], used }); s.players[0].subject = pick; solo.set(E.reduce(s, { type: 'begin' }, Date.now())); play('intro'); go('solo'); };
+const newSolo = () => { sound.wake(); one = solo; const s = E.create({ names: ['You'], used }); s.players[0].subject = pick; solo.set(E.reduce(s, { type: 'begin' }, Date.now())); play('intro'); go('solo'); };
 
 /* ---- host remote ---- */
 const tvOn = () => Date.now() - lastSeen < 5000;
@@ -1069,24 +1073,26 @@ const claim = () => { rival = false; $('rival').hidden = true; if (!host.load())
 /* ---- routes ---- */
 const go = r => { if (location.hash.slice(1) === r) show(); else location.hash = r; };
 function show() {
-  const to = location.hash.slice(1), next = ['solo', 'host', 'stage'].includes(to) ? to : '';
+  const to = location.hash.slice(1), next = ['daily', 'solo', 'host', 'stage'].includes(to) ? to : '';
   if (route === 'stage' && next !== 'stage') here('bye');
-  if (route === 'solo' && next !== 'solo' && solo.s?.clock?.ends) solo.do({ type: 'toggle' });
+  if (alone() && next !== route && one.s?.clock?.ends) one.do({ type: 'toggle' });
   if (route === 'host' && next !== 'host' && !rival && host.s?.clock?.ends) host.do({ type: 'toggle' });
-  route = next;
-  for (const id of ['home', 'solo', 'host', 'stage']) $(id).hidden = id !== (route || 'home');
+  const was = route; route = next;
+  for (const id of ['home', 'solo', 'host', 'stage']) $(id).hidden = id !== (alone() ? 'solo' : route || 'home');
   $('stageBtn').hidden = route !== 'stage';
   if ((route === 'host' || route === 'stage') && !wire) { wire = createTransport(); wire.onMessage(onWire); }
-  if (route === '') drawHome();
-  if (route === 'solo') { if (!solo.s) solo.load(); drawSolo(); }
+  if (route === '') { menu.draw(); if (was) { scrollTo(0, 0); $('menu').querySelector('h1').focus({ preventScroll: true }); } }
+  if (route === 'daily') openDaily();
+  if (route === 'solo') { one = solo; if (!solo.s) solo.load(); drawSolo(); }
   if (route === 'host') claim();
   if (route === 'stage') { drawStage(); here('hello'); }
 }
 addEventListener('hashchange', show);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !route) menu.draw(); });
 addEventListener('pagehide', () => { if (route === 'stage') here('bye'); active()?.s && !rival && active().save(); });
 
 setInterval(() => {
-  if (route === 'solo') tickSolo(); if (route === 'host') tickHost(); if (route === 'stage') tickStage();
+  if (alone()) tickSolo(); if (route === 'host') tickHost(); if (route === 'stage') tickStage();
   const c = active(); if (c?.s?.phase === 'playing' && c.s.clock.ends && !(route === 'host' && rival) && !E.left(c.s, Date.now())) c.do({ type: 'expire' });
 }, 100);
 setInterval(() => { if (route === 'host' && !rival) wire.send({ t: 'ping' }); const c = active(); if (c?.s?.clock?.ends && !(route === 'host' && rival)) store.set((route) + '_at', Date.now()); }, 1500);
@@ -1104,8 +1110,8 @@ siteTheme.subscribe(chrome);
 /* ---- question sets ---- */
 function useBank(b, custom) {
   bank = b; E = Quiz.createEngine(b); custom ? store.set('bank', b) : store.del('bank');
-  used = {}; for (const k of ['used', 'solo', 'host']) store.del(k);
-  solo.s = null; host.s = null; solo.hist = []; host.hist = []; pick = b.specialist[0].id; $('bank').close(); toast('Questions loaded'); show();
+  used = {}; for (const k of ['used', 'solo', 'daily', 'host']) store.del(k);
+  for (const c of [solo, daily, host]) { c.s = null; c.hist = []; } pick = b.specialist[0].id; $('bank').close(); toast('Questions loaded'); show();
 }
 const bankInfo = () => { $('bankInfo').textContent = `Now using: ${bank.name || 'your questions'}, with ${bank.specialist.length} specialist subjects and ${bank.general.questions.length} general knowledge questions.`; $('bankMsg').textContent = ''; };
 $('bankFile').onchange = async e => { const f = e.target.files[0]; if (f) $('bankText').value = await f.text(); e.target.value = ''; };
@@ -1114,12 +1120,12 @@ $('bankFile').onchange = async e => { const f = e.target.files[0]; if (f) $('ban
 const DO = {
   share: () => Results.send(soloText()).then(r => r === 'copied' && toast('Result copied')),
   nav: go, act: v => { if (!(route === 'host' && rival)) active()?.do(JSON.parse(v)); }, undo: () => !rival && host.undo(), claim,
-  pick: v => { pick = v; store.set('pick', v); drawHome(); }, soloNew: newSolo, soloResume: () => go('solo'), soloPass: () => soloAnswer(true),
+  soloNew: newSolo, soloPass: () => soloAnswer(true),
   again: () => host.set(freshHost(host.s.players.map(p => p.name))),
   abandon: () => { if (armed) return host.set(freshHost(host.s.players.map(p => p.name))); armed = true; drawHost(); setTimeout(() => { armed = false; drawHost(); }, 4000); },
   sound: () => { sound.on = !sound.on; store.set('sound', sound.on); chrome(); sound.play('right'); if (route === 'stage') here('here'); },
   look: () => siteTheme.toggle(),
-  open: v => { if (route === 'solo' && solo.s?.clock?.ends) solo.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); if (v === 'stats') drawStats(); $(v).showModal(); }, close: () => document.querySelector('dialog[open]')?.close(),
+  open: v => { if (alone() && one.s?.clock?.ends) one.do({ type: 'toggle' }); if (v === 'bank') bankInfo(); if (v === 'stats') drawStats(); $(v).showModal(); }, close: () => document.querySelector('dialog[open]')?.close(),
   full: () => { $('stageBtn').hidden = true; setTimeout(() => here('here'), 200); document.documentElement.requestFullscreen?.().catch(() => {}); },
   bankLoad: () => { let b; try { b = JSON.parse($('bankText').value); } catch { return $('bankMsg').textContent = 'That is not valid JSON. Check for a missing comma or quote.'; } const e = Quiz.validateBank(b); if (e.length) return $('bankMsg').textContent = e.slice(0, 3).join(' '); useBank(b, true); },
   bankReset: () => useBank(builtIn, false),
@@ -1141,7 +1147,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();
-  if (route === 'solo' && k === 'escape') return solo.do({ type: 'toggle' });
+  if (alone() && k === 'escape') return one.do({ type: 'toggle' });
   if (/^(input|textarea|select)$/i.test(e.target.tagName) && e.target.type !== 'checkbox') return;
   if (k === 'm') return DO.sound(); if (k === 'l') return DO.look(); if (k === '?') { e.preventDefault(); return DO.open('help'); }
   if (route === 'stage' && k === 'f') return DO.full();

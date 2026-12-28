@@ -1,0 +1,31 @@
+/* The look of what menu.js draws, in the game's own colours. Written to win over each game's own button and svg styles. */
+html.at-menu main{display:none!important}
+.gm{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);text-align:left}
+.gm *{box-sizing:border-box;min-width:0}
+.gm h1,.gm h2,.gm p{margin:0}
+.gm h1,.gm h2{font-family:var(--font-display);font-weight:800;line-height:1.08;text-wrap:balance}
+.gm h1{font-size:clamp(34px,4.6vw,52px);letter-spacing:-.02em;outline:0}
+.gm h2{font-size:22px}
+.gm-in{padding:clamp(24px,4vw,56px) clamp(16px,4vw,56px);display:grid;gap:var(--s-5);align-content:center}
+.gm-in>p{max-width:46ch;font-size:17px}
+.gm-set{display:grid;gap:var(--s-3)}
+.gm-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.gm .gm-in button,.gm .gm-in .btn{min-height:48px;height:auto;width:auto;padding:4px var(--s-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:700 16px/1.2 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+.gm .gm-in button:hover,.gm .gm-in .btn:hover{background:var(--surface-2);filter:none}
+.gm .gm-picks button{padding-inline:8px}
+.gm-picks:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+.gm .gm-in button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gm-modes{display:grid;gap:var(--s-3)}
+.gm-mode{display:grid;grid-template-columns:136px minmax(0,1fr);gap:var(--s-4);align-items:center}
+.gm-mode p{font-size:15px;line-height:1.4;color:var(--muted)}
+.gm .gm-mode>button{min-height:56px;font-size:17px}
+.gm .gm-mode>[data-menu-mode=daily],.gm .gm-in .go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.gm .gm-mode>[data-menu-mode=daily]:hover,.gm .gm-in .go:hover{background:color-mix(in srgb,var(--accent) 82%,#fff)}
+.gm .gm-in button:disabled{opacity:.45;cursor:not-allowed;border-style:dashed;background:none}
+.gm [data-menu-mode=resume]{margin-top:var(--s-2)}
+.gm-more{display:grid;gap:var(--s-3);border-top:1px solid var(--line);padding-top:var(--s-5)}
+.gm .gm-in :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.gm-art{position:relative;display:grid;place-items:center;min-height:300px;overflow:hidden;background:var(--field)}
+.gm-art>svg:not([class]){display:block;width:min(56%,46vh);height:auto;overflow:visible;fill:#000;stroke:none}
+@media(max-width:800px){.gm{grid-template-columns:minmax(0,1fr);align-content:start}.gm-in{padding-block:var(--s-5)}.gm-art{order:-1;min-height:min(24vh,200px)}.gm-art>svg:not([class]){width:auto;height:min(18vh,150px)}}
+@media(max-width:480px){.gm-mode{grid-template-columns:124px minmax(0,1fr);gap:var(--s-3)}.gm .gm-mode>button{padding-inline:var(--s-2)}}

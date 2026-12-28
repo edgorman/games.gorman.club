@@ -6,6 +6,8 @@
 <meta name="description" content="Nine new 3D holes every day: read the wind, swing, putt.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -176,6 +178,7 @@ tr.sc td{height:38px;color:var(--ink)}
 @media(max-height:520px){.busy #bar{opacity:0}#banner:not([hidden]){display:grid;grid-template-columns:210px 1fr;width:min(560px,calc(100% - 28px))}#banner h2{font-size:32px}#banner .face{width:92px}.words{gap:5px;padding:8px 14px}#banner .chips{gap:4px}#banner .chips li{padding:2px 9px;font-size:13px}#banner{max-height:calc(100% - 8px)}#cHero{grid-template-columns:auto auto;column-gap:22px;align-items:center}#cHero #cTitle{grid-column:1/-1}#card.over .face{grid-row:2/5;width:84px}#card.over #cScore{font-size:56px}#banner .go,#banner #bReplay{min-height:44px}header{height:46px}#hud{grid-template-columns:max-content auto;gap:10px;align-items:center}#hud .num{font-size:18px}}
 @media(prefers-reduced-motion:reduce){#banner,.burst,.face,.cell,#card.over tr.sc .cell{animation:none!important}}
 </style></head><body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="50" rx="29" ry="11" fill="var(--accent)"></ellipse><ellipse cx="37" cy="48" rx="8" ry="3" fill="var(--on-accent)"></ellipse><path d="M37 48V5" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"></path><path d="M37 5 12 14l25 10z" fill="#e0322b" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"></path><circle cx="17" cy="48" r="6" fill="#fff" stroke="var(--on-accent)" stroke-width="1.500"></circle></svg></template>
 <header><a class="btn" href="/" aria-label="All games" title="All games"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Daily Golf</h1><span class="sp"></span>
   <button id="bSound"></button><button id="bLook"></button><button id="bHelp" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.200 9.200a2.900 2.900 0 1 1 4 2.700c-.8.4-1.200 1-1.200 2M12 17.200v.1"/></svg></button></header>
 <main id="stage" tabindex="0" role="application" aria-label="Golf hole. Left and right arrows aim, up and down set the power, Q and E change club, S changes the shot, Space swings.">
@@ -673,13 +676,13 @@ let clock = 0, modeT = 0, acc = 0, freeze = 0, quick = false, kick = 0, turn = 0
 const log = () => pref.get('log', {}), limit = () => hole.par + OVER_MAX;
 
 function round(day, practice, title) { return { day, practice, title, pars: Golf.parsFor(day), at: 0, scores: [], strokes: 0, t: 0, cart: cartOn, ts: [], cs: [], hs: fresh(), tot: fresh() }; } // hs and tot: figures for this hole and for the round
-function startDaily() {
+function startDaily() { Menu.at('daily');
   const day = dayNow(), s = pref.get('round', null), mine = s && s.day === day && Array.isArray(s.scores) ? s : null; G = round(day, false, 'Course ' + day);
   if (mine) { G.scores = mine.scores; G.tot = mine.tot || null; G.ts = mine.ts || []; G.cs = mine.cs || []; G.at = mine.scores.length; } const over = G.scores.length === 18 || (G.scores.length === 9 && !(mine && mine.on));
   if (over) { G.at = Math.min(17, G.scores.length - 1); loadHole(); $('banner').hidden = true; set('done'); openCard(); return; }
   loadHole(); if (mine && mine.strokes) { G.strokes = mine.strokes; if (mine.hs) G.hs = mine.hs; G.t = mine.t || 0; G.cart = !!mine.cart; address(mine.x, mine.z); if (G.strokes >= limit()) holeOver(false); }
 }
-function startPractice(day, title) { $('card').close(); G = round(day, true, title); loadHole(); focus(); }
+function startPractice(day, title) { Menu.at('solo'); $('card').close(); G = round(day, true, title); loadHole(); focus(); }
 function save() { if (!G.practice) pref.set('round', { day: G.day, scores: G.scores, strokes: G.strokes, t: G.t, cart: G.cart, ts: G.ts, cs: G.cs, hs: G.hs, tot: G.tot, x: spot[0], z: spot[1], on: G.at >= 9 }); }
 const focus = () => $('stage').focus({ preventScroll: true }), set = m => { mode = m; modeT = 0; };
 function loadHole() { if (cart) { motorOff(); cart = null; skids = []; $('stage').classList.remove('driving'); }
@@ -819,7 +822,7 @@ const fresh = () => ({ long: 0, perfect: 0, putts: 0, drifts: 0, bonks: 0 });
 const needle = () => { const l = Golf.LIES[Golf.lie(hole, b.x, b.z)] || Golf.LIES.rough; return -Math.cos(needleT * TAU / ((club.beat || 2) / l.haste)); };
 let shownTime = '', last = 0, rush = 0, wasNeedle = -1, camPos = null, camLook = null, view = { w: 1, h: 1, dpr: 1 }, slow = 0, ballPx = [0, 0], pullPx = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000 || 0, dt = Math.min(0.05, raw); last = now; if ($('card').open || $('help').open || document.hidden) { quiet(); return; }
+  requestAnimationFrame(frame); const raw = (now - last) / 1000 || 0, dt = Math.min(0.05, raw); last = now; if (Menu.open() || $('card').open || $('help').open || document.hidden) { quiet(); return; }
   if (raw > 0.034 && raw < 0.3) { if (++slow > 50 && view.dpr > 1) { view.dpr = Math.max(1, view.dpr * 0.75); slow = 0; size(); } } else if (slow > 0) slow -= 0.5; // slower devices draw fewer pixels
   if (['aim', 'swing', 'fly', 'pause', 'drive'].includes(mode)) G.t += Math.min(raw, 1); const tick = clockText(G.t); if (tick !== shownTime) { shownTime = tick; $('timeB').textContent = tick; }
   clock += dt; modeT += dt; heldKeys(dt);
@@ -953,11 +956,11 @@ function openCard() {
   $('cShare').hidden = !(nine && mode === 'done') || G.practice; $('cShare').textContent = Results.label(); $('cBack9').hidden = !(k === 9 && mode === 'done'); $('cClose').textContent = nine && mode === 'done' ? 'Close' : 'Keep playing';
   const l = log(), t = dayNow(), days = Object.keys(l).map(Number), out9 = days.map(q => sum(l[q].slice(0, 9))); let run = 0, q = t; if (!l[q]) q--; while (l[q]) { run++; q--; } const birdies = days.reduce((a, q) => { const p = Golf.parsFor(q); return a + l[q].filter((n, i) => n < p[i]).length; }, 0);
   $('cFigs').innerHTML = Results.nums([[days.length, days.length === 1 ? 'round' : 'rounds'], [run, 'day streak'], [out9.length ? Math.min(...out9) : '–', 'best nine'], [birdies, 'birdies or better']]); const fastest = c => { const v = Object.values(pref.get('fast', {})).map(q => q[c + '9']).filter(Boolean); return v.length ? tenths(Math.min(...v)) : '–'; }; $('cFast').innerHTML = Results.nums([[fastest('w'), 'no cart'], [fastest('c'), 'with cart']]); const past = []; for (let i = t - 1; i >= Math.max(1, t - 4); i--) past.push(`<button data-day="${i}">${dayName(i)}</button>`);
-  $('cPast').innerHTML = (G.practice ? '<button id="cToday">Back to today</button>' : '') + (l[t] ? `<button data-day="${t}">Today again</button>` : '') + '<button data-day="random">Random course</button>' + past.join(''); countdown(); if (!$('card').open) $('card').showModal(); $('card').scrollTop = 0;
+  $('cPast').innerHTML = (G.practice ? '<button id="cToday">Back to today</button>' : '') + '<button data-day="random">Random course</button>' + past.join(''); countdown(); if (!$('card').open) $('card').showModal(); $('card').scrollTop = 0;
 }
 function countdown() { const n = new Date(), m = Math.max(1, Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 60000)); $('cSoon').textContent = `Next course in ${m >= 60 ? Math.floor(m / 60) + ' h ' : ''}${m % 60} min`; }
 setInterval(() => { if ($('card').open) countdown(); }, 20000);
-$('cPast').onclick = e => { const q = e.target.closest('button'); if (!q) return; if (q.id === 'cToday') { $('card').close(); startDaily(); return; } if (q.dataset.day === 'random') startPractice(100000 + Math.floor(Math.random() * 800000), 'random course'); else startPractice(+q.dataset.day, dayName(+q.dataset.day)); }; // random ones are far from any real date, so they give nothing away
+$('cPast').onclick = e => { const q = e.target.closest('button'); if (!q) return; if (q.id === 'cToday') { $('card').close(); startDaily(); return; } if (q.dataset.day === 'random') randomCourse(); else startPractice(+q.dataset.day, dayName(+q.dataset.day)); }; const randomCourse = () => startPractice(100000 + Math.floor(Math.random() * 800000), 'random course'); // random ones are far from any real date, so they give nothing away
 $('cShare').onclick = async () => { const r = await Results.send(shareText()); $('cShare').textContent = { copied: 'Copied', shared: 'Shared' }[r] || Results.label(); };
 $('cBack9').onclick = () => { $('card').close(); G.at = 9; loadHole(); save(); focus(); }; $('cClose').onclick = () => $('card').close();
 $('card').addEventListener('close', () => { if (mode === 'done' && G.scores.length === G.at + 1) $('banner').hidden = false; else focus(); }); $('help').addEventListener('close', () => { if ($('banner').hidden) focus(); }); const openHelp = () => { if ($('card').open) $('card').close(); $('help').showModal(); }; $('helpClose').onclick = () => $('help').close(); for (const id of ['card', 'help']) $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).close(); });
@@ -966,12 +969,21 @@ $('card').addEventListener('close', () => { if (mode === 'done' && G.scores.leng
 const icon = p => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, bSound = $('bSound'), bLook = $('bLook');
 function head() { bSound.innerHTML = icon('<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/>' + (soundOn ? '<path d="M15.500 9a4 4 0 0 1 0 6M18.200 6.500a8 8 0 0 1 0 11"/>' : '<path d="m16 9.500 5 5m0-5-5 5"/>')); bSound.setAttribute('aria-label', soundOn ? 'Turn sound off' : 'Turn sound on'); bSound.title = bSound.getAttribute('aria-label') + ' (M)'; bLook.innerHTML = icon(isLight() ? '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>' : '<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.400 1.400m11.200 11.200L19 19M5 19l1.400-1.400M17.600 6.400 19 5"/>'); bLook.setAttribute('aria-label', isLight() ? 'Use dark mode' : 'Use light mode'); bLook.title = bLook.getAttribute('aria-label') + ' (L)'; }
 bSound.onclick = () => { soundOn = !soundOn; pref.set('sound', soundOn); if (soundOn) { wake(); sfx.hit(CLUBS[3], 0.6, true, 'tee'); } else quiet(); head(); };
-bLook.onclick = siteTheme.toggle; siteTheme.subscribe(() => { head(); if (scene) scene.load(hole, lookName()); });
+bLook.onclick = siteTheme.toggle; siteTheme.subscribe(() => { head(); if (hole) scene.load(hole, lookName()); });
 $('bHelp').onclick = openHelp; $('bCard').onclick = () => { if (mode === 'replay') return; if (mode === 'intro') endIntro(); openCard(); }; $('bNext').onclick = next; $('cPrev').onclick = () => change(-1); $('cNextC').onclick = () => change(1); $('bEye').onclick = look; $('bCart').onclick = e => { toggleCart(); if (e.detail) focus(); }; $('bReplay').onclick = () => { $('banner').hidden = true; startReplay(() => { $('banner').hidden = false; $('bReplay').focus({ preventScroll: true }); }); }; $('bSkip').onclick = () => endDrive(false); $('bShot').onclick = () => menu($('shots').hidden); $('shots').onclick = e => { const q = e.target.closest('button'); if (q) { pickShot(q.dataset.shot); $('bShot').focus({ preventScroll: true }); } }; 
 function size() { const w = stage.clientWidth || 1, h = stage.clientHeight || 1, gc = $('gl'), changed = w !== view.w || h !== view.h; view.w = w; view.h = h; view.odpr = Math.min(2, devicePixelRatio || 1); gc.width = Math.round(w * view.dpr); gc.height = Math.round(h * view.dpr); if (changed) { ov.width = Math.round(w * view.odpr); ov.height = Math.round(h * view.odpr); if (hole) paintMap(); } }
 if (scene) {
-  view.dpr = Math.min(2, devicePixelRatio || 1); head(); size(); startDaily(); const ro = new ResizeObserver(() => size()); ro.observe(stage); requestAnimationFrame(frame); $('gl').addEventListener('webglcontextlost', () => { $('nogl').textContent = 'The 3D picture stopped. Reload the page to go on. Your round is saved.'; $('nogl').hidden = false; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { quiet(); return; } if (!G.practice && G.day !== dayNow() && (mode === 'done' || (!G.scores.length && !G.strokes))) { if ($('card').open) $('card').close(); startDaily(); toast('A new course is ready', 3000); } });
+  view.dpr = Math.min(2, devicePixelRatio || 1); head(); size(); const ro = new ResizeObserver(() => size()); ro.observe(stage); requestAnimationFrame(frame); $('gl').addEventListener('webglcontextlost', () => { $('nogl').textContent = 'The 3D picture stopped. Reload the page to go on. Your round is saved.'; $('nogl').hidden = false; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { quiet(); return; } if (!Menu.open() && !G.practice && G.day !== dayNow() && (mode === 'done' || (!G.scores.length && !G.strokes))) { if ($('card').open) $('card').close(); startDaily(); toast('A new course is ready', 3000); } });
 }
+const halfway = () => !!G && G.practice && G.scores.length < 18 && (G.scores.length > 0 || G.strokes > 0); // practice rounds last until the page closes
+Menu.page({
+  view() { const l = log()[dayNow()], n = l ? l.length : 0;
+    return { title: 'Tee off', text: 'A new course every day, nine holes out and nine back. Read the wind, pick a shot and swing.', resume: halfway(),
+      daily: n ? `Today's course: ${n} holes in ${sum(l)}, ${vsWords(sum(l) - sum(Golf.parsFor(dayNow()).slice(0, n)))}.` : `Course ${dayNow()}, the same for everyone today.`,
+      solo: 'A random course, for as many rounds as you like.' }; },
+  play(kind, again) { if (!scene) return; size(); if (kind === 'daily') startDaily(); else if (again || !halfway()) randomCourse(); else focus(); },
+  leave() { motorOff(); quiet(); }
+});
 }
 </script></body></html>

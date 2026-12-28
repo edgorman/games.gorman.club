@@ -6,6 +6,8 @@
 <meta name="description" content="Find the daily five-letter word in six guesses.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -165,6 +167,7 @@ dialog h2:focus{outline:0}
 </style>
 </head>
 <body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><clipPath id="rip-top"><path d="M0 0h64v26l-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6z"></path></clipPath><clipPath id="rip-bottom"><path d="M0 64h64V26l-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6z"></path></clipPath><g transform="translate(-2 -2) rotate(-5 32 32)"><g clip-path="url(#rip-top)"><rect x="8" y="6" width="48" height="50" rx="8" fill="var(--accent)"></rect><path d="M25 46V17h9a7.500 7.500 0 0 1 0 15h-9M34 32l8 14" fill="none" stroke="var(--on-accent)" stroke-width="6" stroke-linejoin="round"></path></g></g><g transform="translate(2 5)"><g clip-path="url(#rip-bottom)"><rect x="8" y="6" width="48" height="50" rx="8" fill="#fff"></rect><path d="M25 46V17h9a7.500 7.500 0 0 1 0 15h-9M34 32l8 14" fill="none" stroke="var(--on-accent)" stroke-width="6" stroke-linejoin="round"></path></g></g></svg></template>
 <header class="bar">
   <a id="hub" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
   <h1>Letter Rip</h1>
@@ -205,7 +208,7 @@ dialog h2:focus{outline:0}
   </div>
   <p>Tap any letter in your current row to change just that one. Hold delete to clear the row.</p>
   <div><h3>Settings</h3>
-    <label class="set"><input type="checkbox" id="sHard"><span>Hard mode<small id="hardNote">Every clue you find must be used in later guesses.</small></span></label>
+    <label class="set"><input type="checkbox" id="sHard"><span>Hard mode<small id="hardNote">For practice words. Every clue you find must be used in later guesses.</small></span></label>
     <label class="set" id="buzzRow"><input type="checkbox" id="sBuzz"><span>Vibration</span></label></div>
   <div id="short"><h3>Keyboard shortcuts</h3><div class="keys">
     <span><kbd>←</kbd> <kbd>→</kbd></span><span>Move along the row</span>
@@ -323,8 +326,8 @@ function load(m, id) {
   const s = store.get(m, null), list = m === 'daily' ? daily : practice;
   if (id === undefined) id = m === 'daily' ? today() : s ? s.id : Math.floor(Math.random() * practice.length);
   const same = s && s.id === id && Array.isArray(s.rows);
-  g = { mode: m, id, answer: list[mod(id, list.length)], rows: same ? s.rows : [], cur: same && s.cur?.length === LEN ? s.cur : blank(), pos: same ? s.pos | 0 : 0, hard: same ? !!s.hard : hard };
-  mode = m; store.set('mode', m); save();
+  g = { mode: m, id, answer: list[mod(id, list.length)], rows: same ? s.rows : [], cur: same && s.cur?.length === LEN ? s.cur : blank(), pos: same ? s.pos | 0 : 0, hard: m !== 'daily' && (same ? !!s.hard : hard) }; // the daily is never on hard, so everyone plays the same game
+  mode = m; store.set('mode', m); save(); Menu.at(m === 'daily' ? 'daily' : 'solo');
   run++; revealing = sendNext = false;
   paintAll();
 }
@@ -508,7 +511,7 @@ function submit() {
   if (word.length < LEN) return refuse(word ? 'Not enough letters' : 'Type a five-letter word');
   if (!valid.has(word)) return refuse('Not in the word list');
   if (g.rows.includes(word)) return refuse('You tried that one already');
-  if (!r) g.hard = hard;
+  if (!r) g.hard = hard && g.mode !== 'daily';
   const p = g.hard && hardProblem(word, g.rows, g.answer); if (p) return refuse(p);
   const marks = mark(word, g.answer);
   g.rows.push(word); g.cur = blank(); g.pos = 0; save();
@@ -575,9 +578,9 @@ $('eCopy').onclick = async () => {
   setTimeout(() => $('eCopy').textContent = Results.label(), 1600);
 };
 const nextPractice = () => mod((store.get('practice', null)?.id ?? 0) + 1, practice.length);
-$('eNext').onclick = () => { const s = store.get('practice', null), a = s && practice[mod(s.id, practice.length)];
-  const done = s && (s.rows.at(-1) === a || s.rows.length >= ROWS);
-  load('practice', done ? nextPractice() : undefined); sfx.send(); $('eNext').blur(); };
+const practiceDone = s => s.rows.at(-1) === practice[mod(s.id, practice.length)] || s.rows.length >= ROWS;
+$('eNext').onclick = () => { const s = store.get('practice', null);
+  load('practice', s && practiceDone(s) ? nextPractice() : undefined); sfx.send(); $('eNext').blur(); };
 $('mDaily').onclick = () => { if (g.mode !== 'daily') load('daily'); $('mDaily').blur(); };
 $('mPractice').onclick = () => { if (g.mode !== 'practice') $('eNext').onclick(); $('mPractice').blur(); };
 
@@ -595,8 +598,9 @@ function openHelp() {
   $('sHard').checked = hard; $('sBuzz').checked = buzzOn; $('buzzRow').hidden = !navigator.vibrate; paintHard();
   $('dHelp').showModal(); store.set('seen', true);
 }
-function paintHard() { $('hardNote').textContent = hard && g.rows.length && !g.hard && !over() ? 'Starts with your next word.' : 'Every clue you find must be used in later guesses.'; }
-$('sHard').onchange = e => { hard = e.target.checked; store.set('hard', hard); if (!hard || !g.rows.length) g.hard = hard; save(); paintHard(); };
+function paintHard() { $('hardNote').textContent = hard && g.mode !== 'daily' && g.rows.length && !g.hard && !over() ? 'Starts with your next word.' : 'For practice words. Every clue you find must be used in later guesses.'; }
+function setHard(on) { hard = on; store.set('hard', hard); if (g.mode !== 'daily' && (!hard || !g.rows.length)) g.hard = hard; save(); }
+$('sHard').onchange = e => { setHard(e.target.checked); paintHard(); };
 $('sBuzz').onchange = e => { buzzOn = e.target.checked; store.set('buzz', buzzOn); buzz(20); };
 $('bSound').onclick = () => { flipSound(); $('bSound').blur(); };
 $('bLook').onclick = () => { siteTheme.toggle(); $('bLook').blur(); };
@@ -616,7 +620,20 @@ setInterval(() => { if (!$('end').hidden) tick(); newDay(); }, 1000);
 paintToggles();
 siteTheme.subscribe(paintToggles);
 load(mode === 'practice' ? 'practice' : 'daily');
-if (!store.get('seen', false)) { store.set('seen', true); toast('Find the five-letter word. Tap ? for the rules', 5000); }
+Menu.page({
+  letters: false, // M and L are letters here
+  view() {
+    const done = dailyDone(), s = store.get('practice', null);
+    return {
+      title: 'Five letters, six guesses', text: 'Find the hidden word. Every guess shows which letters are right, and which belong somewhere else.',
+      sets: [{ name: 'hard', title: 'Solo difficulty', value: hard ? 'hard' : 'normal', choices: [['normal', 'Normal'], ['hard', 'Hard']] }],
+      daily: done === null ? "Today's word, the same for everyone." : done ? `Today's word, found in ${done} of ${ROWS}.` : "Today's word got away. There is a new one at midnight.",
+      solo: `A practice word at random.${hard ? ' On hard, every clue you find must be used.' : ''}`, resume: !!s?.rows?.length && !practiceDone(s)
+    };
+  },
+  choose: (_, v) => setHard(v === 'hard'),
+  play(mode, fresh) { fresh ? load('practice', nextPractice()) : load(mode === 'daily' ? 'daily' : 'practice'); document.activeElement?.blur(); }
+});
 }
 </script>
 </body>
