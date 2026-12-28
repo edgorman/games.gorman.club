@@ -28,5 +28,11 @@
     "title": "Jigsaw Piece Finder",
     "description": "Find where a real jigsaw piece goes, using your camera.",
     "live": true
+  },
+  {
+    "slug": "tetris",
+    "title": "Block and Roll",
+    "description": "Stack the falling blocks, clear the lines, keep up.",
+    "live": true
   }
 ]

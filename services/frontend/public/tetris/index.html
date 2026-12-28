@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Block and Roll</title>
+<meta name="description" content="Stack the falling blocks, clear the lines, keep up.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* the in-page toggle wins over the viewer's theme */
+:root[data-look=light]{color-scheme:light}
+:root[data-look=dark]{color-scheme:dark}
+
+/* ---- shared stats and share box (results.js) ---- */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;width:100%;line-height:1.2;font-size:14px}
+.nums b{display:block;font:800 28px/1.1 var(--font-display)}
+.bars{display:grid;gap:5px;width:100%}
+.bars div{display:grid;grid-template-columns:var(--lab,14px) 1fr;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.bars i{display:block;font-style:normal;min-width:26px;padding:2px 8px;border-radius:6px;background:var(--bar,var(--field-deep));color:var(--bar-ink,#fff);text-align:right;transition:width .5s}
+.bars .on i{background:var(--accent);color:var(--on-accent)}
+.share-box .in{display:grid;gap:16px}
+.share-box textarea{width:100%;font:16px/1.4 var(--font-body);user-select:text;-webkit-user-select:text;padding:10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+/* ---- Block and Roll ---- */
+:root{--field:light-dark(#4a515f,#2b303a);--field-deep:light-dark(#383e4a,#1f232b);--accent:#ff5470;--on-accent:#2b0009;
+  --well:light-dark(#f8f9fb,#101318);--glass:#ffffff1f;--glass-2:#ffffff38;--soft:#ffffffd0;--cell:28px;--bar-ink:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;background:var(--field);color:var(--on-field);font:16px/1.45 var(--font-body);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--font-display);font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:500 16px/1 var(--font-body);color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+.top{background:var(--bg);color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-2) var(--s-4);padding:var(--s-2) var(--s-4)}
+.home{display:flex;align-items:center;gap:var(--s-2)}
+.home a{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-m);color:var(--muted)}
+.brand{display:flex;align-items:center;gap:10px;font:800 18px/1 var(--font-display);white-space:nowrap}
+.brand svg{width:32px;height:22px;flex:none;fill:light-dark(#d92a50,#ff5470)}
+.tools{display:flex}
+.tools button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:var(--r-m);color:var(--muted)}
+.tools button:hover,.home a:hover{background:var(--surface);color:var(--ink)}
+
+main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-3);padding:var(--s-3) var(--s-3) max(var(--s-3),env(safe-area-inset-bottom))}
+.table{display:grid;grid-template-columns:var(--side) auto var(--side);gap:var(--gap);align-items:start;--side:calc(var(--cell)*4.6);--gap:20px}
+.side{display:flex;flex-direction:column;gap:var(--s-4);height:100%}
+.box{display:block;width:100%;padding:var(--s-2);border-radius:var(--r-m);background:var(--well);color:var(--ink);text-align:left;line-height:1.2}
+.box small,.nums2 dt{display:block;font:500 14px/1.2 var(--font-body);color:var(--soft)}
+.box canvas{display:block;margin:var(--s-1) auto 0}
+.box small{color:var(--muted)}
+#hold{transition:opacity .15s}
+#hold.used canvas{opacity:.35}
+.nums2{margin:0;display:grid;gap:var(--s-4);padding:0 var(--s-2)}
+.nums2 dd{margin:0;font:800 clamp(18px,calc(var(--cell)*.8),30px)/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.nums2 dd.long{font-size:clamp(12.5px,calc(var(--cell)*.72),26px);letter-spacing:-.02em}
+.meter{height:6px;margin-top:6px;border-radius:9px;background:var(--field-deep);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+#pause{margin-top:auto}
+
+.well{position:relative;border-radius:var(--r-s);background:var(--well);box-shadow:0 0 0 4px var(--field-deep);touch-action:none}
+.well.lit{animation:lit .7s}
+@keyframes lit{0%,60%{box-shadow:0 0 0 7px var(--accent)}}
+.well canvas{display:block;border-radius:var(--r-s)}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:var(--s-3);padding:var(--s-3);border-radius:var(--r-s);background:color-mix(in srgb,var(--well) 93%,transparent);color:var(--ink);text-align:center;touch-action:manipulation;overflow:auto}
+.cover h1{font-size:clamp(26px,calc(var(--cell)*1.5),50px)}
+.cover p{text-wrap:balance;color:var(--muted);line-height:1.35}
+.cover .big{font:800 clamp(34px,calc(var(--cell)*1.7),58px)/1 var(--font-display);color:var(--ink);font-variant-numeric:tabular-nums}
+.cover .best{padding:6px 14px;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);font-weight:700}
+.stack{display:grid;gap:var(--s-2);width:min(100%,230px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 var(--s-4);border-radius:var(--r-full);background:var(--surface-2);white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.go{background:var(--accent);color:var(--on-accent);font-weight:700}
+.btn:hover{filter:brightness(1.07)}
+.table .side .btn{background:var(--glass)}.table .side .btn:hover{background:var(--glass-2);filter:none}
+.seg{display:flex;padding:3px;border-radius:var(--r-full);background:var(--surface-2)}
+.seg button{flex:1;height:40px;padding:0 6px;border-radius:var(--r-full);font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.pick{width:min(100%,230px)}.pick p{margin-bottom:6px}
+#count{font:800 calc(var(--cell)*4)/1 var(--font-display);background:none;color:var(--ink);pointer-events:none}
+
+.pop{position:absolute;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;color:var(--ink);font:800 calc(var(--cell)*1.15)/1.05 var(--font-display);text-shadow:0 0 6px var(--well),0 0 6px var(--well),0 0 14px var(--well)}
+.pop small{display:block;font:700 max(14px,calc(var(--cell)*.52))/1.3 var(--font-body)}
+#lvl{top:46%}
+#lvl span{display:inline-block;padding:.22em .6em .28em;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);text-shadow:none}
+
+.pad{display:none;width:100%;max-width:460px;justify-content:space-between;gap:6px}
+.pad div{display:flex;gap:6px;flex:1}
+.pad button{flex:1;height:56px;padding:0;display:grid;place-items:center;border-radius:var(--r-m);background:var(--glass);touch-action:none}
+.pad button.on{background:var(--glass-2);transform:scale(.95)}
+.pad .ico{width:26px;height:26px}
+.touch .pad{display:flex}
+
+dialog{border:0;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0009;user-select:text;-webkit-user-select:text}
+dialog::backdrop{background:#000a}
+dialog .in{padding:var(--s-5);display:grid;gap:var(--s-4)}
+dialog header{display:flex;justify-content:space-between;align-items:center}
+dialog h2{font-size:28px}dialog h3{font-size:18px;margin-bottom:var(--s-2)}
+dialog p+p{margin-top:var(--s-2)}
+dialog .bars{--lab:62px}dialog .seg{max-width:380px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px var(--s-4);margin:0;align-items:baseline}
+.keys dd{margin:0;color:var(--muted)}
+kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;background:var(--surface-2);font:700 14px/1.2 var(--font-body);text-align:center}
+
+@media(max-width:640px){
+  main{padding-inline:8px;gap:10px}
+  .table{--side:62px;--gap:10px}.side{gap:var(--s-3)}
+  .box{padding:6px 4px;text-align:center}.nums2{padding:0;gap:var(--s-3);text-align:center}.nums2 dd{font-size:17px}
+  .side .btn{padding:0}.nums2 dd.long{font-size:13px}
+}
+@media(max-width:420px){.brand svg{display:none}.brand{font-size:17px}.home{gap:0}}
+/* a phone on its side: the buttons go to the thumbs */
+@media(max-height:480px) and (orientation:landscape){
+  .top{padding-block:0}main{padding-block:8px}
+  .side{gap:6px}.nums2{gap:4px}.nums2 dd{font-size:16px}.nums2 dt,.box small{font-size:12px}.table{--side:76px;--gap:14px}
+  .nums2 dd.long{font-size:14px}
+  .touch .pad{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:14px;width:auto;max-width:none;pointer-events:none}
+  .pad div{flex:none;display:grid;grid-template-columns:repeat(2,64px)}.pad button{pointer-events:auto}
+  .cover{gap:6px;padding:6px}.cover:has([data-do=share]) .pick{display:none}
+  .pad [data-act=drop]{order:1;grid-column:2}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l5 5M22 9.500l-5 5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H4M10 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.500v12M6 9l6 6 6-6M4 20.500h16"/></symbol>
+  <symbol id="i-cw" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></symbol>
+  <symbol id="i-ccw" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 3v5h5"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="home">
+    <a href="/" aria-label="All games" title="All games"><svg class="ico"><use href="#i-back"/></svg></a>
+    <div class="brand"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="M13 0h6a2 2 0 0 1 2 2v9h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h9V2a2 2 0 0 1 2-2z"/></svg>Block and Roll</div>
+  </div>
+  <div class="tools">
+    <button id="snd" title="Sound (M)"></button><button id="look" title="Light or dark (L)"></button><button id="help" aria-label="Help, settings and stats" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <div class="table" id="table">
+    <div class="side">
+      <button class="box" id="hold" aria-label="Hold piece" title="Hold (C)"><small>Hold</small><canvas id="holdC"></canvas></button>
+      <dl class="nums2">
+        <div><dt>Score</dt><dd id="score">0</dd></div>
+        <div><dt>Best</dt><dd id="best">0</dd></div>
+        <div><dt>Level</dt><dd id="level">1</dd><div class="meter"><i id="meter"></i></div></div>
+        <div><dt>Lines</dt><dd id="lines">0</dd></div>
+      </dl>
+    </div>
+    <div class="well" id="well">
+      <canvas id="board" role="img" aria-label="The well, ten columns wide and twenty rows deep"></canvas>
+      <div class="pop" id="pop"></div><div class="pop" id="lvl"><span></span></div>
+      <div class="cover" id="cover"></div>
+      <div class="cover" id="count" hidden></div>
+    </div>
+    <div class="side">
+      <div class="box"><small>Next</small><canvas id="nextC"></canvas></div>
+      <button class="btn" id="pause" aria-label="Pause" title="Pause (P)"><svg class="ico"><use href="#i-pause"/></svg></button>
+    </div>
+  </div>
+  <div class="pad" id="pad">
+    <div><button data-act="left" aria-label="Left"><svg class="ico"><use href="#i-left"/></svg></button><button data-act="right" aria-label="Right"><svg class="ico"><use href="#i-right"/></svg></button><button data-act="soft" aria-label="Down"><svg class="ico"><use href="#i-down"/></svg></button></div>
+    <div><button data-act="drop" aria-label="Drop"><svg class="ico"><use href="#i-drop"/></svg></button><button data-act="ccw" aria-label="Turn left"><svg class="ico"><use href="#i-ccw"/></svg></button><button data-act="cw" aria-label="Turn right"><svg class="ico"><use href="#i-cw"/></svg></button></div>
+  </div>
+  <div class="sr" id="say" aria-live="polite"></div>
+</main>
+<dialog id="dlg" aria-labelledby="dlgT"><div class="in" id="dlgB"></div></dialog>
+<script>
+/* RESULTS. Stats figures, bars and result sharing, the same in every game.
+   build.sh puts this file and results.css into the page. Nothing here saves or sends anything by itself.
+   Results.nums([[figure, label], ...])          up to four headline figures
+   Results.bars([[label, count], ...], on, what) one bar per row; `on` is the row of the game just played
+   Results.text(lines, url)                      joins a summary; url is left out when empty
+   Results.send(text)                            'shared', 'copied', 'closed' or 'manual' */
+const Results = (() => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const phone = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  let box;
+  function manual(text) { // copying is blocked: show the text so it can be selected
+    if (!box) {
+      box = document.createElement('dialog'); box.className = 'share-box'; box.setAttribute('aria-labelledby', 'shareH');
+      box.innerHTML = '<div class="in"><h2 id="shareH">Copy your result</h2><p>Copying was blocked here, so select this text and copy it yourself.</p><textarea rows="9" readonly aria-label="Your result"></textarea><button class="btn go main" data-close>Close</button></div>';
+      box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+      document.body.append(box);
+    }
+    const t = box.querySelector('textarea'); t.value = text; box.showModal(); t.select();
+  }
+  return {
+    nums: list => `<div class="nums">${list.map(([n, l]) => `<span><b class="num">${esc(n)}</b>${esc(l)}</span>`).join('')}</div>`,
+    bars(list, on, what) {
+      const top = Math.max(1, ...list.map(r => r[1]));
+      return `<div class="bars" role="img" aria-label="${esc(what)}: ${esc(list.map(([l, n]) => `${l}: ${n}`).join(', '))}">${list.map(([l, n], i) => `<div class="${i === on ? 'on' : ''}"><span>${esc(l)}</span><i class="num" style="width:${n / top * 100}%">${n}</i></div>`).join('')}</div>`;
+    },
+    percent: (n, of) => (of ? Math.round(n / of * 100) : 0) + '%',
+    text: (lines, url) => [...lines, ...(url ? ['', url] : [])].join('\n'),
+    label: () => phone() ? 'Share result' : 'Copy result',
+    async send(text) {
+      if (phone()) try { await navigator.share({ text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'closed'; } // refused inside some pages: copy instead
+      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { manual(text); return 'manual'; }
+    }
+  };
+})();
+// The rules: no DOM, no sound, no clock. The app calls the moves and step(ms), then reads `events`.
+const COLS = 10, ROWS = 40, HIDDEN = 20;          // rows above HIDDEN are the unseen space over the well
+const CLEAR_MS = 260, LOCK_MS = 500, MAX_RESETS = 15, SOFT_MS = 40, TOP_LEVEL = 20;
+const UP = 1, RIGHT = 2, DOWN = 4, LEFT = 8;      // which neighbours a cell is joined to
+const KINDS = 'IOTSZJL';
+const BOXES = {
+  I: ['....', 'XXXX', '....', '....'], O: ['XX', 'XX'], T: ['.X.', 'XXX', '...'], S: ['.XX', 'XX.', '...'],
+  Z: ['XX.', '.XX', '...'], J: ['X..', 'XXX', '...'], L: ['..X', 'XXX', '...'],
+};
+// SHAPES[kind][turn] is four [x, y, joins] cells.
+const SHAPES = Object.fromEntries(Object.entries(BOXES).map(([kind, box]) => {
+  const n = box.length;
+  let cells = box.flatMap((row, y) => [...row].flatMap((c, x) => (c === 'X' ? [[x, y]] : [])));
+  const turns = [];
+  for (let t = 0; t < 4; t++) {
+    const has = (x, y) => cells.some(c => c[0] === x && c[1] === y);
+    turns.push(cells.map(([x, y]) => [x, y, has(x, y - 1) * UP | has(x + 1, y) * RIGHT | has(x, y + 1) * DOWN | has(x - 1, y) * LEFT]));
+    cells = cells.map(([x, y]) => [n - 1 - y, x]);
+  }
+  return [kind, turns];
+}));
+// Super Rotation System kicks for a clockwise turn out of each state, y pointing up. Anticlockwise is the same negated.
+const KICKS = [[[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+  [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]]];
+const KICKS_I = [[[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]], [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
+  [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]], [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]]];
+
+const gravityMs = level => 800 * 0.8 ** (Math.min(level, TOP_LEVEL) - 1);
+
+class Game {
+  constructor({ startLevel = 1, random = Math.random } = {}) {
+    this.random = random;
+    this.events = [];
+    this.s = { grid: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), queue: [], hold: null, held: false,
+      piece: null, startLevel, score: 0, lines: 0, combo: -1, chain: false, clearing: null, clearT: 0,
+      fallT: 0, lockT: 0, resets: 0, lowest: 0, turned: 0, count: 0, over: false };
+    this.spawn();
+  }
+  static load(state, random = Math.random) {
+    const g = Object.create(Game.prototype);
+    g.random = random; g.events = []; g.s = state;
+    return g;
+  }
+  get level() { return this.s.startLevel + Math.floor(this.s.lines / 10); }
+  emit(type, data) { this.events.push({ type, ...data }); }
+
+  fill() {
+    while (this.s.queue.length < 7) {
+      const bag = [...KINDS];
+      for (let i = 6; i > 0; i--) { const j = Math.floor(this.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      this.s.queue.push(...bag);
+    }
+  }
+  spawn(kind) {
+    const s = this.s;
+    if (!kind) { this.fill(); kind = s.queue.shift(); this.fill(); }
+    s.piece = { kind, turn: 0, x: kind === 'O' ? 4 : 3, y: HIDDEN - 2 };
+    s.fallT = s.lockT = s.resets = s.turned = 0;
+    s.lowest = s.piece.y;
+    s.count++;
+    if (!this.fits(s.piece)) return this.end();
+    if (this.fits({ ...s.piece, y: s.piece.y + 1 })) s.lowest = ++s.piece.y;
+  }
+  end() { this.s.over = true; this.emit('over'); }
+
+  solid(x, y) { return x < 0 || x >= COLS || y >= ROWS || (y >= 0 && this.s.grid[y][x] !== 0); }
+  fits(p) { return SHAPES[p.kind][p.turn].every(([x, y]) => !this.solid(p.x + x, p.y + y)); }
+  get active() { return !this.s.over && !this.s.clearing; }
+  get grounded() { return !this.fits({ ...this.s.piece, y: this.s.piece.y + 1 }); }
+  ghostY() { const p = { ...this.s.piece }; while (this.fits(p)) p.y++; return p.y - 1; }
+
+  // A move that touches the pile buys more time before the piece sets, up to a limit.
+  place(p, wasGrounded) {
+    const s = this.s;
+    s.piece = p;
+    if (p.y > s.lowest) { s.lowest = p.y; s.resets = 0; s.lockT = 0; }
+    else if ((wasGrounded || this.grounded) && s.resets < MAX_RESETS) { s.resets++; s.lockT = 0; }
+  }
+  shift(dx) {
+    if (!this.active) return false;
+    const p = { ...this.s.piece, x: this.s.piece.x + dx };
+    if (!this.fits(p)) return false;
+    this.place(p, this.grounded);
+    this.s.turned = 0;
+    this.emit('move');
+    return true;
+  }
+  rotate(dir) {
+    if (!this.active) return false;
+    const from = this.s.piece, turn = (from.turn + dir + 4) % 4;
+    const table = from.kind === 'I' ? KICKS_I : KICKS;
+    const kicks = from.kind === 'O' ? [[0, 0]] : dir > 0 ? table[from.turn] : table[turn].map(([x, y]) => [-x, -y]);
+    for (let i = 0; i < kicks.length; i++) {
+      const p = { ...from, turn, x: from.x + kicks[i][0], y: from.y - kicks[i][1] };
+      if (!this.fits(p)) continue;
+      this.place(p, this.grounded);
+      this.s.turned = i + 1;
+      this.emit('rotate');
+      return true;
+    }
+    return false;
+  }
+  fall() {
+    const p = { ...this.s.piece, y: this.s.piece.y + 1 };
+    if (!this.fits(p)) return false;
+    this.place(p, false);
+    this.s.turned = 0;
+    return true;
+  }
+  softStep() {
+    if (!this.active || !this.fall()) return false;
+    this.s.fallT = 0;
+    this.s.score++;
+    return true;
+  }
+  drop() {
+    if (!this.active) return false;
+    const from = this.s.piece.y, to = this.ghostY();
+    if (to > from) this.s.turned = 0;
+    this.s.score += 2 * (to - from);
+    this.s.piece = { ...this.s.piece, y: to };
+    this.emit('drop', { from, piece: this.s.piece });
+    this.lock(true);
+    return true;
+  }
+  hold() {
+    const s = this.s;
+    if (!this.active || s.held) return false;
+    const kind = s.hold;
+    s.hold = s.piece.kind;
+    s.held = true;
+    this.emit('hold');
+    this.spawn(kind);
+    return true;
+  }
+
+  // '' or 'spin' or 'mini', by the three-corner rule.
+  spin() {
+    const { piece: p, turned } = this.s;
+    if (p.kind !== 'T' || !turned) return '';
+    const corner = i => this.solid(p.x + [0, 2, 2, 0][i % 4], p.y + [0, 0, 2, 2][i % 4]);
+    if ([0, 1, 2, 3].filter(corner).length < 3) return '';
+    return (corner(p.turn) && corner(p.turn + 1)) || turned === 5 ? 'spin' : 'mini';
+  }
+  lock(dropped = false) {
+    const s = this.s, p = s.piece, spin = this.spin(), level = this.level;
+    const cells = SHAPES[p.kind][p.turn].map(([x, y, j]) => [p.x + x, p.y + y, j]);
+    for (const [x, y, j] of cells) s.grid[y][x] = KINDS.indexOf(p.kind) + 1 | j << 3;
+    this.emit('lock', { cells, dropped });
+    s.held = false;
+    const rows = s.grid.flatMap((row, y) => (row.every(Boolean) ? [y] : []));
+    const n = rows.length;
+    let points = { '': [0, 100, 300, 500, 800], mini: [100, 200, 400], spin: [400, 800, 1200, 1600] }[spin][n] * level;
+    let backToBack = false;
+    if (n) {
+      const hard = n === 4 || spin !== '';
+      backToBack = hard && s.chain;
+      if (backToBack) points *= 1.5;
+      s.chain = hard;
+      s.combo++;
+      points += 50 * s.combo * level;
+    } else s.combo = -1;
+    const allClear = n > 0 && s.grid.every((row, y) => rows.includes(y) || row.every(c => !c));
+    if (allClear) points += 2000 * level;
+    s.score += points;
+    if (n || spin) this.emit('score', { n, spin, points, backToBack, combo: s.combo, allClear, rows });
+    if (!n && cells.every(([, y]) => y < HIDDEN)) return this.end();
+    if (!n) return this.spawn();
+    s.piece = null;
+    s.clearing = rows;
+    s.clearT = 0;
+  }
+  collapse() {
+    const s = this.s, before = this.level;
+    for (const y of s.clearing) {
+      if (y > 0) s.grid[y - 1] = s.grid[y - 1].map(c => c & ~(DOWN << 3));
+      if (y < ROWS - 1) s.grid[y + 1] = s.grid[y + 1].map(c => c & ~(UP << 3));
+    }
+    s.lines += s.clearing.length;
+    s.grid = s.grid.filter((_, y) => !s.clearing.includes(y));
+    while (s.grid.length < ROWS) s.grid.unshift(Array(COLS).fill(0));
+    s.clearing = null;
+    if (this.level > before) this.emit('level', { level: this.level });
+    this.spawn();
+  }
+
+  step(ms, soft = false) {
+    const s = this.s;
+    if (s.over) return;
+    if (s.clearing) {
+      s.clearT += ms;
+      if (s.clearT >= CLEAR_MS) this.collapse();
+      return;
+    }
+    const every = soft ? Math.min(SOFT_MS, gravityMs(this.level)) : gravityMs(this.level);
+    s.fallT += ms;
+    while (s.fallT >= every) {
+      if (!this.fall()) { s.fallT = 0; break; }
+      s.fallT -= every;
+      if (soft) s.score++;
+    }
+    if (!this.grounded) return;
+    s.fallT = 0;
+    s.lockT += ms;
+    if (s.lockT >= LOCK_MS) this.lock();
+  }
+}
+if (typeof module !== 'undefined') module.exports = { Game, SHAPES, KINDS, COLS, ROWS, HIDDEN, CLEAR_MS, gravityMs };
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('games_tetris_' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('games_tetris_' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('games_tetris_' + k); } catch {} },
+};
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const fmt = n => n.toLocaleString('en-GB');
+const PALETTE = {
+  dark: { I: '#ffd23f', O: '#ff7d52', T: '#f56bb8', S: '#4fdc93', Z: '#46b6ff', J: '#a78bff', L: '#eef1f6' },
+  light: { I: '#f2a900', O: '#ee5426', T: '#d62d88', S: '#0f9d5f', Z: '#1583dd', J: '#7449dc', L: '#39404d' },
+};
+// How long a sideways key is held before it repeats, then the time per step.
+const REPEAT = { Slow: [220, 60], Normal: [150, 30], Fast: [110, 12], Instant: [100, 0] };
+const START_LEVELS = [1, 5, 10, 15];
+const SHARE_URL = location.origin + location.pathname;
+
+let game = null, mode = 'menu';                 // menu, play, count, pause, over
+let startLevel = store.get('start', 1), repeat = store.get('repeat', 'Normal');
+if (!REPEAT[repeat]) repeat = 'Normal';
+let stats = { games: 0, best: 0, level: 0, lines: 0, total: 0, clears: [0, 0, 0, 0], ...store.get('stats', {}) };
+
+/* ---- sound ---- */
+const Snd = {
+  on: store.get('sound', true), ctx: null,
+  wake() {
+    if (!this.on) return null;
+    try { this.ctx ??= new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  tone(freq, ms, { type = 'square', vol = .05, at = 0, to = freq } = {}) {
+    const c = this.wake(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at / 1000, end = t + ms / 1000;
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, end);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, end);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(end);
+  },
+  tune(notes, gap, o) { notes.forEach((n, i) => this.tone(n, gap * 2.2, { ...o, at: i * gap })); },
+  move() { this.tone(260, 28, { vol: .022 }); },
+  rotate() { this.tone(390, 45, { vol: .03, to: 520 }); },
+  hold() { this.tone(520, 80, { type: 'triangle', vol: .09, to: 330 }); },
+  lock() { this.tone(150, 70, { type: 'triangle', vol: .13, to: 90 }); },
+  drop() { this.tone(170, 120, { type: 'triangle', vol: .24, to: 45 }); this.tone(900, 22, { vol: .015, to: 300 }); },
+  clear(n, combo) {
+    const up = 2 ** (Math.min(combo, 8) / 12);
+    const notes = [[523, 659], [523, 659, 784], [523, 659, 784, 988], [523, 659, 784, 1047, 1319, 1568]][n - 1];
+    this.tune(notes.map(f => f * up), n === 4 ? 65 : 55, { vol: .055 });
+    if (n === 4) this.tone(130, 420, { type: 'sawtooth', vol: .06, to: 262 });
+  },
+  spin() { this.tone(330, 160, { type: 'triangle', vol: .12, to: 880 }); },
+  level() { this.tune([392, 523, 659, 784, 1047], 75, { type: 'triangle', vol: .13 }); },
+  over() { this.tune([440, 392, 330, 262, 196], 130, { type: 'triangle', vol: .14 }); },
+  tick() { this.tone(660, 50, { type: 'triangle', vol: .09 }); },
+};
+const buzz = ms => { if (Snd.on && matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(ms); };
+
+/* ---- drawing ---- */
+const boardC = $('board'), bx = boardC.getContext('2d');
+let cell = 28, px = 28, sprites = new Map(), lineColour = '', flashColour = '';
+const colours = () => PALETTE[siteTheme.get()];
+const mix = (hex, to, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + to * k).toString(16).padStart(2, '0')).join('');
+
+// One cell of a piece. Joined sides run to the edge, so a piece reads as one block until a line cuts it.
+function sprite(kind, joins, size, ghost) {
+  const key = kind + joins + '/' + size + ghost;
+  if (sprites.has(key)) return sprites.get(key);
+  const c = document.createElement('canvas'), x = c.getContext('2d'), colour = colours()[kind];
+  c.width = c.height = size;
+  const g = Math.max(1, Math.round(size * .035)), r = size * .2, open = side => !(joins & side);
+  const l = open(LEFT) ? g : 0, t = open(UP) ? g : 0, R = size - (open(RIGHT) ? g : 0), b = size - (open(DOWN) ? g : 0);
+  const corner = (p, q) => (open(p) && open(q) ? r : 0);
+  x.beginPath();
+  x.roundRect(l, t, R - l, b - t, [corner(UP, LEFT), corner(UP, RIGHT), corner(DOWN, RIGHT), corner(DOWN, LEFT)]);
+  x.clip();
+  if (ghost) x.globalAlpha = .2;
+  x.fillStyle = colour; x.fillRect(0, 0, size, size);
+  const edge = Math.round(size * .13);
+  if (ghost) {
+    x.globalAlpha = .75;
+    const w = Math.max(2, Math.round(size * .07));
+    if (open(UP)) x.fillRect(0, t, size, w);
+    if (open(DOWN)) x.fillRect(0, b - w, size, w);
+    if (open(LEFT)) x.fillRect(l, 0, w, size);
+    if (open(RIGHT)) x.fillRect(R - w, 0, w, size);
+  } else {
+    if (open(UP)) { x.fillStyle = mix(colour, 255, .42); x.fillRect(0, t, size, edge); }
+    if (open(DOWN)) { x.fillStyle = mix(colour, 0, .3); x.fillRect(0, b - edge, size, edge); }
+  }
+  sprites.set(key, c);
+  return c;
+}
+function drawMini(canvas, kinds, scale, wide, rowH) {
+  const dpr = devicePixelRatio || 1, s = Math.max(6, Math.floor(cell * scale * dpr));
+  const w = Math.round(s * wide), h = Math.round(s * rowH * Math.max(1, kinds.length));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; canvas.style.width = w / dpr + 'px'; canvas.style.height = h / dpr + 'px'; }
+  const x = canvas.getContext('2d');
+  x.clearRect(0, 0, w, h);
+  kinds.forEach((kind, i) => {
+    if (!kind) return;
+    const cells = SHAPES[kind][0], xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), pw = Math.max(...xs) - x0 + 1, ph = Math.max(...ys) - y0 + 1;
+    const ox = Math.round((w - pw * s) / 2), oy = Math.round(s * rowH * i + (s * rowH - ph * s) / 2);
+    for (const [cx, cy, j] of cells) x.drawImage(sprite(kind, j, s, false), ox + (cx - x0) * s, oy + (cy - y0) * s);
+  });
+}
+
+const fx = { bits: [], trail: null, lock: null, slide: null, sweep: 0 };
+function draw() {
+  const w = COLS * px, h = (ROWS - HIDDEN) * px;
+  bx.clearRect(0, 0, w, h);
+  bx.fillStyle = lineColour;
+  for (let x = 1; x < COLS; x++) bx.fillRect(x * px, 0, 1, h);
+  for (let y = 1; y < ROWS - HIDDEN; y++) bx.fillRect(0, y * px, w, 1);
+  if (!game) return;
+  const s = game.s, clearing = s.clearing || [], k = s.clearT / CLEAR_MS;
+  const slide = fx.slide ? (1 - fx.slide.t / 90) ** 2 : 0;
+  for (let y = HIDDEN; y < ROWS; y++) {
+    const going = clearing.includes(y), dy = (y - HIDDEN) * px - Math.round(slide * (fx.slide?.rows[y] || 0) * px);
+    for (let x = 0; x < COLS; x++) {
+      const v = s.grid[y][x]; if (!v) continue;
+      const img = sprite(KINDS[(v & 7) - 1], v >> 3, px, false);
+      if (!going) { bx.drawImage(img, x * px, dy); continue; }
+      const gone = Math.max(0, Math.min(1, (k - .3 - .4 * Math.abs(x - 4.5) / 4.5) / .3)), size = px * (1 - gone);
+      bx.drawImage(img, x * px + (px - size) / 2, dy + (px - size) / 2, size, size);
+      bx.globalAlpha = Math.min(1, k * 8) * .85; bx.fillStyle = flashColour;
+      bx.fillRect(x * px + (px - size) / 2, dy + (px - size) / 2, size, size);
+      bx.globalAlpha = 1;
+    }
+  }
+  if (fx.trail) {
+    const a = 1 - fx.trail.t / 160;
+    for (const [x, from, to] of fx.trail.cols) {
+      const g = bx.createLinearGradient(0, (from - HIDDEN) * px, 0, (to - HIDDEN) * px);
+      g.addColorStop(0, fx.trail.colour + '00'); g.addColorStop(1, fx.trail.colour + '88');
+      bx.globalAlpha = a; bx.fillStyle = g; bx.fillRect(x * px, (from - HIDDEN) * px, px, (to - from) * px);
+    }
+    bx.globalAlpha = 1;
+  }
+  if (s.piece) {
+    const p = s.piece, cells = SHAPES[p.kind][p.turn], gy = game.s.over ? p.y : game.ghostY();
+    if (gy > p.y) for (const [x, y, j] of cells) bx.drawImage(sprite(p.kind, j, px, true), (p.x + x) * px, (gy + y - HIDDEN) * px);
+    if (!s.over) for (const [x, y, j] of cells) bx.drawImage(sprite(p.kind, j, px, false), (p.x + x) * px, (p.y + y - HIDDEN) * px);
+  }
+  if (fx.lock) {
+    bx.globalAlpha = .5 * (1 - fx.lock.t / 130); bx.fillStyle = flashColour;
+    for (const [x, y] of fx.lock.cells) bx.fillRect(x * px, (y - HIDDEN) * px, px, px);
+    bx.globalAlpha = 1;
+  }
+  if (fx.sweep > 0) {
+    const y = h * (fx.sweep / 600) * 1.3 - h * .3, g = bx.createLinearGradient(0, y, 0, y + h * .3);
+    g.addColorStop(0, '#ff547000'); g.addColorStop(.3, '#ff547077'); g.addColorStop(1, '#ff547000');
+    bx.fillStyle = g; bx.fillRect(0, y, w, h * .3);
+  }
+  for (const b of fx.bits) { bx.globalAlpha = Math.max(0, 1 - b.t / b.life); bx.fillStyle = b.colour; bx.fillRect(b.x * px, b.y * px, b.s * px, b.s * px); }
+  bx.globalAlpha = 1;
+}
+function ageFx(ms) {
+  for (const [k, life] of [['trail', 160], ['lock', 130], ['slide', 90]]) if (fx[k] && (fx[k].t += ms) >= life) fx[k] = null;
+  fx.sweep = Math.max(0, fx.sweep - ms);
+  const s = ms / 1000;
+  for (const b of fx.bits) { b.t += ms; b.vy += 38 * s; b.x += b.vx * s; b.y += b.vy * s; }
+  fx.bits = fx.bits.filter(b => b.t < b.life);
+}
+function clearFx() { fx.bits = []; fx.trail = fx.lock = fx.slide = null; fx.sweep = 0; }
+
+function layout() {
+  const main = document.querySelector('main'), cs = getComputedStyle(main), table = getComputedStyle($('table'));
+  const pad = $('pad'), sideways = getComputedStyle(pad).position === 'fixed', shown = pad.offsetHeight && !sideways;
+  const h = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (shown ? pad.offsetHeight + parseFloat(cs.gap) : 0) - 8;
+  const narrow = matchMedia('(max-width:640px)').matches || matchMedia('(max-height:480px) and (orientation:landscape)').matches;
+  const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 * parseFloat(table.columnGap);
+  const across = narrow ? (w - 2 * parseFloat(table.getPropertyValue('--side'))) / COLS : w / (COLS + 9.2);
+  cell = Math.max(10, Math.min(44, Math.floor(Math.min(h / (ROWS - HIDDEN), across))));
+  document.documentElement.style.setProperty('--cell', cell + 'px');
+  const dpr = devicePixelRatio || 1;
+  px = Math.round(cell * dpr);
+  boardC.width = COLS * px; boardC.height = (ROWS - HIDDEN) * px;
+  boardC.style.width = COLS * cell + 'px'; boardC.style.height = (ROWS - HIDDEN) * cell + 'px';
+  sprites.clear();
+  hud(true); draw();
+}
+
+/* ---- numbers ---- */
+let shownHud = '';
+function hud(force) {
+  const s = game?.s, level = game ? game.level : startLevel;
+  const key = s ? [s.score, s.lines, s.hold, s.held, s.count, level].join() : 'none' + level;
+  if (!force && key === shownHud) return;
+  shownHud = key;
+  $('score').textContent = fmt(s?.score || 0);
+  $('best').textContent = fmt(Math.max(stats.best, s?.score || 0));
+  for (const id of ['score', 'best']) $(id).classList.toggle('long', $(id).textContent.length > 6);
+  $('level').textContent = level;
+  $('lines').textContent = s?.lines || 0;
+  $('meter').style.width = (s ? s.lines % 10 : 0) * 10 + '%';
+  $('hold').classList.toggle('used', !!s?.held);
+  $('hold').setAttribute('aria-label', s?.hold ? `Hold piece, ${s.hold} held` : 'Hold piece');
+  const inner = $('hold').clientWidth - 12, fit = Math.min(.8, inner / 4.2 / cell);
+  drawMini($('holdC'), [s?.hold], fit, 4.2, 2.6);
+  const room = (ROWS - HIDDEN) * cell - 110;
+  drawMini($('nextC'), s ? s.queue.slice(0, 5) : Array(5).fill(null), Math.min(fit, room / 14 / cell), 4.2, 2.8);
+}
+const say = text => { $('say').textContent = text; };
+
+/* ---- what the player sees and hears for each event ---- */
+const WORDS = ['', 'Single', 'Double', 'Triple', 'Four lines!'];
+function popup(el, html, ms) {
+  if (html) el.innerHTML = html;
+  const still = calm.matches;
+  el.animate([{ opacity: 0, transform: still ? 'none' : 'scale(.6)' }, { opacity: 1, transform: still ? 'none' : 'scale(1.08)', offset: .14 }, { opacity: 1, transform: 'none', offset: .7 },
+    { opacity: 0, transform: still ? 'none' : 'translateY(-24px)' }], { duration: ms, easing: 'ease-out' });
+}
+function shake(size) {
+  if (calm.matches) return;
+  $('well').animate([0, 1, -.8, .6, -.35, 0].map((k, i) => ({ transform: `translate(${k * size}px,${(i % 2 ? -.5 : .5) * Math.abs(k) * size}px)` })), { duration: 170 + size * 18 });
+}
+const on = {
+  move() { Snd.move(); },
+  rotate() { Snd.rotate(); },
+  hold() { Snd.hold(); },
+  drop({ from, piece }) {
+    Snd.drop(); buzz(12);
+    const tops = {};
+    for (const [x, y] of SHAPES[piece.kind][piece.turn]) tops[piece.x + x] = Math.min(tops[piece.x + x] ?? 99, y);
+    if (piece.y > from) fx.trail = { t: 0, colour: colours()[piece.kind], cols: Object.entries(tops).map(([x, y]) => [+x, from + y, piece.y + y]) };
+    if (!calm.matches) $('well').animate([{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'none' }], { duration: 110 });
+  },
+  lock({ cells, dropped }) { fx.lock = { t: 0, cells }; if (!dropped) { Snd.lock(); lastSet = performance.now(); } },
+  score({ n, spin, points, backToBack, combo, allClear, rows }) {
+    const tally = game.s.tally;
+    if (n) { tally.clears[n - 1]++; tally.combo = Math.max(tally.combo, combo); }
+    const name = (spin ? (spin === 'mini' ? 'Mini T-spin ' : 'T-spin ') + (n ? WORDS[n].toLowerCase() : '') : WORDS[n]).trim();
+    const extra = [backToBack && 'Back to back', combo > 0 && `Combo ×${combo + 1}`, allClear && 'Well cleared!'].filter(Boolean);
+    popup($('pop'), `${allClear ? 'Well cleared!' : name}<small>+${fmt(points)}</small>${extra.filter(e => !allClear || e !== 'Well cleared!').map(e => `<small>${e}</small>`).join('')}`, n === 4 || spin || allClear ? 1300 : 850);
+    say(`${[name, ...extra].join(', ')}. ${fmt(points)} points`);
+    if (spin) Snd.spin();
+    if (!n) return;
+    Snd.clear(n, combo); buzz(n === 4 ? [30, 40, 60] : 20);
+    shake([0, 2, 4, 6, 11][n]);
+    if (calm.matches) return;
+    for (const y of rows) for (let x = 0; x < COLS; x++) {
+      const colour = colours()[KINDS[(game.s.grid[y][x] & 7) - 1]];
+      for (let i = 0; i < (n === 4 ? 3 : 1); i++) fx.bits.push({ x: x + Math.random(), y: y - HIDDEN + Math.random(), vx: (Math.random() - .5) * 14, vy: -Math.random() * 12, s: .1 + Math.random() * .16, t: 0, life: 450 + Math.random() * 350, colour });
+    }
+  },
+  level({ level }) {
+    Snd.level(); if (!calm.matches) fx.sweep = 600;
+    $('lvl').firstElementChild.textContent = 'Level ' + level;
+    popup($('lvl'), '', 1500);
+    const w = $('well'); w.classList.remove('lit'); void w.offsetWidth; w.classList.add('lit');
+    $('level').animate([{ transform: 'none' }, { transform: 'scale(1.3)', transformOrigin: 'left center' }, { transform: 'none' }], { duration: calm.matches ? 0 : 450 });
+    say('Level ' + level);
+  },
+  over() { finish(); },
+};
+function flush() { const list = game.events; game.events = []; for (const e of list) on[e.type](e); }
+
+/* ---- the clock ---- */
+let last = 0, lastSet = -1e9, countT = 0, countN = 0, soft = false;
+const held = { dir: 0, t: 0 };
+let waiting = [];                               // presses made while a line clears, played on the next piece
+function frame(now) {
+  requestAnimationFrame(frame);
+  const ms = Math.min(100, now - last); last = now;
+  if (mode === 'count') {
+    countT += ms;
+    const n = 3 - Math.floor(countT / 420);
+    if (n <= 0) { $('count').hidden = true; mode = 'play'; }
+    else if (n !== countN) { countN = n; $('count').textContent = n; Snd.tick(); }
+  } else if (mode === 'play') {
+    if (held.dir) {
+      const [wait, every] = REPEAT[repeat];
+      held.t += ms;
+      while (held.t >= wait) { if (!game.shift(held.dir)) { held.t = wait; break; } held.t -= every; }
+    }
+    const cleared = game.s.clearing, piece = game.s.count;
+    game.step(ms, soft);
+    if (cleared && !game.s.clearing) {
+      const rows = {};
+      for (let y = HIDDEN; y < ROWS; y++) { let from = ROWS - 1, left = ROWS - 1 - y; while (cleared.includes(from) || left-- > 0) from--; rows[y] = y - from; }
+      if (!calm.matches) fx.slide = { t: 0, rows };
+      const list = waiting; waiting = [];
+      list.forEach(press);
+    }
+    if (game.s.count !== piece) drag = null;
+    flush();
+  }
+  if (mode === 'pause' || mode === 'menu') return;
+  ageFx(ms); hud(); draw();
+}
+
+function press(act) {
+  if (mode !== 'play') return;
+  if (game.s.clearing) { if (act !== 'drop' && waiting.length < 3) waiting.push(act); return; }
+  if (act === 'left') game.shift(-1);
+  if (act === 'right') game.shift(1);
+  if (act === 'cw') game.rotate(1);
+  if (act === 'ccw') game.rotate(-1);
+  if (act === 'hold') game.hold();
+  // A drop pressed just as the last piece set by itself was meant for that piece.
+  if (act === 'drop' && performance.now() - lastSet > 90) game.drop();
+  flush();
+}
+// Actions that last while they are held. The newest sideways press wins, and letting go falls back to the older one.
+const down = new Set();
+function begin(act) {
+  down.delete(act); down.add(act);
+  if (act === 'soft') { soft = true; return; }
+  press(act);
+  if (act === 'left' || act === 'right') { held.dir = act === 'left' ? -1 : 1; held.t = 0; }
+}
+function finishPress(act) {
+  down.delete(act);
+  if (act === 'soft') soft = false;
+  if (act === 'left' || act === 'right') {
+    const other = down.has('left') ? -1 : down.has('right') ? 1 : 0;
+    if (other !== held.dir) { held.dir = other; held.t = 0; }
+  }
+}
+function letGo() { down.clear(); soft = false; held.dir = 0; drag = null; waiting = []; document.querySelectorAll('.pad .on').forEach(b => b.classList.remove('on')); }
+
+/* ---- game flow ---- */
+const seg = (list, on, name, label) => `<div class="seg" role="group" aria-label="${label}">${list.map(v => `<button data-${name}="${v}" aria-pressed="${v === on}">${v}</button>`).join('')}</div>`;
+const picker = () => `<div class="pick"><p>Start at level</p>${seg(START_LEVELS, startLevel, 'level', 'Start at level')}</div>`;
+const touch = () => document.documentElement.classList.contains('touch');
+function cover(html) { for (const id of ['pop', 'lvl']) $(id).getAnimations().forEach(a => a.cancel()); $('cover').innerHTML = html; $('cover').hidden = !html; $('pause').disabled = mode !== 'play'; }
+function menu() {
+  mode = 'menu';
+  const saved = !!game;
+  cover(`<h1>Block and Roll</h1><p>${saved ? `Your last game is waiting: ${fmt(game.s.score)} points, level ${game.level}.` : touch() ? 'Drag to move, tap to turn, flick down to drop.' : 'Arrows to move and turn, Space to drop, C to hold.'}</p>
+    <div class="stack">${saved ? '<button class="btn go" data-do="resume">Carry on</button><button class="btn" data-do="new">New game</button>' : '<button class="btn go" data-do="new">Play</button>'}</div>${picker()}`);
+}
+function start() {
+  if (game && !game.s.over) record();
+  letGo(); clearFx();
+  game = new Game({ startLevel });
+  game.s.tally = { clears: [0, 0, 0, 0], combo: 0 };
+  store.del('run');
+  mode = 'play'; $('count').hidden = true; cover('');
+  hud(true); Snd.wake(); say('Game started');
+}
+function pause() {
+  if (mode !== 'play' && mode !== 'count') return;
+  letGo(); mode = 'pause'; $('count').hidden = true; save();
+  cover(`<h1>Paused</h1><div class="stack"><button class="btn go" data-do="resume">Carry on</button><button class="btn" data-do="new">New game</button></div>${picker()}`);
+  say('Paused');
+}
+function resume() {
+  if (!game || game.s.over) return start();
+  letGo(); mode = 'count'; countT = countN = 0;
+  cover(''); $('pause').disabled = false; $('count').textContent = ''; $('count').hidden = false; hud(true);
+}
+function save() { if (game && !game.s.over && mode !== 'over') store.set('run', game.s); }
+function record() {
+  const s = game.s, best = s.score > stats.best && s.score > 0;
+  stats.games++; stats.total += s.score; stats.lines += s.lines;
+  stats.best = Math.max(stats.best, s.score); stats.level = Math.max(stats.level, game.level);
+  stats.clears = stats.clears.map((n, i) => n + s.tally.clears[i]);
+  store.set('stats', stats); store.del('run');
+  return best;
+}
+let overAt = 0;
+function finish() {
+  const best = record();
+  letGo(); mode = 'over'; overAt = performance.now();
+  Snd.over(); buzz(120); shake(6);
+  cover(`<h1>Game over</h1>${best ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(game.s.score)}</div><p>Level ${game.level}, ${game.s.lines} ${game.s.lines === 1 ? 'line' : 'lines'}${best ? '' : `<br>Best ${fmt(stats.best)}`}</p>
+    <div class="stack"><button class="btn go" data-do="new">Play again</button><button class="btn" data-do="share">${Results.label()}</button></div>${picker()}`);
+  // Nobody means to press a button that appears under a thumb mid-game.
+  $('cover').style.pointerEvents = 'none'; setTimeout(() => { $('cover').style.pointerEvents = ''; }, 500);
+  say(`Game over. ${fmt(game.s.score)} points, level ${game.level}, ${game.s.lines} lines.${best ? ' New best score.' : ''}`);
+  hud(true);
+}
+function resultText() {
+  const s = game.s, c = s.tally.clears, plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const detail = [c[3] && `${plural(c[3], 'four-line clear', 'four-line clears')}`, s.tally.combo > 0 && `best combo ×${s.tally.combo + 1}`].filter(Boolean).join(', ');
+  return Results.text([`Block and Roll: ${fmt(s.score)} points`, `Level ${game.level}, ${plural(s.lines, 'line', 'lines')}`, ...(detail ? [detail[0].toUpperCase() + detail.slice(1)] : [])], SHARE_URL);
+}
+async function share(button) {
+  if (await Results.send(resultText()) !== 'copied') return;
+  button.textContent = 'Copied'; say('Result copied');
+  setTimeout(() => { button.textContent = Results.label(); }, 1600);
+}
+const togglePause = () => { if (mode === 'pause') resume(); else pause(); };
+
+$('cover').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.level) {
+    startLevel = +b.dataset.level; store.set('start', startLevel);
+    for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
+    if (!game) hud(true);
+  }
+  ({ new: start, resume, share: () => share(b) })[b.dataset.do]?.();
+};
+
+/* ---- help, settings and stats ---- */
+const KEYS = [['← →', 'move'], ['↓', 'fall faster'], ['Space', 'drop'], ['↑ X', 'turn right'], ['Z', 'turn left'], ['C', 'hold, or Shift'], ['P', 'pause, or Esc'], ['M', 'sound'], ['L', 'light or dark'], ['?', 'this page']];
+function help() {
+  pause();
+  $('dlgB').innerHTML = `<header><h2 id="dlgT">Block and Roll</h2><button class="btn" data-close>Close</button></header>
+    <div><p>Fill a row right across and it clears. Four rows at once score the most, and clearing with every piece builds a combo. Every ten lines is a new level, and each level falls faster. Hold keeps one piece for later.</p></div>
+    <div><h3>Keyboard</h3><dl class="keys">${KEYS.map(([k, v]) => `<dt>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${v}</dd>`).join('')}</dl></div>
+    <div><h3>Touch</h3><p>On the well, drag sideways to move, tap to turn, drag down to fall faster, flick down to drop and swipe up to hold. The buttons under it do the same, and tapping the Hold box holds.</p></div>
+    <div><h3>Sideways speed when held</h3>${seg(Object.keys(REPEAT), repeat, 'repeat', 'Sideways speed when held')}</div>
+    <div><h3>Your stats</h3>${Results.nums([[fmt(stats.best), 'best score'], [stats.level || '–', 'top level'], [stats.games, stats.games === 1 ? 'game' : 'games'], [fmt(stats.games ? Math.round(stats.total / stats.games) : 0), 'average']])}</div>
+    <div><h3>Lines cleared at once</h3>${Results.bars(['One', 'Two', 'Three', 'Four'].map((l, i) => [l, stats.clears[i]]), 3, 'Clears by number of lines')}</div>`;
+  $('dlg').showModal();
+}
+$('dlg').onclick = e => {
+  if (e.target === $('dlg') || e.target.closest('[data-close]')) return $('dlg').close();
+  const b = e.target.closest('[data-repeat]'); if (!b) return;
+  repeat = b.dataset.repeat; store.set('repeat', repeat);
+  for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b);
+};
+
+/* ---- header ---- */
+const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
+function chrome() {
+  const dark = siteTheme.get() === 'dark';
+  $('snd').innerHTML = icon(Snd.on ? 'i-on' : 'i-off'); $('snd').setAttribute('aria-label', Snd.on ? 'Turn sound off' : 'Turn sound on');
+  $('look').innerHTML = icon(dark ? 'i-sun' : 'i-moon'); $('look').setAttribute('aria-label', dark ? 'Use light mode' : 'Use dark mode');
+  lineColour = dark ? '#ffffff0f' : '#1b22300f'; flashColour = dark ? '#ffffff' : '#ffe9a8';
+  sprites.clear(); hud(true); draw();
+}
+function flipSound() { Snd.on = !Snd.on; store.set('sound', Snd.on); chrome(); Snd.rotate(); }
+$('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle; $('help').onclick = help;
+$('pause').onclick = togglePause;
+siteTheme.subscribe(chrome);
+
+/* ---- keyboard ---- */
+const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'soft', ArrowUp: 'cw', a: 'left', d: 'right', s: 'soft', w: 'cw', x: 'cw', z: 'ccw', ' ': 'drop', c: 'hold', Shift: 'hold' };
+const byCode = new Map();                       // what each held key began, in case Shift changes its letter
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || document.querySelector('dialog[open]')) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if ((key === ' ' || key === 'Enter') && e.target.closest?.('button,a')) return;
+  const tool = { m: flipSound, l: siteTheme.toggle, '?': help, p: togglePause, Escape: togglePause }[key];
+  if (tool) { if (!e.repeat) tool(); e.preventDefault(); return; }
+  if (key === 'Enter' && !e.repeat) {
+    if (mode === 'menu' || mode === 'pause') resume();
+    else if (mode === 'over' && performance.now() - overAt > 500) start();
+    return;
+  }
+  const act = KEYMAP[key]; if (!act) return;
+  if (mode === 'play' || mode === 'count') e.preventDefault();
+  if (e.repeat || byCode.has(e.code)) return;
+  byCode.set(e.code, act); begin(act);
+});
+addEventListener('keyup', e => { const act = byCode.get(e.code); if (act) { byCode.delete(e.code); finishPress(act); } });
+// A clicked button gives focus back, so Space goes on dropping pieces.
+addEventListener('click', e => { if (e.detail && !document.querySelector('dialog[open]')) document.activeElement?.blur(); });
+
+/* ---- touch ---- */
+function useTouch() { if (touch()) return; document.documentElement.classList.add('touch'); layout(); if (mode === 'menu') menu(); }
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch(); }, true);
+for (const b of $('pad').querySelectorAll('button')) {
+  const act = b.dataset.act, up = () => { b.classList.remove('on'); finishPress(act); };
+  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); begin(act); };
+  b.onpointerup = b.onpointercancel = up;
+  b.oncontextmenu = e => e.preventDefault();
+  b.onclick = e => { if (!e.detail) press(act); };   // a screen reader or keyboard press has no pointer
+}
+$('hold').onclick = () => press('hold');
+
+let drag = null;
+$('well').onpointerdown = e => {
+  if (mode !== 'play' || !e.isPrimary || e.button) return;
+  $('well').setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, way: '', trace: [[e.timeStamp, e.clientY]] };
+};
+$('well').onpointermove = e => {
+  if (!drag || !e.isPrimary || mode !== 'play') return;
+  const now = e.timeStamp, step = cell * .9;
+  drag.trace.push([now, e.clientY]); drag.trace = drag.trace.filter(p => now - p[0] < 90);
+  if (!drag.way) {
+    const dx = Math.abs(e.clientX - drag.x0), dy = e.clientY - drag.y0;
+    if (Math.max(dx, Math.abs(dy)) < 10) return;
+    drag.way = dx > Math.abs(dy) ? 'side' : dy > 0 ? 'down' : 'up';
+  }
+  if (drag.way !== 'up') {
+    while (Math.abs(e.clientX - drag.x) >= step) { const d = Math.sign(e.clientX - drag.x); game.shift(d); drag.x += d * step; if (drag.way === 'down') drag.y = e.clientY; drag.way = 'side'; }
+    if (drag.way === 'down') while (e.clientY - drag.y >= step) { game.softStep(); drag.y += step; }
+    else if (e.clientY - drag.y > step * 2) { drag.way = 'down'; drag.y = e.clientY; drag.x = e.clientX; }
+  }
+  flush();
+};
+$('well').onpointerup = e => {
+  if (!drag || !e.isPrimary) return;
+  const d = drag, now = e.timeStamp; drag = null;   // the finger's own times, so a busy phone doesn't slow a flick
+  if (mode !== 'play') return;
+  const [t0, y0] = d.trace[0], speed = (e.clientY - y0) / Math.max(1, now - t0);
+  if (!d.way) { if (now - d.t < 400) press('cw'); }
+  else if (d.way === 'up') { if (d.y0 - e.clientY > cell) press('hold'); }
+  else if (d.way === 'down' && speed > cell * .022 && e.clientY - d.y0 > 30) press('drop');
+};
+$('well').onpointercancel = () => { drag = null; };
+
+/* ---- the page ---- */
+addEventListener('resize', layout);
+addEventListener('blur', () => { byCode.clear(); pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { byCode.clear(); pause(); } });
+addEventListener('pagehide', () => { pause(); save(); });
+
+const run = store.get('run', null);
+if (run?.grid?.length === ROWS && run.tally && !run.over) game = Game.load(run);
+if (matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('touch');
+menu(); chrome(); layout();
+document.fonts?.ready.then(layout);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
