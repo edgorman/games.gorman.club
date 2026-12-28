@@ -72,6 +72,9 @@ input[type=text],textarea,select{width:100%;min-height:44px;font-size:16px;paddi
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 header.bar{display:flex;align-items:center;gap:4px;height:56px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--bg)}
 header.bar button,header.bar .btn{background:none;border-color:transparent;padding:0 10px}
+header.bar b{min-width:0;padding-left:8px;font:800 17px/1.2 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.bar button,header.bar .btn{flex:none}
+@media(max-width:480px){header.bar b{padding-left:0;font-size:15px}}
 header.bar .sp{flex:1}
 header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -215,9 +218,9 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 <body>
 <div id="home" hidden>
   <header class="bar">
-    <a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><span class="sp"></span>
+    <a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>Mind Over Matter-mind</b><span class="sp"></span>
     <button data-do="sound" data-icon="sound"></button><button data-do="look" data-icon="look"></button>
-    <button data-do="open" data-v="help">Help</button>
+    <button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button>
   </header>
   <main class="split">
     <section class="intro">
@@ -241,7 +244,7 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
     <button data-do="go" data-v="home" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Host remote</b><span class="sp"></span>
     <button data-do="undo" id="undo">Undo</button>
     <button data-do="sound" data-icon="sound"></button><button data-do="look" data-icon="look"></button>
-    <button data-do="open" data-v="help">Help</button>
+    <button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button>
   </header>
   <div class="cols">
     <div class="col">
@@ -268,8 +271,8 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 <div id="main"></div><div class="strip" id="strip"></div></div>
 <button id="stageBtn" class="go" data-do="full" hidden>Full screen with sound</button>
 
-<dialog id="help"><div class="in">
-  <h2>How to play</h2>
+<dialog id="help" aria-labelledby="helpT"><div class="in">
+  <h2 id="helpT">How to play</h2>
   <ul><li>A coral mark means one peg is the right colour in the right place.</li><li>A white ring means one peg is the right colour in the wrong place.</li><li>Marks are not in peg order, so they never say which peg they are about.</li></ul>
   <h3>Hosting on a TV</h3>
   <ul><li>Open the TV window, drag it to the TV or cast that tab, then press <kbd>F</kbd> for full screen.</li><li>Keep the host remote on your own screen. Both windows must be in the same browser on the same device.</li><li>Answers and codes stay in the remote until you reveal them.</li></ul>
@@ -286,8 +289,8 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
   <button class="go" data-do="close">Close</button>
 </div></dialog>
 
-<dialog id="bank"><div class="in">
-  <h2>Question bank</h2>
+<dialog id="bank" aria-labelledby="bankT"><div class="in">
+  <h2 id="bankT">Question bank</h2>
   <p id="bankInfo" class="muted"></p>
   <p>To use your own questions, copy the current set, edit it, then paste it here or choose a .json file.</p>
   <label for="bankText">Question set as JSON</label>
@@ -1008,7 +1011,7 @@ const root = document.documentElement;
 const isDark = () => (root.dataset.look || siteTheme.get()) === 'dark';
 function setLook() { if (view === 'stage') root.dataset.look = V?.look || 'dark'; else delete root.dataset.look; icons(); }
 siteTheme.subscribe(setLook);
-function icons() { document.querySelectorAll('[data-icon]').forEach(b => { b.innerHTML = ICON[b.dataset.icon](); b.setAttribute('aria-label', b.dataset.icon === 'sound' ? (sound.on ? 'Turn sound off' : 'Turn sound on') : (isDark() ? 'Use light mode' : 'Use dark mode')); }); }
+function icons() { document.querySelectorAll('[data-icon]').forEach(b => { b.innerHTML = ICON[b.dataset.icon](); b.setAttribute('aria-label', b.dataset.icon === 'sound' ? (sound.on ? 'Turn sound off' : 'Turn sound on') : (isDark() ? 'Use light mode' : 'Use dark mode')); b.title = b.getAttribute('aria-label') + (b.dataset.icon === 'sound' ? ' (M)' : ' (L)'); }); }
 let idleT; function wakeStage() { $('stage').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => $('stage').classList.add('idle'), 4000); }
 addEventListener('pointermove', () => view === 'stage' && wakeStage());
 const bankInfo = (msg = '') => { const n = bank.categories.reduce((s, c) => s + c.questions.length, 0), m = bank.subjects.reduce((s, c) => s + c.questions.length, 0); $('bankInfo').textContent = `Now using "${bank.name || 'Custom set'}": ${n} buzzer questions in ${bank.categories.length} categories and ${m} specialist questions in ${bank.subjects.length} subjects.`; $('bankMsg').textContent = msg; };
