@@ -1,0 +1,96 @@
+/* BOOSTER. The rules and flight of Booster Catch, with no drawing, so tests can fly it.
+   Metres, seconds and radians. x is 0 at the centre of the pad, y is 0 at its surface, and a lean above 0 is to the right.
+   Any change to plan() or the flight alters every daily, past ones too.
+
+   Booster.plan(random, level, biome)   a flight's conditions, from repeatable random numbers
+   Booster.start(plan)                  the state at the start, plain data that can be saved
+   Booster.step(state, input)           moves one STEP on. input is { aim, burn }: aim is the lean to hold, or null for none, and
+                                        burn is how many engines' thrust, 0 or MIN to MAX
+   state.end                            once it is over: { how, points, gentle, centre, spare, speed, off, lean } */
+window.Booster = (() => {
+  const STEP = 1 / 60, G = 9.81;
+  const TALL = 46, WIDE = 5, HALF = TALL / 2;
+  const ENGINE = 14.5;                        // what one engine gives an empty booster, in m/s²
+  const TANK = 0.35;                          // a full tank's weight, next to an empty booster
+  const DRAG = 5.8e-4, FINS = 1e-3;
+  const MIN = 0.4, MAX = 3;                   // an engine can't burn at less than this share of its thrust, and there are three
+  const PAD = 32;                             // from the middle of the pad to its edge
+  const FAST = 60, HIGH = 650;                // above this speed and this height it stays in line with its path
+  const TIP = 0.14;                           // leaning more than this, it falls over
+  // down and side are the fastest it can touch down, in m/s
+  const LEVELS = {
+    easy: { fuel: 44, wind: 5, away: 160, rights: true, down: 20, side: 10 },
+    normal: { fuel: 32, wind: 12, away: 280, rights: true, down: 10, side: 5 },
+    hard: { fuel: 30, wind: 18, away: 300, rights: false, down: 5, side: 3 },
+  };
+  const BIOMES = ['sea', 'coast', 'desert', 'forest', 'snow', 'canyon', 'volcano']; // the pad at sea is a ship's deck
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function plan(random, level = 'normal', biome = 'any') {
+    const L = LEVELS[level], between = (lo, hi) => lo + random() * (hi - lo), side = () => random() < .5 ? -1 : 1;
+    const picked = BIOMES[Math.floor(random() * BIOMES.length)], angle = side() * between(.45, 1), speed = between(180, 205);
+    const p = {
+      level, biome: biome === 'any' ? picked : biome, x: 0, y: between(2350, 2650),
+      vx: Math.sin(angle) * speed, vy: -Math.cos(angle) * speed, lean: -angle, // engines first, in line with its path
+      wind: side() * between(.15, 1) * L.wind, gust: between(0, 6.28),
+      swell: between(.8, 2), roll: between(0, 6.28),
+      hour: random(),                                                          // for the sky only
+    };
+    const miss = side() * between(.35, 1) * L.away, coast = start(p); // how far from the pad it would hit if nobody flew it
+    while (!coast.end) step(coast, { aim: null, burn: 0 });
+    p.x = miss - coast.x;
+    return p;
+  }
+  const start = p => ({ plan: p, t: 0, x: p.x, y: p.y, vx: p.vx, vy: p.vy, a: p.lean, w: 0, one: 0, fuel: LEVELS[p.level].fuel, end: null });
+
+  // The deck of a ship rides the swell. Everything else stands still.
+  const deck = s => s.plan.biome === 'sea' ? s.plan.swell * Math.sin(s.t * .9 + s.plan.roll) : 0;
+  const deckSpeed = s => s.plan.biome === 'sea' ? s.plan.swell * .9 * Math.cos(s.t * .9 + s.plan.roll) : 0;
+  const windAt = s => s.plan.wind * (.45 + .55 * clamp(s.y / 900, 0, 1)) * (1 + .3 * Math.sin(s.t * .7 + s.plan.gust));
+  const weight = s => 1 + TANK * s.fuel / LEVELS[s.plan.level].fuel;
+  // A point on the booster's centre line, so many metres up from its engines.
+  const along = (s, up) => [s.x + (up - HALF) * Math.sin(s.a), s.y + (up - HALF) * Math.cos(s.a)];
+  const height = s => Math.min(along(s, 0)[1], along(s, TALL)[1]) - Math.abs(Math.sin(s.a)) * WIDE / 2 - deck(s);
+  // How much height a full burn started now would need, for the marker beside the height.
+  const stopping = s => { const v = Math.max(0, -s.vy); return v * v / 2 / (3 * ENGINE / weight(s) - G) + v * .25; };
+
+  function finish(s, how) {
+    const ok = how === 'landed', off = Math.abs(s.x), lean = Math.abs(s.a);
+    const down = Math.abs(s.vy - deckSpeed(s)), speed = Math.hypot(s.vx, down);
+    const gentle = ok ? Math.round(300 * (1 - clamp((speed - 1) / LEVELS[s.plan.level].down, 0, 1)) + 100 * (1 - clamp(lean / TIP, 0, 1))) : 0;
+    const centre = ok ? Math.round(400 * (1 - clamp((off - 1) / (PAD - 1), 0, 1))) : 0;
+    const left = s.fuel / LEVELS[s.plan.level].fuel, spare = ok ? Math.round(200 * clamp(left / .4, 0, 1)) : 0;
+    s.end = { how, points: gentle + centre + spare, gentle, centre, spare, speed, off, lean, left };
+    if (ok) { s.vx = s.vy = s.w = 0; s.one = 0; }
+  }
+  const soft = s => Math.abs(s.vy - deckSpeed(s)) <= LEVELS[s.plan.level].down && Math.abs(s.vx) <= LEVELS[s.plan.level].side;
+
+  function check(s) {
+    const low = height(s), sea = s.plan.biome === 'sea';
+    if (Math.abs(s.x) <= PAD && low <= 0) finish(s, low < -9 ? 'missed' : !soft(s) ? 'fast' : Math.abs(s.a) > TIP ? 'leaning' : 'landed');
+    else if (low <= (sea ? -9 : 0)) finish(s, 'missed');
+    else if (Math.abs(s.x) > 3500 || s.y > 3600) finish(s, 'lost');
+  }
+
+  function step(s, input) {
+    if (s.end) return s;
+    const L = LEVELS[s.plan.level], burn = s.fuel > 0 && input.burn > 0 ? clamp(input.burn, MIN, MAX) : 0;
+    s.t += STEP;
+    s.one += clamp(burn - s.one, -STEP * 14, STEP * 14); // engines take a moment to light and to stop
+    s.fuel = Math.max(0, s.fuel - s.one * STEP);
+    const wind = windAt(s), rx = s.vx - wind, speed = Math.hypot(rx, s.vy), push = s.one * ENGINE / weight(s);
+    const path = Math.atan2(-s.vx, -s.vy), hold = clamp((speed - FAST) / 20, 0, 1) * clamp((height(s) - HIGH) / 60, 0, 1);
+    // held in line with its path, the air slows it sideways less than its lean alone would, so it keeps coming in at an angle
+    const fins = FINS * s.vy * s.vy * Math.sin(clamp(s.a - path * hold * .5, -.6, .6)) * (s.vy < 0 ? 1 : 0);
+    s.vx += (push * Math.sin(s.a) - DRAG * speed * rx + fins) * STEP;
+    s.vy += (push * Math.cos(s.a) - DRAG * speed * s.vy - G) * STEP;
+    const grip = .9 + .35 * Math.min(1, s.one) + .5 * Math.min(1, speed / 130);
+    const rest = L.rights ? path * hold : path; // where it turns to with nobody steering
+    if (L.rights || input.aim !== null || hold > .5) s.w += clamp(((input.aim ?? rest) - s.a) * 5 - s.w * 3.6, -grip, grip) * STEP;
+    else s.w -= s.w * .5 * STEP;
+    s.a += s.w * STEP; s.x += s.vx * STEP; s.y += s.vy * STEP;
+    check(s);
+    return s;
+  }
+  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, TIP, LEVELS, BIOMES, plan, start, step, deck, height, along, windAt, stopping };
+})();

@@ -68,6 +68,13 @@
     "daily": true
   },
   {
+    "slug": "booster-catch",
+    "title": "Booster Catch",
+    "description": "Bring a rocket booster back through the air, burn late and land it.",
+    "live": true,
+    "daily": true
+  },
+  {
     "slug": "it-hertz",
     "title": "It Hertz",
     "description": "Hear a pitch, hold it in your head, then slide until you match it.",

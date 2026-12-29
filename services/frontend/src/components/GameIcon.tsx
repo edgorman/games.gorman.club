@@ -108,6 +108,26 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="36" cy="21" r="5" fill="#fff" />
     </>
   ),
+  'booster-catch': (
+    <>
+      <path d="M9 9l1.200 3.300L13.500 13.500l-3.300 1.200L9 18l-1.200-3.300L4.500 13.500l3.300-1.200zM54 20l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z" fill="#ffd86b" />
+      <path d="M26 40h12c4 7 1 13-6 20-7-7-10-13-6-20z" fill="var(--accent)" />
+      <path d="M29 41h6c2 5 1 9-3 13-4-4-5-8-3-13z" fill="#fff3b0" />
+      <g fill="#fff">
+        <circle cx="9" cy="57" r="5.500" />
+        <circle cx="18" cy="53.500" r="7" />
+        <circle cx="46" cy="53.500" r="7" />
+        <circle cx="55" cy="57" r="5.500" />
+        <path d="M4 56h56v4a2.500 2.500 0 0 1-2.500 2.500h-51A2.500 2.500 0 0 1 4 60z" />
+      </g>
+      <path d="M26 56c1-5 1-9 0-13h12c-1 4-1 8 0 13z" fill="var(--accent)" />
+      <path d="M29.500 56c.8-5 .8-9 0-13h5c-.8 4-.8 8 0 13z" fill="#fff3b0" />
+      <path d="M25 42V17C25 9 28 4 32 1c4 3 7 8 7 16v25z" fill="#fff" />
+      <path d="M34 42V2.700C37 6 39 11 39 17v25z" fill="#b9c6da" />
+      <path d="M25.300 14C26 8 28.500 4 32 1c3.500 3 6 7 6.700 13z" fill="var(--on-accent)" />
+      <path d="M25 27h14v3.500H25z" fill="var(--accent)" />
+    </>
+  ),
   'word-tiles': (
     <>
       <g stroke="var(--on-accent)" strokeWidth="2.500" strokeLinejoin="round">
