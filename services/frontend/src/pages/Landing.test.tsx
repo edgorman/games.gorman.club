@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { games } from '../lib/games'
 import { renderWithApp } from '../testUtils'
@@ -57,7 +57,7 @@ describe('Landing', () => {
       expect(titles()).toEqual(['Backgammon', 'Draughts', 'Chess'])
     })
 
-    it('shows only favourites, and remembers them', async () => {
+    it('puts favourites first, and remembers them', async () => {
       const { unmount } = renderWithApp(<Landing games={several} />)
       await press('Favourites')
       expect(screen.getByRole('status')).toHaveTextContent('No favourites yet')
@@ -68,9 +68,24 @@ describe('Landing', () => {
 
       renderWithApp(<Landing games={several} />)
       await press('Favourites')
-      expect(titles()).toEqual(['Chess', 'Draughts'])
+      expect(titles()).toEqual(['Chess', 'Draughts', 'Backgammon'])
       await press('Favourite Chess')
-      expect(titles()).toEqual(['Draughts'])
+      expect(titles()).toEqual(['Draughts', 'Backgammon', 'Chess'])
+    })
+
+    it('puts the dailies left to finish first, then the finished ones, then the rest', async () => {
+      const list = [...several.map((g) => ({ ...g, daily: g.slug !== 'backgammon' })), { ...game, slug: 'go', title: 'Go', daily: true }]
+      const now = new Date()
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      localStorage.setItem('games_dailies_done', JSON.stringify({ chess: today, go: '2020-01-01' }))
+      renderWithApp(<Landing games={list} />)
+      await press('Daily')
+      expect(titles()).toEqual(['Draughts', 'Go', 'Chess', 'Backgammon'])
+      expect(screen.getAllByText('Daily done')).toHaveLength(1)
+
+      localStorage.setItem('games_dailies_done', JSON.stringify({ chess: today, go: today }))
+      act(() => void window.dispatchEvent(new Event('pageshow')))
+      expect(titles()).toEqual(['Draughts', 'Chess', 'Go', 'Backgammon'])
     })
 
     it('opens on the view chosen last time', async () => {

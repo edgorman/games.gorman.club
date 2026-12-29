@@ -1050,6 +1050,7 @@ Menu.page({
     return {
       title: 'Drop, turn, clear', text: 'Fill a row right across and it clears. Four at once score the most.',
       sets: [{ name: 'level', title: 'Start level', value: startLevel, choices: START_LEVELS.map(n => [n, n]) }],
+      done: !!done,
       daily: (done ? `You scored ${fmt(done.score)} today.` : 'The same pieces in the same order for everyone, from level 1. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
       multiplayer: 'Race friends with a room code. The last one standing wins.',
       solo: `Random pieces, for as long as you last.${bestOf() ? ` Your best from level ${startLevel} is ${fmt(bestOf())}.` : ''}`, resume: old && `Your last solo game, at ${fmt(old.s.score)} points.`

@@ -1139,6 +1139,7 @@ const Sync = (() => {
       return {
         title: 'Who Wants to Be a Slightly Richer-aire?', text: 'Fifteen questions, three lifelines and a top prize of £1,000,001. Take the hot seat, or put the stage on the TV and run the show.',
         sets: [{ name: 'ladder', title: 'Top prize', value: ladder, choices: [['classic', '1,000,001'], ['pocket', '100']] }],
+        done: day?.phase === 'over',
         daily: day?.phase === 'over' ? `You took home ${Engine.stageView(day).won} today.` : "Today's fifteen questions, the same for everyone. One go each.",
         solo: 'New questions each time.', multiplayer: 'Everyone on their own phone. Share a code to play.', resume: !!old && !['lobby', 'over'].includes(old.phase),
         more: `<div class="gm-more"><h2>Host it on the TV</h2><div class="row"><button id="h1" data-do="go" data-to="host">Host a game</button><a class="btn" href="${stageHref}" target="_blank" rel="opener">Open stage window</a></div></div>`

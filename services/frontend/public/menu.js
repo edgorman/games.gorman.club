@@ -1,5 +1,5 @@
 /* MENU. The screen every game opens to: Daily (if the game has one) first, then Solo with the game's own choices, then Multiplayer.
-   Each game loads this file and menu.css. Nothing here saves anything by itself.
+   Each game loads this file and menu.css. All it saves is which games' dailies are finished, for the hub's Daily sort.
 
    Menu(el, game).draw()   draws the menu inside el, for a page that has routes of its own
    Menu.page(game)         does the rest too, for a page with one <header> and one <main>. It swaps <main> for the menu,
@@ -10,7 +10,8 @@
 
    game.view()             { title, text, sets, daily, solo, resume, multiplayer, another, more }. daily, solo and multiplayer are
                            a line about each. Without daily that mode is left out. Without multiplayer it is shown as coming soon,
-                           and with multiplayer: false, for a game that will never have it, it is left out. resume is a line about a
+                           and with multiplayer: false, for a game that will never have it, it is left out. done is true once today's
+                           daily is finished. resume is a line about a
                            solo game that is waiting, or just true, and another is the label of a second multiplayer button. more is HTML that goes last.
                            sets: [{ name, title, value, choices: [[value, label], ...], common }]. They are for solo games and go with
                            Solo, apart from a common one, which is for every mode and goes after them
@@ -25,17 +26,23 @@
 window.Menu = (() => {
   const root = document.documentElement, ROUTE = /^#(daily|solo|multiplayer)$/, ROOM = /^#(multiplayer|screen)\/[a-z]{4}$/i; // party.js's own addresses
   const modeIn = hash => ROOM.test(hash) ? 'multiplayer' : ROUTE.exec(hash)?.[1] || '';
-  let letters = true;
+  let letters = true, current = null;
+  const note = view => { if (!view.done) return; try {
+    const KEY = 'games_dailies_done', slug = location.pathname.split('/')[1];
+    localStorage.setItem(KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEY)), [slug]: Menu.today() }));
+  } catch { /* not remembered */ } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && current) note(current.view()); }); // left from the result, not the menu
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isOpen = () => root.classList.contains('at-menu');
   if (document.currentScript?.hasAttribute('data-page') && !modeIn(location.hash)) root.classList.add('at-menu');
 
   function Menu(el, game) {
     const art = document.getElementById('menu-art');
-    el.classList.add('gm');
+    el.classList.add('gm'); current = game;
     function draw() {
       const v = game.view(), held = el.contains(document.activeElement) && document.activeElement.dataset;
       const sets = v.sets || [], part = html => html ? `<div class="gm-part">${html}</div>` : '';
+      note(v);
       const set = s => `<div class="gm-set"><span>${esc(s.title)}</span><div class="gm-picks" role="group" aria-label="${esc(s.title)}">${s.choices.map(([value, label]) =>
         `<button type="button" data-menu-set="${esc(s.name)}" data-menu-value="${esc(value)}" aria-pressed="${value === s.value}">${esc(label)}</button>`).join('')}</div></div>`;
       const mode = (name, label, note, extra = '', off = '') => `<div class="gm-mode"><button type="button" data-menu-mode="${name}" aria-describedby="gm-${name}" ${off}>${label}</button><div><p id="gm-${name}">${esc(note)}</p>${extra}</div></div>`;
