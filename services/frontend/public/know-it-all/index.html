@@ -232,6 +232,7 @@ dialog h2:focus{outline:0}
     <li>You can correct the marking after the round.</li></ul>
   <h3>Playing with friends</h3>
   <ul><li>Press Multiplayer. One of you starts a room, and the others join with its code.</li>
+    <li>Everyone shares one clock. If you join a round late, you get the time that is left.</li>
     <li>If a right answer is marked wrong, ask after the round. The host decides.</li></ul>
   <h3>Hosting on a TV</h3>
   <ul><li>Open the TV view, move that window to the TV and press <kbd>F</kbd> for full screen and sound.</li>
@@ -1754,7 +1755,9 @@ const Quiz = (() => {
     }
     return { create, reduce, publicView, question, isRight, current, player, left, count, passes, total, allPasses, ranked, setFor };
   }
-  return { validateBank, checkSet, readLines, writeLines, createEngine, isCorrect };
+  // With friends one clock counts the round for everyone, so a player who comes late gets what is left of it. now may be past the end.
+  const startsAt = (now, left, length) => now + left - length;
+  return { startsAt, validateBank, checkSet, readLines, writeLines, createEngine, isCorrect };
 })();
 </script><script>
 /* SYNC ADAPTER. The game only ever calls send(), onMessage() and close().
@@ -2093,14 +2096,16 @@ function follow(p) {
   const act = type => { group.s = E.reduce(group.s, { type }, Date.now()); };
   if (group.s?.seed !== g.seed) {
     const s = E.create({ names: ['You'] }); s.players[0].subject = subjectOf(mine.subject).id; s.seed = g.seed; s.asked = {};
-    group.s = E.reduce(s, { type: 'begin' }, Date.now()); group.s.startAt = Date.now() + READY; group.save(); play('intro');
+    group.s = E.reduce(s, { type: 'begin' }, Date.now()); group.save(); play('intro');
   }
   const s = group.s, log = s.players[0][s.turn.round]?.log || [];
   if (s.phase === 'roundEnd') log.forEach((l, i) => { if (l.r === 'wrong' && g.verdicts[`${p.me} ${g.seed} ${s.turn.round} ${i}`] === true) { l.r = 'right'; l.given = true; group.save(); } });
   if (g.phase !== 'sp' && s.turn.round === 'sp') {
     if (s.phase === 'ready') act('start'); if (s.phase !== 'roundEnd') act('finish');
-    act('next'); group.s.startAt = Date.now() + READY; group.save(); play('intro');
+    act('next'); group.save(); play('intro');
   }
+  // Each time, because the first the room says to a newcomer can be old, and the host's own time follows it.
+  if (group.s.phase === 'ready') group.s.startAt = Quiz.startsAt(Date.now(), p.left(), LENGTH[group.s.turn.round]);
   if (g.phase === 'final' && group.s.phase !== 'roundEnd') { if (group.s.phase === 'ready') act('start'); act('finish'); group.save(); }
 }
 function report(p) {
@@ -2169,7 +2174,11 @@ function drawGroup(a) {
 }
 function tickGroup() {
   const g = game(), s = group.s; if (!g || !party.ready) return;
-  if (g.phase !== 'final' && playing(g) && s?.phase === 'ready' && s.seed === g.seed && Date.now() >= s.startAt) return group.do({ type: 'start', at: s.startAt }); // whoever left during the countdown has lost that time
+  if (g.phase !== 'final' && playing(g) && s?.phase === 'ready' && s.seed === g.seed && Date.now() >= s.startAt) {
+    const over = Date.now() >= s.startAt + LENGTH[g.phase];
+    group.do({ type: 'start', at: s.startAt }); if (over) group.do({ type: 'finish' }); // too late for even one question
+    return;
+  }
   if (party.role === 'host') steer(party);
   if ($('gNum')) $('gNum').textContent = Math.max(0, Math.ceil((s.phase === 'ready' ? s.startAt - Date.now() : party.left()) / 1000));
 }
