@@ -33,12 +33,31 @@ describe('places', () => {
   })
 
   it('has the right number of each', () => {
-    expect(rounds.filter((round) => !round.key.includes('/')).map((round) => [round.key, round.answers.length])).toEqual([['us-states', 50], ['europe', 46], ['english-counties', 48], ['tectonic-plates', 16]])
+    expect(rounds.filter((round) => !round.key.includes('/')).map((round) => [round.key, round.answers.length])).toEqual([['us-states', 50], ['europe', 46], ['english-counties', 48], ['tectonic-plates', 16], ['capitals', 197], ['rivers', 51]])
   })
 
   it('agrees about every border from both sides', () => {
     const around: Record<string, string> = Places.SETS.find((set: { around?: object }) => set.around).around
     for (const [code, all] of Object.entries(around)) for (const other of all.split(' ')) if (around[other]) expect(around[other].split(' '), `${code} ${other}`).toContain(code)
+  })
+
+  it('takes a capital for a capital, and its country for a slip', () => {
+    const capitals = Places.round('capitals'), enter = (text: string) => Places.entered(capitals, text, [])
+    expect(enter('Singapoor').found.where).toBe('Singapore')
+    expect(enter('Cape Town').found.name).toBe('Pretoria')
+    expect(enter('Mexico').other.name).toBe('Mexico')
+    expect(Places.typed(capitals, 'kingstown', []).found.where).toBe('Saint Vincent and the Grenadines')
+  })
+
+  it('takes a river with or without the word', () => {
+    const rivers = Places.round('rivers')
+    for (const text of ['nile', 'River Nile', 'the nile river']) expect(Places.typed(rivers, text, []).found.name, text).toBe('Nile')
+  })
+
+  it('gives every river a line of at least two points', () => {
+    const { lines, shapes } = JSON.parse(readFileSync('public/places/maps/rivers.json', 'utf8'))
+    expect(lines).toBe(true)
+    for (const [id, all] of Object.entries<number[][]>(shapes)) { expect(all.length, id).toBeGreaterThan(0); for (const line of all) expect(line.length, id).toBeGreaterThanOrEqual(4) }
   })
 
   it('refuses a round that is not there', () => {

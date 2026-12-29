@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>State the Obvious · Gorman Club Games</title>
-<meta name="description" content="Name every state, country, county or plate on the globe before time runs out.">
+<meta name="description" content="Name every state, country, capital, county, plate or river on the globe before time runs out.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/menu.css">
@@ -257,7 +257,7 @@ async function loadMap() { // false when another round has begun meanwhile, null
   const now = round; map = null;
   try { const got = await load(round.map); if (now !== round) return false; map = got; return true; } catch { return now === round ? null : false; }
 }
-const nameOf = id => id === map?.home ? round.about : round.answers.find(p => p.id === id)?.name;
+const nameOf = id => { if (id === map?.home) return round.about; const p = round.answers.find(p => p.id === id); return p?.where && p.where !== p.name ? `${p.name}, ${p.where}` : p?.name; };
 const stateOf = id => id === map?.home ? 'about' : run?.done.includes(id) ? 'got' : run?.over ? 'missed' : '';
 const dive = () => { globe.show(map, stateOf); globe.home(1800); };
 // Before the clock starts, the globe turns to where the round is. A country's neighbours, and a round that has begun, keep their outlines hidden.

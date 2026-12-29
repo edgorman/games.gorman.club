@@ -4,15 +4,16 @@
      N=https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson
      curl -fO $N/ne_10m_admin_0_countries.geojson -fO $N/ne_10m_admin_0_countries_gbr.geojson -fO $N/ne_10m_admin_0_countries_lakes.geojson \
           -fO $N/ne_10m_admin_1_states_provinces.geojson -fO $N/ne_10m_admin_1_states_provinces_lakes.geojson \
+          -fO $N/ne_10m_populated_places.geojson -fO $N/ne_10m_rivers_lake_centerlines.geojson \
           -fO https://raw.githubusercontent.com/fraxen/tectonicplates/master/GeoJSON/PB2002_plates.json
      cp <repo>/services/frontend/scripts/places-maps.mjs . && POLYGON_CLIPPING_MAX_QUEUE_SIZE=8000000 node places-maps.mjs . <repo>/services/frontend/public/places/maps
 
    A map is { q, view, shapes: { id: rings }, points: { id: [lon, lat, r] }, land: { country: rings } }. A ring is [x, y, dx, dy, ...] in
    steps of q degrees. view is the middle of the map and half its width and height, and points are where a place is, with the radius of the
-   largest circle that fits there, all in degrees. land is the countries nearby that are not answers. world.json has every country's rings, for the rest of the globe. */
+   largest circle that fits there, all in degrees. With lines: true the rings are open lines, and a spot is a point on one. land is the countries nearby that are not answers. world.json has every country's rings, for the rest of the globe. */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { geoArea, geoCentroid, geoContains } from 'd3-geo'
+import { geoArea, geoCentroid, geoContains, geoDistance } from 'd3-geo'
 import clipping from 'polygon-clipping'
 import polylabel from 'polylabel'
 import { feature, merge, neighbors } from 'topojson-client'
@@ -91,14 +92,14 @@ function outlines(features, detail, needed = () => false, view) {
 }
 const SPOTS = { RUS: [45, 57] } // in the part of it that people look at
 
-function draw(name, { features, view, near = [], q, ...rest }) {
+function draw(name, { features, view, near = [], q, detail = (Math.max(view[2], view[3]) / 260) ** 2, spots, ...rest }) {
   const answers = new Set(features.map((f) => f.properties.id)), shapes = {}, points = {}, land = {}
   const step = q ?? [0.001, 0.002, 0.005, 0.01].findLast((n) => n < Math.max(view[2], view[3]) / 1500) ?? 0.001
-  for (const { id, kept } of outlines([...features, ...near], (Math.max(view[2], view[3]) / 260) ** 2, (id) => answers.has(id), name === 'tectonic-plates' ? undefined : view)) {
+  for (const { id, kept } of outlines([...features, ...near], detail, (id) => answers.has(id), view[2] < 90 ? view : undefined)) {
     if (!answers.has(id)) { if (kept.length) land[id] = encode(kept, step); continue }
     const squeeze = Math.cos(kept[0][0][0][1] * RAD), spot = polylabel(kept[0].map((ring) => ring.map(([x, y]) => [x * squeeze, y])), 0.005)
     shapes[id] = encode(kept, step)
-    points[id] = [...(name === 'europe' && SPOTS[id] || [spot[0] / squeeze, spot[1]]), spot.distance].map((n) => Math.round(n * 1000) / 1000)
+    points[id] = [...(spots?.[id] ?? (name === 'europe' && SPOTS[id] || [spot[0] / squeeze, spot[1]])), spot.distance].map((n) => Math.round(n * 1000) / 1000)
   }
   // Vatican City is too small for even one step, so it has a spot and no shape.
   const text = JSON.stringify({ q: step, view, ...rest, points, shapes, ...(near.length ? { land } : {}) })
@@ -184,6 +185,49 @@ const PLATES = {
   draw('tectonic-plates', { view: [0, 10, 90, 90], q: 0.05, features: group(read('PB2002_plates.json').features, (f) => plate.get(f.properties.Code)) })
 }
 
+/* ---- capitals: each country, with its spot at the capital ---- */
+const CAPITAL_AT = { // the ones that Natural Earth has no place, or another place, for
+  BDI: [29.925, -3.428], GNQ: [10.823, 1.589], NRU: [166.921, -0.547], PLW: [134.624, 7.5], PSX: [35.204, 31.903],
+}
+const CAPITAL_NAME = { BEN: 'Porto-Novo', BOL: 'Sucre', CIV: 'Yamoussoukro', ISR: 'Jerusalem', JPN: 'Tokyo', LKA: 'Sri Jayawardenepura Kotte', MMR: 'Naypyidaw', MYS: 'Kuala Lumpur', NLD: 'Amsterdam', TZA: 'Dodoma', ZAF: 'Pretoria' }
+{
+  const spots = { ...CAPITAL_AT }, best = {}
+  for (const { properties: p, geometry: g } of read('ne_10m_populated_places.geojson').features) {
+    const id = { SSD: 'SDS' }[p.ADM0_A3] ?? p.ADM0_A3, rank = p.NAME === CAPITAL_NAME[id] ? 2 : p.FEATURECLA === 'Admin-0 capital' ? 1 : 0
+    if (rank > (best[id] ?? 0) && !CAPITAL_AT[id]) { best[id] = rank; spots[id] = g.coordinates }
+  }
+  const has = (f) => f.properties.id[0] !== '_' && spots[f.properties.id] && !['SAH', 'GUF', 'SOL'].includes(f.properties.id)
+  draw('capitals', { view: [10, 20, 90, 90], q: 0.02, detail: 0.02, spots, features: world.filter(has), near: world.filter((f) => !has(f)) })
+}
+
+/* ---- rivers, by their numbers in Natural Earth, where one river has a name in each country ---- */
+const RIVERS = {
+  amazon: [2, 183], 'amu-darya': [199, 195], amur: [72, 93], brahmaputra: [51, 47, 42, 31], colorado: [163], columbia: [64, 103], congo: [45, 43, 41, 37], danube: [25, 38, 50], darling: [86, 82], dnieper: [116, 121],
+  don: [277], elbe: [160], euphrates: [62, 69, 65], ganges: [55], indus: [56, 63], irrawaddy: [138, 125], irtysh: [44, 29, 30], lena: [12], limpopo: [336], loire: [178, 178000], mackenzie: [34], magdalena: [126],
+  mekong: [46, 40], mississippi: [3, 156], missouri: [8, 7], murray: [54, 97], niger: [59], nile: [4, 19, 17, 16, 14, 9, 5], ob: [24, 114], ohio: [92, 80], orange: [98, 222], orinoco: [75], 'paraná': [99, 36], paraguay: [36],
+  rhine: [150, 140, 105, 151], 'rhône': [255], 'rio-grande': [110], salween: [153, 146, 134], 'são-francisco': [104], seine: [129], 'st-lawrence': [23, 154], 'syr-darya': [170], tigris: [135, 120], ural: [111], vistula: [166],
+  volga: [68], yangtze: [1, 18, 15, 13, 11], yellow: [66, 95], yenisei: [113, 145], yukon: [53], zambezi: [70],
+}
+const DRAWN = { 'st-lawrence': [[-74.7, 45], [-74.1, 45.25], [-73.55, 45.5], [-73.15, 46], [-72.55, 46.33], [-71.9, 46.6], [-71.2, 46.82], [-70.4, 47.2]] } // the stretch the data leaves out
+{
+  const lines = (g) => (g.type === 'LineString' ? [g.coordinates] : g.coordinates), all = read('ne_10m_rivers_lake_centerlines.geojson').features.filter((f) => f.geometry), q = 0.02
+  const features = Object.entries(RIVERS).map(([id, numbers]) => {
+    // The data calls the Paraguay, down to where it joins the Paraná, by the other's name
+    const mine = all.filter((f) => numbers.includes(f.properties.rivernum)).flatMap((f) => lines(f.geometry).filter((line) => f.properties.rivernum !== 36 || line[0][1] > -27 === (id === 'paraguay')))
+    return make(id, { type: 'MultiLineString', coordinates: [...mine, ...(DRAWN[id] ? [DRAWN[id]] : [])] })
+  })
+  const small = simplify(presimplify(topology({ all: collect(features) }, 1e6)), 0.004), shapes = {}, points = {}
+  for (const { properties: { id }, geometry } of feature(small, small.objects.all).features) {
+    const ends = lines(geometry), dots = ends.flat(), middle = geoCentroid(geometry)
+    const spot = dots.reduce((a, b) => (geoDistance(a, middle) < geoDistance(b, middle) ? a : b))
+    points[id] = [...spot, Math.max(...dots.map((c) => geoDistance(c, spot))) / RAD / 3].map((n) => Math.round(n * 1000) / 1000)
+    shapes[id] = ends.map((line) => line.map((c) => c.map((n) => Math.round(n / q))).filter((c, i, r) => !i || c[0] !== r[i - 1][0] || c[1] !== r[i - 1][1])).filter((line) => line.length > 1)
+      .map((line) => line.flatMap(([x, y], i) => (i ? [x - line[i - 1][0], y - line[i - 1][1]] : [x, y])))
+  }
+  const text = JSON.stringify({ q, view: [10, 20, 90, 90], lines: true, points, shapes, land: {} })
+  writeFileSync(join(to, 'rivers.json'), text + '\n')
+  console.log('rivers', Object.keys(shapes).length, `${Math.round(text.length / 1024)} KB`)
+}
 /* ---- the neighbours of a country, printed too as the table in public/places/sets.js ---- */
 const ISLANDS = new Set(['IDN', 'MYS']) // the map takes in all of these, not only the largest part
 const MISSED = [['BWA', 'ZMB'], ['ISR', 'SYR']] // a border of 150 metres, and the one the Golan Heights hide
