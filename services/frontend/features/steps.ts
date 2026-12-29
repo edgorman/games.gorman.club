@@ -508,11 +508,23 @@ Then('they are {int} Hz off', (world, off: number) => {
   expect(world.off).toBe(off)
 })
 
-When(/^two players open the daily pitch of (\S+)$/, (world, day: string) => {
+Then('the pitch rates {float}', (world, rating: number) => {
+  expect(loadHertz().rate(world.off)).toBe(rating)
+})
+
+When('a round has pitches that were 0, 1, 3, 7 and 15 Hz off', (world) => {
+  world.score = loadHertz().score([0, 1, 3, 7, 15].map((off) => [440, 440 + off]))
+})
+
+Then('the round scores {int}', (world, score: number) => {
+  expect(world.score).toBe(score)
+})
+
+When(/^two players open the daily pitches of (\S+)$/, (world, day: string) => {
   world.rounds = [1, 2].map(() => loadHertz().daily(day, window.eval('Menu').random))
 })
 
-Then('they get the same pitch, with the slider in the same place', (world) => {
-  expect(world.rounds[0].target).toBeGreaterThan(0)
+Then('they get the same {int} pitches, with the slider in the same places', (world, pitches: number) => {
+  expect(world.rounds[0]).toHaveLength(pitches)
   expect(world.rounds[1]).toEqual(world.rounds[0])
 })
