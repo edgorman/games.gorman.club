@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { CustomEditor } from '../components/CustomEditor'
 import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useApp } from '../context/AppContext'
+import { useCustom } from '../lib/custom'
 import { useDoneToday } from '../lib/dailies'
 import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
@@ -13,6 +15,7 @@ const VIEWS: { view: View; label: string }[] = [
   { view: 'latest', label: 'Latest' },
   { view: 'favourites', label: 'Favourites' },
   { view: 'daily', label: 'Daily' },
+  { view: 'custom', label: 'Custom' },
 ]
 
 function GameCard({ game, done }: { game: Game; done: boolean }) {
@@ -54,7 +57,10 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
   const [query, setQuery] = useState('')
   const { favourites, toggleFavourite } = useFavourites()
   const done = useDoneToday()
-  const shown = selectGames(games, { view, query, favourites, done })
+  const [custom, setCustom] = useCustom()
+  const [editing, setEditing] = useState(false)
+  const shown = selectGames(games, { view, query, favourites, done, custom })
+  const allHidden = view === 'custom' && games.every((game) => custom.hidden.includes(game.slug))
   const noFavourites = view === 'favourites' && !games.some((game) => favourites.includes(game.slug))
 
   return (
@@ -77,22 +83,34 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
         />
         <div className="views" role="group" aria-label="Sort">
           {VIEWS.map((option) => (
-            <button key={option.view} type="button" aria-pressed={view === option.view} onClick={() => setView(option.view)}>
+            <button key={option.view} type="button" aria-pressed={view === option.view} onClick={() => { setView(option.view); setEditing(false) }}>
               {option.label}
             </button>
           ))}
         </div>
       </div>
-      <ul className="games">
-        {shown.map((game) => (
-          <li key={game.slug} className={`game-${game.slug}`}>
-            <GameCard game={game} done={done.includes(game.slug)} />
-            <FavouriteButton game={game} pressed={favourites.includes(game.slug)} onClick={() => toggleFavourite(game.slug)} />
-          </li>
-        ))}
-      </ul>
+      {view === 'custom' && (
+        <div className="custom-bar">
+          <p className="text-muted">{editing ? 'Drag the games into your order, and untick any you want to hide.' : ''}</p>
+          <button type="button" onClick={() => setEditing(!editing)}>
+            {editing ? 'Done' : 'Edit order'}
+          </button>
+        </div>
+      )}
+      {editing ? (
+        <CustomEditor games={games} custom={custom} onChange={setCustom} />
+      ) : (
+        <ul className="games">
+          {shown.map((game) => (
+            <li key={game.slug} className={`game-${game.slug}`}>
+              <GameCard game={game} done={done.includes(game.slug)} />
+              <FavouriteButton game={game} pressed={favourites.includes(game.slug)} onClick={() => toggleFavourite(game.slug)} />
+            </li>
+          ))}
+        </ul>
+      )}
       <p role="status" className="text-muted">
-        {shown.length === 0 ? 'No games match your search.' : noFavourites ? 'No favourites yet. Tap the star on a game to move it to the top.' : ''}
+        {editing ? '' : allHidden ? 'Every game is hidden. Choose Edit order to bring some back.' : shown.length === 0 ? 'No games match your search.' : noFavourites ? 'No favourites yet. Tap the star on a game to move it to the top.' : ''}
       </p>
     </main>
   )

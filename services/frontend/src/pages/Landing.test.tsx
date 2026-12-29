@@ -88,6 +88,32 @@ describe('Landing', () => {
       expect(titles()).toEqual(['Draughts', 'Chess', 'Go', 'Backgammon'])
     })
 
+    it('keeps a custom order, leaves out the hidden games, and puts new games last', async () => {
+      const { unmount } = renderWithApp(<Landing games={several} />)
+      await press('Custom')
+      expect(titles()).toEqual(['Backgammon', 'Chess', 'Draughts'])
+      await press('Edit order')
+      expect(screen.getByRole('button', { name: 'Move Backgammon up' })).toBeDisabled()
+      await press('Move Draughts up')
+      await press('Move Draughts up')
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Chess' }))
+      await press('Done')
+      expect(titles()).toEqual(['Draughts', 'Backgammon'])
+      unmount()
+
+      renderWithApp(<Landing games={[...several, { ...game, slug: 'arimaa', title: 'Arimaa' }]} />)
+      expect(titles()).toEqual(['Draughts', 'Backgammon', 'Arimaa'])
+      await press('A–Z')
+      expect(titles()).toHaveLength(4)
+    })
+
+    it('says how to bring games back when every one is hidden', () => {
+      localStorage.setItem('games_hub_view', 'custom')
+      localStorage.setItem('games_hub_custom', JSON.stringify({ hidden: several.map((g) => g.slug) }))
+      renderWithApp(<Landing games={several} />)
+      expect(screen.getByRole('status')).toHaveTextContent('Every game is hidden')
+    })
+
     it('opens on the view chosen last time', async () => {
       const { unmount } = renderWithApp(<Landing games={several} />)
       await press('Latest')

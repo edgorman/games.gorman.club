@@ -6,7 +6,7 @@ const STORAGE_KEY = 'games_hub_view'
 function read(): View {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return saved === 'latest' || saved === 'favourites' || saved === 'daily' ? saved : 'alphabetical'
+    return saved === 'latest' || saved === 'favourites' || saved === 'daily' || saved === 'custom' ? saved : 'alphabetical'
   } catch {
     return 'alphabetical'
   }

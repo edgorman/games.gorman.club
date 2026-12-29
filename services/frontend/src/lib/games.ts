@@ -1,4 +1,5 @@
 import list from '../games.json'
+import { arrange, type Custom } from './custom'
 
 export interface Game {
   slug: string
@@ -14,7 +15,7 @@ export interface Game {
 /** Oldest first: a new game goes at the end of games.json. */
 export const games: Game[] = list
 
-export type View = 'alphabetical' | 'latest' | 'favourites' | 'daily'
+export type View = 'alphabetical' | 'latest' | 'favourites' | 'daily' | 'custom'
 
 interface Selection {
   view: View
@@ -22,11 +23,13 @@ interface Selection {
   favourites: string[]
   /** The games whose daily is finished today. */
   done: string[]
+  custom: Custom
 }
 
-export function selectGames(all: Game[], { view, query, favourites, done }: Selection): Game[] {
+export function selectGames(all: Game[], { view, query, favourites, done, custom }: Selection): Game[] {
   const text = query.trim().toLowerCase()
   const found = all.filter((game) => [game.title, game.description].some((field) => field.toLowerCase().includes(text)))
+  if (view === 'custom') return arrange(found, custom).filter((game) => !custom.hidden.includes(game.slug))
   if (view === 'latest') return found.reverse()
   const rank = (game: Game) => {
     if (view === 'favourites') return favourites.includes(game.slug) ? 0 : 1
