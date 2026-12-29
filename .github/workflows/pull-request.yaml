@@ -13,9 +13,10 @@ permissions:
   contents: read
 
 env:
-  # moon still looks for its plugins at ghcr.io/moonrepo, which is gone since the project became titon.
-  # Remove once its default moves (https://moonrepo.dev/blog/titon-github-rename).
+  # moon, and the proto 0.62.2 it installs, look for plugins at ghcr.io/moonrepo, which is gone since the
+  # project became titon. Remove once moon's defaults move (https://moonrepo.dev/blog/titon-github-rename).
   MOON_BUILTIN_REGISTRY_NAMESPACE: titon
+  PROTO_BUILTIN_REGISTRY_NAMESPACE: titon
 
 jobs:
   ci:
