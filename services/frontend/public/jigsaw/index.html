@@ -69,6 +69,7 @@ header.bar .sp{flex:1}
 header.bar button,header.bar .btn{min-height:44px;min-width:44px;padding:0 10px;background:none;color:inherit;font-weight:700}
 header.bar button:hover,header.bar .btn:hover{background:color-mix(in srgb,var(--on-field) 14%,transparent)}
 header.bar .hub{margin-left:-10px}
+@media(max-width:400px){header.bar #photos{flex:none;padding:0 4px}}
 header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:480px){header.bar .word{display:none}header.bar h1{white-space:normal}}
 
@@ -90,7 +91,7 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 #looseList li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #looseList canvas{width:56px;height:56px}
 #looseList b{flex:1 1 calc(100% - 64px)}
-#looseList button,#looseList .btn{flex:1 1 78px;padding:0 10px}
+#looseList button,#looseList .btn{flex:1 1 auto;padding:0 10px}
 #two:focus{outline:0}
 .btn:has(input:disabled){opacity:.5}.btn input:disabled{cursor:default}
 .small{color:var(--field-soft);font-size:15px;max-width:64ch}
@@ -345,6 +346,11 @@ function flatten(rgba, w, h, c, pieces) {                   // c: the picture's 
   }
   return { d: out, w: W, h: H };
 }
+function remap(from, to, list) {                            // places in the picture (0 to 1) after its corners in the photo have changed
+  const all = [[0, 0], [1, 0], [1, 1], [0, 1]], go = (M, [x, y]) => { const q = M[6] * x + M[7] * y + 1; return [(M[0] * x + M[1] * y + M[2]) / q, (M[3] * x + M[4] * y + M[5]) / q]; };
+  const out = homography(all, from), back = homography(to, all);
+  return list.map(p => go(back, go(out, p)));
+}
 function offsets(w, c, s, mx, my) {                         // the coarse disc, turned and scaled, as steps in a half-size image
   const o = new Int32Array(DISC6.length / 2);
   for (let i = 0; i < o.length; i++) { const x = DISC6[2 * i], y = DISC6[2 * i + 1]; o[i] = (Math.round((c * y - s * x) * my) * w + Math.round((c * x + s * y) * mx)) * 3; }
@@ -586,6 +592,7 @@ self.onmessage = ev => {
     if (m.cal) E.cal = m.cal;
     if (m.photo !== undefined) E.ph = photos.get(m.photo);
     if (m.op === 'flatten') r = flatten(new Uint8Array(m.d), m.w, m.h, m.corners, m.pieces);
+    else if (m.op === 'remap') r = remap(m.from, m.to, m.list);
     else if (m.op === 'reference') useReference({ d: m.d, w: m.w, h: m.h });
     else if (m.op === 'raw') E.raw = { d: new Uint8Array(m.d), w: m.w, h: m.h };
     else if (m.op === 'measure') r = measure(E.raw);
@@ -751,6 +758,7 @@ class Pane {
     this.cv = cv; this.o = o; this.W = this.H = 1; this.x = this.y = .5; this.k = 1; this.w = this.h = 0; this.r = 1;
     this.p = new Map(); this.mv = 0; this.af = 0; this.last = null; this.hold = null;
     cv.addEventListener('pointerdown', e => {
+      if (e.button) return;                                 // only the main mouse button taps and drags
       cv.setPointerCapture(e.pointerId);
       if (!this.p.size) this.mv = 0;
       this.p.set(e.pointerId, [e.offsetX, e.offsetY]);
@@ -785,6 +793,7 @@ class Pane {
       else if (e.key === '-') this.zoom(1 / 1.4);
       else if (e.key === 'Enter' && o.tap) o.tap(this.x, this.y);
     });
+    cv.addEventListener('keyup', () => { if (o.drop) o.drop(); });
     this.ro = new ResizeObserver(() => {
       const whole = this.w > 0 && this.k <= this.fitK() * 1.001;
       this.size();
@@ -797,7 +806,7 @@ class Pane {
   size() { this.r = devicePixelRatio || 1; this.w = this.cv.clientWidth; this.h = this.cv.clientHeight; this.cv.width = Math.round(this.w * this.r); this.cv.height = Math.round(this.h * this.r); }
   open(W, H) { this.W = W; this.H = H; this.size(); this.show(W / 2, H / 2, 0, true); }
   fitK() { return Math.min(this.w / this.W, this.h / this.H); }
-  clampK(k) { return Math.max(this.fitK(), Math.min(this.o.max || 6, k)); }
+  clampK(k) { return Math.max(this.fitK() * (this.o.least ? this.o.least() : 1), Math.min(this.o.max || 6, k)); }
   at(px, py) { return [this.x + (px - this.w / 2) / this.k, this.y + (py - this.h / 2) / this.k]; }
   stop() { cancelAnimationFrame(this.af); this.last = null; }
   zoom(f, px = this.w / 2, py = this.h / 2) { this.stop(); const at = this.at(px, py); this.k = this.clampK(this.k * f); this.x = at[0] - (px - this.w / 2) / this.k; this.y = at[1] - (py - this.h / 2) / this.k; this.draw(); }
@@ -897,7 +906,7 @@ function overAdj(c, p) {
   ring(c, { x: X, y: Y, size: s }, 1);
 }
 const adjPane = new Pane($('adjCv'), {
-  max: 16, src: () => adj && adj.cv, paint: paintAdj, over: overAdj, drop: saveDraft,
+  max: 16, least: () => adj && adj.what === 'loose' ? .38 : 1, src: () => adj && adj.cv, paint: paintAdj, over: overAdj, drop: saveDraft,
   grab(x, y, u) {
     if (!adj || adj.what !== 'box') return null;
     let best = 38 * u; adj.on = -1;
@@ -961,9 +970,16 @@ async function usePicture(a) {
   const good = a.c.every((p, i) => { const q = a.c[(i + 1) % 4], r = a.c[(i + 2) % 4]; return (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]) > 0 && far(p[0], p[1], q[0], q[1]) > 80; });
   if (!good) { moan('Put one dot on each corner of the picture, without crossing them over.'); return; }
   working(true, 'Straightening the picture');
-  const same = !!(box && pic && box.id === a.rec.id), old = pic;
-  await loadPicture({ ...a.rec, pieces: n, corners: a.c.map(([x, y]) => [x / w, y / h]) }, a.cv);
-  if (same) for (const d of [...game.done, ...game.no]) { d.px *= pic.w / old.w; d.py *= pic.h / old.h; } else game = fresh();
+  const same = !!(box && pic && box.id === a.rec.id), corners = a.c.map(([x, y]) => [x / w, y / h]), marks = same ? [...game.done, ...game.no] : [];
+  let from = same && box.corners, at = [];
+  if (marks.length) {                                       // what was placed or ruled out stays on the same part of the photo
+    for (let n = ((a.rec.turn || 0) - (box.turn || 0) + 4) % 4; n; n--) from = from.map(([x, y]) => [1 - y, x]);
+    at = await crew.ask(0, { op: 'remap', from, to: corners, list: marks.map(d => [(d.px + .5) / pic.w, (d.py + .5) / pic.h]) });
+  }
+  await loadPicture({ ...a.rec, pieces: n, corners }, a.cv);
+  marks.forEach((d, i) => { d.px = at[i][0] * pic.w - .5; d.py = at[i][1] * pic.h - .5; });
+  if (!same) game = fresh();
+  ahead = null;                                             // it was found in the old picture
   game.anchors = []; for (const p of phos) { p.taught = false; p.next = 0; p.hits.clear(); fit(p); }
   store.set('box', box);
 }
@@ -980,6 +996,7 @@ async function usePieces(a) {
     store.drop('photo:' + old.id);
     await crew.all(() => ({ op: 'forget', photo: old.id })).catch(() => {});
   }
+  ahead &&= ahead.then(r => r.end ? {} : r);                // the new photo may have more easy ones
   saveLoose(pho.rec);
 }
 function saveLoose(rec) { if (rec) store.set('photo:' + rec.id, rec); store.set('photos', phos.map(p => p.id)); }
@@ -988,7 +1005,7 @@ async function idFor(buf) {                                 // the same file alw
 }
 async function takeLoose(files, old) {                      // old: the photo this one replaces, if any
   if (!files.length) return;
-  hub(files.length > 1 ? 'Opening your photos' : 'Opening your photo');
+  opening(files.length > 1 ? 'Opening your photos' : 'Opening your photo');
   const recs = [];
   let twice = 0, over = 0;
   trouble = '';
@@ -1031,7 +1048,7 @@ async function removeLoose(p) {
 }
 async function takeBox(file) {
   if (!file) return;
-  hub('Opening your photo');
+  opening('Opening your photo');
   try {
     const buf = await file.arrayBuffer(), rec = { id: Date.now(), buf, type: file.type }, cv = await decode(buf, file.type);
     Object.assign(rec, { turn: 0, pieces: box ? box.pieces : 1000 });
@@ -1068,6 +1085,7 @@ function listLoose() {
   phos.forEach((p, i) => thumb($('looseList').children[i].firstChild, p.cv));
 }
 function hub(t = '') {
+  $('start').inert = false;
   want = null; view = { mode: 'idle' };
   turnTo('start');
   $('msg').textContent = t; $('msg').hidden = !t; $('lede').hidden = !!pic;
@@ -1077,6 +1095,7 @@ function hub(t = '') {
   $('ways').hidden = !pic; $('back').hidden = !(pic && pho);
   if (pic && phos.length >= MOST && !t) { $('msg').textContent = `That's all ${MOST} photos. Remove one to add another.`; $('msg').hidden = false; }
 }
+function opening(t) { hub(t); $('start').inert = true; }     // nothing else can start until the photo is open
 function openFinder() {
   hint = ''; view = { mode: 'idle' }; turnTo('finder');
   phoPane.open(pho.w, pho.h); picPane.open(pic.w, pic.h); flip(); render(); learnAll();
@@ -1090,13 +1109,13 @@ async function sweep(kind, P, x, y) {
   for (const list of await crew.all((part, parts) => ({ op: kind, photo: P.id, x, y, part, parts, cal: P.cal }))) for (const h of list) { h.cx /= P.f; h.cy /= P.f; h.P = P; out.push(h); }
   return out;
 }
+const ruled = h => game.no.some(v => v.photo === h.P.id && far(v.x * h.P.w, v.y * h.P.h, h.cx, h.cy) < h.P.unit * .46 && far(v.px, v.py, h.px, h.py) < U * .46);
 function rank(all, q) {                                     // best distinct guesses, each with its share of the evidence
   const where = q.kind === 'where', out = [];
-  const ruled = h => game.no.some(v => v.photo === h.P.id && far(v.x * h.P.w, v.y * h.P.h, h.cx, h.cy) < h.P.unit * .46 && far(v.px, v.py, h.px, h.py) < U * .46);
   const same = (a, b) => where ? far(a.px, a.py, b.px, b.py) < U * .46 : a.P === b.P && far(a.cx, a.cy, b.cx, b.cy) < a.P.unit * .46;
   const worth = h => h.S - 15 * Math.max(0, (where ? far(h.cx, h.cy, q.x, q.y) / h.P.unit : far(h.px, h.py, q.x, q.y) / U) - .35) ** 2;   // a neighbour of the tapped spot counts for less
   for (const h of all.map(v => ({ ...v, T: worth(v) })).sort((a, b) => b.T - a.T)) {
-    const d = game.done.find(v => { const s = spotIn(v, h.P); return where ? far(v.px, v.py, h.px, h.py) < U * .46 : s && far(...s, h.cx, h.cy) < h.P.unit * .46; });
+    const d = game.done.find(v => { const s = spotIn(v, h.P); return far(v.px, v.py, h.px, h.py) < U * .46 || !where && s && far(...s, h.cx, h.cy) < h.P.unit * .46; });
     if (d && (!where || spotIn(d, h.P)) || ruled(h) || out.some(o => same(o, h))) continue;
     if (d) h.d = d;                                         // filled by a piece seen only in other photos, so this may be the same piece again
     out.push(h);
@@ -1195,7 +1214,7 @@ async function learn(P) {                                   // while nobody is s
 }
 
 /* ---------- easy ones: the finder picks the pieces ---------- */
-const open = h => phos.includes(h.P) && !h.d && !game.done.some(d => { const s = spotIn(d, h.P); return far(d.px, d.py, h.px, h.py) < U * .46 || s && far(...s, h.cx, h.cy) < h.P.unit * .46; });
+const open = h => phos.includes(h.P) && !h.d && !ruled(h) && !game.done.some(d => { const s = spotIn(d, h.P); return far(d.px, d.py, h.px, h.py) < U * .46 || s && far(...s, h.cx, h.cy) < h.P.unit * .46; });
 async function hunt() {                                     // the next strong match; nothing if it was interrupted, end if there are no more
   const G = pic;
   for (const P of phos.slice()) {
@@ -1208,7 +1227,7 @@ async function hunt() {                                     // the next strong m
       if (game.done.some(d => { const o = spotIn(d, P); return o && far(...o, x, y) < P.unit * .46; })) continue;
       let h = P.hits.get(s);
       P.hits.delete(s);
-      if (!h) {
+      if (!h || !open(h)) {
         const all = await sweep('where', P, s.x, s.y);
         if (pic !== G || !phos.includes(P)) return {};
         h = rank(all, { kind: 'where', x, y })[0];
@@ -1216,7 +1235,6 @@ async function hunt() {                                     // the next strong m
       if (h && h.p >= SURE && open(h)) return { h };
     }
   }
-  for (const P of phos) P.next = 0;
   return { end: true };
 }
 async function easy() {
@@ -1227,7 +1245,7 @@ async function easy() {
     if (view !== v) return;                                 // what it found waits for the next time
     ahead = null;
     if (r.fail) view = { mode: 'error' };
-    else if (r.end) view = { mode: 'spent' };
+    else if (r.end) { view = { mode: 'spent' }; for (const P of phos) P.next = 0; }
     else if (r.h && open(r.h)) {
       const h = r.h;
       view = { mode: 'guess', easy: true, q: { kind: 'where', P: h.P, x: h.cx, y: h.cy }, g: [h], i: 0 };
@@ -1312,6 +1330,10 @@ $('no').onclick = () => {
   else if (view.d) {
     if (view.again) view.d.at = view.d.at.filter(s => s !== view.s);   // undo only this mark: the piece was placed before it
     else game.done = game.done.filter(d => d !== view.d);
+    for (const s of view.again ? [view.s] : view.d.at) {    // nor may one that was taken back
+      const P = phos.find(p => p.id === s.photo);
+      if (P) { forget({ P, cx: s.x * P.w, cy: s.y * P.h }); fit(P); }
+    }
     store.set('game', game); view = { mode: 'idle' };
   }
   render();
@@ -1337,7 +1359,7 @@ $('adjOk').onclick = async () => {
 };
 document.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => { setCount(Number(b.dataset.n)); saveDraft(); }; });
 $('count').oninput = pressed; $('count').onchange = saveDraft;
-$('boxFix').onclick = async () => { try { openCorners({ ...box }, turned(await decode(box.buf, box.type), box.turn)); } catch { hub('That photo didn\'t open. Take it again.'); } };
+$('boxFix').onclick = async () => { opening('Opening your photo'); try { openCorners({ ...box }, turned(await decode(box.buf, box.type), box.turn)); } catch { hub('That photo didn\'t open. Take it again.'); } };
 for (const id of ['boxCam', 'boxPick', 'looseCam', 'loosePick', 'looseMore']) { const el = $(id); el.onchange = async () => { const files = [...el.files]; if (id.startsWith('box')) await takeBox(files[0]); else await takeLoose(files); el.value = ''; }; }
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files].filter(v => v.type.startsWith('image/')); if (f.length && !$('start').hidden && !$('start').inert) { if (pic) takeLoose(f); else takeBox(f[0]); } });
@@ -1376,7 +1398,7 @@ function upToDate(g) {                                      // a game saved with
     crew = new Crew();
     const [b, g, d] = await Promise.all(['box', 'game', 'draft'].map(k => store.get(k)));
     if (b) {
-      hub('Opening your puzzle');
+      opening('Opening your puzzle');
       await loadPicture(b, turned(await decode(b.buf, b.type), b.turn));
       const lost = await openLoose();
       if (g) { game = upToDate(g); phos.forEach(fit); store.set('game', game); }
