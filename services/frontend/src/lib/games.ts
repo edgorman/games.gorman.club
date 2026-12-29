@@ -30,9 +30,9 @@ interface Selection {
 
 export function selectGames(all: Game[], { view, reversed, query, favourites, done }: Selection): Game[] {
   const text = query.trim().toLowerCase()
-  const found = all.filter((game) => [game.title, game.description].some((field) => field.toLowerCase().includes(text)))
+  const listed = view === 'favourites' ? all.filter((game) => favourites.includes(game.slug)) : all
+  const found = listed.filter((game) => [game.title, game.description].some((field) => field.toLowerCase().includes(text)))
   const rank = (game: Game) => {
-    if (view === 'favourites') return favourites.includes(game.slug) ? 0 : 1
     if (view === 'daily') return !game.daily ? 2 : done.includes(game.slug) !== reversed ? 1 : 0
     return 0
   }
