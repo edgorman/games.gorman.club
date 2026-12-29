@@ -28,7 +28,7 @@ const ICONS: Record<string, ReactNode> = {
       </g>
     </>
   ),
-  'mastermind-quiz': (
+  'know-it-all': (
     <>
       <path d="M24 2h16l20 58H4z" fill="#fff" opacity=".28" />
       <g fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="2.500" strokeLinejoin="round">
@@ -67,7 +67,7 @@ const ICONS: Record<string, ReactNode> = {
       ))}
     </>
   ),
-  crossword: (
+  'crossy-mccrossword': (
     <>
       <rect x="4" y="4" width="56" height="56" rx="8" fill="var(--on-accent)" />
       <path d="M8 8h15v15H8zM41 8h15v15H41zM8 41h15v15H8zM41 41h15v15H41z" fill="#fff" />
@@ -75,7 +75,7 @@ const ICONS: Record<string, ReactNode> = {
       <path d="m12 36 3.500-8 3.500 8M13.300 33.500h4.400M29 28v8h3a2 2 0 0 0 0-4h-3 2.500a2 2 0 0 0 0-4zM51.500 29.300a4 4 0 1 0 0 5.400" fill="none" stroke="var(--on-accent)" strokeWidth="2" strokeLinejoin="round" />
     </>
   ),
-  sudoku: (
+  'number-nook': (
     <>
       <rect x="4" y="4" width="56" height="56" rx="10" fill="#fff" />
       <rect x="23" y="23" width="18" height="18" fill="var(--accent)" />
@@ -90,7 +90,7 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M8 29h13v13H8zM43 29h13v13H43zM8 45h13v13H8zM25.500 45h13v13h-13zM43 45h13v13H43z" fill="#fff" />
     </>
   ),
-  golf: (
+  'fairway-finder': (
     <>
       <ellipse cx="32" cy="50" rx="29" ry="11" fill="var(--accent)" />
       <ellipse cx="37" cy="48" rx="8" ry="3" fill="var(--on-accent)" />
