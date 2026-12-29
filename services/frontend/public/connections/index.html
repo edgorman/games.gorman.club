@@ -755,6 +755,7 @@ Menu.page({
     const d = days[today()], left = store.get('g_practice', null);
     return {
       title: 'Four words, four groups', text: 'Sort sixteen words into four groups that belong together. Four mistakes and the game is over.',
+      done: !!d,
       daily: !d ? "Today's puzzle, the same for everyone." : d.won ? `Today's puzzle, sorted with ${d.misses ? plural(d.misses, 'mistake') : 'no mistakes'}.` : "Today's puzzle, played but not solved.",
       solo: 'A practice puzzle at random. These leave your stats alone.', resume: !!left?.guesses.length && !left.done
     };

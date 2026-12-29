@@ -637,6 +637,7 @@ Menu.page({
     return {
       title: 'Five letters, six guesses', text: 'Find the hidden word. Every guess shows which letters are right, and which belong somewhere else.',
       sets: [{ name: 'hard', title: 'Difficulty', value: hard ? 'hard' : 'normal', choices: [['normal', 'Normal'], ['hard', 'Hard']] }],
+      done: done !== null,
       daily: done === null ? "Today's word, the same for everyone." : done ? `Today's word, found in ${done} of ${ROWS}.` : "Today's word got away. There is a new one at midnight.",
       solo: `A practice word at random.${hard ? ' On hard, every clue you find must be used.' : ''}`, resume: !!s?.rows?.length && !practiceDone(s)
     };

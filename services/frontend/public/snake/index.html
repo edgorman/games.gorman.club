@@ -782,6 +782,7 @@ Menu.page({
       sets: [{ name: 'speed', title: 'Speed', value: speed, choices: Object.keys(SPEEDS).map(n => [n, n]) },
         { name: 'edge', title: 'Edges', value: walls ? 'Walls' : 'Wrap around', choices: Object.keys(EDGES).map(n => [n, n]) },
         { name: 'board', title: 'Board', value: blocky ? 'Blocks' : 'Open', choices: Object.keys(BOARDS).map(n => [n, n]) }],
+      done: !!done,
       daily: (done ? `You scored ${plural(done.score, 'point')} today.` : 'A new board each day, the same for everyone, at normal speed with walls. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
       solo: 'Random fruit, at your own speed.', resume: old && `Your last solo game, at ${plural(old.s.score, 'point')}.`
     };
