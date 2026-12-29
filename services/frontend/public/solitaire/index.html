@@ -614,6 +614,7 @@ const Klondike = (() => {
     $('kInfo').textContent = (s.practice ? `Practice, ${nice(s.daily)}` : s.daily ? 'Daily deal' : `Deal ${s.seed}`) + (s.winnable ? ', can be won' : '');
     document.querySelectorAll('[data-draw]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.draw === s.draw));
     $('kWinnable').checked = Settings.winnable;
+    const next = isDaily() ? 'Play solo' : 'New deal'; $('kNew').lastElementChild.textContent = next; $('kNew').title = next + ' (N)';
   }
   function clearMarks() { hinted = ''; sel = null; el.querySelectorAll('.hint,.sel').forEach(x => x.classList.remove('hint', 'sel')); }
 
@@ -720,7 +721,7 @@ const Klondike = (() => {
     }
   }
   function fresh() {
-    if (isDaily()) { save(); open('state'); }
+    if (isDaily() && open('state') && !K.won(s) && (s.moves || s.counted)) { render(); return toast('Back to your solo game.'); }
     if (Settings.winnable) { const d = K.dealWinnable(Settings.draw); start(d.state, d.line); }
     else start(K.deal(Engines.rng.seed(), Settings.draw));
   }
@@ -852,7 +853,7 @@ const Klondike = (() => {
     <li>In the columns, stack cards downwards in alternating colours. Only a king can fill an empty column.</li>
     <li>Tap a card to send it to its best place, or drag it.</li>
     <li>Win quickly for a big bonus. Undos, hints and turning the waste pile over cost points.</li></ul>`,
-    keys: [['1–7', 'pick a column, then press where it goes'], ['W', 'pick the waste card'], ['F', 'send the picked card to a foundation'], ['Space', 'draw'], ['Z', 'undo'], ['H', 'hint'], ['A', 'finish, once every card is face up'], ['N', 'new deal'], ['R', 'restart this deal']],
+    keys: [['1–7', 'pick a column, then press where it goes'], ['W', 'pick the waste card'], ['F', 'send the picked card to a foundation'], ['Space', 'draw'], ['Z', 'undo'], ['H', 'hint'], ['A', 'finish, once every card is face up'], ['N', 'new deal, or your solo game from a daily'], ['R', 'restart this deal']],
   };
 })();
 </script>

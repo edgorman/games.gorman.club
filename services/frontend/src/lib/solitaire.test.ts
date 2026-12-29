@@ -134,6 +134,19 @@ describe('Ace in the Browser play', () => {
     expect(page.Klondike.saved()).toBe(true)
   })
 
+  it('carries on the waiting solo game from the daily, and deals only when there is none', () => {
+    const page = open('#daily'), label = () => document.getElementById('kNew')!.textContent
+    expect(label()).toContain('Play solo')
+    press(page, 'n')
+    expect(label()).toContain('New deal')
+    press(page, 'd')
+    const waiting = saved('klondike_state').s
+    page.Klondike.play('daily')
+    press(page, 'n')
+    expect(saved('klondike_state').s).toEqual(waiting)
+    expect(saved('record').draw1.played).toBe(1)
+  })
+
   it('forgets the picked column once a hint is shown', () => {
     const page = open('#solo')
     press(page, '3')
