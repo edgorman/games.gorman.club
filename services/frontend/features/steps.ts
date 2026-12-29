@@ -661,3 +661,21 @@ Then('they get the same {int} pitches, with the slider in the same places', (wor
   expect(world.rounds[0]).toHaveLength(pitches)
   expect(world.rounds[1]).toEqual(world.rounds[0])
 })
+
+When('a round with friends that started {int} seconds ago', (world, ago: number) => {
+  const page = readFileSync('public/know-it-all/index.html', 'utf8')
+  world.Quiz = window.eval(`${/<script>\s*(\/\* ENGINE[\s\S]*?)<\/script>/.exec(page)![1]};Quiz`)
+  world.engine = world.Quiz.createEngine(JSON.parse(/id="content-bank">([\s\S]*?)<\/script>/.exec(page)![1]))
+  world.now = 1_000_000
+  world.shared = Math.max(0, 150 - ago) * 1000
+})
+
+When('a friend comes back to it', (world) => {
+  const { create, reduce } = world.engine
+  const ready = reduce(create({ names: ['Bob'], cfg: { sp: 150 } }), { type: 'begin' }, world.now)
+  world.round = reduce(ready, { type: 'start' }, world.Quiz.startsAt(world.now, world.shared, 150_000))
+})
+
+Then('they have {int} seconds to answer', (world, seconds: number) => {
+  expect(world.engine.left(world.round, world.now)).toBe(seconds * 1000)
+})

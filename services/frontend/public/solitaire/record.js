@@ -32,7 +32,7 @@ window.Record = (() => {
     },
     win(record, game, score, today) { // true for a new best
       if (game.daily) {
-        const best = !game.practice && score > this.daily(record, today).best;
+        const best = !game.practice && game.daily === today && score > this.daily(record, today).best;
         if (!record.days[game.daily]?.on) record.days[game.daily] = { on: today, seconds: game.seconds, score, moves: game.moves };
         return best;
       }
