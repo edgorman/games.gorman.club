@@ -76,7 +76,7 @@ When('a game that will never have multiplayer has opened to its menu', () => {
   })
 })
 
-When('a game with a daily calendar that has opened to its menu on {int} January', (world, day: number) => {
+When('a game with an archive that has opened to its menu on {int} January', (world, day: number) => {
   history.replaceState(null, '', '/')
   document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
   HTMLDialogElement.prototype.showModal = function () { this.open = true }
@@ -91,7 +91,7 @@ When('a game with a daily calendar that has opened to its menu on {int} January'
   })
 })
 
-When('someone picks {int} January in the calendar', (_, day: number) => {
+When('someone picks {int} January in the archive', (_, day: number) => {
   document.querySelector<HTMLButtonElement>('[data-menu-mode=days]')!.click()
   document.querySelector<HTMLButtonElement>(`[data-day="2027-01-0${day}"]`)!.click()
 })

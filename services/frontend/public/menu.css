@@ -31,7 +31,7 @@ html.at-menu main{display:none!important}
 .gm-art>svg:not([class]){display:block;width:min(56%,46vh);height:auto;overflow:visible;fill:#000;stroke:none}
 @media(max-width:800px){.gm{grid-template-columns:minmax(0,1fr);align-content:start}.gm-in{padding-block:var(--s-5)}.gm-art{order:-1;min-height:min(24vh,200px)}.gm-art>svg:not([class]){width:auto;height:min(18vh,150px)}}
 @media(max-width:480px){.gm-mode{grid-template-columns:124px minmax(0,1fr);gap:var(--s-3)}.gm .gm-mode>button{padding-inline:var(--s-2)}}
-.gm .gm-mode>:is([data-menu-mode=days],[data-menu-mode=leaderboards]){min-height:48px;padding-inline:var(--s-2);font-size:16px}
+.gm .gm-mode>:is([data-menu-mode=days],[data-menu-mode=leaderboard]){min-height:48px;padding-inline:var(--s-2);font-size:16px}
 /* the daily calendar */
 dialog.gm-days{box-sizing:border-box;width:min(520px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow:auto;border:0;border-radius:var(--r-l);background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);text-align:left}
 dialog.gm-days::backdrop{background:#000a}

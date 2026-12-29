@@ -12,14 +12,14 @@
                            a line about each. Without daily that mode is left out. Without multiplayer it is shown as coming soon,
                            and with multiplayer: false, for a game that will never have it, it is left out. resume is a line about a
                            solo game that is waiting, or just true, and another is the label of a second multiplayer button. more is HTML that goes last.
-                           leaderboards: true shows them under Daily as coming soon.
+                           leaderboard: true shows it under Daily as coming soon.
                            sets: [{ name, title, value, choices: [[value, label], ...], common }]. They are for solo games and go with
                            Solo, apart from a common one, which is for every mode and goes after them
    game.choose(name, value)
    game.play(mode, fresh)  mode is 'daily', 'solo' or 'multiplayer'. fresh is true for a new solo game or that second multiplayer
                            button, false to carry on with the last one if there is one
                            A day, as 2026-12-28, comes third when one was picked in the calendar. It can be today
-   game.calendar           for a game whose old dailies can be played: puts a Daily calendar button under Daily. { first, mark, streak, key, at, more }
+   game.calendar           for a game whose old dailies can be played: puts an Archive button under Daily. { first, mark, streak, key, at, more }
                            first is the earliest day, mark(day) is 'won', 'late', 'lost' or nothing, and streak() the days in a row.
                            key is what those marks mean here: [['won', 'Won on the day'], ...]. at() is the day being played, if it can
                            be opened from the game, and more() is HTML for the end
@@ -48,7 +48,7 @@ window.Menu = (() => {
         `<button type="button" data-menu-set="${esc(s.name)}" data-menu-value="${esc(value)}" aria-pressed="${value === s.value}">${esc(label)}</button>`).join('')}</div></div>`;
       const mode = (name, label, note, extra = '', off = '') => `<div class="gm-mode"><button type="button" data-menu-mode="${name}" aria-describedby="gm-${name}" ${off}>${label}</button><div><p id="gm-${name}">${esc(note)}</p>${extra}</div></div>`;
       el.innerHTML = `<div class="gm-in"><h1 tabindex="-1">${esc(v.title)}</h1><p>${esc(v.text)}</p>
-        ${part(v.daily && mode('daily', 'Daily', v.daily) + (v.leaderboards ? mode('leaderboards', 'Leaderboards', 'Coming soon.', '', 'disabled') : '') + (game.calendar ? mode('days', 'Daily calendar', 'Play a day you missed.') : ''))}${part((v.resume ? mode('resume', 'Carry on', v.resume === true ? 'Your last solo game is waiting.' : v.resume) : '') + mode('solo', v.resume ? 'New solo' : 'Solo', v.solo) + sets.filter(s => !s.common).map(set).join(''))}${part(v.multiplayer !== false && mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled'))}${part(sets.filter(s => s.common).map(set).join(''))}${v.more || ''}</div>
+        ${part(v.daily && mode('daily', 'Daily', v.daily) + (v.leaderboard ? mode('leaderboard', 'Leaderboard', 'Coming soon.', '', 'disabled') : '') + (game.calendar ? mode('days', 'Archive', 'Play a day you missed.') : ''))}${part((v.resume ? mode('resume', 'Carry on', v.resume === true ? 'Your last solo game is waiting.' : v.resume) : '') + mode('solo', v.resume ? 'New solo' : 'Solo', v.solo) + sets.filter(s => !s.common).map(set).join(''))}${part(v.multiplayer !== false && mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled'))}${part(sets.filter(s => s.common).map(set).join(''))}${v.more || ''}</div>
         <div class="gm-art" aria-hidden="true">${art ? art.innerHTML : ''}</div>`;
       if (held?.menuValue) [...el.querySelectorAll('[data-menu-value]')].find(b => b.dataset.menuSet === held.menuSet && b.dataset.menuValue === held.menuValue)?.focus({ preventScroll: true });
     }
@@ -98,7 +98,7 @@ window.Menu = (() => {
       const day = keyOf(y, m, d), is = mark(day) || '';
       return `<button type="button" data-day="${day}" class="${is}" ${day < first || day > today ? 'disabled' : ''} ${day === on ? 'aria-current="date"' : ''} aria-label="${d} ${name}${day === today ? ', today' : ''}${is ? ', ' + esc(words[is].toLowerCase()) : ''}">${d}<i></i></button>`;
     };
-    dates.innerHTML = `<div><header><h2 id="gm-dates">Daily calendar</h2><button type="button" data-shut>Close</button></header>
+    dates.innerHTML = `<div><header><h2 id="gm-dates">Archive</h2><button type="button" data-shut>Close</button></header>
       <p>${run ? `Your streak is ${run} ${run === 1 ? 'day' : 'days'}. ` : ''}Pick an earlier day to play it. Only today's counts towards a streak.</p>
       <div class="gm-month"><button type="button" data-step="-1" aria-label="Month before" ${keyOf(y, m, 1) <= first ? 'disabled' : ''}>‹</button><h3 aria-live="polite">${name} ${y}</h3><button type="button" data-step="1" aria-label="Month after" ${keyOf(y, m, size) >= today ? 'disabled' : ''}>›</button></div>
       <div class="gm-cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}${'<span></span>'.repeat((start.getDay() + 6) % 7)}${Array.from({ length: size }, (_, i) => cell(i + 1)).join('')}</div>

@@ -45,10 +45,10 @@ describe('menu', () => {
     expect(seen).toEqual([{ mode: 'multiplayer', fresh: false }])
   })
 
-  it('shows leaderboards as coming soon, between Daily and its calendar', () => {
-    open('', false, { leaderboards: true, multiplayer: false }, { first: '2026-12-27', key: [], streak: () => 0, mark: () => '' })
-    expect(button('Leaderboards').disabled).toBe(true)
-    expect([...document.querySelector('.gm-part')!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Daily', 'Leaderboards', 'Daily calendar'])
+  it('shows the leaderboard as coming soon, between Daily and the archive', () => {
+    open('', false, { leaderboard: true, multiplayer: false }, { first: '2026-12-27', key: [], streak: () => 0, mark: () => '' })
+    expect(button('Leaderboard').disabled).toBe(true)
+    expect([...document.querySelector('.gm-part')!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Daily', 'Leaderboard', 'Archive'])
     expect(button('Multiplayer')).toBeUndefined()
   })
 
@@ -64,14 +64,14 @@ describe('menu', () => {
 
     it('sits under Daily, in the games that have one', () => {
       open('', false, {}, calendar)
-      expect([...document.querySelector('.gm-part')!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Daily', 'Daily calendar'])
+      expect([...document.querySelector('.gm-part')!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Daily', 'Archive'])
       open()
-      expect(button('Daily calendar')).toBeUndefined()
+      expect(button('Archive')).toBeUndefined()
     })
 
     it('marks the days played, and offers no day before the first or after today', () => {
       open('', false, {}, calendar)
-      button('Daily calendar').click()
+      button('Archive').click()
       expect(document.querySelector('dialog')!.textContent).toContain('Your streak is 2 days.')
       expect(label('1 January, won later').className).toBe('late')
       expect(label('2 January, today').disabled).toBe(false)
@@ -86,7 +86,7 @@ describe('menu', () => {
 
     it('plays the day picked, from the menu and again while playing', () => {
       const { Menu, seen } = open('', false, {}, calendar)
-      button('Daily calendar').click()
+      button('Archive').click()
       label('1 January, won later').click()
       expect(location.hash).toBe('#daily')
       expect(document.querySelector('dialog')!.open).toBe(false)

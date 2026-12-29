@@ -39,17 +39,17 @@ for (const game of games.filter((g) => g.live)) {
 }
 
 for (const game of games.filter((g) => g.live && !NO_MENU.includes(g.slug) && !NO_DAILY.includes(g.slug))) {
-  test(`${game.title} opens an earlier daily from the calendar`, async ({ page }) => {
+  test(`${game.title} opens an earlier daily from the archive`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.clock.setFixedTime('2027-01-05T12:00:00')
     await page.goto(`/${game.slug}/`)
     const pick = async (day: string) => {
-      await page.getByRole('button', { name: 'Daily calendar' }).click()
+      await page.getByRole('button', { name: 'Archive' }).click()
       await expect(page.getByRole('button', { name: '6 January', exact: true })).toBeDisabled()
       await page.getByRole('button', { name: day, exact: true }).click()
       await expect(page).toHaveURL(/#daily$/)
-      await expect(page.getByRole('dialog', { name: 'Daily calendar' })).toBeHidden()
+      await expect(page.getByRole('dialog', { name: 'Archive' })).toBeHidden()
       await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeHidden()
     }
     await pick('3 January')
