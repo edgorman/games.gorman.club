@@ -295,6 +295,16 @@ a.game-card:hover {
   --accent: #ff9040;
   --on-accent: #260e00;
 }
+.game-word-tiles {
+  --field: light-dark(#0f6f74, #0a3b40);
+  --accent: #ffd978;
+  --on-accent: #2a1d00;
+}
+.game-it-hertz {
+  --field: light-dark(#00706b, #053b3a);
+  --accent: #ffb3dc;
+  --on-accent: #35002a;
+}
 .game-room-demo {
   --field: light-dark(#d9dde3, #29313c);
   --on-field: light-dark(#141a22, #ffffff);

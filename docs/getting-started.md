@@ -60,6 +60,8 @@ The tests fail if a page and `games.json` disagree.
 
 To add a group of places to State the Obvious, add it to `public/places/sets.js` and draw its map with `scripts/places-maps.mjs`, whose top says how.
 
+To change which words Word Tiles accepts, run `scripts/word-tiles-words.mjs`, whose top says how.
+
 ## 5. Add a backend
 
 Playing across devices needs none: a game loads `/room.js` and uses the relay ([7](decisions/0007-realtime.md)), and `/room-demo/` is the smallest example. A game that friends join with a code also loads `/party.js` and `/party.css`, whose top says how, and turns on its Multiplayer button by giving the menu a `multiplayer` line. Saved data would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, more of `infrastructure/env`, and its decision records on the API contract and the backend. Give those the next free numbers here. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js` (it can take any path under `/api` but `/api/rooms`), the workflows and `infrastructure/root`.

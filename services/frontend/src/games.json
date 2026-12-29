@@ -75,10 +75,24 @@
     "daily": true
   },
   {
+    "slug": "it-hertz",
+    "title": "It Hertz",
+    "description": "Hear a pitch, hold it in your head, then slide until you match it.",
+    "live": true,
+    "daily": true
+  },
+  {
     "slug": "room-demo",
     "title": "Room Demo",
     "description": "Try a TV, a host and players on different devices. Staging only.",
     "live": true,
     "stagingOnly": true
+  },
+  {
+    "slug": "word-tiles",
+    "title": "Word Tiles",
+    "description": "Build words from your tiles, against friends or the computer.",
+    "live": true,
+    "daily": true
   }
 ]

@@ -117,6 +117,21 @@ Feature: Rooms for playing across devices
       When the host of room A keeps using it for 3 seconds
       Then its devices are told that it "ended"
 
+    Scenario Outline: A room for a game that lasts for days
+      Given rooms close after 1 second without use, or 60 seconds for a game that lasts for days
+      And a room A for a game that lasts for days, with <players>
+      When 2 seconds pass
+      Then the room is <state>
+
+      Examples:
+        | players             | state  |
+        | a host and a friend | open   |
+        | only a host         | closed |
+
+    Scenario: Games that last for days don't take the other games' rooms
+      Given production has as many rooms for games that last for days as it can
+      Then another room can be opened
+
   Rule: ROOMS-6 Another website can't use the rooms
 
     Scenario: Another site asks for a room
