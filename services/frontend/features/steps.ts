@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { cleanup, render, screen } from '@testing-library/react'
-import { Given, Then, When } from 'quickpickle'
+import { Then, When } from 'quickpickle'
 import { createElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
+import { Given } from 'quickpickle'
 import App from '../src/App'
 // @ts-expect-error -- plain JS with no declarations
 import worker from '../worker/index.js'
