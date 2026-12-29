@@ -179,7 +179,7 @@ Then(/^the friend is (not told to wait|told to wait for the host)$/, (_, told: s
 })
 
 const loadBots = () => {
-  window.eval(readFileSync('public/golf/bots.js', 'utf8'))
+  window.eval(readFileSync('public/fairway-finder/bots.js', 'utf8'))
   return window.eval('Bots')
 }
 
@@ -222,7 +222,7 @@ Then(/^the bot (plays|lets the player go next|hurries|waits for the player)$/, (
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const weatherOn = (month: string, course: number) => {
-  window.eval(readFileSync('public/golf/weather.js', 'utf8'))
+  window.eval(readFileSync('public/fairway-finder/weather.js', 'utf8'))
   return window.eval('Weather').on(MONTHS.indexOf(month), course)
 }
 

@@ -46,13 +46,13 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | --- | --- | --- |
 | `/millionaire/` | Who Wants to Be a Slightly Richer-aire? | Live |
 | `/solitaire/` | Ace in the Browser | Live |
-| `/mastermind-quiz/` | UK Mastermind Quiz | Live |
+| `/know-it-all/` | Know It All | Live |
 | `/jigsaw/` | Jigsaw Piece Finder | Live |
 | `/letter-rip/` | Letter Rip | Live |
-| `/crossword/` | Daily Crossword | Live |
-| `/sudoku/` | Sudoku | Live |
+| `/crossy-mccrossword/` | Crossy McCrossword | Live |
+| `/number-nook/` | Number Nook | Live |
 | `/tetris/` | Block and Roll | Live |
-| `/golf/` | Daily Golf | Live |
+| `/fairway-finder/` | Fairway Finder | Live |
 | `/places/` | State the Obvious | Live |
 | `/word-tiles/` | Word Tiles | Live |
 | `/room-demo/` | Room Demo | Staging only |

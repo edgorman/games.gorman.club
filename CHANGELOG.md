@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0](https://github.com/edgorman/games.gorman.club/compare/v1.4.0...v1.5.0) (2026-12-29)
+
+
+### Features
+
+* **frontend:** add State the Obvious, a timed game of naming places ([#57](https://github.com/edgorman/games.gorman.club/issues/57)) ([ee5e295](https://github.com/edgorman/games.gorman.club/commit/ee5e295b6f5aff91bb4afd05408a4432d8ff6c32))
+* **frontend:** drop the Latest sort and show dailies as ticked or empty boxes ([#63](https://github.com/edgorman/games.gorman.club/issues/63)) ([ddfdb25](https://github.com/edgorman/games.gorman.club/commit/ddfdb25e0d669de8e174bdfd9d7c8836a5415b41))
+* **frontend:** give sudoku, golf, the crossword and the quiz new names ([#64](https://github.com/edgorman/games.gorman.club/issues/64)) ([89256ee](https://github.com/edgorman/games.gorman.club/commit/89256ee53d511e4e3ffbf8e89d9436590077720f))
+* **frontend:** play State the Obvious on a globe that reacts to each answer ([#59](https://github.com/edgorman/games.gorman.club/issues/59)) ([2f51602](https://github.com/edgorman/games.gorman.club/commit/2f51602d4ffd84d813847eb37f0deb7e62799606))
+* **frontend:** put an archive under Daily in every game with one ([#61](https://github.com/edgorman/games.gorman.club/issues/61)) ([c207600](https://github.com/edgorman/games.gorman.club/commit/c20760098643909c7d2debfe16f0f0b2d1a254ac))
+* **frontend:** remove Mind Over Matter-mind, Snake It Off and Sort It Out ([#62](https://github.com/edgorman/games.gorman.club/issues/62)) ([fce5a4d](https://github.com/edgorman/games.gorman.club/commit/fce5a4dd0af33a07777c63eb5d5ea2b364bd1a4e))
+* **frontend:** sort the hub by favourites and by dailies left to finish ([#60](https://github.com/edgorman/games.gorman.club/issues/60)) ([7fc1947](https://github.com/edgorman/games.gorman.club/commit/7fc1947a6430e115656b4c39e462e4eff221acde))
+
 ## [1.4.0](https://github.com/edgorman/games.gorman.club/compare/v1.3.0...v1.4.0) (2026-12-28)
 
 

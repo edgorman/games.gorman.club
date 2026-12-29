@@ -2,8 +2,8 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Sudoku · Gorman Club Games</title>
-<meta name="description" content="A new sudoku every day, plus random puzzles from easy to expert.">
+<title>Number Nook · Gorman Club Games</title>
+<meta name="description" content="A new number puzzle every day, plus random ones from easy to expert.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/menu.css">
@@ -44,7 +44,7 @@
 :root[data-theme=dark]{color-scheme:dark}
 
 
-/* ---- Sudoku: its own two colours, then the page ---- */
+/* ---- Number Nook: its own two colours, then the page ---- */
 :root{--field:light-dark(#5d3a8e,#2f1b50);--field-deep:light-dark(#3b2063,#1a0d30);--accent:#ffa64d;--on-accent:#2a1300;
   --cell:light-dark(#ffffff,#1e1233);--peer:light-dark(#efe7fb,#2e1d4d);--same:light-dark(#d3bff5,#5a3b91);--bad-cell:light-dark(#ffdcd9,#5c1a2c);
   --given:light-dark(#1d1030,#ffffff);--mine:light-dark(#6d2fd0,#ffc183);--mark:light-dark(#5f5272,#bcaed6);--wrong:light-dark(#b3182b,#ff9a93);--lines:light-dark(#3b2063,#6f52a3);--ring:light-dark(#c25a00,#ffa64d)}
@@ -168,7 +168,7 @@ dialog h2:focus{outline:0}
 <body>
 <template id="menu-art"><svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="10" fill="#fff"></rect><rect x="23" y="23" width="18" height="18" fill="var(--accent)"></rect><path d="M23 4v56M41 4v56M4 23h56M4 41h56" stroke="var(--on-accent)" stroke-width="2"></path><path d="M10 9h7l-4 10M47.500 11l3-2v10M34 37V27l-6 7h9M10 46h7l-4 4a3 3 0 1 1-3 4" fill="none" stroke="var(--on-accent)" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"></path></svg></template>
 <div id="app">
-<header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Sudoku</h1><span class="sp"></span>
+<header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Number Nook</h1><span class="sp"></span>
   <button id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button id="sound"></button><button id="look"></button><button id="helpBtn" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg></button></header>
 <main class="play" id="play">
   <div class="tools">
@@ -176,7 +176,7 @@ dialog h2:focus{outline:0}
     <button id="clock" class="num" title="Pause or carry on"></button>
     <div class="date"><button id="older" aria-label="Day before">‹</button><button id="day" title="Choose a day or a random puzzle"></button><button id="newer" aria-label="Day after">›</button></div>
   </div>
-  <div class="fit"><div id="board"><div id="cells" role="grid" aria-label="Sudoku grid"></div></div><button id="resume" class="go" hidden>Carry on</button></div>
+  <div class="fit"><div id="board"><div id="cells" role="grid" aria-label="Number grid"></div></div><button id="resume" class="go" hidden>Carry on</button></div>
   <div class="panel">
     <div id="card" class="card" role="status" hidden></div>
     <div id="pad" role="group" aria-label="Numbers"></div>
@@ -371,6 +371,7 @@ const Sudoku = (() => {
 /* APP. One puzzle at a time is in `G`; everything on screen is redrawn from it by draw(). */
 const $ = id => document.getElementById(id), { LEVELS, UNITS, PEERS, DIGITS, COUNT, ALL, bit, row, col, box } = Sudoku;
 const store = {
+  // The prefix isn't this page's address: players' saves are under it (docs/decisions/0002-frontend.md).
   get(k, d) { try { const v = localStorage.getItem('games_sudoku_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('games_sudoku_' + k, JSON.stringify(v)); } catch { /* private window or full: play on without saving */ } }
 };
@@ -419,7 +420,7 @@ let friend = null; // the puzzle from a shared link, while it is the one being p
 const slot = () => friend ? 'friend' : (extra ? 'random-' : day + '-') + level;
 const save = () => store.set('g_' + slot(), G);
 /* ---- a link to one puzzle: ?p= is its 81 squares with each run of empty ones as a letter (a = 1), ?t= the seconds to beat ---- */
-const linkTo = () => `${location.origin}/sudoku/?p=${G.grid.join('').replace(/0{1,26}/g, z => String.fromCharCode(96 + z.length))}&t=${Math.floor(G.ms / 1000)}#solo`;
+const linkTo = () => `${location.origin}/number-nook/?p=${G.grid.join('').replace(/0{1,26}/g, z => String.fromCharCode(96 + z.length))}&t=${Math.floor(G.ms / 1000)}#solo`;
 function linked() {
   const q = new URLSearchParams(location.search), code = q.get('p') || '', beat = Math.floor(+q.get('t'));
   const grid = [...code.replace(/[a-z]/g, c => '0'.repeat(c.charCodeAt(0) - 96))].map(Number);
@@ -557,7 +558,7 @@ function bestStreak() { let n = 0, top = 0; onDay().forEach((d, i, on) => { n = 
 const helpText = () => G.hints + G.checks ? list([G.hints && plural(G.hints, 'hint'), G.checks && plural(G.checks, 'check')].filter(Boolean)) : 'no hints or checks';
 const race = () => { if (!friend?.beat) return ''; const by = friend.beat - Math.floor(G.ms / 1000), t = mmss(friend.beat * 1000), gap = mmss(Math.abs(by) * 1000); return by > 0 ? ` You beat ${t} by ${gap}.` : by ? ` That is ${gap} behind the ${t} you were chasing.` : ` That matches the ${t} you were chasing.`; };
 const samePage = () => !extra && day === today(); // today's daily needs no link of its own
-const resultText = () => Results.text([`Sudoku, ${level}, ${extra ? 'random puzzle' : nice(day)}`, `Solved in ${mmss(G.ms)} with ${helpText()}`, ...samePage() ? [] : ['Can you beat it? This link opens the same puzzle.']], samePage() ? location.origin + '/sudoku/' : linkTo());
+const resultText = () => Results.text([`Number Nook, ${level}, ${extra ? 'random puzzle' : nice(day)}`, `Solved in ${mmss(G.ms)} with ${helpText()}`, ...samePage() ? [] : ['Can you beat it? This link opens the same puzzle.']], samePage() ? location.origin + '/number-nook/' : linkTo());
 const share = async () => { if (await Results.send(resultText()) === 'copied') toast(samePage() ? 'Result copied' : 'Result copied, with a link to this puzzle'); };
 
 /* ---- drawing ---- */
