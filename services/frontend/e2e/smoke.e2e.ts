@@ -3,6 +3,7 @@ import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
 const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'places', 'tetris']
+const NEVER_MULTIPLAYER = ['crossword', 'solitaire']
 
 test('the hub lists every game', async ({ page }) => {
   await page.goto('/')
@@ -21,7 +22,8 @@ for (const game of games.filter((g) => g.live)) {
     await expect(page).toHaveURL(new RegExp(`/${game.slug}/`))
     await expect(page).toHaveTitle(/./)
     if (!NO_MENU.includes(game.slug)) {
-      await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
+      if (NEVER_MULTIPLAYER.includes(game.slug)) await expect(page.getByRole('button', { name: 'Multiplayer' })).toHaveCount(0)
+      else await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
       const daily = page.getByRole('button', { name: 'Daily', exact: true }), hasDaily = 'daily' in game
       await expect(daily).toBeVisible({ visible: hasDaily })
       await (hasDaily ? daily : page.getByRole('button', { name: 'Solo', exact: true })).click()
@@ -31,6 +33,27 @@ for (const game of games.filter((g) => g.live)) {
       await page.goBack()
       await expect(page.getByRole('button', { name: hasDaily ? 'Solo' : 'New solo', exact: true })).toBeVisible() // a solo game now waits
     }
+    expect(errors).toEqual([])
+  })
+}
+
+for (const game of games.filter((g) => g.live && g.daily)) {
+  test(`${game.title} opens an earlier daily from the archive`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.clock.setFixedTime('2027-01-05T12:00:00')
+    await page.goto(`/${game.slug}/`)
+    const pick = async (day: string) => {
+      await page.getByRole('button', { name: 'Archive' }).click()
+      await expect(page.getByRole('button', { name: '6 January', exact: true })).toBeDisabled()
+      await page.getByRole('button', { name: day, exact: true }).click()
+      await expect(page).toHaveURL(/#daily$/)
+      await expect(page.getByRole('dialog', { name: 'Archive' })).toBeHidden()
+      await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeHidden()
+    }
+    await pick('3 January')
+    await page.goBack()
+    await pick('5 January, today')
     expect(errors).toEqual([])
   })
 }

@@ -162,7 +162,6 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 @media(max-width:600px){
   section{grid-template:"hud" auto "table" auto "opts" 1fr "acts" auto/minmax(0,1fr);padding-bottom:0}
   section>.acts{position:sticky;bottom:0;z-index:2;margin-inline:calc(var(--s-4)*-1);padding:var(--s-2) var(--s-3) var(--s-3);background:var(--field)}
-  .lefty>.acts{flex-direction:row-reverse}
   section>.acts .btn{flex:1 1 0;flex-direction:column;gap:5px;height:60px;padding:0;border-radius:var(--r-m);font-size:13px}
   #kDraw{display:inline-flex;order:5}#kNew{order:1}#kHint{order:2}#kUndo{order:3}
   #kNew{background:var(--glass);color:inherit;font-weight:500}
@@ -170,22 +169,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
   .card .art{top:38%;height:58%}.card .pip{top:46%;height:42%}
   #toast{bottom:92px}
 }
-/* the daily calendar */
-.month{display:flex;align-items:center;justify-content:space-between}.month h3{margin:0}
-.month button,.cal button{min-width:44px;min-height:44px;border-radius:var(--r-s)}
-.month button:hover:enabled,.cal button:hover:enabled{background:var(--surface-2)}
-.month button:disabled{opacity:.3;cursor:default}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
-.cal>span{font-size:13px;color:var(--muted)}
-.cal button{min-width:0;padding:0;display:grid;place-items:center;align-content:center;gap:4px}
-.cal button:disabled{cursor:default}.cal .ahead{opacity:.35}
-.cal [aria-current]{box-shadow:inset 0 0 0 2px var(--ink)}
-.cal i,.key i{width:10px;height:10px;border-radius:50%}
-.cal .won i,.key .won{background:light-dark(#1478ad,var(--accent))}
-.cal .late i,.key .late{box-shadow:inset 0 0 0 2px light-dark(#1478ad,var(--accent))}
-.key{display:flex;flex-wrap:wrap;gap:4px var(--s-4);font-size:14px;color:var(--muted)}.key span{display:flex;align-items:center;gap:6px}
 dialog .seg{background:var(--surface-2)}dialog .seg button{flex:1}dialog .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-@media(max-width:480px){.cal{gap:0;margin-inline:-12px}}
 /* a tap anywhere in the track's height counts */
 .seg button{position:relative}.seg button::after{content:"";position:absolute;inset:-3px 0}
 </style>
@@ -486,7 +470,7 @@ const Store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(NS + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} },
 };
-const Settings = { sound: true, draw: 1, winnable: true, hand: 'right', ...Store.get('settings', {}) };
+const Settings = { sound: true, draw: 1, winnable: true, ...Store.get('settings', {}) };
 const saveSettings = () => Store.set('settings', Settings);
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -832,7 +816,7 @@ const Klondike = (() => {
   document.querySelectorAll('[data-draw]').forEach(b => b.onclick = () => { if (s.draw === +b.dataset.draw) return; Settings.draw = +b.dataset.draw; saveSettings(); fresh(); });
 
   return {
-    onkey, statsHTML, days: () => record.days, streak: () => Record.daily(record, Menu.today()).streak, tab: () => s && !Menu.open() ? Record.kind(s) : 'daily', save: () => s && save(),
+    onkey, statsHTML, day: () => s?.daily, days: () => record.days, streak: () => Record.daily(record, Menu.today()).streak, tab: () => s && !Menu.open() ? Record.kind(s) : 'daily', save: () => s && save(),
     resize() { if (drag || !s || Menu.open()) return; measure(); render(); },
     play(mode, anew, day = Menu.today()) { // another day's daily is practice
       const practice = mode === 'daily' && day !== Menu.today();
@@ -867,44 +851,22 @@ const Klondike = (() => {
   $('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle;
 
   const row = ([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`;
-  const TABS = [['daily', 'Daily'], ['draw1', 'Draw 1'], ['draw3', 'Draw 3']], FIRST_DAY = '2026-12-01'; // the calendar goes back this far
+  const TABS = [['daily', 'Daily'], ['draw1', 'Draw 1'], ['draw3', 'Draw 3']];
   const show = (title, html) => {
     $('dlgB').innerHTML = `<header><h2 id="dlgT">${title}</h2><button class="btn" id="dlgX">Close</button></header>${html}`;
     $('dlgX').onclick = () => $('dlg').close(); if (!$('dlg').open) $('dlg').showModal();
   };
   function stats(tab) {
-    show('Your Klondike stats', `<div class="seg" role="group" aria-label="Kind of game">${TABS.map(([v, l]) => `<button data-tab="${v}" aria-pressed="${v === tab}">${l}</button>`).join('')}</div>${Klondike.statsHTML(tab)}${tab === 'daily' ? '<button class="btn" data-days>Daily calendar</button>' : ''}`);
-  }
-  let month, wanted;
-  function calendar() {
-    const [y, m] = month, first = new Date(y, m, 1), size = new Date(y, m + 1, 0).getDate(), today = Menu.today(), days = Klondike.days(), run = Klondike.streak();
-    const key = n => `${y}-${String(m + 1).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
-    const cell = n => {
-      const k = key(n), won = Record.onTime({ days }, k), late = !won && days[k]?.on, out = k > today || k < FIRST_DAY;
-      const what = won ? 'won' : late ? 'won later' : out ? 'not available' : k === today ? 'today, not won yet' : 'missed, play as practice';
-      return `<button data-day="${k}" class="${won ? 'won' : late ? 'late' : out ? 'ahead' : ''}" ${won || late || out ? 'disabled' : ''} ${k === today ? 'aria-current="date"' : ''} aria-label="${n} ${first.toLocaleDateString('en-GB', { month: 'long' })}, ${what}">${n}<i></i></button>`;
-    };
-    show('Daily calendar', `<p>${run ? `Your streak is ${run} ${run === 1 ? 'day' : 'days'}.` : 'Win today’s deal to start a streak.'} Pick a missed day to play it as practice.</p>
-      <div class="month"><button data-step="-1" aria-label="Month before" ${key(1) <= FIRST_DAY ? 'disabled' : ''}>‹</button><h3>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h3><button data-step="1" aria-label="Month after" ${key(size) >= today ? 'disabled' : ''}>›</button></div>
-      <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}${'<span></span>'.repeat((first.getDay() + 6) % 7)}${Array.from({ length: size }, (_, i) => cell(i + 1)).join('')}</div>
-      <div class="key" aria-hidden="true"><span><i class="won"></i>Won on the day</span><span><i class="late"></i>Won later</span></div>`);
+    show('Your Klondike stats', `<div class="seg" role="group" aria-label="Kind of game">${TABS.map(([v, l]) => `<button data-tab="${v}" aria-pressed="${v === tab}">${l}</button>`).join('')}</div>${Klondike.statsHTML(tab)}${tab === 'daily' ? '<button class="btn" data-days>Archive</button>' : ''}`);
   }
   const help = () => show('How to play', `${Klondike.help}
       <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">${[...Klondike.keys, ['M', 'sound'], ['L', 'light or dark'], ['?', 'this help']].map(row).join('')}</dl></div>`);
-  const openDays = () => { const d = new Date(); month = [d.getFullYear(), d.getMonth()]; calendar(); };
-  function playDay(day) {
-    $('dlg').close();
-    if (Menu.open()) { wanted = day; location.hash = 'daily'; } else { Klondike.leave(); Klondike.play('daily', false, day); }
-  }
   $('dlgB').addEventListener('click', e => {
     const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
     if (d.tab) { stats(d.tab); $('dlgB').querySelector(`[data-tab=${d.tab}]`).focus(); }
-    else if ('days' in d) openDays();
-    else if (d.day) playDay(d.day);
-    else if (d.step) { const t = new Date(month[0], month[1] + +d.step, 1); month = [t.getFullYear(), t.getMonth()]; calendar(); const n = $('dlgB').querySelector(`[data-step="${d.step}"]`); (n.disabled ? $('dlgX') : n).focus(); }
+    else if ('days' in d) { $('dlg').close(); Menu.days(); }
   });
   $('stats').onclick = () => stats(Klondike.tab());
-  document.addEventListener('click', e => { if (e.target.closest('#menuDays')) openDays(); });
   $('help').onclick = help;
   $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 
@@ -929,22 +891,24 @@ const Klondike = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) Klondike.save(); });
   addEventListener('pagehide', () => Klondike.save());
 
-  const phone = matchMedia('(max-width:600px)'), hand = () => $('solSec').classList.toggle('lefty', Settings.hand === 'left');
-  chrome(); hand();
+  chrome();
   Menu.page({
+    calendar: {
+      first: '2026-12-01', key: [['won', 'Won on the day'], ['late', 'Won later']], streak: Klondike.streak, at: Klondike.day,
+      mark: day => Record.onTime({ days: Klondike.days() }, day) ? 'won' : Klondike.days()[day]?.on ? 'late' : ''
+    },
     view() {
       const day = Klondike.days()[Menu.today()], run = Klondike.streak();
       return {
         title: 'Stack the deck', text: 'Klondike solitaire. Build each suit from ace to king to clear the table.',
-        sets: [{ name: 'draw', title: 'Cards drawn', value: Settings.draw, choices: [[1, 'Draw 1'], [3, 'Draw 3']] },
-          ...(phone.matches ? [{ name: 'hand', title: 'Buttons placed for', common: true, value: Settings.hand, choices: [['right', 'Right hand'], ['left', 'Left hand']] }] : [])],
+        sets: [{ name: 'draw', title: 'Cards drawn', value: Settings.draw, choices: [[1, 'Draw 1'], [3, 'Draw 3']] }],
         done: !!day?.on,
         daily: day?.on ? `Today's deal, won in ${clock(day.seconds)} with ${day.moves} moves.${run > 1 ? ` That is ${run} days in a row.` : ''}` : "Today's deal, the same for everyone. One go, drawing 1 card, and it can be won." + (run ? ` Win it to make your streak ${run + 1}.` : ''),
-        solo: 'A new deal whenever you like.', resume: Klondike.saved(), more: '<div class="gm-more"><button type="button" id="menuDays">Daily calendar</button></div>'
+        solo: 'A new deal whenever you like.', resume: Klondike.saved(), leaderboard: true, multiplayer: false
       };
     },
-    choose(name, v) { if (name === 'hand') Settings.hand = v; else Settings.draw = +v; saveSettings(); hand(); },
-    play(mode, anew) { const day = wanted; wanted = undefined; Klondike.play(mode, anew, day); }, leave: Klondike.leave
+    choose(_, v) { Settings.draw = +v; saveSettings(); },
+    play: Klondike.play, leave: Klondike.leave
   });
 }
 </script>
