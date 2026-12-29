@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
-const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'places', 'tetris']
-const NEVER_MULTIPLAYER = ['crossword', 'solitaire']
+const MULTIPLAYER = ['fairway-finder', 'know-it-all', 'millionaire', 'places', 'tetris']
+const NEVER_MULTIPLAYER = ['crossy-mccrossword', 'solitaire']
 
 test('the hub lists every game', async ({ page }) => {
   await page.goto('/')
@@ -71,7 +71,7 @@ test('the theme chosen on the hub carries over to every game and back', async ({
 })
 
 test('a finished daily golf round reopens at its scorecard, and leaving that goes to the menu', async ({ page }) => {
-  await page.goto('/golf/')
+  await page.goto('/fairway-finder/')
   const day = Number(/Course (\d+)/.exec(await page.locator('#gm-daily').innerText())![1])
   await page.evaluate((round) => localStorage.setItem('games_golf_round', round), JSON.stringify({ day, scores: Array(9).fill(4), strokes: 0 }))
   await page.reload()
@@ -110,11 +110,11 @@ test('a room carries the host and a player to the big screen', async ({ page, br
 
 // Closing the page keeps a golfer's place, so the next real player would find them still in the round.
 const leaveGolf = (golfer: Page) => golfer.evaluate(() => {
-  const place = localStorage.getItem('games_golf_room_player')
+  const place = localStorage.getItem('games_fairway-finder_room_player')
   if (!place) return
   const { code, key } = JSON.parse(place)
   return new Promise<void>((resolve) => {
-    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/rooms/${code}?${new URLSearchParams({ game: 'golf', role: 'player', key })}`)
+    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/rooms/${code}?${new URLSearchParams({ game: 'fairway-finder', role: 'player', key })}`)
     socket.onmessage = ({ data }) => {
       const { t } = JSON.parse(data)
       if (t === 'welcome') socket.send(JSON.stringify({ t: 'leave' }))
@@ -129,7 +129,7 @@ test('two golfers who press Multiplayer play the same round, and leave nobody in
   const names = async (golfer: Page) => (await golfer.locator('#cBoard tbody th').allInnerTexts()).map((name) => name.replace(/\s*\(you\)/, '')).sort()
   try {
     for (const golfer of [page, other]) {
-      await golfer.goto('/golf/')
+      await golfer.goto('/fairway-finder/')
       await golfer.getByRole('button', { name: 'Multiplayer', exact: true }).click()
       await golfer.getByRole('button', { name: 'Open the scorecard' }).click()
       await expect(golfer.locator('#cBoard')).toContainText('Hole')
@@ -148,7 +148,7 @@ test('two golfers who press Multiplayer play the same round, and leave nobody in
 test('friends play together, with a big screen', async ({ page, browser }) => {
   const [friend, screen] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
   const games = [
-    { path: '/mastermind-quiz/', stage: '#stage', begun: (device: typeof page) => device.locator('#soloText') },
+    { path: '/know-it-all/', stage: '#stage', begun: (device: typeof page) => device.locator('#soloText') },
     { path: '/millionaire/', stage: '.stage', begun: (device: typeof page) => device.locator('#o0') },
     { path: '/tetris/', stage: '#room', begun: (device: typeof page) => device.locator('#board') },
     { path: '/places/', stage: '#room', begun: (device: typeof page) => device.locator('#answer') },
