@@ -86,7 +86,7 @@ main>.side :focus-visible{outline-color:#fff}
 
 .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:var(--s-3);overflow:auto;background:#0610248c;touch-action:manipulation}
 .card{width:min(100%,380px);display:grid;gap:var(--s-3);padding:var(--s-5);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:var(--shadow-2)}
-.card h1{font-size:28px}
+.card h1{font-size:clamp(22px,6.3vw,28px)}
 .card p{color:var(--muted);line-height:1.4}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-4);align-items:center;margin-block:var(--s-2)}
 .photo{position:relative;padding:7px 7px 24px;border-radius:4px;background:#fbf8f1;color:#2b2f36;box-shadow:0 8px 22px #0007;transform:rotate(-4deg);animation:drop .5s cubic-bezier(.2,1.5,.5,1) backwards}
@@ -110,10 +110,11 @@ main>.side :focus-visible{outline-color:#fff}
 .parts .ring circle{stroke:light-dark(#0002,#fff2)}.parts .ring .on{stroke:var(--tone)}
 .parts b{font:800 20px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
 .parts small{font-size:13px;line-height:1.25;color:var(--muted)}
-.row{display:flex;flex-wrap:wrap;gap:var(--s-2)}.row .btn{flex:1 1 auto}
+.row{display:flex;flex-wrap:wrap;gap:var(--s-2)}.row .btn{flex:1 1 40%;gap:6px;padding:0 6px}.btn span{flex:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 var(--s-4);border-radius:var(--r-full);background:var(--surface-2);white-space:nowrap;transition:transform .12s}
 .btn:active{transform:scale(.96)}
 .btn.go{background:var(--accent);color:var(--on-accent);font-weight:700}
+.btn.again,.btn.share,.btn.menu{color:#10181a;font-weight:700}.btn.again{background:#86c8ff}.btn.share{background:#6fe39f}.btn.menu{background:#cbb8ff}
 .btn:hover{filter:brightness(1.07)}
 
 dialog{border:0;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0009;user-select:text;-webkit-user-select:text}
@@ -600,21 +601,21 @@ function fresh(plan) {
 }
 function cover(html) {
   $('cover').innerHTML = `<div class="card">${html}</div>`; $('cover').hidden = false; $('pause').hidden = $('abort').hidden = true;
-  $('cover').querySelector('.go')?.focus({ preventScroll: true });
+  $('cover').querySelector('.go,.again')?.focus({ preventScroll: true });
 }
 const heading = () => daily ? past ? `Daily, ${new Date(day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : "Today's landing" : `Solo, ${LEVEL_NAMES[s.plan.level].toLowerCase()}`;
 function ready() {
   mode = 'ready';
   cover(`<p>${heading()}</p><h1>${PLACES[s.plan.biome]}</h1><p>${s.plan.biome === 'sea' ? "Land on the ship's deck, which rises and falls with the swell." : 'Land in the middle of the pad.'}</p>
     <dl class="facts"><dt>Coming in from</dt><dd>${s.vx > 0 ? 'The left' : 'The right'}, at ${Math.round(Math.hypot(s.vx, s.vy))} m/s</dd><dt>Wind</dt><dd>${sideways(s.plan.wind)}</dd></dl><p>Press, then drag down to burn. Drag left or right to steer the other way.</p>
-    <button class="btn go" data-do="go">Start</button>${daily && !past ? '<p>You get one go.</p>' : ''}`);
+    ${act('start')}${daily && !past ? '<p>You get one go.</p>' : ''}`);
 }
 function go() { mode = 'play'; $('cover').hidden = true; $('pause').hidden = false; $('abort').hidden = daily && !past; document.activeElement?.blur(); last = 0; Snd.wake(); keep(); }
 function pause() {
   if (mode !== 'play') return;
   mode = 'pause'; letGo(); Snd.engines(0, 0); keep(); waiting();
 }
-function waiting() { mode = 'pause'; cover(`<h1>Paused</h1><p>${PLACES[s.plan.biome]}, ${Math.max(0, Math.round(toGo()))} m to go.</p><button class="btn go" data-do="go">Carry on</button>`); }
+function waiting() { mode = 'pause'; cover(`<h1>Paused</h1><p>${PLACES[s.plan.biome]}, ${Math.max(0, Math.round(toGo()))} m to go.</p>${act('go')}`); }
 // The same flight again, at once. Today's daily is one attempt, so it has no such button.
 function abort() { if (mode !== 'play' || daily && !past) return; Snd.engines(0, 0); set(Booster.start(s.plan)); go(); }
 const togglePause = () => mode === 'pause' ? go() : pause();
@@ -656,6 +657,10 @@ function snap() {
 }
 const TONES = p => p >= 70 ? 'light-dark(#1c8f56,#6fe39f)' : p >= 40 ? 'light-dark(#d9620f,var(--accent))' : 'light-dark(#c8412f,#ff9d92)';
 const ring = (p, inner, tone = TONES(p)) => `<div class="ring" style="--p:${p};--tone:${tone}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="on${p ? '' : ' none'}" cx="50" cy="50" r="44" pathLength="100"/></svg>${inner}</div>`;
+// Every button on the cards has its own emoji and colour, the same wherever it appears.
+const ACTS = { start: ['🚀', 'Start'], go: ['▶️', 'Carry on'], new: ['🚀', 'New landing'], solo: ['🚀', 'Play solo'], again: ['🔁', 'Same again'], share: ['📤', 'Share result'], menu: ['🏠', 'Menu'] };
+const face = (icon, label) => `<span aria-hidden="true">${icon}</span>${label}`;
+const act = name => `<button class="btn ${['start', 'go', 'new', 'solo'].includes(name) ? 'go' : name}" data-do="${name === 'start' ? 'go' : name}">${face(...ACTS[name])}</button>`;
 function result() {
   const e = s.end, score = percent(e.points, 1000), burn = Math.round(e.left * LEVELS[s.plan.level].fuel);
   const part = (icon, label, p, fact) => `<li>${ring(p, `<span aria-hidden="true">${icon}</span>`)}<b>${p}%</b><span>${label}</span><small>${fact}</small></li>`;
@@ -666,22 +671,22 @@ function result() {
     <div class="hero"><div class="photo" id="photo"><span>${PLACES[s.plan.biome]}</span></div>${e.points ? ring(score, `<b id="score">${score}%</b>`) : ring(100, `<b>${e.how === 'lost' ? '📡' : '💥'}</b>`, TONES(0))}</div>
     ${e.points ? `<ul class="parts">${part('🪶', 'Gentle', percent(e.gentle, 400), `${e.speed.toFixed(1)} m/s`)}${part('🎯', 'Centred', percent(e.centre, 400), `${e.off.toFixed(1)} m off`)}${part('⛽', 'Fuel', percent(e.spare, 200), `${burn} s of burn`)}</ul>` : `<p>${text}</p>`}
     ${daily && !past && streak() > 1 ? `<p>${streak()} days in a row.</p>` : ''}
-    <div class="row">${daily ? past ? '<button class="btn go" data-do="again">Try again</button>' : '<button class="btn go" data-do="solo">Play solo</button>' : '<button class="btn go" data-do="new">New landing</button><button class="btn" data-do="again">Same again</button>'}<button class="btn" data-do="share">${Results.label()}</button></div>`);
+    <div class="row">${daily ? past ? act('again') : act('solo') : act('new') + act('again')}${act('share')}${act('menu')}</div>`);
   $('photo').prepend(photo);
   $('say').textContent = (e.points ? `${title}, ${score}%. ` : `${title}. `) + text;
   const box = $('score'), began = performance.now(); // the score counts up with its ring
   if (box && !calm.matches) (function count(now) { const k = clamp((now - began - 150) / 1000, 0, 1); box.textContent = Math.round(score * (1 - (1 - k) ** 2)) + '%'; if (k < 1 && box.isConnected) requestAnimationFrame(count); })(began);
 }
 const resultText = () => { const e = s.end; return Results.text([`Booster Catch${daily ? ' daily ' + day : ''}: ${e.points ? percent(e.points, 1000) + '%' : 'crashed'}`, PLACES[s.plan.biome], ...(e.points ? [detail(e)] : [])], SHARE_URL); };
-async function share(button) {
+async function share(button) { // the phone's share menu, or where there is none, copied ready to paste
   if (await Results.send(resultText()) !== 'copied') return;
-  button.textContent = 'Copied'; $('say').textContent = 'Result copied';
-  setTimeout(() => { button.textContent = Results.label(); }, 1600);
+  button.innerHTML = face('✅', 'Copied'); $('say').textContent = 'Result copied, ready to paste';
+  setTimeout(() => { button.innerHTML = face(...ACTS.share); }, 2000);
 }
 function playSolo() { Menu.at('solo'); daily = past = false; fresh(); }
 $('cover').addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b) return;
-  ({ go, solo: playSolo, new: () => fresh(), again: () => fresh(s.plan), share: () => share(b) })[b.dataset.do]();
+  ({ go, solo: playSolo, new: () => fresh(), again: () => fresh(s.plan), share: () => share(b), menu: () => { location.hash = ''; } })[b.dataset.do]();
 });
 
 /* ---- controls ---- */
