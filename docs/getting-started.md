@@ -6,8 +6,11 @@ You need [proto](https://moonrepo.dev/proto).
 
 ```sh
 proto install       # the pinned Node, Terraform and moon
+export MOON_PLUGINS_USE_URL_DIST=true
 moon run :dev       # the site on http://localhost:5173
 ```
+
+The `export` is needed until moon downloads its plugins from [their new address](https://moonrepo.dev/blog/titon-github-rename) by default.
 
 ## 2. Deploy it
 

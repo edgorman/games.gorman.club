@@ -12,6 +12,11 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # moon still looks for its plugins at ghcr.io/moonrepo, which is gone since the project became titon.
+  # Remove once moon's default moves (https://moonrepo.dev/blog/titon-github-rename).
+  MOON_PLUGINS_USE_URL_DIST: 'true'
+
 jobs:
   ci:
     runs-on: ubuntu-latest
