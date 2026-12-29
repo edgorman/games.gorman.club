@@ -78,3 +78,97 @@ describe('word tiles', () => {
     for (const wrong of ['m0A', 'm112?', 'x', 's', 'm', null, 7, {}]) expect(Tiles.replay('replay', 3, [...turns.slice(0, 5), wrong, 'p']).turns).toEqual(turns.slice(0, 5))
   })
 })
+
+describe('the turns a room goes on with', () => {
+  const follow = (held: string[], next: string[], lists: (string[] | null)[] = [null, null]) => Tiles.follow(held, next, (i: number) => lists[i % lists.length])
+
+  it('takes the longer list, and the same one everywhere when a skip met a turn', () => {
+    expect(follow(['mA'], ['mA', 'mB'])).toEqual(['mA', 'mB'])
+    expect(follow(['mA', 'mB'], ['mA'])).toEqual(['mA', 'mB'])
+    for (const [a, b] of [[['mA'], ['p']], [['p'], ['mA']]]) expect(follow(a, b)).toEqual(['mA'])
+    for (const [a, b] of [[['mA'], ['p', 'mB']], [['p', 'mB'], ['mA']]]) expect(follow(a, b)).toEqual(['p', 'mB'])
+    for (const [a, b] of [[['mA', 'mB'], ['p', 'p', 'mC']], [['p', 'p', 'mC'], ['mA', 'mB']]]) expect(follow(a, b)).toEqual(['mA', 'mB'])
+  })
+
+  it('never changes a turn that was played on from', () => {
+    const held = ['mA', 'mB', 'mC']
+    for (const next of [['mX', 'mB', 'mC', 'mD'], ['p', 'mB', 'mC', 'mD'], ['mA', 'mB', 'mX', 'p']]) expect(follow(held, next)).toEqual(held)
+  })
+
+  it('takes a turn only from its own player, unless they have left', () => {
+    const bob = ['mA', 'mB', 'mC']
+    expect(follow(['mA'], bob, [['mA'], bob])).toEqual(['mA', 'mB'])
+    expect(follow(['mA'], bob, [bob, []])).toEqual(['mA'])
+    expect(follow(['mA'], bob, [null, bob])).toEqual(bob)
+  })
+})
+
+describe('the Word Tiles page', () => {
+  const html = readFileSync('public/word-tiles/index.html', 'utf8'), KEY = 'games_word-tiles_'
+  type Page = { line: () => string; pass: () => void; draw: () => void }
+
+  /** One tab. Each call is another one, with the same storage. */
+  function open(address = '#daily'): Page {
+    history.replaceState(null, '', '/word-tiles/' + address)
+    document.body.innerHTML = /<body>([\s\S]*?)<script>/.exec(html)![1]
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1].replace(/\}\s*$/, '')
+    for (const file of ['theme', 'menu', 'results', 'room', 'party', 'word-tiles/engine']) window.eval(readFileSync(`public/${file}.js`, 'utf8'))
+    return window.eval(`(() => { ${script}
+      words = Tiles.words('Acat.'); draw()
+      return { line: () => { draw(); return $('line').textContent }, pass: () => done({ pass: true }), draw } } })()`)
+  }
+  const kept = (key: string) => JSON.parse(localStorage.getItem(KEY + key)!)
+  const DAY = '2026-12-30'
+  const at = (day: string) => vi.setSystemTime(new Date(day + 'T12:00'))
+
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers({ now: new Date(DAY + 'T12:00') })
+    window.matchMedia = (() => ({ matches: false, addEventListener() {} })) as never
+    window.fetch = (() => new Promise(() => {})) as never
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('goes on from what another tab did, and never takes a turn over it', () => {
+    const [first, second] = [open(), open()]
+    first.pass()
+    expect(kept('run_' + DAY).game.n).toBe(1)
+    second.pass()
+    expect(kept('run_' + DAY).game.n).toBe(1)
+  })
+
+  it('counts a daily once, and keeps the days another tab finished', () => {
+    const page = open(), days = { '2026-12-29': { on: '2026-12-29', me: 9, them: 1 } }
+    localStorage.setItem(KEY + 'days', JSON.stringify(days))
+    for (let i = 0; i < 4; i++) page.pass()
+    expect(Object.keys(kept('days'))).toEqual(['2026-12-29', DAY])
+    expect(kept('stats').daily.played).toBe(1)
+    const run = kept('run_' + DAY)
+    localStorage.setItem(KEY + 'run_' + DAY, JSON.stringify({ ...run, game: Tiles.start('word-tiles ' + DAY, 2) }))
+    const again = open()
+    for (let i = 0; i < 4; i++) again.pass()
+    expect(kept('stats').daily.played).toBe(1)
+  })
+
+  it('keeps each unfinished daily while another day is played', () => {
+    open().pass()
+    at('2026-12-31')
+    open().pass()
+    at(DAY)
+    open()
+    expect([DAY, '2026-12-31'].map((day) => kept('run_' + day).game.n)).toEqual([1, 1])
+  })
+
+  it('stops complaining once a square is chosen', () => {
+    const page = open('#solo'), press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    press('!'); press('ArrowUp'); press('Escape')
+    const run = kept('run_solo'), board = [...Tiles.EMPTY]
+    board[112] = 'A'
+    localStorage.setItem(KEY + 'run_solo', JSON.stringify({ ...run, id: 'other', game: { ...run.game, board: board.join('') } }))
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY + 'run_solo' }))
+    press('e')
+    expect(page.line()).toMatch(/^Choose a square/)
+    press('ArrowUp')
+    expect(page.line()).toMatch(/^Your turn/)
+  })
+})
