@@ -15,7 +15,7 @@ window.Booster = (() => {
   const DRAG = 5.8e-4, FINS = 1e-3;
   const MIN = 0.4, MAX = 3;                   // an engine can't burn at less than this share of its thrust, and there are three
   const PAD = 32;                             // from the middle of the pad to its edge
-  const HOT = 125;                            // above this speed the air holds it in line with its path
+  const FAST = 60, HIGH = 650;                // above this speed and this height it stays in line with its path
   const TIP = 0.14;                           // leaning more than this, it falls over
   // down and side are the fastest it can touch down, in m/s
   const LEVELS = {
@@ -79,16 +79,18 @@ window.Booster = (() => {
     s.one += clamp(burn - s.one, -STEP * 14, STEP * 14); // engines take a moment to light and to stop
     s.fuel = Math.max(0, s.fuel - s.one * STEP);
     const wind = windAt(s), rx = s.vx - wind, speed = Math.hypot(rx, s.vy), push = s.one * ENGINE / weight(s);
-    const fins = FINS * s.vy * s.vy * Math.sin(clamp(s.a, -.6, .6)) * (s.vy < 0 ? 1 : 0);
+    const path = Math.atan2(-s.vx, -s.vy), hold = clamp((speed - FAST) / 20, 0, 1) * clamp((height(s) - HIGH) / 60, 0, 1);
+    // held in line with its path, the air slows it sideways less than its lean alone would, so it keeps coming in at an angle
+    const fins = FINS * s.vy * s.vy * Math.sin(clamp(s.a - path * hold * .5, -.6, .6)) * (s.vy < 0 ? 1 : 0);
     s.vx += (push * Math.sin(s.a) - DRAG * speed * rx + fins) * STEP;
     s.vy += (push * Math.cos(s.a) - DRAG * speed * s.vy - G) * STEP;
     const grip = .9 + .35 * Math.min(1, s.one) + .5 * Math.min(1, speed / 130);
-    const rest = Math.atan2(-s.vx, -s.vy) * clamp((speed - HOT) / 25, 0, 1);
-    if (L.rights || input.aim !== null || speed > HOT) s.w += clamp(((input.aim ?? rest) - s.a) * 5 - s.w * 3.6, -grip, grip) * STEP;
+    const rest = L.rights ? path * hold : path; // where it turns to with nobody steering
+    if (L.rights || input.aim !== null || hold > .5) s.w += clamp(((input.aim ?? rest) - s.a) * 5 - s.w * 3.6, -grip, grip) * STEP;
     else s.w -= s.w * .5 * STEP;
     s.a += s.w * STEP; s.x += s.vx * STEP; s.y += s.vy * STEP;
     check(s);
     return s;
   }
-  return { STEP, G, MIN, MAX, TALL, PAD, HOT, TIP, LEVELS, BIOMES, plan, start, step, deck, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, TIP, LEVELS, BIOMES, plan, start, step, deck, height, along, windAt, stopping };
 })();

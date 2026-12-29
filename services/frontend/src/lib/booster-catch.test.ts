@@ -32,12 +32,15 @@ describe('booster flights', () => {
     expect(flights.filter((s) => s.end?.points > 0).length).toBeGreaterThanOrEqual(57)
   })
 
-  it('starts engines first, in line with its path, and stays that way while it is fast', () => {
+  it('starts engines first, in line with its path, and only swings upright near the ground', () => {
     const s = Booster.start(Booster.plan(Menu.random('entry')))
-    for (let i = 0; i < 60; i++) {
-      expect(s.a).toBeCloseTo(Math.atan2(-s.vx, -s.vy), 0)
+    while (Booster.height(s) > Booster.HIGH + 60) {
+      expect(Math.abs(s.a - Math.atan2(-s.vx, -s.vy))).toBeLessThan(0.1)
       Booster.step(s, { aim: null, burn: 0 })
     }
+    expect(Math.abs(s.a)).toBeGreaterThan(0.05)
+    while (Booster.height(s) > 100) Booster.step(s, { aim: null, burn: 0 })
+    expect(Math.abs(s.a)).toBeLessThan(0.02) // upright near the ground
   })
 
   it('crashes a booster that nobody flies', () => {
@@ -67,7 +70,7 @@ describe('booster flights', () => {
     expect([biome, Math.round(x), Math.round(y), wind.toFixed(1)]).toMatchInlineSnapshot(`
       [
         "desert",
-        -681,
+        -833,
         2572,
         "6.0",
       ]

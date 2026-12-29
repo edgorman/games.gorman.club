@@ -88,15 +88,28 @@ main>.side :focus-visible{outline-color:#fff}
 .card{width:min(100%,380px);display:grid;gap:var(--s-3);padding:var(--s-5);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:var(--shadow-2)}
 .card h1{font-size:28px}
 .card p{color:var(--muted);line-height:1.4}
-.card .big{font:800 52px/1 var(--font-display);font-variant-numeric:tabular-nums}
-.card .big small{font:500 16px/1 var(--font-body);color:var(--muted)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-4);align-items:center;margin-block:var(--s-2)}
+.photo{position:relative;padding:7px 7px 24px;border-radius:4px;background:#fbf8f1;color:#2b2f36;box-shadow:0 8px 22px #0007;transform:rotate(-4deg);animation:drop .5s cubic-bezier(.2,1.5,.5,1) backwards}
+.photo canvas{display:block;width:100%;aspect-ratio:1;border-radius:2px}
+.photo span{position:absolute;inset:auto 0 5px;text-align:center;font:700 12px/1.1 var(--font-display)}
+.ring{position:relative;display:grid;place-items:center;aspect-ratio:1}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke:var(--surface-2);stroke-width:9}
+.ring .on{stroke:var(--tone);stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:calc(100 - var(--p));animation:sweep 1s .15s ease-out backwards}
+.ring .none{display:none}
+.ring b{font:800 44px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;margin-left:var(--s-2);padding:3px 10px;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);font:700 13px/1.3 var(--font-body);vertical-align:middle}
+@keyframes sweep{from{stroke-dashoffset:100}}
+@keyframes drop{from{opacity:0;transform:translateY(-30px) rotate(9deg)}}
+@media(prefers-reduced-motion:reduce){.photo,.ring .on{animation:none}}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px var(--s-4);margin:0}
 .facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:700;text-align:right}
-.parts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.parts li{display:grid;grid-template-columns:1fr auto;gap:4px var(--s-3)}
-.parts b{font-variant-numeric:tabular-nums}
-.parts i{grid-column:1/-1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
-.parts i::before{content:"";display:block;height:100%;width:var(--w);background:light-dark(#d9620f,var(--accent))}
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2);margin:0;padding:0;list-style:none;text-align:center}
+.parts li{display:grid;justify-items:center;gap:2px;padding:var(--s-3) 4px;border-radius:var(--r-m);background:var(--surface-2)}
+.parts .ring{width:52px;margin-bottom:4px;font-size:20px}
+.parts .ring circle{stroke:light-dark(#0002,#fff2)}.parts .ring .on{stroke:var(--tone)}
+.parts b{font:800 20px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.parts small{font-size:13px;line-height:1.25;color:var(--muted)}
 .row{display:flex;flex-wrap:wrap;gap:var(--s-2)}.row .btn{flex:1 1 auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 var(--s-4);border-radius:var(--r-full);background:var(--surface-2);white-space:nowrap;transition:transform .12s}
 .btn:active{transform:scale(.96)}
@@ -114,7 +127,7 @@ dialog .bars{--lab:62px}
 .keys dd{margin:0;color:var(--muted)}
 kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;background:var(--surface-2);font:700 14px/1.2 var(--font-body);text-align:center}
 @media(hover:none){dialog .kb{display:none}}
-@media(max-height:480px){.map{height:120px}.card{padding:var(--s-4);gap:var(--s-2);width:min(100%,460px)}.card h1{font-size:22px}.card .big{font-size:36px}}
+@media(max-height:480px){.map{height:120px}.card{padding:var(--s-4);gap:var(--s-2);width:min(100%,460px)}.card h1{font-size:22px}.hero{grid-template-columns:96px;justify-content:center;margin:0}.photo{display:none}.ring b{font-size:26px}.parts li{padding:6px 4px}.parts .ring{display:none}.parts b{font-size:18px}}
 @media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}.map{width:84px}.marks{grid-template-columns:repeat(2,34px)}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
@@ -170,7 +183,8 @@ const store = {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, k) => a + (b - a) * k;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const { TALL, MIN, MAX, PAD, HOT, TIP, LEVELS, BIOMES, STEP } = Booster;
+const { TALL, MIN, MAX, PAD, TIP, LEVELS, BIOMES, STEP } = Booster;
+const HOT = 125; // the air glows above this speed
 const SHARE_URL = location.origin + location.pathname;
 const PLACES = { sea: 'Open sea', coast: 'Coast', desert: 'Desert', forest: 'Forest', snow: 'Snowfield', canyon: 'Canyon', volcano: 'Volcano' };
 const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
@@ -220,6 +234,13 @@ const Snd = {
   cue() { this.tone(880, 90, { type: 'square', vol: .04 }); this.tone(880, 90, { type: 'square', vol: .04, at: 150 }); },
   tap() { this.tone(520, 60); },
   spark() { this.tone(1800 + Math.random() * 2600, 18, { type: 'sawtooth', vol: .02 + Math.random() * .02, to: 900 }); },
+  gas() {
+    const c = this.wake(); if (!c) return;
+    const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+    n.buffer = this.noise(c); f.type = 'highpass'; f.frequency.value = 3800;
+    g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
+    n.connect(f).connect(g).connect(c.destination); n.start(t, Math.random()); n.stop(t + .15);
+  },
   landed() { this.tone(120, 260, { vol: .3, to: 50 }); [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 260, { at: 350 + i * 110 })); },
   boom() {
     const c = this.wake(); if (!c) return;
@@ -253,6 +274,7 @@ const LANDS = {
 };
 const land = () => { const l = LANDS[s.plan.biome]; return { colours: l[siteTheme.get()], ridge: l.ridge }; };
 const scene = () => SKIES[siteTheme.get()][Math.min(2, Math.floor((s?.plan.hour ?? .5) * 3))];
+let turning = 0, hissed = 0; // how hard it is being turned, in radians a second each second
 let bits = [], shake = 0, legs = 0, waves = 0, entry = null;
 
 function size() {
@@ -399,6 +421,8 @@ function drawPlasma(front) { // a bright bow ahead of the booster and a long tai
   }
   g.restore();
 }
+// Gas jets near the nose turn it: the gas leaves on the side it turns away from.
+const jet = () => mode !== 'play' || Math.abs(turning) < .1 ? 0 : -Math.sign(turning) * clamp(Math.abs(turning) * 1.6, .45, 1) * (calm.matches || waves * 11 % 1 < .7 ? 1 : .25);
 function drawBooster() {
   const z = zoom, [bx, by] = Booster.along(s, 0);
   g.save(); g.translate(X(bx), Y(by)); g.rotate(s.a); g.scale(z, -z); // now in metres, up the booster
@@ -407,6 +431,13 @@ function drawBooster() {
     for (const [l, w, c0, c1] of [[1, 1.25, '#ff7a1ee0', '#ff5a0000'], [.72, .85, '#ffc04dff', '#ff8a2000'], [.4, .5, '#ffffff', '#ffe9b000']]) {
       const f = g.createLinearGradient(0, 0, 0, -long * l); f.addColorStop(0, c0); f.addColorStop(1, c1); g.fillStyle = f;
       g.beginPath(); g.moveTo(-wide * w * .7, 0); g.quadraticCurveTo(-wide * w * 1.5, -long * l * .4, 0, -long * l); g.quadraticCurveTo(wide * w * 1.5, -long * l * .4, wide * w * .7, 0); g.fill();
+    }
+  }
+  const gas = jet(); if (gas) {
+    const side = Math.sign(gas), big = clamp(3.4 / z, 1, 2.2), long = 15 * big * Math.abs(gas) * (calm.matches ? 1 : .85 + Math.random() * .3);
+    for (const up of [TALL - 6, TALL - 8.4]) {
+      const f = g.createLinearGradient(side * 2, 0, side * (2 + long), 0); f.addColorStop(0, '#ffffff'); f.addColorStop(.3, '#e8f4ffb0'); f.addColorStop(1, '#dcecff00'); g.fillStyle = f;
+      g.beginPath(); g.moveTo(side * 2, up - .3); g.lineTo(side * (2 + long), up - 2.6 * big); g.quadraticCurveTo(side * (3.5 + long), up, side * (2 + long), up + 2.6 * big); g.lineTo(side * 2, up + .3); g.fill();
     }
   }
   if (priming()) { const glow = g.createRadialGradient(0, -1, 0, 0, -1, 5), c = .45 + Math.random() * .5; glow.addColorStop(0, `rgba(210,255,190,${c})`); glow.addColorStop(.4, `rgba(255,180,80,${c * .6})`); glow.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = glow; g.fillRect(-5, -6, 10, 10); }
@@ -473,6 +504,12 @@ function age(dt) {
   bits = bits.filter(b => b.t < b.life);
   const close = s && Booster.height(s) < 170 || s?.end?.how === 'landed';
   legs = clamp(legs + (close ? dt * .8 : -dt), 0, 1);
+  const gas = s ? jet() : 0;
+  if (gas) { // the jets' gas drifts off behind
+    const [x, y] = Booster.along(s, TALL - 7), out = Math.sign(gas), v = 26 + Math.random() * 16;
+    puff(x + out * Math.cos(s.a) * 6, y - out * Math.sin(s.a) * 6, s.vx * .75 + out * Math.cos(s.a) * v, s.vy * .75 - out * Math.sin(s.a) * v + (Math.random() - .5) * 8, Math.max(.7, 2.4 / zoom), .55 + Math.random() * .3, '#eef6ff', 1.6);
+    if (performance.now() - hissed > 110) { hissed = performance.now(); Snd.gas(); }
+  }
   if (priming()) { // the igniters spit sparks until the engines light
     const [x, y] = Booster.along(s, -1), r = () => Math.random() - .5, big = Math.max(1, 2.2 / zoom);
     for (let i = 0; i < 3; i++) if (bits.length < 420) { const a = s.a + r() * 1.5, v = (9 + Math.random() * 20) * big; bits.push({ x: x + r() * 3, y, vx: s.vx - Math.sin(a) * v, vy: s.vy - Math.cos(a) * v, r: 0, grow: 0, life: .15 + Math.random() * .3, t: 0, spark: true, colour: ['#fff6d8', '#ffc04d', '#ff8a3a'][i] }); }
@@ -556,7 +593,7 @@ function saved(name) {
 const held = new Set(); // keys
 let drag = null;       // { id, x, y, dx, dy }: where a press began, and how far it has moved
 let spare = 0, last = 0, keptAt = 0, cued = false;
-function set(next) { s = next; bits = []; shake = 0; legs = Booster.height(s) < 170 ? 1 : 0; letGo(); cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
+function set(next) { s = next; photo = null; turning = 0; bits = []; shake = 0; legs = Booster.height(s) < 170 ? 1 : 0; letGo(); cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
 function fresh(plan) {
   set(Booster.start(plan || (daily ? Booster.plan(Menu.random('booster ' + day)) : Booster.plan(Math.random, level))));
   ready();
@@ -583,12 +620,12 @@ function abort() { if (mode !== 'play' || daily && !past) return; Snd.engines(0,
 const togglePause = () => mode === 'pause' ? go() : pause();
 
 const HOW = {
-  landed: 'Landed',
   fast: e => `It came in too fast, at ${e.speed.toFixed(1)} m/s. On ${LEVEL_NAMES[s.plan.level].toLowerCase()}, stay under ${LEVELS[s.plan.level].down} down and ${LEVELS[s.plan.level].side} sideways.`,
   leaning: e => `It was leaning ${Math.round(e.lean * 57.3)}° and fell over. Keep it under ${Math.round(TIP * 57.3)}°.`,
   missed: e => `It came down ${Math.round(e.off)} m from the middle, off the pad.`,
   lost: () => 'It flew too far away to come back.',
 };
+const percent = (n, of) => Math.round(n / of * 100);
 const praise = p => p >= 900 ? 'Perfect' : p >= 700 ? 'Smooth' : p >= 450 ? 'Good' : 'Bumpy';
 const detail = e => `${e.speed.toFixed(1)} m/s, ${e.off.toFixed(1)} m off centre, ${Math.round(e.left * 100)}% fuel left`;
 function finish() {
@@ -605,19 +642,37 @@ function finish() {
     if (e.best) stats.bests[s.plan.level] = e.points;
     store.set('stats', stats);
   }
-  const was = s; setTimeout(() => { if (mode === 'over' && s === was) result(); }, calm.matches ? 700 : 1700);
+  const was = s; if (!e.points) setTimeout(() => { if (s === was) snap(); }, 180);
+  setTimeout(() => { if (mode === 'over' && s === was) result(); }, calm.matches ? 700 : 1700);
 }
+// A picture of the landing, or of the crash, cut from the sky.
+let photo = null;
+function snap() {
+  draw();
+  const c = document.createElement('canvas'), o = c.getContext('2d'), k = sky.width / W, side = Math.min(60 * zoom, W, H), at = s.end.points ? s.x : clamp(s.x, camX - W / 2 / zoom, camX + W / 2 / zoom);
+  c.width = c.height = 360;
+  o.drawImage(sky, clamp(X(at) - side / 2, 0, W - side) * k, clamp(Y(-7) - side, 0, H - side) * k, side * k, side * k, 0, 0, 360, 360);
+  photo = c;
+}
+const TONES = p => p >= 70 ? 'light-dark(#1c8f56,#6fe39f)' : p >= 40 ? 'light-dark(#d9620f,var(--accent))' : 'light-dark(#c8412f,#ff9d92)';
+const ring = (p, inner, tone = TONES(p)) => `<div class="ring" style="--p:${p};--tone:${tone}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="on${p ? '' : ' none'}" cx="50" cy="50" r="44" pathLength="100"/></svg>${inner}</div>`;
 function result() {
-  const e = s.end, part = (label, n, of) => `<li><span>${label}</span><b>${n} of ${of}</b><i style="--w:${n / of * 100}%"></i></li>`;
+  const e = s.end, score = percent(e.points, 1000), burn = Math.round(e.left * LEVELS[s.plan.level].fuel);
+  const part = (icon, label, p, fact) => `<li>${ring(p, `<span aria-hidden="true">${icon}</span>`)}<b>${p}%</b><span>${label}</span><small>${fact}</small></li>`;
   mode = 'over';
-  const text = e.points ? `${praise(e.points)}. ${detail(e)}.` : HOW[e.how](e);
-  cover(`<p>${heading()}</p><h1>${e.points ? HOW[e.how] : e.how === 'lost' ? 'Out of range' : 'Crashed'}</h1>
-    ${e.points ? `<div class="big">${e.points} <small>of 1,000${e.best ? ', your best' : ''}</small></div><p>${text}</p><ul class="parts">${part('Gentle', e.gentle, 400)}${part('Centred', e.centre, 400)}${part('Fuel left', e.spare, 200)}</ul>` : `<p>${text}</p>`}
+  if (!photo) snap();
+  const text = e.points ? `${detail(e)}.` : HOW[e.how](e), title = e.points ? `${praise(e.points)} landing` : e.how === 'lost' ? 'Out of range' : 'Crashed';
+  cover(`<p>${heading()}</p><h1>${title}${e.best ? ' <span class="tag">New best</span>' : ''}</h1>
+    <div class="hero"><div class="photo" id="photo"><span>${PLACES[s.plan.biome]}</span></div>${e.points ? ring(score, `<b id="score">${score}%</b>`) : ring(100, `<b>${e.how === 'lost' ? '📡' : '💥'}</b>`, TONES(0))}</div>
+    ${e.points ? `<ul class="parts">${part('🪶', 'Gentle', percent(e.gentle, 400), `${e.speed.toFixed(1)} m/s`)}${part('🎯', 'Centred', percent(e.centre, 400), `${e.off.toFixed(1)} m off`)}${part('⛽', 'Fuel', percent(e.spare, 200), `${burn} s of burn`)}</ul>` : `<p>${text}</p>`}
     ${daily && !past && streak() > 1 ? `<p>${streak()} days in a row.</p>` : ''}
     <div class="row">${daily ? past ? '<button class="btn go" data-do="again">Try again</button>' : '<button class="btn go" data-do="solo">Play solo</button>' : '<button class="btn go" data-do="new">New landing</button><button class="btn" data-do="again">Same again</button>'}<button class="btn" data-do="share">${Results.label()}</button></div>`);
-  $('say').textContent = (e.points ? `${HOW[e.how]}, ${e.points} points. ` : 'Crashed. ') + text;
+  $('photo').prepend(photo);
+  $('say').textContent = (e.points ? `${title}, ${score}%. ` : `${title}. `) + text;
+  const box = $('score'), began = performance.now(); // the score counts up with its ring
+  if (box && !calm.matches) (function count(now) { const k = clamp((now - began - 150) / 1000, 0, 1); box.textContent = Math.round(score * (1 - (1 - k) ** 2)) + '%'; if (k < 1 && box.isConnected) requestAnimationFrame(count); })(began);
 }
-const resultText = () => { const e = s.end; return Results.text([`Booster Catch${daily ? ' daily ' + day : ''}: ${e.points ? `${e.points} of 1,000` : 'crashed'}`, PLACES[s.plan.biome], ...(e.points ? [detail(e)] : [])], SHARE_URL); };
+const resultText = () => { const e = s.end; return Results.text([`Booster Catch${daily ? ' daily ' + day : ''}: ${e.points ? percent(e.points, 1000) + '%' : 'crashed'}`, PLACES[s.plan.biome], ...(e.points ? [detail(e)] : [])], SHARE_URL); };
 async function share(button) {
   if (await Results.send(resultText()) !== 'copied') return;
   button.textContent = 'Copied'; $('say').textContent = 'Result copied';
@@ -680,7 +735,9 @@ function frame(now) {
   if (!s || Menu.open() || mode === 'pause' || mode === 'ready') return;
   if (mode === 'play') {
     const input = controls();
+    const spin = s.w, from = s.t;
     for (spare += dt; spare >= STEP && !s.end; spare -= STEP) Booster.step(s, input);
+    if (s.t > from) turning = (s.w - spin) / (s.t - from);
     if (s.end) finish();
     else {
       Snd.engines(s.one > .1 ? s.one : 0, clamp(Math.hypot(s.vx, s.vy) / 130, 0, 1));
@@ -701,13 +758,13 @@ function help() {
     <ul><li>Press anywhere and drag the way the flames should go. Down pushes it up, and down and left pushes it right. Drag further for more thrust.</li>
     <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
     <li>Follow the dotted path to the pad. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
-    <li>Touch down nearly upright and slowly. The most it can take, down and sideways, is ${Object.keys(LEVELS).map(l => `${LEVELS[l].down} and ${LEVELS[l].side} m/s on ${LEVEL_NAMES[l].toLowerCase()}`).join(', ')}. ↕️ and ↔️ turn green when they are slow enough.</li>
-    <li>Gentle and centred landings score 400 each, and spare fuel adds up to 200.</li></ul>
+    <li>Touch down nearly upright and slowly. The limit is ${LEVELS[s?.plan.level || level].down} m/s down and ${LEVELS[s?.plan.level || level].side} sideways on ${LEVEL_NAMES[s?.plan.level || level].toLowerCase()}. ↕️ and ↔️ turn green when they are slow enough.</li>
+    <li>Being gentle and being central are each worth 40% of the score, and spare fuel 20%.</li></ul>
     <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Lean (or A and D)</dd><dt><kbd>↑</kbd></dt><dd>Three engines (or W)</dd><dt><kbd>Space</kbd></dt><dd>One engine (or ↓ or S)</dd><dt><kbd>R</kbd></dt><dd>Abort and try again</dd><dt><kbd>P</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Sound</dd><dt><kbd>L</kbd></dt><dd>Light or dark</dd><dt><kbd>?</kbd></dt><dd>Help</dd></dl></div>
     ${played.length ? `<div><h3>Your dailies</h3>${Results.nums([[played.length, 'played'], [Results.percent(n, played.length), 'landed'], [streak(), 'streak'], [bestStreak(), 'best streak']])}</div>
-    <div><h3>Last seven dailies</h3>${Results.bars(recent.map(d => [short(d), days[d]]), recent.indexOf(Menu.today()), 'Points in the last seven dailies')}</div>` : ''}
-    <div><h3>Your solo flights</h3>${Results.nums([[stats.flights, stats.flights === 1 ? 'flight' : 'flights'], [Results.percent(stats.landed, stats.flights), 'landed'], [stats.landed ? Math.round(stats.total / stats.landed) : '–', 'average'], [`${Object.keys(stats.places).length}/${BIOMES.length}`, 'biomes']])}</div>
-    <div><h3>Best solo score</h3>${Results.bars(Object.keys(LEVELS).map(l => [LEVEL_NAMES[l], stats.bests[l] || 0]), Object.keys(LEVELS).indexOf(level), 'Best solo score by difficulty')}</div>`;
+    <div><h3>Last seven dailies, %</h3>${Results.bars(recent.map(d => [short(d), percent(days[d], 1000)]), recent.indexOf(Menu.today()), 'Score in the last seven dailies, in percent')}</div>` : ''}
+    <div><h3>Your solo flights</h3>${Results.nums([[stats.flights, stats.flights === 1 ? 'flight' : 'flights'], [Results.percent(stats.landed, stats.flights), 'landed'], [stats.landed ? percent(stats.total / stats.landed, 1000) + '%' : '–', 'average'], [`${Object.keys(stats.places).length}/${BIOMES.length}`, 'biomes']])}</div>
+    <div><h3>Best solo score, %</h3>${Results.bars(Object.keys(LEVELS).map(l => [LEVEL_NAMES[l], percent(stats.bests[l] || 0, 1000)]), Object.keys(LEVELS).indexOf(level), 'Best solo score by difficulty, in percent')}</div>`;
   $('dlg').showModal(); $('dlg').scrollTop = 0;
 }
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg') || e.target.closest('[data-close]')) $('dlg').close(); });
@@ -754,8 +811,8 @@ Menu.page({
         { name: 'level', title: 'Difficulty', value: level, choices: Object.entries(LEVEL_NAMES) },
       ],
       done: !!done,
-      daily: (done ? done.end.points ? `You scored ${done.end.points} today.` : 'You crashed today. There is another tomorrow.' : 'The same landing for everyone. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
-      solo: { easy: 'More fuel and little wind.', normal: 'Some wind, and fuel for one good try.', hard: "Strong wind, little fuel, no help on the map, and it won't right itself." }[level] + (best ? ` Your best is ${best}.` : ''),
+      daily: (done ? done.end.points ? `You scored ${percent(done.end.points, 1000)}% today.` : 'You crashed today. There is another tomorrow.' : 'The same landing for everyone. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
+      solo: { easy: 'More fuel and little wind.', normal: 'Some wind, and fuel for one good try.', hard: "Strong wind, little fuel, no help on the map, and it won't right itself." }[level] + (best ? ` Your best is ${percent(best, 1000)}%.` : ''),
       resume: waits && `Your last solo flight, ${PLACES[old.plan.biome].toLowerCase()}.`,
     };
   },
