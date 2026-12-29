@@ -60,14 +60,16 @@ window.Booster = (() => {
     const gentle = ok ? Math.round(300 * (1 - clamp((speed - 1) / LEVELS[s.plan.level].down, 0, 1)) + 100 * (1 - clamp(lean / TIP, 0, 1))) : 0;
     const centre = ok ? Math.round(400 * (1 - clamp((off - 1) / (PAD - 1), 0, 1))) : 0;
     const left = s.fuel / LEVELS[s.plan.level].fuel, spare = ok ? Math.round(200 * clamp(left / .4, 0, 1)) : 0;
-    s.end = { how, points: gentle + centre + spare, gentle, centre, spare, speed, off, lean, left };
+    s.end = { how, points: ok ? Math.max(1, gentle + centre + spare) : 0, // 0 always means a crash
+      gentle, centre, spare, speed, off, lean, left };
     if (ok) { s.vx = s.vy = s.w = 0; s.one = 0; }
   }
   const soft = s => Math.abs(s.vy - deckSpeed(s)) <= LEVELS[s.plan.level].down && Math.abs(s.vx) <= LEVELS[s.plan.level].side;
 
   function check(s) {
     const low = height(s), sea = s.plan.biome === 'sea';
-    if (Math.abs(s.x) <= PAD && low <= 0) finish(s, low < -9 ? 'missed' : !soft(s) ? 'fast' : Math.abs(s.a) > TIP ? 'leaning' : 'landed');
+    if (Math.abs(s.x) <= PAD && low <= 0) finish(s, low < -9 ? 'missed' : !soft(s) ? 'fast' : low < -1 ? 'missed' : // drifted in under the deck of the ship
+      Math.abs(s.a) > TIP ? 'leaning' : 'landed');
     else if (low <= (sea ? -9 : 0)) finish(s, 'missed');
     else if (Math.abs(s.x) > 3500 || s.y > 3600) finish(s, 'lost');
   }
@@ -92,5 +94,5 @@ window.Booster = (() => {
     check(s);
     return s;
   }
-  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, TIP, LEVELS, BIOMES, plan, start, step, deck, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, TIP, LEVELS, BIOMES, plan, start, step, deck, deckSpeed, height, along, windAt, stopping };
 })();
