@@ -171,6 +171,27 @@ a {
   border-radius: var(--r-full);
   cursor: pointer;
 }
+.daily-box {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--on-field);
+  pointer-events: none;
+}
+.daily-box svg {
+  fill: none;
+}
+.daily-box:has(path) {
+  color: var(--on-accent);
+}
+.daily-box:has(path) rect {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
 .favourite:focus-visible {
   outline-color: var(--on-field);
   outline-offset: -3px;

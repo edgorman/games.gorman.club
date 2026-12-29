@@ -50,11 +50,9 @@ describe('Landing', () => {
 
     beforeEach(() => localStorage.clear())
 
-    it('sorts alphabetically until Latest is chosen', async () => {
+    it('sorts alphabetically at first', () => {
       renderWithApp(<Landing games={several} />)
       expect(titles()).toEqual(['Backgammon', 'Chess', 'Draughts'])
-      await press('Latest')
-      expect(titles()).toEqual(['Backgammon', 'Draughts', 'Chess'])
     })
 
     it('puts favourites first, and remembers them', async () => {
@@ -79,23 +77,26 @@ describe('Landing', () => {
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
       localStorage.setItem('games_dailies_done', JSON.stringify({ chess: today, go: '2020-01-01' }))
       renderWithApp(<Landing games={list} />)
+      expect(screen.getAllByText('Daily done')).toHaveLength(1)
       await press('Daily')
       expect(titles()).toEqual(['Draughts', 'Go', 'Chess', 'Backgammon'])
-      expect(screen.getAllByText('Daily done')).toHaveLength(1)
+      const boxes = () => screen.getAllByRole('img', { name: /^Daily/ }).map((box) => box.getAttribute('aria-label'))
+      expect(boxes()).toEqual(['Daily left to play', 'Daily left to play', 'Daily done'])
+      expect(screen.queryByRole('button', { name: /^Favourite / })).not.toBeInTheDocument()
 
       localStorage.setItem('games_dailies_done', JSON.stringify({ chess: today, go: today }))
       act(() => void window.dispatchEvent(new Event('pageshow')))
       expect(titles()).toEqual(['Draughts', 'Chess', 'Go', 'Backgammon'])
+      expect(boxes()).toEqual(['Daily left to play', 'Daily done', 'Daily done'])
     })
 
     it('opens on the view chosen last time', async () => {
       const { unmount } = renderWithApp(<Landing games={several} />)
-      await press('Latest')
+      await press('Daily')
       unmount()
 
       renderWithApp(<Landing games={several} />)
-      expect(screen.getByRole('button', { name: 'Latest' })).toHaveAttribute('aria-pressed', 'true')
-      expect(titles()).toEqual(['Backgammon', 'Draughts', 'Chess'])
+      expect(screen.getByRole('button', { name: 'Daily' })).toHaveAttribute('aria-pressed', 'true')
     })
 
     it('searches the names, whatever the case', async () => {
@@ -106,9 +107,13 @@ describe('Landing', () => {
       expect(screen.getByRole('status')).toHaveTextContent('No games match')
     })
 
-    it('keeps a favourite whose game was renamed', () => {
+    it('keeps the favourite and the finished daily of a renamed game', () => {
+      const now = new Date()
+      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
       localStorage.setItem('games_hub_favourites', '["sudoku"]')
-      renderWithApp(<Landing games={[{ ...game, slug: 'number-nook', title: 'Number Nook' }]} />)
+      localStorage.setItem('games_dailies_done', JSON.stringify({ sudoku: today }))
+      renderWithApp(<Landing games={[{ ...game, slug: 'number-nook', title: 'Number Nook', daily: true }]} />)
+      expect(screen.getByText('Daily done')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Favourite Number Nook' })).toHaveAttribute('aria-pressed', 'true')
     })
 
