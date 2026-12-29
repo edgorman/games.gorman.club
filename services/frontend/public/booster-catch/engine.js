@@ -4,9 +4,11 @@
 
    Booster.plan(random, level, biome)   a flight's conditions, from repeatable random numbers
    Booster.start(plan)                  the state at the start, plain data that can be saved
-   Booster.steer(angle)                 the lean to hold for a drag at this angle from straight down
+   Booster.guide(state)                 the lean whose burn takes off the sideways speed over the pad: 0 once above it and falling straight
+   Booster.steer(angle, guide)          the lean to hold for a drag at this angle from straight down
+   Booster.hover(state)                 how many engines' thrust keeps the falling speed as it is
    Booster.step(state, input)           moves one STEP on. input is { aim, burn }: aim is the lean to hold, or null for none, and
-                                        burn is how many engines' thrust, 0 or MIN to MAX. Aiming at 0 also swivels the engines
+                                        burn is how many engines' thrust, 0 or MIN to MAX. The engines swivel towards aim
    state.tilt                           which way the thrust pushes, as a lean
    state.end                            once it is over: { how, points, gentle, centre, spare, speed, off, lean } */
 window.Booster = (() => {
@@ -18,8 +20,9 @@ window.Booster = (() => {
   const MIN = 0.4, MAX = 3;                   // an engine can't burn at less than this share of its thrust, and there are three
   const PAD = 32;                             // from the middle of the pad to its edge
   const FAST = 60, HIGH = 650;                // above this speed and this height it stays in line with its path
-  const MARGIN = Math.PI / 12;                // a drag within this angle of straight down, either side, means straight down
-  const GIMBAL = Math.PI / 6;                 // how far the engines swivel to keep the thrust upright while the booster still leans
+  const MARGIN = Math.PI / 12;                // a drag within this angle of the guide's, either side, follows the guide
+  const GIMBAL = Math.PI / 6;                 // how far the engines swivel to push where they are aimed while the booster still turns
+  const GUIDE = .44;                          // the most the guide leans, in radians
   const TIP = 0.14;                           // leaning more than this, it falls over
   // down and side are the fastest it can touch down, in m/s
   const LEVELS = {
@@ -78,8 +81,18 @@ window.Booster = (() => {
     else if (Math.abs(s.x) > 3500 || s.y > 3600) finish(s, 'lost');
   }
 
-  // Nothing inside MARGIN, then smoothly up to a quarter turn, so leaving the margin never jerks.
-  const steer = angle => Math.sign(angle) * clamp((Math.abs(angle) - MARGIN) / (Math.PI / 2 - MARGIN), 0, 1) * Math.PI / 2;
+  function guide(s) {
+    const h = Math.max(0, height(s)), off = -s.x - s.vx * .9, far = Math.abs(off), low = clamp((h - 100) / 200, 0, 1); // 0 near the ground, 1 high up
+    const near = Math.sign(off) * Math.min(38, Math.sqrt(.44 * far), far * .35), high = clamp(-s.x / Math.max(3, h / Math.max(-s.vy, 40) * .8), -130, 130);
+    const most = GUIDE * clamp(.12 + h / 90, 0, 1); // nearly upright by the time it lands
+    return clamp((near + (high - near) * low - s.vx) * .045, -most, most);
+  }
+  // The guide's lean inside MARGIN, then smoothly out to a quarter turn, so leaving the margin never jerks.
+  function steer(angle, guide) {
+    const off = angle - guide, side = Math.sign(off), room = Math.PI / 2 - side * guide;
+    return guide + side * clamp((Math.abs(off) - MARGIN) / (room - MARGIN), 0, 1) * room;
+  }
+  const hover = s => (G + DRAG * Math.hypot(s.vx - windAt(s), s.vy) * s.vy) * weight(s) / ENGINE / Math.cos(s.tilt ?? s.a);
 
   function step(s, input) {
     if (s.end) return s;
@@ -92,8 +105,8 @@ window.Booster = (() => {
     // held in line with its path, the air slows it sideways less than its lean alone would, so it keeps coming in at an angle
     const fins = FINS * s.vy * s.vy * Math.sin(clamp(s.a - path * hold * .5, -.6, .6)) * (s.vy < 0 ? 1 : 0);
     const rest = L.rights ? path * hold : path; // where it turns to with nobody steering
-    const upright = input.aim === 0 || input.aim === null && L.rights && hold === 0;
-    s.tilt = upright ? s.a - clamp(s.a, -GIMBAL, GIMBAL) : s.a;
+    const aim = input.aim ?? (L.rights && hold === 0 ? 0 : s.a);
+    s.tilt = s.a + clamp(aim - s.a, -GIMBAL, GIMBAL);
     s.vx += (push * Math.sin(s.tilt) - DRAG * speed * rx + fins) * STEP;
     s.vy += (push * Math.cos(s.tilt) - DRAG * speed * s.vy - G) * STEP;
     const grip = .9 + .35 * Math.min(1, s.one) + .5 * Math.min(1, speed / 130);
@@ -103,5 +116,5 @@ window.Booster = (() => {
     check(s);
     return s;
   }
-  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, GIMBAL, TIP, LEVELS, BIOMES, plan, start, steer, step, deck, deckSpeed, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, GIMBAL, TIP, LEVELS, BIOMES, plan, start, guide, steer, hover, step, deck, deckSpeed, height, along, windAt, stopping };
 })();

@@ -746,7 +746,7 @@ function controls() {
   if (drag) {
     const far = Math.hypot(drag.dx, drag.dy);
     if (far < STILL) return { aim: null, burn: 0 };
-    return { aim: Booster.steer(Math.atan2(-drag.dx, drag.dy)), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
+    return { aim: Booster.steer(Math.atan2(-drag.dx, drag.dy), Booster.guide(s)), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
   }
   const turn = held.has('right') - held.has('left');
   return { aim: turn ? turn * KEY_LEAN : null, burn: held.has('three') ? MAX : held.has('one') ? 1 : 0 };
@@ -759,9 +759,11 @@ function drawDrag() {
   const ring = (r, colour, width, from = 0, to = 7) => { g.beginPath(); g.arc(x, y, r, from, to); g.strokeStyle = colour; g.lineWidth = width; g.stroke(); };
   g.save(); g.lineCap = 'round';
   g.fillStyle = '#0b16301f'; g.beginPath(); g.arc(x, y, top, 0, 7); g.fill();
-  const m = Booster.MARGIN; // the wedge that means straight down
-  g.fillStyle = aim === 0 ? '#ffffff38' : '#ffffff18'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, top, Math.PI / 2 - m, Math.PI / 2 + m); g.fill();
+  const m = Booster.MARGIN, best = Booster.guide(s), middle = Math.PI / 2 + best; // the wedge that follows the best way to burn
+  g.fillStyle = aim === best ? '#ffffff38' : '#ffffff18'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, top, middle - m, middle + m); g.fill();
   ring(top, '#ffffff66', 2); ring(QUIET, '#ffffffb0', 2);
+  const hover = Booster.hover(s), hang = ((hover - MIN) / (MAX - MIN)) ** (1 / 1.3); // the drag whose thrust holds the speed
+  if (hover > MIN && hover < MAX) { g.setLineDash([7, 8]); ring(mix(QUIET, top, hang), '#7fd4ff', 3); g.setLineDash([]); }
   if (aim !== null) {
     const a = aim + Math.PI / 2, long = burn ? mix(QUIET, top, part) : QUIET - 8, tx = x + Math.cos(a) * long, ty = y + Math.sin(a) * long;
     ring(top, '#ff9040', 7, a - .12 - part * .5, a + .12 + part * .5);
@@ -811,7 +813,8 @@ function help() {
   const played = Object.keys(days).sort(), recent = played.slice(-7).reverse(), short = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }), n = played.filter(d => days[d]).length;
   $('dlgB').innerHTML = `<header><h2 id="dlgT" tabindex="-1" autofocus>How to play</h2><button class="btn" data-close>Close</button></header>
     <ul><li>Press anywhere and drag the way the flames should go. Drag further for more thrust.</li>
-    <li>Anywhere in the pale wedge burns straight down and stands it upright. Left of the wedge pushes it right, and right pushes it left.</li>
+    <li>Follow the pale wedge as it moves: burning inside it takes off sideways speed and brings you over the pad.</li>
+    <li>The dashed blue ring is hover thrust. Drag past it to slow down, or stay inside it to keep falling faster.</li>
     <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
     <li>Follow the dotted path to the pad. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
     <li>Touch down nearly upright and slowly. The limit is ${LEVELS[s?.plan.level || level].down} m/s down and ${LEVELS[s?.plan.level || level].side} sideways on ${LEVEL_NAMES[s?.plan.level || level].toLowerCase()}. ↕️ and ↔️ turn green when they are slow enough.</li>

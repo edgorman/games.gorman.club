@@ -57,12 +57,38 @@ describe('booster flights', () => {
     }
   })
 
-  it('takes a drag within the margin as straight down, and steers smoothly from its edge', () => {
+  it('follows the guide for a drag within the margin, and steers smoothly from its edge', () => {
     const rad = (deg: number) => (deg * Math.PI) / 180
-    for (const angle of [0, 10, -14]) expect(Math.abs(Booster.steer(rad(angle)))).toBe(0)
-    expect(Booster.steer(rad(20))).toBeCloseTo(rad(6))
-    expect(Booster.steer(rad(-60))).toBeCloseTo(rad(-54))
-    expect(Booster.steer(rad(170))).toBeCloseTo(rad(90))
+    for (const angle of [0, 10, -14]) expect(Booster.steer(rad(angle), 0)).toBeCloseTo(0)
+    expect(Booster.steer(rad(20), 0)).toBeCloseTo(rad(6))
+    expect(Booster.steer(rad(-60), 0)).toBeCloseTo(rad(-54))
+    expect(Booster.steer(rad(170), 0)).toBeCloseTo(rad(90))
+    for (const angle of [6, 20, 34]) expect(Booster.steer(rad(angle), rad(20))).toBeCloseTo(rad(20))
+    expect(Booster.steer(rad(90), rad(20))).toBeCloseTo(rad(90))
+    expect(Booster.steer(rad(-90), rad(20))).toBeCloseTo(rad(-90))
+  })
+
+  it('guides against the sideways speed and towards the pad, and straight down once there', () => {
+    const lean = (x: number, vx: number) => Booster.guide(Object.assign(Booster.start(Booster.plan(Menu.random('guide'))), { x, vx, y: 200, vy: -40, a: 0 }))
+    expect(Math.abs(lean(0, 0))).toBe(0)
+    expect(lean(0, 10)).toBeLessThan(-0.1)
+    expect(lean(-60, 0)).toBeGreaterThan(0.1)
+  })
+
+  it('lands over the pad when every burn follows the guide', () => {
+    const flights = Array.from({ length: 60 }, (_, i) => {
+      const s = Booster.start(Booster.plan(Menu.random(`guided ${i}`)))
+      while (!s.end && s.t < 200) Booster.step(s, { aim: Booster.guide(s), burn: pilot(s).burn })
+      return s
+    })
+    expect(flights.filter((s) => s.end?.points > 0).length).toBeGreaterThanOrEqual(54)
+  })
+
+  it('keeps its falling speed at hover thrust', () => {
+    const s = Object.assign(Booster.start(Booster.plan(Menu.random('hover'))), { x: 0, y: 400, vx: 0, vy: -20, a: 0, tilt: 0 })
+    s.one = Booster.hover(s)
+    for (let i = 0; i < 120; i++) Booster.step(s, { aim: 0, burn: Booster.hover(s) })
+    expect(s.vy).toBeCloseTo(-20, 0)
   })
 
   it('adds no sideways speed when burning straight down, even while it still leans', () => {
