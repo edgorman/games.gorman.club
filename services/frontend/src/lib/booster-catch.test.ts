@@ -59,13 +59,14 @@ describe('booster flights', () => {
 
   it('follows the guide for a drag within the margin, and steers smoothly from its edge', () => {
     const rad = (deg: number) => (deg * Math.PI) / 180
-    for (const angle of [0, 10, -14]) expect(Booster.steer(rad(angle), 0)).toBeCloseTo(0)
-    expect(Booster.steer(rad(20), 0)).toBeCloseTo(rad(6))
-    expect(Booster.steer(rad(-60), 0)).toBeCloseTo(rad(-54))
-    expect(Booster.steer(rad(170), 0)).toBeCloseTo(rad(90))
-    for (const angle of [6, 20, 34]) expect(Booster.steer(rad(angle), rad(20))).toBeCloseTo(rad(20))
-    expect(Booster.steer(rad(90), rad(20))).toBeCloseTo(rad(90))
-    expect(Booster.steer(rad(-90), rad(20))).toBeCloseTo(rad(-90))
+    const wedge = (deg: number) => ({ best: rad(deg), lo: rad(deg - 15), hi: rad(deg + 15) })
+    for (const angle of [0, 10, -14]) expect(Booster.steer(rad(angle), wedge(0))).toBeCloseTo(0)
+    expect(Booster.steer(rad(20), wedge(0))).toBeCloseTo(rad(6))
+    expect(Booster.steer(rad(-60), wedge(0))).toBeCloseTo(rad(-54))
+    expect(Booster.steer(rad(170), wedge(0))).toBeCloseTo(rad(90))
+    for (const angle of [6, 20, 34]) expect(Booster.steer(rad(angle), wedge(20))).toBeCloseTo(rad(20))
+    expect(Booster.steer(rad(90), wedge(20))).toBeCloseTo(rad(90))
+    expect(Booster.steer(rad(-90), wedge(20))).toBeCloseTo(rad(-90))
   })
 
   it('guides against the sideways speed and towards the pad, and straight down once there', () => {
@@ -73,6 +74,20 @@ describe('booster flights', () => {
     expect(Math.abs(lean(0, 0))).toBe(0)
     expect(lean(0, 10)).toBeLessThan(-0.1)
     expect(lean(-60, 0)).toBeGreaterThan(0.1)
+  })
+
+  it('opens the wedge out to the edges of the pad just above it', () => {
+    const wedge = (x: number, h: number) => {
+      const { lo, hi } = Booster.wedge(Object.assign(Booster.start({ ...Booster.plan(Menu.random('wedge')), biome: 'desert' }), { x, vx: 0, y: h + Booster.TALL / 2, vy: -10, a: 0 }))
+      return [lo, hi].map((v) => Math.round((v * 180) / Math.PI))
+    }
+    expect(wedge(0, 400)).toEqual([-15, 15])
+    expect(wedge(0, Booster.PAD)).toEqual([-45, 45])
+    expect(wedge(0, 1)).toEqual([-75, 75])
+    const [lo, hi] = wedge(-16, Booster.PAD) // left of the middle, so the right edge is further round
+    expect(-lo).toBeGreaterThan(hi)
+    const [from, to] = wedge(-60, Booster.PAD) // not over the pad
+    expect(to - from).toBe(30)
   })
 
   it('lands over the pad when every burn follows the guide', () => {

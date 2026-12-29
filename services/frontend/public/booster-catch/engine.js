@@ -5,7 +5,8 @@
    Booster.plan(random, level, biome)   a flight's conditions, from repeatable random numbers
    Booster.start(plan)                  the state at the start, plain data that can be saved
    Booster.guide(state)                 the lean whose burn takes off the sideways speed over the pad: 0 once above it and falling straight
-   Booster.steer(angle, guide)          the lean to hold for a drag at this angle from straight down
+   Booster.wedge(state)                 { best, lo, hi }: the guide's lean, and the drags either side of it that follow it
+   Booster.steer(angle, wedge)          the lean to hold for a drag at this angle from straight down
    Booster.hover(state)                 how many engines' thrust keeps the falling speed as it is
    Booster.step(state, input)           moves one STEP on. input is { aim, burn }: aim is the lean to hold, or null for none, and
                                         burn is how many engines' thrust, 0 or MIN to MAX. The engines swivel towards aim
@@ -21,6 +22,7 @@ window.Booster = (() => {
   const PAD = 32;                             // from the middle of the pad to its edge
   const FAST = 60, HIGH = 650;                // above this speed and this height it stays in line with its path
   const MARGIN = Math.PI / 12;                // a drag within this angle of the guide's, either side, follows the guide
+  const WIDEST = Math.PI * 5 / 12;            // over the pad the wedge opens out to its edges, but no further than this either side of straight down
   const GIMBAL = Math.PI / 6;                 // how far the engines swivel to push where they are aimed while the booster still turns
   const GUIDE = .44;                          // the most the guide leans, in radians
   const TIP = 0.14;                           // leaning more than this, it falls over
@@ -87,10 +89,17 @@ window.Booster = (() => {
     const most = GUIDE * clamp(.12 + h / 90, 0, 1); // nearly upright by the time it lands
     return clamp((near + (high - near) * low - s.vx) * .045, -most, most);
   }
-  // The guide's lean inside MARGIN, then smoothly out to a quarter turn, so leaving the margin never jerks.
-  function steer(angle, guide) {
-    const off = angle - guide, side = Math.sign(off), room = Math.PI / 2 - side * guide;
-    return guide + side * clamp((Math.abs(off) - MARGIN) / (room - MARGIN), 0, 1) * room;
+  function wedge(s) {
+    const best = guide(s), h = Math.max(.1, height(s)), over = clamp((PAD - Math.abs(s.x)) / 8, 0, 1); // opens over the first 8 m of pad
+    const edge = way => Math.min(WIDEST, Math.atan2(PAD + way * s.x, h)); // flames that reach the right edge need a lean to the left
+    const lo = best - MARGIN, hi = best + MARGIN;
+    return { best, lo: lo + (Math.min(lo, -edge(-1)) - lo) * over, hi: hi + (Math.max(hi, edge(1)) - hi) * over };
+  }
+  // The guide's lean inside the wedge, then smoothly out to a quarter turn, so leaving it never jerks.
+  function steer(angle, { best, lo, hi }) {
+    if (angle >= lo && angle <= hi) return best;
+    const side = angle > hi ? 1 : -1, end = side * Math.PI / 2, from = side > 0 ? hi : lo;
+    return best + clamp((angle - from) / (end - from), 0, 1) * (end - best);
   }
   const hover = s => (G + DRAG * Math.hypot(s.vx - windAt(s), s.vy) * s.vy) * weight(s) / ENGINE / Math.cos(s.tilt ?? s.a);
 
@@ -116,5 +125,5 @@ window.Booster = (() => {
     check(s);
     return s;
   }
-  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, GIMBAL, TIP, LEVELS, BIOMES, plan, start, guide, steer, hover, step, deck, deckSpeed, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, WIDEST, GIMBAL, TIP, LEVELS, BIOMES, plan, start, guide, wedge, steer, hover, step, deck, deckSpeed, height, along, windAt, stopping };
 })();
