@@ -21,7 +21,7 @@ flowchart LR
     storage[("Terraform state, secrets<br/>and built bundles")]
   end
   ci["GitHub Actions"]
-  browser -->|"/, /mastermind/, ..."| worker
+  browser -->|"/, /solitaire/, ..."| worker
   worker -->|"/api/rooms"| relay
   ci -.->|"wrangler deploy"| cloudflare
   ci -.->|"Workload Identity"| gcp
@@ -44,7 +44,6 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 
 | Address | Game | Status |
 | --- | --- | --- |
-| `/mastermind/` | Mind Over Matter-mind | Live |
 | `/millionaire/` | Who Wants to Be a Slightly Richer-aire? | Live |
 | `/solitaire/` | Ace in the Browser | Live |
 | `/mastermind-quiz/` | UK Mastermind Quiz | Live |
@@ -53,8 +52,6 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/crossword/` | Daily Crossword | Live |
 | `/sudoku/` | Sudoku | Live |
 | `/tetris/` | Block and Roll | Live |
-| `/snake/` | Snake It Off | Live |
-| `/connections/` | Sort It Out | Live |
 | `/golf/` | Daily Golf | Live |
 | `/places/` | State the Obvious | Live |
 | `/room-demo/` | Room Demo | Staging only |

@@ -325,7 +325,7 @@ a.game-card:hover {
   box-shadow: inset 0 0 0 2px currentColor;
 }
 
-/* Each game's own field and accent; the tokens' defaults are Mind Over Matter-mind's. */
+/* Each game's own field and accent. */
 .game-millionaire {
   --field: light-dark(#7a1538, #3f0a20);
   --accent: #ffd23f;
@@ -366,16 +366,6 @@ a.game-card:hover {
   --field: light-dark(#4a515f, #2b303a);
   --accent: #ff5470;
   --on-accent: #2b0009;
-}
-.game-snake {
-  --field: light-dark(#656f17, #343a10);
-  --accent: #c9a2ff;
-  --on-accent: #1d0b3a;
-}
-.game-connections {
-  --field: light-dark(#0b6796, #0c4066);
-  --accent: #ffc0ee;
-  --on-accent: #3d0a30;
 }
 .game-golf {
   --field: light-dark(#8fd0f5, #3b2b63);
