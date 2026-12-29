@@ -7,6 +7,8 @@
    Party.close()           the page went elsewhere. Opening the same address again comes back as the same player
 
    game.slug, game.title
+   game.days               optional: true for a game that lasts for days. Its rooms do too, and it goes on while the host is away,
+                           so it must not need the host's device once it has started
    game.sync(p)            optional: something changed, on the host's or a player's device. Runs before drawing
    game.lobby(p)           HTML for each player's own choices while waiting
    game.tag(player)        text beside a name while waiting
@@ -127,7 +129,7 @@ window.Party = (() => {
 
     /* ---- the screens ---- */
     function draw(prefill = '') {
-      const waiting = !p.me ? '' : !online ? 'Connection lost. Trying again…' : !here.host ? `Waiting for ${p.hostName} to come back.` : '';
+      const waiting = !p.me ? '' : !online ? 'Connection lost. Trying again…' : !here.host && !(game.days && p.game) ? `Waiting for ${p.hostName} to come back.` : '';
       bar.textContent = waiting; bar.hidden = !waiting;
       if (p.role === 'stage') return game.screen(p);
       if (!p.role) return home(prefill);
@@ -164,7 +166,7 @@ window.Party = (() => {
     const DO = {
       async start() {
         if (busy || !named()) return; busy = true; note = 'Opening a room…'; draw(shown.slice(4));
-        try { location.hash = 'multiplayer/' + await Room.open(game.slug); } catch (error) { note = error.message; draw(shown.slice(4)); } busy = false;
+        try { location.hash = 'multiplayer/' + await Room.open(game.slug, !!game.days); } catch (error) { note = error.message; draw(shown.slice(4)); } busy = false;
       },
       join() { if (!named()) return; const c = typedCode(); if (!c) return; wanted = c; if (location.hash === '#multiplayer/' + c) open(location.hash); else location.hash = 'multiplayer/' + c; },
       screen() { const c = typedCode(); if (c) location.hash = 'screen/' + c; },

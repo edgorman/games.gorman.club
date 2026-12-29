@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
-const MULTIPLAYER = ['fairway-finder', 'know-it-all', 'millionaire', 'places', 'tetris']
+const MULTIPLAYER = ['fairway-finder', 'know-it-all', 'millionaire', 'places', 'tetris', 'word-tiles']
 const NEVER_MULTIPLAYER = ['crossy-mccrossword', 'solitaire']
 
 test('the hub lists every game', async ({ page }) => {
@@ -152,6 +152,7 @@ test('friends play together, with a big screen', async ({ page, browser }) => {
     { path: '/millionaire/', stage: '.stage', begun: (device: typeof page) => device.locator('#o0') },
     { path: '/tetris/', stage: '#room', begun: (device: typeof page) => device.locator('#board') },
     { path: '/places/', stage: '#room', begun: (device: typeof page) => device.locator('#answer') },
+    { path: '/word-tiles/', stage: '#room', begun: (device: typeof page) => device.locator('#hand button').first() },
   ]
   for (const { path, stage, begun } of games) {
     for (const device of [page, friend, screen]) {

@@ -26,10 +26,10 @@ export class Room extends DurableObject {
   }
 
   /** `host` is the host's key, or null for a random round. */
-  async open(code, game, host) {
+  async open(code, game, host, days = false) {
     await this.clear()
     const now = Date.now()
-    this.kv.put('room', { code, game, opened: now, host, players: [] })
+    this.kv.put('room', { code, game, opened: now, host, days, players: [] })
     this.kv.put('used', now)
     if (host === null) this.kv.put('empty', now)
     await this.ctx.storage.setAlarm(this.due())
@@ -75,6 +75,7 @@ export class Room extends DurableObject {
     const player = { id: crypto.randomUUID().slice(0, 8), key: crypto.randomUUID() }
     let instead
     if (room.players.length >= this.limits.devices) {
+      if (room.days) return { refused: 'full' } // whoever isn't here is only between turns
       const here = this.here().players
       const gone = room.players.findIndex(({ id }) => !here.includes(id))
       if (gone < 0) return { refused: 'full' }
@@ -161,8 +162,8 @@ export class Room extends DurableObject {
   }
 
   due() {
-    const empty = this.kv.get('empty')
-    return Math.min(this.kv.get('used') + this.limits.unusedFor, this.kv.get('room').opened + this.limits.openFor, empty ? empty + this.limits.emptyFor : Infinity)
+    const empty = this.kv.get('empty'), { opened, days, players } = this.kv.get('room'), long = days && players.length > 0
+    return Math.min(this.kv.get('used') + (long ? this.limits.daysUnusedFor : this.limits.unusedFor), opened + (long ? this.limits.daysOpenFor : this.limits.openFor), empty ? empty + this.limits.emptyFor : Infinity)
   }
 
   /** Saved about once a minute, not on every message, because the free plan counts writes. */

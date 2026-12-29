@@ -1,6 +1,7 @@
 // Joins a game's devices in a room, through the relay in services/realtime (docs/decisions/0007-realtime.md).
 //
 //   const code = await Room.open('chess')               // whoever opens a room is its host. Throws an Error to show
+//                                                      // Room.open('chess', true) keeps it open for days, once somebody has joined
 //   const code = await Room.find('chess', not)         // a random round with whoever is playing: all are players, with no host.
 //                                                      // `not` is the code of one to pass over
 //   const room = Room.join({ game: 'chess', code, role: 'host', on: (message) => {} })
@@ -58,8 +59,8 @@
     return !!remembered(storeFor(game, role), code);
   }
 
-  function open(game) {
-    return ask({ game: game }).then(function (answer) {
+  function open(game, days) {
+    return ask({ game: game, days: days }).then(function (answer) {
       remember(storeFor(game, 'host'), answer.code, answer.key);
       return answer.code;
     });
@@ -157,6 +158,7 @@
       clearTimeout(alive);
       clearTimeout(retry);
       removeEventListener('online', back);
+      removeEventListener('pagehide', hurry);
       document.removeEventListener('visibilitychange', back);
       if (socket) socket.close();
     }
@@ -178,7 +180,15 @@
       };
     }
 
+    // Closing the page must not lose what was about to be sent.
+    function hurry() {
+      Object.keys(timers).forEach(function (type) {
+        if (timers[type]) send(type);
+      });
+    }
+
     addEventListener('online', back);
+    addEventListener('pagehide', hurry);
     document.addEventListener('visibilitychange', back);
     connect();
 

@@ -9,6 +9,11 @@ const LIMITS = {
   messageBytes: 16 * 1024,
   unusedFor: HOUR,
   openFor: 6 * HOUR,
+  // Rooms for a game that lasts for days, counted apart so that they never take the others' places.
+  // Asleep they cost next to nothing, so staging gets as many. They get this long only once a second player has joined.
+  daysRooms: 10,
+  daysUnusedFor: 3 * 24 * HOUR,
+  daysOpenFor: 7 * 24 * HOUR,
   // Random rounds only.
   newcomersFor: 10 * MINUTE,
   emptyFor: 2 * MINUTE,
