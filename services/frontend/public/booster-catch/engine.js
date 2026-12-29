@@ -16,11 +16,12 @@ window.Booster = (() => {
   const MIN = 0.4, MAX = 3;                   // an engine can't burn at less than this share of its thrust, and there are three
   const PAD = 32;                             // from the middle of the pad to its edge
   const HOT = 125;                            // above this speed the air holds it in line with its path
-  const SOFT = { down: 8, side: 4, lean: 0.14 };
+  const TIP = 0.14;                           // leaning more than this, it falls over
+  // down and side are the fastest it can touch down, in m/s
   const LEVELS = {
-    easy: { fuel: 44, wind: 5, away: 160, rights: true },
-    normal: { fuel: 32, wind: 12, away: 280, rights: true },
-    hard: { fuel: 30, wind: 18, away: 300, rights: false },
+    easy: { fuel: 44, wind: 5, away: 160, rights: true, down: 20, side: 10 },
+    normal: { fuel: 32, wind: 12, away: 280, rights: true, down: 10, side: 5 },
+    hard: { fuel: 30, wind: 18, away: 300, rights: false, down: 5, side: 3 },
   };
   const BIOMES = ['sea', 'coast', 'desert', 'forest', 'snow', 'canyon', 'volcano']; // the pad at sea is a ship's deck
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -56,17 +57,17 @@ window.Booster = (() => {
   function finish(s, how) {
     const ok = how === 'landed', off = Math.abs(s.x), lean = Math.abs(s.a);
     const down = Math.abs(s.vy - deckSpeed(s)), speed = Math.hypot(s.vx, down);
-    const gentle = ok ? Math.round(300 * (1 - clamp((speed - 1) / 8, 0, 1)) + 100 * (1 - clamp(lean / SOFT.lean, 0, 1))) : 0;
+    const gentle = ok ? Math.round(300 * (1 - clamp((speed - 1) / LEVELS[s.plan.level].down, 0, 1)) + 100 * (1 - clamp(lean / TIP, 0, 1))) : 0;
     const centre = ok ? Math.round(400 * (1 - clamp((off - 1) / (PAD - 1), 0, 1))) : 0;
     const left = s.fuel / LEVELS[s.plan.level].fuel, spare = ok ? Math.round(200 * clamp(left / .4, 0, 1)) : 0;
     s.end = { how, points: gentle + centre + spare, gentle, centre, spare, speed, off, lean, left };
     if (ok) { s.vx = s.vy = s.w = 0; s.one = 0; }
   }
-  const soft = s => Math.abs(s.vy - deckSpeed(s)) <= SOFT.down && Math.abs(s.vx) <= SOFT.side;
+  const soft = s => Math.abs(s.vy - deckSpeed(s)) <= LEVELS[s.plan.level].down && Math.abs(s.vx) <= LEVELS[s.plan.level].side;
 
   function check(s) {
     const low = height(s), sea = s.plan.biome === 'sea';
-    if (Math.abs(s.x) <= PAD && low <= 0) finish(s, low < -9 ? 'missed' : !soft(s) ? 'fast' : Math.abs(s.a) > SOFT.lean ? 'leaning' : 'landed');
+    if (Math.abs(s.x) <= PAD && low <= 0) finish(s, low < -9 ? 'missed' : !soft(s) ? 'fast' : Math.abs(s.a) > TIP ? 'leaning' : 'landed');
     else if (low <= (sea ? -9 : 0)) finish(s, 'missed');
     else if (Math.abs(s.x) > 3500 || s.y > 3600) finish(s, 'lost');
   }
@@ -89,5 +90,5 @@ window.Booster = (() => {
     check(s);
     return s;
   }
-  return { STEP, G, MIN, MAX, TALL, PAD, HOT, SOFT, LEVELS, BIOMES, plan, start, step, deck, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, PAD, HOT, TIP, LEVELS, BIOMES, plan, start, step, deck, height, along, windAt, stopping };
 })();

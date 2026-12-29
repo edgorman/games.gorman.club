@@ -170,7 +170,7 @@ const store = {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, k) => a + (b - a) * k;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const { TALL, MIN, MAX, PAD, HOT, SOFT, LEVELS, BIOMES, STEP } = Booster;
+const { TALL, MIN, MAX, PAD, HOT, TIP, LEVELS, BIOMES, STEP } = Booster;
 const SHARE_URL = location.origin + location.pathname;
 const PLACES = { sea: 'Open sea', coast: 'Coast', desert: 'Desert', forest: 'Forest', snow: 'Snowfield', canyon: 'Canyon', volcano: 'Volcano' };
 const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
@@ -536,8 +536,8 @@ function dial(id, text, say, ok) {
   e.className = ok === undefined ? '' : ok ? 'ok' : 'no';
 }
 function dials() {
-  const near = !s.end && toGo() < 250, part = Math.ceil(s.fuel / LEVELS[s.plan.level].fuel * 100), down = Math.round(-s.vy), across = Math.round(Math.abs(s.vx));
-  const far = Math.round(Math.hypot(s.x, Math.max(0, toGo()))), slow = Math.abs(s.vy) <= SOFT.down, still = Math.abs(s.vx) <= SOFT.side;
+  const near = !s.end && toGo() < 250, part = Math.ceil(s.fuel / LEVELS[s.plan.level].fuel * 100), up = v => near ? Math.ceil(v - .05) : Math.round(v), down = Math.sign(-s.vy) * up(Math.abs(s.vy)), across = up(Math.abs(s.vx)); // rounded up near the ground, so a speed on the limit never reads as safe
+  const far = Math.round(Math.hypot(s.x, Math.max(0, toGo()))), slow = Math.abs(s.vy) <= LEVELS[s.plan.level].down, still = Math.abs(s.vx) <= LEVELS[s.plan.level].side;
   dial('down', `${down < 0 ? '↑ ' : ''}${Math.abs(down)} m/s`, `${down < 0 ? 'Up' : 'Down'} at ${Math.abs(down)} metres a second${near && slow ? ', slow enough to land' : ''}`, near ? slow : undefined);
   dial('across', across ? s.vx < 0 ? `← ${across} m/s` : `${across} m/s →` : '0 m/s', `Sideways at ${across} metres a second${across ? s.vx < 0 ? ' to the left' : ' to the right' : ''}`, near ? still : undefined);
   dial('far', `${far} m`, `${far} metres to the pad`);
@@ -584,8 +584,8 @@ const togglePause = () => mode === 'pause' ? go() : pause();
 
 const HOW = {
   landed: 'Landed',
-  fast: e => `It came in too fast, at ${e.speed.toFixed(1)} m/s. Stay under ${SOFT.down} down and ${SOFT.side} sideways.`,
-  leaning: e => `It was leaning ${Math.round(e.lean * 57.3)}° and fell over. Keep it under ${Math.round(SOFT.lean * 57.3)}°.`,
+  fast: e => `It came in too fast, at ${e.speed.toFixed(1)} m/s. On ${LEVEL_NAMES[s.plan.level].toLowerCase()}, stay under ${LEVELS[s.plan.level].down} down and ${LEVELS[s.plan.level].side} sideways.`,
+  leaning: e => `It was leaning ${Math.round(e.lean * 57.3)}° and fell over. Keep it under ${Math.round(TIP * 57.3)}°.`,
   missed: e => `It came down ${Math.round(e.off)} m from the middle, off the pad.`,
   lost: () => 'It flew too far away to come back.',
 };
@@ -701,7 +701,7 @@ function help() {
     <ul><li>Press anywhere and drag the way the flames should go. Down pushes it up, and down and left pushes it right. Drag further for more thrust.</li>
     <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
     <li>Follow the dotted path to the pad. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
-    <li>Touch down under ${SOFT.down} m/s and nearly upright. ↕️ and ↔️ turn green when they are slow enough.</li>
+    <li>Touch down nearly upright and slowly. The most it can take, down and sideways, is ${Object.keys(LEVELS).map(l => `${LEVELS[l].down} and ${LEVELS[l].side} m/s on ${LEVEL_NAMES[l].toLowerCase()}`).join(', ')}. ↕️ and ↔️ turn green when they are slow enough.</li>
     <li>Gentle and centred landings score 400 each, and spare fuel adds up to 200.</li></ul>
     <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Lean (or A and D)</dd><dt><kbd>↑</kbd></dt><dd>Three engines (or W)</dd><dt><kbd>Space</kbd></dt><dd>One engine (or ↓ or S)</dd><dt><kbd>R</kbd></dt><dd>Abort and try again</dd><dt><kbd>P</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Sound</dd><dt><kbd>L</kbd></dt><dd>Light or dark</dd><dt><kbd>?</kbd></dt><dd>Help</dd></dl></div>
     ${played.length ? `<div><h3>Your dailies</h3>${Results.nums([[played.length, 'played'], [Results.percent(n, played.length), 'landed'], [streak(), 'streak'], [bestStreak(), 'best streak']])}</div>
