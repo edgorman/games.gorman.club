@@ -9,6 +9,8 @@ Rules for coding agents and contributors. The reasons behind them are in [`docs/
 5. [Infrastructure](docs/decisions/0005-infrastructure.md)
 6. [The behaviour contract](docs/decisions/0006-behaviour-contract.md)
 7. [Playing across devices](docs/decisions/0007-realtime.md)
+8. [The API contract](docs/decisions/0008-api-contract.md)
+9. [The backend](docs/decisions/0009-backend.md)
 
 Claude Code loads this file through its `agents-md` plugin, but only while the repository has no `CLAUDE.md`.
 
@@ -20,6 +22,8 @@ Claude Code loads this file through its `agents-md` plugin, but only while the r
 | `services/frontend/public/<game>` | One self-contained page for each game |
 | `services/frontend/src/games.json` | The list of games the hub, the sitemap and the smoke test read |
 | `services/realtime` | The relay that joins a game's devices in a room: a Cloudflare Worker with Durable Objects, behind `/api/rooms` |
+| `services/backend` | Go API on Cloud Run with Firestore, for accounts |
+| `packages/api` | `openapi.yaml`, the contract, and the generators for both sides |
 | `services/*/features` | The business rules each service enforces, as scenarios its tests run |
 | `infrastructure` | Terraform: `root` once, `env` once per environment, `config/` for each (`root`, `stag`, `prod`); `bootstrap.sh` |
 | `.github` | Workflows, composite actions, `settings.yml` (branch protection) |
@@ -30,10 +34,12 @@ Claude Code loads this file through its `agents-md` plugin, but only while the r
 ```sh
 proto install                                   # pinned toolchain
 moon ci --base origin/main                      # what CI runs on this branch
-moon run :dev                                   # the site on http://localhost:5173, and the relay
+moon run :dev                                   # the site on http://localhost:5173, the relay and the backend
 ```
 
-Without `moon`: `npm test && npm run lint && npm run build` in `services/frontend`, `npm test && npm run lint` in `services/realtime`, `terraform fmt -check -recursive infrastructure`.
+Without `moon`: `npm test && npm run lint && npm run build` in `services/frontend`, `npm test && npm run lint` in `services/realtime`, `go vet ./... && go test ./...` in `services/backend`, `terraform fmt -check -recursive infrastructure`.
+
+The backend's tests against Firestore run only when `FIRESTORE_EMULATOR_HOST` is set, as in CI. Start an emulator with `gcloud emulators firestore start --host-port=127.0.0.1:8081`.
 
 In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the toolchain. `infra-*:validate` can't run there (no Terraform registry).
 
@@ -44,6 +50,7 @@ In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the to
 - Add a game by following [getting started](docs/getting-started.md#4-add-a-game). It stays one page that shares only the theme, the menu, the stats code and the room code (`room.js`, and `party.js` for a game with friends), and nothing in the hub depends on what is inside it ([2](docs/decisions/0002-frontend.md)).
 - Prefix a game's `localStorage` keys with `games_<game>_`, because all the games share one store ([2](docs/decisions/0002-frontend.md)).
 - Business rules are the scenarios in `services/*/features`. Write a new rule's scenario first and agree it with the user. Never change an existing one to make code pass; a rule the user wants changed needs a `Behaviour-Change:` line in the pull request body ([6](docs/decisions/0006-behaviour-contract.md)).
+- The API is declared in `packages/api/openapi.yaml`. Run `moon run packages/api:generate` after a change, and never edit the generated code ([8](docs/decisions/0008-api-contract.md)).
 - Update the README's architecture diagram when you add a service.
 - Never rebuild for production; promote the commit's artifact ([4](docs/decisions/0004-releases-and-deploys.md)).
 - Keep manifests with their code, never at the repository root ([1](docs/decisions/0001-repository-and-toolchain.md)).

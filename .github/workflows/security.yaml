@@ -24,7 +24,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: services/backend/go.mod
+          cache-dependency-path: services/backend/go.sum
+      - name: Go vulnerabilities (govulncheck)
+        working-directory: services/backend
+        # renovate: datasource=go depName=golang.org/x/vuln
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: npm vulnerabilities (npm audit)
+        if: ${{ !cancelled() }}
         working-directory: services/frontend
         run: npm audit --omit=dev
       - name: Workflows (zizmor)

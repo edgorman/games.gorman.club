@@ -16,10 +16,26 @@ const gamePages: Plugin = {
   },
 }
 
+// Deployed, the deploy writes this file. "dev" is the client id that signs in without Google.
+const devConfig: Plugin = {
+  name: 'dev-config',
+  configureServer(server) {
+    server.middlewares.use('/config.json', (_request, response) => {
+      response.setHeader('Content-Type', 'application/json')
+      response.end(JSON.stringify({ googleClientId: process.env.GOOGLE_CLIENT_ID || 'dev' }))
+    })
+  },
+}
+
 export default defineConfig({
-  // The relay that `moon run :dev` also starts (services/realtime/dev.js).
-  server: { proxy: { '/api/rooms': { target: 'http://localhost:8787', ws: true } } },
-  plugins: [react(), gamePages],
+  // The relay and the backend that `moon run :dev` also starts, with paths as worker/index.js sends them.
+  server: {
+    proxy: {
+      '/api/rooms': { target: 'http://localhost:8787', ws: true },
+      '/api': { target: 'http://localhost:8080', rewrite: (path) => path.replace(/^\/api/, '') },
+    },
+  },
+  plugins: [react(), gamePages, devConfig],
   test: {
     environment: 'jsdom',
     globals: true,

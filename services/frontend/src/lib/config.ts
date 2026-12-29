@@ -4,6 +4,8 @@ export interface RuntimeConfig {
   siteUrl: string
   siteName: string
   githubRepo?: string
+  /** Google's sign-in client. Without one there are no accounts, as in production for now. */
+  googleClientId?: string
 }
 
 export const DEFAULT_SITE_NAME = 'Gorman Club Games'
@@ -25,5 +27,6 @@ export async function resolveConfig(fetchImpl: typeof fetch = fetch): Promise<Ru
     siteUrl: nonEmpty(config.siteUrl) ?? window.location.origin,
     siteName: nonEmpty(config.siteName) ?? DEFAULT_SITE_NAME,
     githubRepo: nonEmpty(config.githubRepo),
+    googleClientId: nonEmpty(config.googleClientId),
   }
 }

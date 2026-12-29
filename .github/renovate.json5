@@ -72,12 +72,71 @@
     },
     {
       matchManagers: [
+        'npm',
+      ],
+      matchFileNames: [
+        'packages/api/**',
+      ],
+      groupName: 'ci-deps',
+      labels: [
+        'ci',
+      ],
+    },
+    {
+      matchManagers: [
+        'gomod',
+      ],
+      groupName: 'backend-deps',
+      labels: [
+        'backend',
+      ],
+    },
+    {
+      matchManagers: [
         'custom.regex',
       ],
       groupName: 'ci-deps',
       labels: [
         'ci',
       ],
+    },
+    {
+      matchDatasources: [
+        'docker',
+      ],
+      pinDigests: true,
+      groupName: 'backend-deps',
+      labels: [
+        'backend',
+      ],
+    },
+    {
+      matchPackageNames: [
+        'go',
+        'golang',
+      ],
+      matchDatasources: [
+        'golang-version',
+        'docker',
+        'go',
+      ],
+      groupName: 'backend-deps',
+      labels: [
+        'backend',
+      ],
+    },
+    {
+      // Renovate leaves this line alone by default, and root:go-version-sync needs it to move with .prototools.
+      matchManagers: [
+        'gomod',
+      ],
+      matchDepNames: [
+        'go',
+      ],
+      matchDepTypes: [
+        'golang',
+      ],
+      rangeStrategy: 'bump',
     },
     {
       matchPackageNames: [
@@ -91,6 +150,21 @@
     {
       matchPackageNames: [
         'npm',
+      ],
+      matchUpdateTypes: [
+        'major',
+      ],
+      enabled: false,
+    },
+    {
+      matchManagers: [
+        'npm',
+      ],
+      matchFileNames: [
+        'packages/api/**',
+      ],
+      matchPackageNames: [
+        'typescript',
       ],
       matchUpdateTypes: [
         'major',
@@ -124,6 +198,13 @@
         'npm',
       ],
       minimumReleaseAge: '7 days',
+    },
+    {
+      // Neither base image has a release date Renovate can read, and by default that holds an update for ever.
+      matchDatasources: [
+        'docker',
+      ],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
   ],
 }

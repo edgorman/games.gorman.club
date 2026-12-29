@@ -80,5 +80,6 @@ jobs:
           commit: ${{ needs.target.outputs.sha }}
           app_name: ${{ vars.APP_NAME }}
           gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
+          gcp_region: ${{ vars.GCP_REGION }}
           cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           site_name: ${{ vars.SITE_NAME }}

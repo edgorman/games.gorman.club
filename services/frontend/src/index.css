@@ -331,3 +331,74 @@ a.game-card:hover {
   padding: var(--s-4) var(--s-4) var(--s-6);
   font-size: 0.875rem;
 }
+
+.btn {
+  min-height: 44px;
+  padding: 0 var(--s-5);
+  color: var(--bg);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-full);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn-quiet {
+  color: var(--ink);
+  background: none;
+  border-color: var(--line);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex: none;
+}
+.account-link {
+  max-width: 9rem;
+  line-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account {
+  display: grid;
+  gap: var(--s-4);
+  max-width: 480px;
+}
+.account [role='alert']:empty {
+  display: none;
+}
+.account [role='alert'] {
+  color: var(--bad);
+}
+.account label {
+  display: block;
+  margin-bottom: var(--s-2);
+  font-weight: 700;
+}
+.account-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+.account-row input {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 var(--s-4);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  font: inherit;
+}
+/* Google's button is drawn for a light page, and shows white corners on a dark one. */
+.google-sign-in {
+  min-height: 44px;
+  color-scheme: light;
+}

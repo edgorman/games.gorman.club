@@ -1,4 +1,5 @@
 import games from '../src/games.json'
+import { backend } from './backend.js'
 
 const PAGES = ['/', ...games.filter((game) => game.live && !game.stagingOnly).map((game) => `/${game.slug}/`)]
 const STAGING_ONLY = games.filter((game) => game.stagingOnly).map((game) => `/${game.slug}`)
@@ -8,7 +9,8 @@ export default {
     const url = new URL(request.url)
     // Passed on untouched: a WebSocket's answer can't be copied to add a header.
     if (url.pathname === '/api/rooms' || url.pathname.startsWith('/api/rooms/')) return env.REALTIME.fetch(request)
-    const { siteUrl, environment } = await readConfig(env, url)
+    const { siteUrl, environment, backendUrl } = await readConfig(env, url)
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return backend(request, env, url, backendUrl)
     const prod = !!siteUrl && url.hostname === new URL(siteUrl).hostname
     const response = await route(request, env, url, siteUrl || url.origin, prod, environment)
     if (prod) return response
@@ -47,8 +49,8 @@ function sitemap(siteUrl) {
 async function readConfig(env, url) {
   try {
     const response = await env.ASSETS.fetch(new URL('/config.json', url))
-    const { siteUrl, environment } = await response.json()
-    return { siteUrl: typeof siteUrl === 'string' ? siteUrl.replace(/\/$/, '') : '', environment }
+    const { siteUrl, environment, backendUrl } = await response.json()
+    return { siteUrl: typeof siteUrl === 'string' ? siteUrl.replace(/\/$/, '') : '', environment, backendUrl }
   } catch {
     return { siteUrl: '' }
   }

@@ -28,3 +28,25 @@ variable "frontend_hostname" {
   description = "Hostname the environment is served at"
   type        = string
 }
+
+variable "gcp_project_id" {
+  description = "The app's GCP project"
+  type        = string
+}
+
+variable "gcp_region" {
+  description = "Region of every regional resource"
+  type        = string
+}
+
+variable "backend_enabled" {
+  description = "Whether the environment has the backend and its database"
+  type        = bool
+  default     = false
+}
+
+variable "google_client_id" {
+  description = "Google OAuth client players sign in with. Without one the site shows no sign-in."
+  type        = string
+  default     = ""
+}
