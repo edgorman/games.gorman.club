@@ -6,7 +6,8 @@ export { Room } from './room.js'
 const REFUSED = { busy: 503, 'too-many': 429 }
 
 /**
- * POST /api/rooms {game}                      opens a room: 201 {code, key}, or {error}. The key makes its holder the host
+ * POST /api/rooms {game, days}                opens a room: 201 {code, key}, or {error}. The key makes its holder the host. days: true is for
+ *                                             a game that lasts for days, and keeps the room open for longer
  * POST /api/rooms {game, random: true, not}  finds a round with space, or opens one with no host: {code}. `not` is a code to pass over
  * GET  /api/rooms/<code>?game=&role=&key=     joins it, as a WebSocket. role is host, stage or player
  */
@@ -16,10 +17,10 @@ export default {
     if (!sameSite(request, url)) return Response.json({ error: 'other-site' }, { status: 403 })
 
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
-      const { game, random, not } = (await request.json().catch(() => null)) ?? {}
+      const { game, random, not, days } = (await request.json().catch(() => null)) ?? {}
       if (typeof game !== 'string' || !/^[a-z0-9-]{1,40}$/.test(game)) return Response.json({ error: 'bad-message' }, { status: 400 })
       const lobby = env.LOBBY.getByName('lobby')
-      const { refused, ...opened } = await (random === true ? lobby.find(network(request), game, not) : lobby.open(network(request), game))
+      const { refused, ...opened } = await (random === true ? lobby.find(network(request), game, not) : lobby.open(network(request), game, { days: days === true }))
       return refused ? Response.json({ error: refused }, { status: REFUSED[refused] }) : Response.json(opened, { status: 201 })
     }
 

@@ -27,12 +27,12 @@ export class Lobby extends DurableObject {
     const playing = await Promise.all(open.map((code) => this.env.ROOM.getByName(code).playing()))
     // The busiest with space. `playing` is -1 for a round that is full or has just closed.
     const most = Math.max(-1, ...playing)
-    return most < 0 ? this.open(address, game, true) : { code: open[playing.indexOf(most)] }
+    return most < 0 ? this.open(address, game, { random: true }) : { code: open[playing.indexOf(most)] }
   }
 
-  async open(address, game, random = false) {
-    const { rooms, recent, rounds } = this.read()
-    if (Object.keys(rooms).length >= this.limits.rooms) return { refused: 'busy' }
+  async open(address, game, { random = false, days = false } = {}) {
+    const { rooms, recent, rounds, long } = this.read()
+    if (Object.keys(rooms).filter((code) => !!long[code] === days).length >= (days ? this.limits.daysRooms : this.limits.rooms)) return { refused: 'busy' }
     const times = recent[address] ?? []
     if (times.length >= this.limits.roomsPerHour) return { refused: 'too-many' }
 
@@ -40,10 +40,10 @@ export class Lobby extends DurableObject {
     do code = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => LETTERS[n % LETTERS.length]).join('')
     while (rooms[code])
     // Saved before the first await, so two requests can't both take the last place.
-    this.save({ ...rooms, [code]: Date.now() }, { ...recent, [address]: [...times, Date.now()] }, random ? { ...rounds, [code]: game } : rounds)
+    this.save({ ...rooms, [code]: Date.now() }, { ...recent, [address]: [...times, Date.now()] }, random ? { ...rounds, [code]: game } : rounds, days ? { ...long, [code]: true } : long)
     const key = random ? null : crypto.randomUUID()
     try {
-      await this.env.ROOM.getByName(code).open(code, game, key)
+      await this.env.ROOM.getByName(code).open(code, game, key, days)
     } catch (error) {
       this.close(code)
       throw error
@@ -52,22 +52,23 @@ export class Lobby extends DurableObject {
   }
 
   close(code) {
-    const { rooms, recent, rounds } = this.read()
+    const { rooms, recent, rounds, long } = this.read()
     delete rooms[code]
     delete rounds[code]
-    this.save(rooms, recent, rounds)
+    delete long[code]
+    this.save(rooms, recent, rounds, long)
   }
 
   alarm() {
-    const { rooms, recent, rounds } = this.read()
-    this.save(rooms, recent, rounds)
+    const { rooms, recent, rounds, long } = this.read()
+    this.save(rooms, recent, rounds, long)
   }
 
   /** Leaves out what has expired: addresses after an hour, and any room that never reported closing. */
   read() {
     const now = Date.now()
-    const { rooms = {}, recent = {}, rounds = {} } = this.kv.get('lobby') ?? {}
-    const stillOpen = Object.entries(rooms).filter(([, opened]) => now - opened < this.limits.openFor + HOUR)
+    const { rooms = {}, recent = {}, rounds = {}, long = {} } = this.kv.get('lobby') ?? {}
+    const stillOpen = Object.entries(rooms).filter(([code, opened]) => now - opened < (long[code] ? this.limits.daysOpenFor : this.limits.openFor) + HOUR)
     const lastHour = Object.entries(recent).map(([address, times]) => [address, times.filter((time) => now - time < HOUR)])
     const open = Object.fromEntries(stillOpen)
     return {
@@ -75,11 +76,13 @@ export class Lobby extends DurableObject {
       recent: Object.fromEntries(lastHour.filter(([, times]) => times.length)),
       // The random rounds among the rooms, with the game each is for.
       rounds: Object.fromEntries(Object.entries(rounds).filter(([code]) => open[code])),
+      // The rooms that may stay open for days.
+      long: Object.fromEntries(Object.entries(long).filter(([code]) => open[code])),
     }
   }
 
-  save(rooms, recent, rounds) {
-    this.kv.put('lobby', { rooms, recent, rounds })
+  save(rooms, recent, rounds, long) {
+    this.kv.put('lobby', { rooms, recent, rounds, long })
     // So that nobody's address is kept for longer than it is needed.
     if (Object.keys(rooms).length || Object.keys(recent).length) this.ctx.storage.setAlarm(Date.now() + HOUR)
   }

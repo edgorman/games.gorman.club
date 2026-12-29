@@ -54,6 +54,7 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/tetris/` | Block and Roll | Live |
 | `/fairway-finder/` | Fairway Finder | Live |
 | `/places/` | State the Obvious | Live |
+| `/word-tiles/` | Word Tiles | Live |
 | `/it-hertz/` | It Hertz | Live |
 | `/room-demo/` | Room Demo | Staging only |
 

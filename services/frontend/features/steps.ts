@@ -155,6 +155,29 @@ Then("it isn't one of the players", (world) => {
   expect(world.party.players.map((player: { name: string }) => player.name)).toEqual(['Ann', 'Bob'])
 })
 
+When(/^a room where friends are playing (a game that lasts for days|any other game)$/, (world, kind: string) => {
+  window.eval(readFileSync('public/party.js', 'utf8'))
+  document.body.innerHTML = '<main></main>'
+  const nothing = () => {}
+  Object.assign(window, {
+    Room: {
+      has: (_game: string, as: string) => as === 'player',
+      join: (options: { on: (message: object) => void }) => { world.hear = options.on; return { mine: nothing, say: nothing, leave: nothing, close: nothing } },
+    },
+  })
+  window.eval('Party')(document.querySelector('main'), { slug: 'example', title: 'Example', days: kind !== 'any other game', draw: nothing, show: nothing }).open('#multiplayer/BCDF')
+  world.hear({ t: 'welcome', id: 'p1', state: { host: { name: 'Ann', data: null }, game: {} }, players: { p1: { name: 'Bob', data: null } }, here: { host: true, stages: 0, players: ['p1'] } })
+  expect(document.querySelector<HTMLElement>('.pt-bar')!.hidden).toBe(true)
+})
+
+When("the host's phone is locked", (world) => {
+  world.hear({ t: 'here', here: { host: false, stages: 0, players: ['p1'] } })
+})
+
+Then(/^the friend is (not told to wait|told to wait for the host)$/, (_, told: string) => {
+  expect(document.querySelector<HTMLElement>('.pt-bar')!.hidden).toBe(told === 'not told to wait')
+})
+
 const loadBots = () => {
   window.eval(readFileSync('public/fairway-finder/bots.js', 'utf8'))
   return window.eval('Bots')
@@ -489,6 +512,72 @@ Then('every whole group comes up', (world) => {
 
 Then('{int} of them are about one country', (world, count: number) => {
   expect(world.dailies.filter((key: string) => key.includes('/'))).toHaveLength(count)
+})
+
+const loadTiles = () => {
+  for (const file of ['menu', 'word-tiles/engine']) window.eval(readFileSync(`public/${file}.js`, 'utf8'))
+  return window.eval('Tiles')
+}
+const across = (word: string, at: number) => [...word].map((letter, i) => ({ at: at + i, letter, blank: false }))
+
+When('a new game of Word Tiles', (world) => {
+  world.tiles = loadTiles()
+  world.list = world.tiles.words('Acat.Adog.') // cat and dog, as words.txt writes them
+  world.match = world.tiles.start('example', 2)
+})
+
+When('a game of Word Tiles with CAT through the middle', (world) => {
+  world.tiles = loadTiles()
+  world.list = world.tiles.words('Acat.Adog.')
+  world.match = world.tiles.start('example', 2)
+  world.match.players[0].hand = 'CATEEEE'
+  world.tiles.play(world.match, across('CAT', 111), world.list)
+})
+
+When(/^the player puts (\S+) through the middle$/, (world, word: string) => {
+  world.match.players[0].hand = word
+  world.turn = world.tiles.play(world.match, across(word, 111), world.list)
+})
+
+When('the next player puts DOG in the top corner', (world) => {
+  world.match.players[1].hand = 'DOGEEEE'
+  world.turn = world.tiles.play(world.match, across('DOG', 0), world.list)
+})
+
+Then(/^the turn is (played|refused)$/, (world, result: string) => {
+  expect(world.turn.error ? 'refused' : 'played').toBe(result)
+})
+
+When('a game of Word Tiles with an empty bag, where one player holds CAT and the other holds Q', (world) => {
+  world.tiles = loadTiles()
+  world.match = Object.assign(world.tiles.start('example', 2), { bag: '' })
+  world.match.players[0].hand = 'CAT'
+  world.match.players[1].hand = 'Q'
+})
+
+When('the player with CAT plays it', (world) => {
+  world.turn = world.tiles.play(world.match, across('CAT', 111), world.tiles.words('Acat.'))
+})
+
+Then('the player with Q has lost 10 points to the other', (world) => {
+  expect(world.match.players.map(({ score }: { score: number }) => score)).toEqual([world.turn.score + 10, -10])
+})
+
+When('{int} turns in a row are passed', (world, turns: number) => {
+  for (let i = 0; i < turns; i++) world.tiles.pass(world.match)
+})
+
+Then(/^the game is (over|still on)$/, (world, state: string) => {
+  expect(world.match.over).toBe(state === 'over')
+})
+
+When('two games of Word Tiles for the same day', (world) => {
+  const { start } = loadTiles()
+  world.pair = [start('word-tiles 2026-12-29', 2), start('word-tiles 2026-12-29', 2)]
+})
+
+Then('both start with the same hands and the same bag', (world) => {
+  expect(world.pair[0]).toEqual(world.pair[1])
 })
 
 const loadHertz = () => {

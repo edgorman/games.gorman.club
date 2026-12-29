@@ -80,5 +80,12 @@
     "description": "Try a TV, a host and players on different devices. Staging only.",
     "live": true,
     "stagingOnly": true
+  },
+  {
+    "slug": "word-tiles",
+    "title": "Word Tiles",
+    "description": "Build words from your tiles, against friends or the computer.",
+    "live": true,
+    "daily": true
   }
 ]
