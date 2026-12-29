@@ -33,5 +33,8 @@ jobs:
         run: pipx run zizmor==1.33.1 --offline .github
       - name: Secrets in the history (gitleaks)
         if: ${{ !cancelled() }}
+        env:
+          # Without --log-opts gitleaks reads every branch (docs/decisions/0003-ci.md).
+          COMMITS: ${{ github.event_name == 'pull_request' && 'origin/main..HEAD' || 'HEAD' }}
         # renovate: datasource=go depName=github.com/zricethezav/gitleaks/v8
-        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --no-banner --redact --verbose
+        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --no-banner --redact --verbose --log-opts="$COMMITS"
