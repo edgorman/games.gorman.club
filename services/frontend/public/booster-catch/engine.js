@@ -7,7 +7,7 @@
    Booster.guide(state)                 the lean whose burn takes off the sideways speed over the pad: 0 once above it and falling straight
    Booster.wedge(state)                 { best, lo, hi }: the guide's lean, and the drags either side of it that follow it
    Booster.steer(angle, wedge)          the lean to hold for a drag at this angle from straight down
-   Booster.hover(state)                 how many engines' thrust keeps the falling speed as it is
+   Booster.brake(state)                 how many engines' thrust, held from here, touches down within the level's limit, or 0 while it is too soon to burn
    Booster.step(state, input)           moves one STEP on. input is { aim, burn }: aim is the lean to hold, or null for none, and
                                         burn is how many engines' thrust, 0 or MIN to MAX. The engines swivel towards aim
    state.tilt                           which way the thrust pushes, as a lean
@@ -25,6 +25,8 @@ window.Booster = (() => {
   const WIDEST = Math.PI * 5 / 12;            // over the pad the wedge opens out to its edges, but no further than this either side of straight down
   const GIMBAL = Math.PI / 6;                 // how far the engines swivel to push where they are aimed while the booster still turns
   const GUIDE = .44;                          // the most the guide leans, in radians
+  const LIGHT = 1.3;                          // how many engines' thrust brake() has to need before it says to light them, high up
+  const SAFE = .6;                            // brake() aims to touch down at this share of the level's limit
   const TIP = 0.14;                           // leaning more than this, it falls over
   // down and side are the fastest it can touch down, in m/s
   const LEVELS = {
@@ -101,7 +103,11 @@ window.Booster = (() => {
     const side = angle > hi ? 1 : -1, end = side * Math.PI / 2, from = side > 0 ? hi : lo;
     return best + clamp((angle - from) / (end - from), 0, 1) * (end - best);
   }
-  const hover = s => (G + DRAG * Math.hypot(s.vx - windAt(s), s.vy) * s.vy) * weight(s) / ENGINE / Math.cos(s.tilt ?? s.a);
+  function brake(s) {
+    const fall = deckSpeed(s) - s.vy, end = LEVELS[s.plan.level].down * SAFE, air = DRAG * s.vy * Math.abs(s.vy) / 2; // the air helps less as it slows, so half of it counts
+    const need = (G + air + (fall * Math.abs(fall) - end * end) / 2 / Math.max(3, height(s))) * weight(s) / ENGINE / Math.cos(guide(s));
+    return need < MIN || need < LIGHT && s.one < .1 && height(s) > 150 ? 0 : need; // burning sooner runs the tank dry
+  }
 
   function step(s, input) {
     if (s.end) return s;
@@ -125,5 +131,5 @@ window.Booster = (() => {
     check(s);
     return s;
   }
-  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, WIDEST, GIMBAL, TIP, LEVELS, BIOMES, plan, start, guide, wedge, steer, hover, step, deck, deckSpeed, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, WIDEST, GIMBAL, TIP, LEVELS, BIOMES, plan, start, guide, wedge, steer, brake, step, deck, deckSpeed, height, along, windAt, stopping };
 })();

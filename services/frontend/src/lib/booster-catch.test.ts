@@ -99,11 +99,17 @@ describe('booster flights', () => {
     expect(flights.filter((s) => s.end?.points > 0).length).toBeGreaterThanOrEqual(54)
   })
 
-  it('keeps its falling speed at hover thrust', () => {
-    const s = Object.assign(Booster.start(Booster.plan(Menu.random('hover'))), { x: 0, y: 400, vx: 0, vy: -20, a: 0, tilt: 0 })
-    s.one = Booster.hover(s)
-    for (let i = 0; i < 120; i++) Booster.step(s, { aim: 0, burn: Booster.hover(s) })
-    expect(s.vy).toBeCloseTo(-20, 0)
+  it.each(['easy', 'normal', 'hard'])('lands within the limits of %s when thrust follows the brake line', (level) => {
+    const flights = Array.from({ length: 60 }, (_, i) => {
+      const s = Booster.start(Booster.plan(Menu.random(`line ${i}`), level))
+      while (!s.end && s.t < 200) Booster.step(s, { aim: Booster.guide(s), burn: Booster.brake(s) })
+      return s
+    })
+    expect(flights.filter((s) => s.end?.points > 0).length).toBeGreaterThanOrEqual(51)
+  })
+
+  it('says it is too soon to burn high up', () => {
+    expect(Booster.brake(Booster.start(Booster.plan(Menu.random('soon'))))).toBe(0)
   })
 
   it('adds no sideways speed when burning straight down, even while it still leans', () => {

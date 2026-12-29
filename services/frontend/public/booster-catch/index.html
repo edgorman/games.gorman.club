@@ -333,7 +333,27 @@ function openOn() {
 }
 function aim() {
   const now = follow(s.x, s.y), k = entry ? clamp((s.t - entry.until * .85) / 1.3, 0, 1) : 1, soft = k * k * (3 - 2 * k), old = entry || now;
-  zoom = mix(old.z, now.z, soft); camX = mix(old.x, now.x, soft); camY = mix(old.y, now.y, soft);
+  let view = { z: mix(old.z, now.z, soft), x: mix(old.x, now.x, soft), y: mix(old.y, now.y, soft) };
+  if (grip) view = between(view, above(now.z), ease(grip));
+  zoom = view.z; camX = view.x; camY = view.y;
+  const near = ease(clamp((330 - Booster.height(s)) / 170, 0, 1)); if (near) ({ z: zoom, x: camX, y: camY } = between(view, approach(), near));
+}
+const ease = k => k * k * (3 - 2 * k);
+// While a finger is down, the booster flies just above it.
+let grip = 0, thumb = null; // how far the view has gone over to that, and where the finger is taken to be
+function above(z) {
+  const foot0 = Math.max(thumb.y - 78, TALL * z + 20); // where its engines go on the screen, with its nose still in view
+  return { z, x: s.x - (thumb.x - W / 2) / z, y: s.y - (H - foot - foot0) / z - TALL / 2 };
+}
+// Near the ground the pad stays put, above most thumbs, and the view closes in a little on the way down.
+function approach() {
+  const line = H * .64, z = line / (150 + clamp(s.y - TALL / 2, 0, 330) * .46), side = Math.max(0, W / 2 / z - 14);
+  return { z, x: clamp(0, s.x - side, s.x + side), y: -(H - foot - line) / z };
+}
+// Part of the way from one view to another, moving the booster evenly across the screen.
+function between(a, b, k) {
+  const z = a.z * (b.z / a.z) ** k, at = v => [(s.x - v.x) * v.z, (s.y - v.y) * v.z], [ax, ay] = at(a), [bx, by] = at(b);
+  return { z, x: s.x - mix(ax, bx, k) / z, y: s.y - mix(ay, by, k) / z };
 }
 function shape(points, colour) { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = colour; g.fill(); }
 const box = (x, y, w, h, colour) => { g.fillStyle = colour; g.fillRect(X(x), Y(y + h), w * zoom, h * zoom); }; // x, y is its lower left corner, in metres
@@ -534,6 +554,8 @@ const puff = (x, y, vx, vy, r, life, colour, grow = 1) => { if (bits.length < 42
 function drawBits() { for (const b of bits) {
   if (b.spark) { g.globalAlpha = 1 - b.t / b.life; g.strokeStyle = b.colour; g.lineWidth = Math.max(1.3, zoom * .22); g.beginPath(); g.moveTo(X(b.x), Y(b.y)); g.lineTo(X(b.x) - (b.vx - s.vx) * .05 * Math.max(zoom, 2), Y(b.y) + (b.vy - s.vy) * .05 * Math.max(zoom, 2)); g.stroke(); continue; } const k = b.t / b.life; g.globalAlpha = (1 - k) * .75; g.fillStyle = b.colour; g.beginPath(); g.arc(X(b.x), Y(b.y), Math.max(.5, (b.r + b.grow * k * 6) * zoom), 0, 7); g.fill(); } g.globalAlpha = 1; }
 function age(dt) {
+  if (drag) { const soon = grip && thumb ? 1 - Math.exp(-dt * 7) : 1; thumb = { x: mix(thumb?.x ?? 0, drag.x, soon), y: mix(thumb?.y ?? 0, drag.y, soon) }; }
+  if (mode === 'play') grip = clamp(grip + (drag ? dt : -dt) / .5, 0, 1);
   waves = (waves + dt) % 1e4; shake = Math.max(0, shake - dt * 1.6);
   for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.2 * dt; b.vy *= 1 - 1.2 * dt; }
   bits = bits.filter(b => b.t < b.life);
@@ -629,7 +651,7 @@ function saved(name) {
 const held = new Set(); // keys
 let drag = null;       // { id, x, y, dx, dy }: where a press began, and how far it has moved
 let spare = 0, last = 0, keptAt = 0, cued = false;
-function set(next) { s = next; photo = null; turning = 0; bits = []; shake = 0; legs = Booster.height(s) < 170 ? 1 : 0; letGo(); cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
+function set(next) { s = next; photo = null; turning = 0; bits = []; shake = 0; legs = Booster.height(s) < 170 ? 1 : 0; letGo(); grip = 0; cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
 function fresh(plan) {
   set(Booster.start(plan || (daily ? Booster.plan(Menu.random('booster ' + day)) : Booster.plan(Math.random, level))));
   ready();
@@ -764,8 +786,8 @@ function drawDrag() {
   const { best, lo, hi } = Booster.wedge(s); // it follows the best way to burn, and opens out to the pad's edges
   g.fillStyle = aim === best ? '#ffffff38' : '#ffffff18'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, top, clamp(Math.PI / 2 + lo, 0, flat), clamp(Math.PI / 2 + hi, 0, flat)); g.fill();
   g.strokeStyle = '#ffffff66'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, top, 0, flat); g.closePath(); g.stroke(); ring(QUIET, '#ffffffb0', 2);
-  const hover = Booster.hover(s), hang = ((hover - MIN) / (MAX - MIN)) ** (1 / 1.3); // the drag whose thrust holds the speed
-  if (hover > MIN && hover < MAX) { g.setLineDash([7, 8]); ring(mix(QUIET, top, hang), '#7fd4ff', 3); g.setLineDash([]); }
+  const brake = Booster.brake(s), hold = clamp((brake - MIN) / (MAX - MIN), 0, 1) ** (1 / 1.3); // the drag that touches down slowly enough, on the small ring while it is too soon to burn
+  g.setLineDash([7, 8]); ring(mix(QUIET, top, hold), brake > MAX ? '#ff9d92' : '#7fd4ff', 4); g.setLineDash([]);
   if (aim !== null) {
     const a = aim + Math.PI / 2, long = burn ? mix(QUIET, top, part) : QUIET - 8, tx = x + Math.cos(a) * long, ty = y + Math.sin(a) * long;
     ring(top, '#ff9040', 7, a - .12 - part * .5, a + .12 + part * .5);
@@ -818,7 +840,7 @@ function help() {
   $('dlgB').innerHTML = `<header><h2 id="dlgT" tabindex="-1" autofocus>How to play</h2><button class="btn" data-close>Close</button></header>
     <ul><li>Press anywhere and drag the way the flames should go. Drag further for more thrust.</li>
     <li>Follow the pale wedge as it moves: burning inside it takes off sideways speed and brings you over the pad. It opens out just above the pad.</li>
-    <li>The dashed blue ring is hover thrust. Drag past it to slow down, or stay inside it to keep falling faster.</li>
+    <li>Hold your drag on the dashed blue line to touch down slowly enough for the difficulty. While it sits on the small ring, it's too soon to burn. If it turns red, even full thrust is too little.</li>
     <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
     <li>Follow the dotted path to the pad. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
     <li>Touch down nearly upright and slowly. The limit is ${LEVELS[s?.plan.level || level].down} m/s down and ${LEVELS[s?.plan.level || level].side} sideways on ${LEVEL_NAMES[s?.plan.level || level].toLowerCase()}. ↕️ and ↔️ turn green when they are slow enough.</li>
