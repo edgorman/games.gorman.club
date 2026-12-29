@@ -10,8 +10,8 @@ import { useView } from '../lib/view'
 
 const VIEWS: { view: View; label: string }[] = [
   { view: 'alphabetical', label: 'A–Z' },
-  { view: 'favourites', label: 'Favourites' },
   { view: 'daily', label: 'Daily' },
+  { view: 'favourites', label: 'Favourites' },
 ]
 
 function GameCard({ game, done }: { game: Game; done: boolean }) {
