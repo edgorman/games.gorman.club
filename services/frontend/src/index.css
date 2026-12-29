@@ -154,12 +154,16 @@ a {
   text-decoration: none;
 }
 .game-card h2 {
-  padding-right: 36px;
+  padding-right: 68px;
 }
-.favourite {
+.game-marks {
   position: absolute;
   top: var(--s-3);
   right: var(--s-3);
+  display: flex;
+  pointer-events: none;
+}
+.favourite {
   display: grid;
   place-items: center;
   width: 44px;
@@ -170,27 +174,31 @@ a {
   border: 0;
   border-radius: var(--r-full);
   cursor: pointer;
+  pointer-events: auto;
 }
-.daily-box {
-  position: absolute;
-  top: var(--s-3);
-  right: var(--s-3);
+.daily-calendar {
+  --page: #c3cacc;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--on-field);
-  pointer-events: none;
 }
-.daily-box svg {
-  fill: none;
+.daily-calendar.done {
+  --page: #3ddc84;
 }
-.daily-box:has(path) {
-  color: var(--on-accent);
+.daily-calendar svg {
+  overflow: visible;
+  fill: var(--page);
+  stroke: #10181a;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
-.daily-box:has(path) rect {
-  fill: var(--accent);
-  stroke: var(--accent);
+.daily-calendar path {
+  stroke: var(--on-field);
+  stroke-width: 2;
+}
+.daily-calendar text {
+  fill: #10181a;
+  stroke: none;
+  font: 800 13px var(--font-display);
 }
 .favourite:focus-visible {
   outline-color: var(--on-field);
@@ -202,11 +210,14 @@ a {
 .favourite svg {
   fill: none;
 }
-.favourite[aria-pressed='true'] {
-  color: var(--accent);
-}
 .favourite[aria-pressed='true'] svg {
-  fill: currentColor;
+  fill: #ffd60a;
+  stroke: #10181a;
+  stroke-width: 1.5;
+}
+/* This card is yellow in light mode, so its yellow star sits on a dark disc. */
+.game-jigsaw .favourite[aria-pressed='true'] {
+  background: radial-gradient(circle, light-dark(#251b04, transparent) 17px, transparent 17.5px);
 }
 a.game-card:hover {
   box-shadow: var(--shadow-2);

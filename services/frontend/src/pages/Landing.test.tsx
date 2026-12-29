@@ -55,6 +55,18 @@ describe('Landing', () => {
       expect(titles()).toEqual(['Backgammon', 'Chess', 'Draughts'])
     })
 
+    it('reverses A–Z when it is tapped again, and remembers that', async () => {
+      const { unmount } = renderWithApp(<Landing games={several} />)
+      await press('A–Z')
+      expect(titles()).toEqual(['Draughts', 'Chess', 'Backgammon'])
+      unmount()
+
+      renderWithApp(<Landing games={several} />)
+      expect(titles()).toEqual(['Draughts', 'Chess', 'Backgammon'])
+      await press('Z–A')
+      expect(titles()).toEqual(['Backgammon', 'Chess', 'Draughts'])
+    })
+
     it('puts favourites first, and remembers them', async () => {
       const { unmount } = renderWithApp(<Landing games={several} />)
       await press('Favourites')
@@ -69,6 +81,8 @@ describe('Landing', () => {
       expect(titles()).toEqual(['Chess', 'Draughts', 'Backgammon'])
       await press('Favourite Chess')
       expect(titles()).toEqual(['Draughts', 'Backgammon', 'Chess'])
+      await press('Favourites')
+      expect(titles()).toEqual(['Draughts', 'Backgammon', 'Chess'])
     })
 
     it('puts the dailies left to finish first, then the finished ones, then the rest', async () => {
@@ -77,17 +91,22 @@ describe('Landing', () => {
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
       localStorage.setItem('games_dailies_done', JSON.stringify({ chess: today, go: '2020-01-01' }))
       renderWithApp(<Landing games={list} />)
-      expect(screen.getAllByText('Daily done')).toHaveLength(1)
-      await press('Daily')
+      const calendars = () => screen.getAllByRole('img', { name: /^Daily/ }).map((mark) => `${mark.getAttribute('aria-label')} ${mark.textContent}`)
+      for (const sort of ['Favourites', 'A–Z', 'Daily']) {
+        await press(sort)
+        expect(calendars().sort()).toEqual(['Daily done', 'Daily left to play', 'Daily left to play'].map((name) => `${name} ${now.getDate()}`))
+        expect(screen.getAllByRole('button', { name: /^Favourite / })).toHaveLength(4)
+      }
       expect(titles()).toEqual(['Draughts', 'Go', 'Chess', 'Backgammon'])
-      const boxes = () => screen.getAllByRole('img', { name: /^Daily/ }).map((box) => box.getAttribute('aria-label'))
-      expect(boxes()).toEqual(['Daily left to play', 'Daily left to play', 'Daily done'])
-      expect(screen.queryByRole('button', { name: /^Favourite / })).not.toBeInTheDocument()
 
       localStorage.setItem('games_dailies_done', JSON.stringify({ chess: today, go: today }))
       act(() => void window.dispatchEvent(new Event('pageshow')))
       expect(titles()).toEqual(['Draughts', 'Chess', 'Go', 'Backgammon'])
-      expect(boxes()).toEqual(['Daily left to play', 'Daily done', 'Daily done'])
+
+      await press('Daily')
+      expect(titles()).toEqual(['Chess', 'Go', 'Draughts', 'Backgammon'])
+      await press('Daily, finished first')
+      expect(titles()).toEqual(['Draughts', 'Chess', 'Go', 'Backgammon'])
     })
 
     it('opens on the view chosen last time', async () => {

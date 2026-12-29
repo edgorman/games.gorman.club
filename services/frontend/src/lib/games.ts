@@ -15,21 +15,27 @@ export const games: Game[] = list
 
 export type View = 'alphabetical' | 'favourites' | 'daily'
 
+/** The views that a second tap turns round. */
+export const REVERSIBLE: readonly View[] = ['alphabetical', 'daily']
+
 interface Selection {
   view: View
+  /** Z–A, or finished dailies before the ones left to play. */
+  reversed: boolean
   query: string
   favourites: string[]
   /** The games whose daily is finished today. */
   done: string[]
 }
 
-export function selectGames(all: Game[], { view, query, favourites, done }: Selection): Game[] {
+export function selectGames(all: Game[], { view, reversed, query, favourites, done }: Selection): Game[] {
   const text = query.trim().toLowerCase()
   const found = all.filter((game) => [game.title, game.description].some((field) => field.toLowerCase().includes(text)))
   const rank = (game: Game) => {
     if (view === 'favourites') return favourites.includes(game.slug) ? 0 : 1
-    if (view === 'daily') return !game.daily ? 2 : done.includes(game.slug) ? 1 : 0
+    if (view === 'daily') return !game.daily ? 2 : done.includes(game.slug) !== reversed ? 1 : 0
     return 0
   }
-  return found.sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title))
+  const direction = view === 'alphabetical' && reversed ? -1 : 1
+  return found.sort((a, b) => rank(a) - rank(b) || direction * a.title.localeCompare(b.title))
 }

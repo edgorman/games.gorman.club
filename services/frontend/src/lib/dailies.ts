@@ -2,24 +2,31 @@ import { useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'games_dailies_done' // written by public/menu.js
 
-function read(): string[] {
+interface Today {
+  /** The day of the month. */
+  date: number
+  /** The slugs of the games whose daily this browser has finished today. */
+  done: string[]
+}
+
+function read(): Today {
   const now = new Date()
-  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+  const date = now.getDate()
+  const today = [now.getFullYear(), now.getMonth() + 1, date].map((part) => String(part).padStart(2, '0')).join('-')
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-    return Object.entries(saved ?? {}).flatMap(([slug, day]) => (day === today ? [slug] : []))
+    return { date, done: Object.entries(saved ?? {}).flatMap(([slug, day]) => (day === today ? [slug] : [])) }
   } catch {
-    return []
+    return { date, done: [] }
   }
 }
 
-/** The slugs of the games whose daily this browser has finished today. */
-export function useDoneToday(): string[] {
-  const [done, setDone] = useState(read)
+export function useToday(): Today {
+  const [today, setToday] = useState(read)
 
   useEffect(() => {
     // Back from a game, in another tab or on a new day.
-    const refresh = () => setDone(read())
+    const refresh = () => setToday(read())
     window.addEventListener('pageshow', refresh)
     window.addEventListener('storage', refresh)
     document.addEventListener('visibilitychange', refresh)
@@ -30,5 +37,5 @@ export function useDoneToday(): string[] {
     }
   }, [])
 
-  return done
+  return today
 }
