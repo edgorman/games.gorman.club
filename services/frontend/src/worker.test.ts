@@ -23,7 +23,7 @@ const get = (url: string, e = env()): Promise<Response> => worker.fetch(new Requ
 
 describe('worker', () => {
   it('serves static files with their own headers', async () => {
-    const response = await get('https://example.com/mastermind/')
+    const response = await get('https://example.com/solitaire/')
     expect(await response.text()).toBe(SHELL)
     expect(response.headers.get('Content-Security-Policy')).toBe("default-src 'self'")
   })
