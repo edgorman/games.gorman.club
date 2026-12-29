@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.6.0](https://github.com/edgorman/games.gorman.club/compare/v1.5.0...v1.6.0) (2026-12-29)
+
+
+### Features
+
+* **frontend:** add Booster Catch, a booster landing game ([#68](https://github.com/edgorman/games.gorman.club/issues/68)) ([529f9ef](https://github.com/edgorman/games.gorman.club/commit/529f9ef4b4b3a5a5e6eed8cdd13c858b3e2432aa))
+* **frontend:** add It Hertz, a game of matching a pitch from memory ([#66](https://github.com/edgorman/games.gorman.club/issues/66)) ([d6fb2e1](https://github.com/edgorman/games.gorman.club/commit/d6fb2e18f7db620e516159c95f2ce51337207d5c))
+* **frontend:** add Word Tiles, a word game for friends or against the computer ([#65](https://github.com/edgorman/games.gorman.club/issues/65)) ([47aec57](https://github.com/edgorman/games.gorman.club/commit/47aec57a9e93efe11ba898e95974dbaa7910c437))
+
+
+### Bug Fixes
+
+* **ci:** download moon's plugins from their titon address ([#70](https://github.com/edgorman/games.gorman.club/issues/70)) ([e5c138f](https://github.com/edgorman/games.gorman.club/commit/e5c138feb2de2c77ce8d9ef3507d3cc389c410a4))
+
 ## [1.5.0](https://github.com/edgorman/games.gorman.club/compare/v1.4.0...v1.5.0) (2026-12-29)
 
 
