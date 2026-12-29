@@ -4,24 +4,22 @@ Feature: Landing in Booster Catch
 
     Scenario: Two players on the same day
       Given two players who open the daily landing of 29 December
-      Then they get the same target, start and wind
+      Then they get the same place, start and wind
       And the difficulty is normal
 
-  Rule: BOOSTER-2 A booster has to come down on its target slowly and nearly upright
+  Rule: BOOSTER-2 A booster has to come down on its pad slowly and nearly upright
 
-    Scenario Outline: Reaching the target
-      Given a booster over the middle of the <target>
+    Scenario Outline: Reaching the pad
+      Given a booster over the middle of the pad
       When it comes down at <down> m/s, moving sideways at <side> m/s and leaning <lean> degrees
       Then it has <result>
 
       Examples:
-        | target | down | side | lean | result  |
-        | pad    | 3    | 0    | 0    | landed  |
-        | pad    | 12   | 0    | 0    | crashed |
-        | pad    | 3    | 6    | 0    | crashed |
-        | pad    | 3    | 0    | 15   | crashed |
-        | tower  | 3    | 0    | 0    | landed  |
-        | tower  | 12   | 0    | 0    | crashed |
+        | down | side | lean | result  |
+        | 3    | 0    | 0    | landed  |
+        | 12   | 0    | 0    | crashed |
+        | 3    | 6    | 0    | crashed |
+        | 3    | 0    | 15   | crashed |
 
   Rule: BOOSTER-3 A landing scores up to 400 for being gentle, 400 for being central and 200 for spare fuel, and a crash scores nothing
 

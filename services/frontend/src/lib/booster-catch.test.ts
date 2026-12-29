@@ -8,18 +8,17 @@ type State = ReturnType<typeof Booster.start>
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
-// A plain autopilot: glide towards the target, burn three engines late, then one.
+// A plain autopilot: glide towards the pad, burn three engines late, then one.
 function pilot(s: State) {
-  const h = s.plan.target === 'tower' ? Booster.along(s, Booster.PINS)[1] - Booster.ARMS : Booster.height(s)
-  const weight = 1 + (0.35 * s.fuel) / Booster.LEVELS[s.plan.level].fuel, fall = -s.vy
+  const h = Booster.height(s), fall = -s.vy, weight = 1 + (0.35 * s.fuel) / Booster.LEVELS[s.plan.level].fuel
   const off = -s.x - s.vx * 0.9, far = Math.abs(off)
-  const want = Math.sign(off) * Math.min(38, Math.sqrt(2 * (h > 400 ? 2 : h > 120 ? 0.8 : 0.3) * far), far * (h < 150 ? 0.35 : 1))
-  const cap = h < 8 ? 0.15 : h < 90 ? 0.4 : 1
-  const turn = 0.44 * clamp((want - s.vx) * (h < 150 ? 0.09 : 0.12), -cap, cap) - s.a - s.w * 0.3
+  const near = Math.sign(off) * Math.min(38, Math.sqrt(2 * (h > 120 ? 0.6 : 0.22) * far), far * (h < 150 ? 0.35 : 1))
+  const more = (h > 300 ? clamp(-s.x / Math.max(3, (h / Math.max(fall, 40)) * 0.8), -130, 130) : near) - s.vx
+  const cap = h < 8 ? 0.15 : h < 90 ? 0.7 : 1
   const three = Math.sqrt(2 * (43.5 / weight - 9.81) * 0.75 * Math.max(0, h - 12) + 36)
   const one = Math.sqrt(2 * Math.max(0.6, (14.5 / weight - 9.81) * 0.7) * Math.max(0, h) + 2)
-  const divert = h > 250 && far > 40 && (want - s.vx) * Math.sign(off) > 8 && s.a * Math.sign(off) > 0.25
-  return { aim: Math.abs(turn) < 0.03 ? null : Math.sign(turn) * 0.44, burn: Math.abs(s.a) > 0.7 ? 0 : fall > three ? 3 : divert || (h < 140 && fall > one) ? 1 : 0 }
+  const divert = h > 150 && far > 15 && more * Math.sign(off) > 4 && s.a * Math.sign(off) > 0.2
+  return { aim: 0.44 * clamp(more * (h < 150 ? 0.09 : 0.12), -cap, cap), burn: Math.abs(s.a) > 0.7 ? 0 : fall > three || (divert && far > 120 && s.fuel > 16) ? 3 : divert || (h < 140 && fall > one) ? 1 : 0 }
 }
 function fly(plan: object): State {
   const s = Booster.start(plan)
@@ -28,13 +27,21 @@ function fly(plan: object): State {
 }
 
 describe('booster flights', () => {
-  it.each(['pad', 'ship', 'tower'])('can be landed on the %s from nearly every start', (target) => {
-    const flights = Array.from({ length: 60 }, (_, i) => fly(Booster.plan(Menu.random(`test ${i}`), 'normal', target)))
-    expect(flights.filter((s) => s.end?.points > 0).length).toBeGreaterThanOrEqual(48)
+  it.each(['easy', 'normal', 'hard'])('can be landed from nearly every start on %s', (level) => {
+    const flights = Array.from({ length: 60 }, (_, i) => fly(Booster.plan(Menu.random(`test ${i}`), level)))
+    expect(flights.filter((s) => s.end?.points > 0).length).toBeGreaterThanOrEqual(57)
+  })
+
+  it('starts engines first, in line with its path, and stays that way while it is fast', () => {
+    const s = Booster.start(Booster.plan(Menu.random('entry')))
+    for (let i = 0; i < 60; i++) {
+      expect(s.a).toBeCloseTo(Math.atan2(-s.vx, -s.vy), 0)
+      Booster.step(s, { aim: null, burn: 0 })
+    }
   })
 
   it('crashes a booster that nobody flies', () => {
-    const s = Booster.start(Booster.plan(Menu.random('still'), 'easy', 'pad'))
+    const s = Booster.start(Booster.plan(Menu.random('still'), 'easy'))
     while (!s.end) Booster.step(s, { aim: null, burn: 0 })
     expect(s.end.points).toBe(0)
   })
@@ -56,13 +63,13 @@ describe('booster flights', () => {
 
   // A change here gives players who have not flown a day's landing a different one from those who have.
   it('keeps the daily landing of a given day', () => {
-    const { target, x, y, wind } = Booster.plan(Menu.random('booster 2026-12-29'))
-    expect([target, Math.round(x), Math.round(y), wind.toFixed(1)]).toMatchInlineSnapshot(`
+    const { biome, x, y, wind } = Booster.plan(Menu.random('booster 2026-12-29'))
+    expect([biome, Math.round(x), Math.round(y), wind.toFixed(1)]).toMatchInlineSnapshot(`
       [
-        "tower",
-        -138,
-        1978,
-        "-7.4",
+        "desert",
+        -681,
+        2572,
+        "6.0",
       ]
     `)
   })

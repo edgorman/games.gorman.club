@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Booster Catch · Gorman Club Games</title>
-<meta name="description" content="Flip a falling rocket booster, burn late and land it.">
+<meta name="description" content="Bring a rocket booster back through the air, burn late and land it.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/menu.css">
@@ -72,11 +72,11 @@ button{font:500 16px/1 var(--font-body);color:inherit;cursor:pointer;border:0;ba
 
 main{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
 main>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.marks{position:absolute;top:var(--s-4);left:max(var(--s-3),env(safe-area-inset-left));margin:0;padding:0;list-style:none;display:grid;gap:10px;justify-items:start;pointer-events:none}
-.marks li{position:relative;height:38px}
-.marks i{display:grid;place-items:center;width:38px;height:38px;border-radius:var(--r-full);background:var(--glass);font:20px/1 sans-serif}
-.marks b{position:absolute;left:28px;top:-5px;padding:2px 7px;border-radius:var(--r-full);background:#fff;color:#10203c;font:800 14px/1.25 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 1px 4px #0006}
-.marks .ok{background:#8df0b5}.marks .no{background:#ffb3a8}
+.marks{position:absolute;top:18px;left:max(var(--s-3),env(safe-area-inset-left));margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,34px);gap:18px 50px;pointer-events:none}
+.marks li{position:relative;width:34px;height:34px;border-radius:50%;background:var(--bg);box-shadow:var(--shadow-2)}
+.marks i{display:grid;place-items:center;height:100%;font-size:19px;font-style:normal;line-height:1}
+.marks b{position:absolute;left:21px;top:-8px;display:flex;align-items:center;height:18px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#10181a;font-size:12px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.marks .ok{background:#6fe39f}.marks .no{background:#ff9d92}
 .side{position:absolute;top:var(--s-3);right:max(var(--s-3),env(safe-area-inset-right));display:grid;gap:var(--s-2);justify-items:end}
 .map{display:block;border-radius:var(--r-m);background:var(--glass);width:104px;height:min(210px,30vh)}
 .round{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:var(--r-full);background:var(--glass);color:#fff}
@@ -115,12 +115,12 @@ dialog .bars{--lab:62px}
 kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;background:var(--surface-2);font:700 14px/1.2 var(--font-body);text-align:center}
 @media(hover:none){dialog .kb{display:none}}
 @media(max-height:480px){.map{height:120px}.card{padding:var(--s-4);gap:var(--s-2);width:min(100%,460px)}.card h1{font-size:22px}.card .big{font-size:36px}}
-@media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}.map{width:84px}}
+@media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}.map{width:84px}.marks{grid-template-columns:repeat(2,34px)}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<template id="menu-art"><svg viewBox="0 0 64 64"><path d="M50 4h10v58H50z" fill="#fff" opacity=".35"/><path d="M50 8l10 9-10 9 10 9-10 9 10 9-10 9" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M28.500 45h7l1.500 5-5 12-5-12z" fill="var(--accent)"/><path d="M27.500 45V17c0-7 2-12 4.500-15 2.500 3 4.500 8 4.500 15v28z" fill="#fff"/><path d="M27.600 15c.4-6 2.100-10.300 4.400-13 2.300 2.700 4 7 4.400 13z" fill="var(--on-accent)"/><path d="M27.500 17v5L20 18v-3zM36.500 17v5l7.500-4v-3z" fill="var(--accent)"/><path d="M12 24h40v4H12z" fill="var(--accent)" stroke="var(--on-accent)" stroke-width="1.500"/></svg></template>
+<template id="menu-art"><svg viewBox="0 0 64 64"><path d="M2 50c10-9 18-9 27-3s20 5 33-4v19H2z" fill="#fff" opacity=".22"/><ellipse cx="32" cy="58" rx="22" ry="4" fill="var(--on-accent)"/><ellipse cx="32" cy="58" rx="13" ry="2.300" fill="#fff"/><path d="M28.500 41h7l1.500 5-5 11-5-11z" fill="var(--accent)"/><path d="M27.500 41V16c0-7 2-11 4.500-14 2.500 3 4.500 7 4.500 14v25z" fill="#fff"/><path d="M27.600 14c.4-5 2.100-9.300 4.400-12 2.300 2.700 4 7 4.400 12z" fill="var(--on-accent)"/><path d="M27.500 16v5L20 17v-3zM36.500 16v5l7.500-4v-3zM27.500 32v5L18 45l3-9zM36.500 32v5l9.500 8-3-9z" fill="var(--accent)"/></svg></template>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
@@ -143,9 +143,10 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 </header>
 
 <main id="play">
-  <canvas id="sky" role="img" aria-label="The booster coming down to its target"></canvas>
+  <canvas id="sky" role="img" aria-label="The booster coming down to its pad"></canvas>
   <ul class="marks" aria-label="Flight">
-    <li><i aria-hidden="true">🚀</i><b id="speed" aria-hidden="true"></b><span class="sr" id="speedT"></span></li>
+    <li><i aria-hidden="true">↕️</i><b id="down" aria-hidden="true"></b><span class="sr" id="downT"></span></li>
+    <li><i aria-hidden="true">↔️</i><b id="across" aria-hidden="true"></b><span class="sr" id="acrossT"></span></li>
     <li><i aria-hidden="true">🎯</i><b id="far" aria-hidden="true"></b><span class="sr" id="farT"></span></li>
     <li><i aria-hidden="true">⛽</i><b id="fuel" aria-hidden="true"></b><span class="sr" id="fuelT"></span></li>
   </ul>
@@ -169,20 +170,14 @@ const store = {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, k) => a + (b - a) * k;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const { TALL, MIN, MAX, ARMS, PINS, TOWER, SOFT, LEVELS, TARGETS, STEP } = Booster;
+const { TALL, MIN, MAX, PAD, HOT, SOFT, LEVELS, BIOMES, STEP } = Booster;
 const SHARE_URL = location.origin + location.pathname;
-const PLACES = { pad: 'Landing pad', ship: 'Ship at sea', tower: 'Tower catch' };
-const WAYS = {
-  pad: 'Set it down in the middle of the pad.',
-  ship: 'Set it down on the deck, which rises and falls with the swell.',
-  tower: 'It has no legs. Bring it down between the arms, slowly, and they will hold it.',
-};
+const PLACES = { sea: 'Open sea', coast: 'Coast', desert: 'Desert', forest: 'Forest', snow: 'Snowfield', canyon: 'Canyon', volcano: 'Volcano' };
 const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
-let level = store.get('level', 'normal'), target = store.get('target', 'any');
+let level = store.get('level', 'normal');
 if (!LEVELS[level]) level = 'normal';
-if (target !== 'any' && !TARGETS[target]) target = 'any';
-let stats = { flights: 0, landed: 0, total: 0, bests: {}, by: {}, ...store.get('stats', {}) }; // solo flights only
+let stats = { flights: 0, landed: 0, total: 0, bests: {}, places: {}, ...store.get('stats', {}) }; // solo flights only
 const days = store.get('days', {}), late = store.get('late', {}); // each daily's points by date, 0 for a crash
 let s = null, mode = 'menu', daily = false, day = Menu.today(), past = false, overAt = 0; // menu, ready, play, pause, over
 const dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
@@ -241,33 +236,57 @@ const sky = $('sky'), g = sky.getContext('2d'), mapC = $('map'), mg = mapC.getCo
 let W = 0, H = 0, foot = 0, zoom = 4, camX = 0, camY = 0; // foot is the strip kept free at the bottom
 const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 const X = x => W / 2 + (x - camX) * zoom, Y = y => H - foot - (y - camY) * zoom;
-// By theme, then by the time of day: the sky's top, middle and horizon, the ground, the sea, and the hills.
+// By theme, then by the time of day: the sky's top, middle and horizon.
 const SKIES = {
-  light: [['#5b8fd6', '#a9cdf0', '#ffe3c2', '#8aa06a', '#3f86a8', '#8ea6b8'], ['#2f7bd0', '#7db8ee', '#d9eefb', '#7fa35c', '#2f82b0', '#8fb0c4'], ['#6a83c9', '#c9b3d8', '#ffc58f', '#9a955c', '#4a7c9c', '#a48f9c']],
-  dark: [['#0b1238', '#35285e', '#c4604a', '#1d2a26', '#1a2c4a', '#251f3f'], ['#040818', '#0b1836', '#1f3763', '#131f20', '#0f2038', '#0f1a30'], ['#0a1434', '#26386e', '#b8705f', '#1b2928', '#1c3352', '#1f2845']],
+  light: [['#5b8fd6', '#a9cdf0', '#ffe3c2'], ['#2f7bd0', '#7db8ee', '#d9eefb'], ['#6a83c9', '#c9b3d8', '#ffc58f']],
+  dark: [['#0b1238', '#35285e', '#c4604a'], ['#040818', '#0b1836', '#1f3763'], ['#0a1434', '#26386e', '#b8705f']],
 };
+// By theme: the ground, the far ridge, the near ridge, and what stands on the horizon.
+const LANDS = {
+  sea: { light: ['#2f82b0', '#8fb6cc', '#7aa6c0', '#fff'], dark: ['#12284a', '#1c2f55', '#172848', '#fff'], ridge: 'none' },
+  coast: { light: ['#e6d3a3', '#7fb0c4', '#4f9bb8', '#3f7d4e'], dark: ['#4a4236', '#1f3a5c', '#17304f', '#152a22'], ridge: 'sea' },
+  desert: { light: ['#e2b06a', '#d9a878', '#cf9550', '#5f8a4a'], dark: ['#4a3226', '#4b3350', '#3c2636', '#1f2a22'], ridge: 'dunes' },
+  forest: { light: ['#6f9a52', '#7fa59a', '#4c7f55', '#2f6440'], dark: ['#15261f', '#1f3344', '#142a2a', '#0c1d18'], ridge: 'hills' },
+  snow: { light: ['#eaf2f8', '#a9c2d8', '#c9dcea', '#4d7a78'], dark: ['#5a6b8a', '#2b3c63', '#3d5078', '#1a2f3a'], ridge: 'peaks' },
+  canyon: { light: ['#c9744a', '#c98a6e', '#b45f3c', '#7f9a55'], dark: ['#43241f', '#4a2c44', '#371d26', '#1d2620'], ridge: 'mesas' },
+  volcano: { light: ['#5a5452', '#8a7f86', '#5f5558', '#3d3a3a'], dark: ['#211c22', '#33263f', '#1f1824', '#0f0c12'], ridge: 'cone' },
+};
+const land = () => { const l = LANDS[s.plan.biome]; return { colours: l[siteTheme.get()], ridge: l.ridge }; };
 const scene = () => SKIES[siteTheme.get()][Math.min(2, Math.floor((s?.plan.hour ?? .5) * 3))];
-let bits = [], shake = 0, legs = 0, grab = 0, waves = 0;
+let bits = [], shake = 0, legs = 0, waves = 0, entry = null;
 
 function size() {
   const dpr = Math.min(2, devicePixelRatio || 1), r = sky.getBoundingClientRect(), m = mapC.getBoundingClientRect();
   W = r.width; H = r.height; foot = Math.min(50, H * .07);
   sky.width = W * dpr; sky.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   mapC.width = m.width * dpr; mapC.height = m.height * dpr; mg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (s) openOn();
   draw();
 }
+// The view that follows a booster at x, y.
+function follow(x, y) {
+  const tall = clamp(100 + y * .5, 135, 520), z = (H - foot) / tall, side = W / z * .3;
+  return { z, y: Math.max(-tall * .07, y - tall * .6), x: clamp(x / 2, x - side, x + side) };
+}
+// A flight opens on a still view of the sky, placed so that the booster comes in from outside it. Then the view goes along with it.
+function openOn() {
+  const p = s.plan, ghost = Booster.start(p);
+  for (let t = 0; t < 6; t += STEP) {
+    Booster.step(ghost, { aim: null, burn: 0 }); if (t < 1.3) continue;
+    const at = follow(ghost.x, ghost.y);
+    if (Math.abs(p.x - at.x) * at.z > W / 2 + TALL * at.z || (p.y - at.y - TALL) * at.z > H - foot) { entry = { ...at, until: ghost.t }; return; }
+  }
+  entry = null;
+}
 function aim() {
-  const tower = s.plan.target === 'tower', tall = clamp(100 + s.y * .5, tower ? 185 : 135, 520), room = H - foot;
-  zoom = room / tall;
-  camY = Math.max(-tall * .07, s.y - tall * .6);
-  const reach = W / zoom * .3;
-  camX = clamp(s.x / 2, s.x - reach, s.x + reach) + (tower ? Math.min(8, W / zoom * .06) * clamp(1 - s.y / 400, 0, 1) : 0);
+  const now = follow(s.x, s.y), k = entry ? clamp((s.t - entry.until * .85) / 1.3, 0, 1) : 1, soft = k * k * (3 - 2 * k), old = entry || now;
+  zoom = mix(old.z, now.z, soft); camX = mix(old.x, now.x, soft); camY = mix(old.y, now.y, soft);
 }
 function shape(points, colour) { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = colour; g.fill(); }
 const box = (x, y, w, h, colour) => { g.fillStyle = colour; g.fillRect(X(x), Y(y + h), w * zoom, h * zoom); }; // x, y is its lower left corner, in metres
 
 function drawSky() {
-  const [top, middle, low, , , hills] = scene(), up = clamp(s.y / 2200, 0, 1), line = Y(6), dark = siteTheme.get() === 'dark';
+  const [top, middle, low] = scene(), up = clamp(s.y / 2200, 0, 1), line = Y(6), dark = siteTheme.get() === 'dark';
   const grad = g.createLinearGradient(0, Math.min(0, line - H * 1.3), 0, Math.max(H * .7, line));
   grad.addColorStop(0, top); grad.addColorStop(clamp(.55 + up * .3, 0, 1), middle); grad.addColorStop(1, low);
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
@@ -286,62 +305,105 @@ function drawSky() {
     for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + (k - 2) * wide * .38, y - hash(i + k) * wide * .1, wide * (.34 + .12 * (2 - Math.abs(k - 2))), wide * .15 * (3 - Math.abs(k - 2)) / 2, 0, 0, 7); g.fill(); }
   }
   g.globalAlpha = 1;
-  if (line < H + 60 && s.plan.target !== 'ship') { // hills
-    g.fillStyle = hills; g.beginPath(); g.moveTo(0, line + 2);
-    for (let px = 0; px <= W + 12; px += 12) { const m = (px - W / 2) / zoom + camX * .4; g.lineTo(px, line - (9 + 6 * Math.sin(m * .021) + 4 * Math.sin(m * .057 + 2)) * Math.max(zoom, 1.2)); }
-    g.lineTo(W, line + 2); g.fill();
+  if (line < H + 60) drawFar(line);
+}
+// Two ridges and then trees, cacti or rocks, each layer moving a little more than the one behind it.
+function drawFar(line) {
+  const { colours: [, far, near, prop], ridge } = land(), z = Math.max(zoom, 1.2), dark = siteTheme.get() === 'dark';
+  const saw = (m, w) => Math.abs((m / w % 1 + 1) % 1 * 2 - 1), n = (m, k) => Math.sin(m * .021 * k) + .6 * Math.sin(m * .057 * k + 2);
+  const highs = {
+    dunes: [m => 10 + 5 * n(m, .7), m => 5 + 3 * n(m + 90, 1.3)], hills: [m => 24 + 9 * n(m, .9), m => 13 + 4 * n(m + 60, 1.5)],
+    peaks: [m => 14 + 34 * saw(m, 88) * (.7 + .3 * Math.sin(m * .013)) + 5 * saw(m, 23), m => 7 + 3 * n(m, 1.2)],
+    mesas: [m => 9 + 26 * clamp(n(m, .8) * 4, 0, 1), m => 5 + 13 * clamp(n(m + 140, 1.4) * 5 - 1, 0, 1)],
+    cone: [m => 9 + 3 * n(m, 1) + Math.max(0, 52 - Math.max(9, Math.abs(m + 34)) * 1.02), m => 5 + 3 * saw(m, 17) + 2 * n(m, 2)],
+    sea: [m => Math.max(0, 7 * n(m, .6) - 3), null], none: [null, null],
+  }[ridge];
+  const layer = (high, move, colour) => {
+    if (!high) return; g.fillStyle = colour; g.beginPath(); g.moveTo(0, line + 2);
+    for (let px = 0; px <= W + 5; px += 5) g.lineTo(px, line - high((px - W / 2) / z + camX * move) * z);
+    g.lineTo(W + 5, line + 2); g.fill();
+  };
+  layer(highs[0], .3, far);
+  if (ridge === 'peaks') { g.save(); g.beginPath(); g.rect(0, 0, W, line - 27 * z); g.clip(); layer(highs[0], .3, dark ? '#9fb0d0' : '#ffffff'); g.restore(); }
+  if (ridge === 'cone') { // lava at the top
+    const x = W / 2 + (-34 - camX * .3) * z, y = line - 52 * z, glow = g.createRadialGradient(x, y, 0, x, y, 27 * z);
+    glow.addColorStop(0, '#ff6a2acc'); glow.addColorStop(1, '#ff5a1a00'); g.fillStyle = glow; g.fillRect(x - 27 * z, y - 27 * z, 54 * z, 54 * z);
+    g.strokeStyle = '#ff7a2e'; g.lineWidth = 1.1 * z; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 1 * z); g.lineTo(x + 3 * z, y + 10 * z); g.lineTo(x + 1 * z, y + 17 * z); g.lineTo(x + 6 * z, y + 27 * z); g.stroke();
+  }
+  if (ridge === 'sea') { g.fillStyle = near; g.fillRect(0, line - 5 * z, W, 5 * z + 2); g.fillStyle = '#ffffff55'; for (let i = 0; i < 9; i++) g.fillRect(((hash(i) * 900 + waves * 6 - camX * z * .4) % (W + 60) + W + 60) % (W + 60) - 60, line - (1 + hash(i + 4) * 3.4) * z, 30 + hash(i + 8) * 40, 1.5); }
+  layer(highs[1], .5, near);
+  const kinds = { coast: ['palm', 34], desert: ['cactus', 31], forest: ['pine', 6.5], snow: ['pine', 21], canyon: ['cactus', 43], volcano: ['rock', 24] }[s.plan.biome]; if (!kinds) return;
+  const [kind, gap] = kinds, from = camX * .8 - W / z / 2, wood = dark ? '#1c1614' : '#6b4a33';
+  for (let i = Math.floor(from / gap) - 1; i <= (from + W / z) / gap + 1; i++) {
+    const m = (i + hash(i + 11) * .7) * gap, x = W / 2 + (m - camX * .8) * z, tall = (.7 + hash(i + 31) * .6) * z, y = line + 1; g.fillStyle = prop;
+    if (kind === 'pine') { const h = 17 * tall; for (let k = 0; k < 3; k++) { const b = y - h * (.12 + k * .24), w = h * (.24 - k * .055); g.beginPath(); g.moveTo(x - w, b); g.lineTo(x, b - h * .42); g.lineTo(x + w, b); g.fill(); if (s.plan.biome === 'snow') { g.fillStyle = dark ? '#c4d2ea' : '#fff'; g.beginPath(); g.moveTo(x - w * .4, b - h * .25); g.lineTo(x, b - h * .42); g.lineTo(x + w * .4, b - h * .25); g.fill(); g.fillStyle = prop; } } }
+    else if (kind === 'cactus') { const h = 8 * tall; g.strokeStyle = prop; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = h * .17; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.moveTo(x, y - h * .4); g.lineTo(x - h * .32, y - h * .4); g.lineTo(x - h * .32, y - h * .75); g.moveTo(x, y - h * .3); g.lineTo(x + h * .3, y - h * .3); g.lineTo(x + h * .3, y - h * .58); g.stroke(); }
+    else if (kind === 'palm') { const h = 13 * tall, lean = (hash(i + 5) - .5) * h * .5; g.strokeStyle = wood; g.lineWidth = h * .06; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x, y - h * .6, x + lean, y - h); g.stroke(); g.strokeStyle = prop; g.lineCap = 'round'; g.lineWidth = h * .08; for (const [dx, dy] of [[-.5, .12], [-.38, -.16], [.05, -.24], [.4, -.14], [.5, .14]]) { g.beginPath(); g.moveTo(x + lean, y - h); g.quadraticCurveTo(x + lean + dx * h * .6, y - h + dy * h - h * .1, x + lean + dx * h, y - h + dy * h + h * .1); g.stroke(); } }
+    else { const h = 5 * tall; g.beginPath(); g.moveTo(x - h, y); g.lineTo(x - h * .5, y - h * .8); g.lineTo(x + h * .1, y - h); g.lineTo(x + h * .7, y - h * .4); g.lineTo(x + h, y); g.fill(); }
   }
 }
 function drawGround() {
-  const line = Y(6), [, , , land, sea] = scene(), ship = s.plan.target === 'ship', dark = siteTheme.get() === 'dark';
+  const line = Y(6), { colours: [ground, , near] } = land(), dark = siteTheme.get() === 'dark';
   if (line > H) return;
-  g.fillStyle = ship ? sea : land; g.fillRect(0, line, W, H - line);
-  const shade = g.createLinearGradient(0, line, 0, H); shade.addColorStop(0, '#0000'); shade.addColorStop(1, '#0006'); g.fillStyle = shade; g.fillRect(0, line, W, H - line);
-  if (ship) {
-    g.strokeStyle = dark ? '#ffffff22' : '#ffffff66'; g.lineWidth = Math.max(1, zoom * .35);
-    for (let i = 0; i < 26; i++) {
-      const k = hash(i + 3), wide = 60 + k * 200, x = ((hash(i) * 2000 - camX * zoom + waves * (8 + k * 14)) % (W + wide) + W + wide) % (W + wide) - wide, y = line + 4 + k * (H - line);
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + wide / 4, y - 3, x + wide / 2, y); g.stroke();
-    }
+  g.fillStyle = ground; g.fillRect(0, line, W, H - line);
+  const shade = g.createLinearGradient(0, line, 0, H); shade.addColorStop(0, '#0000'); shade.addColorStop(1, '#0005'); g.fillStyle = shade; g.fillRect(0, line, W, H - line);
+  if (s.plan.biome !== 'sea') { // marks on the ground
+    g.fillStyle = near; g.globalAlpha = .5;
+    for (let i = Math.floor((camX - W / zoom / 2) / 11) - 1; i <= (camX + W / zoom / 2) / 11 + 1; i++) { const k = hash(i + 71), y = line + (.15 + k * .8) * Math.min(H - line, 26 * zoom); g.beginPath(); g.ellipse(X((i + hash(i)) * 11), y, (2 + k * 4) * zoom, (.2 + k * .35) * zoom, 0, 0, 7); g.fill(); }
+    g.globalAlpha = 1; return;
+  }
+  g.strokeStyle = dark ? '#ffffff22' : '#ffffff66'; g.lineWidth = Math.max(1, zoom * .35);
+  for (let i = 0; i < 26; i++) {
+    const k = hash(i + 3), wide = 60 + k * 200, x = ((hash(i) * 2000 - camX * zoom + waves * (8 + k * 14)) % (W + wide) + W + wide) % (W + wide) - wide, y = line + 4 + k * (H - line);
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + wide / 4, y - 3, x + wide / 2, y); g.stroke();
   }
 }
-function drawTarget() {
-  const { target } = s.plan, half = TARGETS[target].half, dark = siteTheme.get() === 'dark';
+function drawPad() {
+  const half = PAD, dark = siteTheme.get() === 'dark', sea = s.plan.biome === 'sea';
   const disc = (y, r, squash, colour) => { g.beginPath(); g.ellipse(X(0), Y(y), r * zoom, r * squash * zoom, 0, 0, 7); g.fillStyle = colour; g.fill(); };
-  if (target === 'pad') {
+  if (!sea) {
     disc(-.6, half + 1.5, .12, dark ? '#0008' : '#0003'); disc(0, half, .12, dark ? '#4a5160' : '#a7adb5'); disc(0, half * .72, .12, '#fff'); disc(0, half * .64, .12, dark ? '#3c4352' : '#949ba5'); disc(0, half * .2, .12, '#ff9040');
-  } else if (target === 'ship') {
+  } else { // at sea the pad is a ship's deck
     const d = Booster.deck(s), l = -half - 7, r = half + 9;
     shape([[X(l), Y(d)], [X(r), Y(d)], [X(r - 6), Y(-9)], [X(l + 4), Y(-9)]], dark ? '#232a38' : '#3f4858');
     box(l, d - 1.6, r - l, 1.6, '#ff9040');
     shape([[X(l), Y(d)], [X(r), Y(d)], [X(r - 5), Y(d + 3)], [X(l + 5), Y(d + 3)]], dark ? '#4a5160' : '#a7adb5');
     disc(d + 1.3, half * .5, .06, '#fff'); disc(d + 1.3, half * .43, .06, dark ? '#4a5160' : '#a7adb5'); disc(d + 1.3, half * .13, .06, '#ff9040');
     box(half + 1, d + 2, 5, 8, dark ? '#6b7385' : '#dfe4ea'); box(l + 1, d + 2, 3, 4, dark ? '#6b7385' : '#dfe4ea');
-    g.fillStyle = scene()[4]; g.globalAlpha = .8; g.fillRect(X(l - 6), Y(-6), (r - l + 12) * zoom, 4 * zoom); g.globalAlpha = 1;
-  } else {
-    disc(0, 40, .1, dark ? '#3c4352' : '#a7adb5'); disc(.4, 11, .12, dark ? '#20262f' : '#6c737e');
-    const { left, right, top } = TOWER, steel = dark ? '#7c879c' : '#5b6678';
-    box(left, 0, right - left, top, dark ? '#1b2333cc' : '#c3cad4cc');
-    g.strokeStyle = steel; g.lineWidth = Math.max(1.5, zoom * .8); g.strokeRect(X(left), Y(top), (right - left) * zoom, top * zoom);
-    g.lineWidth = Math.max(1, zoom * .5); g.beginPath();
-    for (let y = 0, a = 0; y < top; y += top / 10, a = 1 - a) { g.moveTo(X(a ? right : left), Y(y)); g.lineTo(X(a ? left : right), Y(y + top / 10)); g.moveTo(X(left), Y(y)); g.lineTo(X(right), Y(y)); }
-    g.stroke();
-    g.fillStyle = '#ff5a4a'; g.beginPath(); g.arc(X((left + right) / 2), Y(top + 2), Math.max(2, zoom), 0, 7); g.fill();
-    arm(false);
+    g.fillStyle = land().colours[0]; g.globalAlpha = .8; g.fillRect(X(l - 6), Y(-6), (r - l + 12) * zoom, 4 * zoom); g.globalAlpha = 1;
   }
-  if (target !== 'tower') for (const side of [-1, 1]) { const y = target === 'ship' ? Booster.deck(s) + 1 : 1; g.fillStyle = '#ffd9a0'; g.beginPath(); g.arc(X(side * half), Y(y), Math.max(2, zoom * .7), 0, 7); g.fill(); }
+  for (const side of [-1, 1]) { g.fillStyle = '#ffd9a0'; g.beginPath(); g.arc(X(side * half), Y(sea ? Booster.deck(s) + 1 : 1), Math.max(2, zoom * .7), 0, 7); g.fill(); }
 }
-// The arm behind the booster and the one in front of it. They close when it is caught.
-function arm(front) {
-  const gap = mix(3.4, .6, grab) * (front ? -1 : 1), y = ARMS + gap, dark = siteTheme.get() === 'dark';
-  shape([[X(TOWER.left), Y(ARMS + 4)], [X(TOWER.left), Y(ARMS - 4)], [X(-11), Y(y - 1.2)], [X(-11), Y(y + 1.2)]], front ? '#ff9040' : dark ? '#8a5a34' : '#c46a28');
-  if (front) { g.strokeStyle = '#260e0066'; g.lineWidth = Math.max(1, zoom * .3); g.beginPath(); g.moveTo(X(TOWER.left), Y(ARMS)); g.lineTo(X(-11), Y(y)); g.stroke(); }
+function drawWeather() { // snow, or embers from the volcano
+  const { biome } = s.plan, near = clamp(1.3 - s.y / 900, 0, 1); if (biome !== 'snow' && biome !== 'volcano' || !near || calm.matches) return;
+  g.fillStyle = biome === 'snow' ? '#fff' : '#ff9a4a';
+  for (let i = 0; i < 60; i++) {
+    const k = hash(i + 200), way = biome === 'snow' ? 1 : -1, x = ((hash(i) * W * 1.3 - camX * zoom * k * .5 + Math.sin(waves + i) * 12) % W + W) % W, y = ((hash(i + 99) * H + way * waves * (22 + k * 40) + camY * zoom * .3) % H + H) % H;
+    g.globalAlpha = near * (.35 + k * .5); g.beginPath(); g.arc(x, y, .9 + k * 1.5, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+// How much the air glows around it, 0 to 1.
+const heat = () => s.end ? 0 : clamp((Math.hypot(s.vx, s.vy) - HOT - 4) / 32, 0, 1);
+function drawPlasma(front) { // a bright bow ahead of the booster and a long tail streaming off it, along the way it is going
+  const k = heat(); if (!k) return;
+  const v = Math.hypot(s.vx, s.vy), [x, y] = [s.x + s.vx / v * TALL * .5, s.y + s.vy / v * TALL * .5], live = calm.matches ? 1 : .9 + Math.random() * .2;
+  g.save(); g.translate(X(x), Y(y)); g.rotate(Math.atan2(-s.vx, -s.vy)); g.scale(zoom, -zoom); // up is now back along its path
+  if (!front) for (const [wide, long, c0, c1] of [[17, 230, '255,60,130', '140,60,255'], [11, 160, '255,120,50', '255,50,140'], [6.5, 105, '255,232,185', '255,150,70']]) {
+    const f = g.createLinearGradient(0, -6, 0, long * k * live); f.addColorStop(0, `rgba(${c0},${.78 * k})`); f.addColorStop(.35, `rgba(${c0},${.5 * k})`); f.addColorStop(1, `rgba(${c1},0)`);
+    const sway = calm.matches ? 0 : Math.sin(waves * 23 + wide) * 1.6; g.fillStyle = f; g.beginPath(); g.moveTo(0, -5); g.bezierCurveTo(wide * 1.15, -5, wide, 26, sway + wide * .15, long * k * live); g.lineTo(sway - wide * .15, long * k * live); g.bezierCurveTo(-wide, 26, -wide * 1.15, -5, 0, -5); g.fill();
+  } else {
+    const bow = g.createRadialGradient(0, 1, 0, 0, 1, 16); bow.addColorStop(0, `rgba(255,250,235,${.95 * k})`); bow.addColorStop(.35, `rgba(255,190,110,${.7 * k})`); bow.addColorStop(.7, `rgba(255,80,130,${.3 * k})`); bow.addColorStop(1, 'rgba(170,60,255,0)');
+    g.fillStyle = bow; g.beginPath(); g.ellipse(0, 1, 14, 13 * live, 0, 0, 7); g.fill();
+    g.strokeStyle = `rgba(255,240,220,${.85 * k})`; g.lineWidth = 1; g.lineCap = 'round'; g.beginPath(); g.moveTo(-8, 5); g.quadraticCurveTo(0, -13 * live, 8, 5); g.stroke();
+  }
+  g.restore();
 }
 function drawBooster() {
-  const tower = s.plan.target === 'tower', z = zoom, [bx, by] = Booster.along(s, 0);
+  const z = zoom, [bx, by] = Booster.along(s, 0);
   g.save(); g.translate(X(bx), Y(by)); g.rotate(s.a); g.scale(z, -z); // now in metres, up the booster
   if (s.one > .05) {
-    const flick = 1 + (Math.random() - .5) * .22, room = tower || Math.abs(s.x) > 40 ? 99 : Math.max(2, by - Booster.deck(s)), long = Math.min((9 + s.one * 10) * flick, room), wide = mix(1, 2.3, clamp((s.one - .9) / 1.6, 0, 1));
+    const flick = 1 + (Math.random() - .5) * .22, room = Math.abs(s.x) > 40 ? 99 : Math.max(2, by - Booster.deck(s)), long = Math.min((9 + s.one * 10) * flick, room), wide = mix(1, 2.3, clamp((s.one - .9) / 1.6, 0, 1));
     for (const [l, w, c0, c1] of [[1, 1.25, '#ff7a1ee0', '#ff5a0000'], [.72, .85, '#ffc04dff', '#ff8a2000'], [.4, .5, '#ffffff', '#ffe9b000']]) {
       const f = g.createLinearGradient(0, 0, 0, -long * l); f.addColorStop(0, c0); f.addColorStop(1, c1); g.fillStyle = f;
       g.beginPath(); g.moveTo(-wide * w * .7, 0); g.quadraticCurveTo(-wide * w * 1.5, -long * l * .4, 0, -long * l); g.quadraticCurveTo(wide * w * 1.5, -long * l * .4, wide * w * .7, 0); g.fill();
@@ -352,7 +414,7 @@ function drawBooster() {
   for (const e of [-1.15, 1.15, 0]) { // the engine bells
     g.fillStyle = e ? '#20252f' : '#39404e'; g.beginPath(); g.moveTo(e - .35, .8); g.lineTo(e + .35, .8); g.quadraticCurveTo(e + .45, -.3, e + .75, -1.3); g.lineTo(e - .75, -1.3); g.quadraticCurveTo(e - .45, -.3, e - .35, .8); g.fill();
   }
-  if (!tower) for (const side of [-1, 1]) { // legs: slim blades that fold flat against the body
+  for (const side of [-1, 1]) { // legs: slim blades that fold flat against the body
     const a = mix(.03, 2.02, legs), len = 12.5, fx = side * (slim + Math.sin(a) * len), fy = 5 + Math.cos(a) * len, px = side * slim;
     const nx = Math.cos(a) * .75, ny = -Math.sin(a) * .75 * side;
     if (legs > .15) { g.strokeStyle = dark ? '#77829a' : '#4a5364'; g.lineCap = 'round'; g.lineWidth = .38; g.beginPath(); g.moveTo(px, 16); g.lineTo(mix(px, fx, .8), mix(5, fy, .8)); g.stroke(); }
@@ -361,7 +423,7 @@ function drawBooster() {
   }
   const hull = () => { g.beginPath(); g.moveTo(-slim * .94, .4); g.lineTo(-slim, 3); g.lineTo(-slim, neck); g.bezierCurveTo(-slim, TALL - 3, -slim * .62, tip, 0, tip); g.bezierCurveTo(slim * .62, tip, slim, TALL - 3, slim, neck); g.lineTo(slim, 3); g.lineTo(slim * .94, .4); g.closePath(); };
   const skin = g.createLinearGradient(-slim, 0, slim, 0);
-  (tower ? [[0, '#4c5563'], [.18, '#8f9aa9'], [.34, '#f4f7fa'], [.46, '#b4bdc9'], [.8, '#6d7786'], [1, '#3d4552']] : [[0, '#a9b2bf'], [.2, '#eef1f5'], [.36, '#ffffff'], [.6, '#e6eaef'], [.85, '#b3bbc7'], [1, '#7f8998']]).forEach(([k, c]) => skin.addColorStop(k, c));
+  [[0, '#a9b2bf'], [.2, '#eef1f5'], [.36, '#ffffff'], [.6, '#e6eaef'], [.85, '#b3bbc7'], [1, '#7f8998']].forEach(([k, c]) => skin.addColorStop(k, c));
   hull(); g.fillStyle = skin; g.fill();
   g.save(); hull(); g.clip();
   const soot = g.createLinearGradient(0, 0, 0, 22); soot.addColorStop(0, '#12151bd8'); soot.addColorStop(.35, '#1b1f2870'); soot.addColorStop(1, '#1b1f2800');
@@ -372,15 +434,14 @@ function drawBooster() {
   g.fillStyle = '#00000022'; g.fillRect(-slim, 23, slim * 2, .18);
   g.restore();
   for (const side of [-1, 1]) { // swept fins, which steer
-    const x = side * slim, y = PINS - 3.2;
+    const x = side * slim, y = 36.8;
     g.fillStyle = dark ? '#8590a6' : '#323a48'; g.beginPath(); g.moveTo(x, y + 1.6); g.lineTo(x + side * 3.1, y + 2.7); g.lineTo(x + side * 3.1, y + 1.5); g.lineTo(x, y - 1.2); g.fill();
-    if (tower) { g.fillStyle = '#ff9040'; g.beginPath(); g.roundRect(Math.min(x, x + side * 1.5), PINS - .35, 1.5, .8, .3); g.fill(); }
   }
   g.restore();
 }
-// The way to the target from here: it leaves along the booster's own path and comes in from straight above.
+// The way to the pad from here: it leaves along the booster's own path and comes in from straight above.
 function route() {
-  const tower = s.plan.target === 'tower', [x, y] = Booster.along(s, tower ? PINS : 0), end = tower ? ARMS : Booster.deck(s), high = Math.max(0, y - end);
+  const [x, y] = Booster.along(s, 0), end = Booster.deck(s), high = Math.max(0, y - end);
   const ahead = clamp(high / Math.max(20, -s.vy) * .4, 0, 5);
   return k => { const m = 1 - k, a = m * m * m, b = 3 * m * m * k, c = 3 * m * k * k; return [a * x + b * (x + s.vx * ahead), a * y + b * (y - high * .35) + c * (end + high * .4) + k * k * k * end]; };
 }
@@ -394,7 +455,7 @@ function dots(pen, at, toX, toY, gap, size) { // evenly spaced on the screen, wh
   }
 }
 function drawAir() { // specks that stand still in the air, so speed shows
-  const v = Math.hypot(s.vx, s.vy); if (v < 25 || s.end || calm.matches) return;
+  const v = Math.hypot(s.vx, s.vy); if (v < 25 || s.end || calm.matches || entry && s.t < entry.until) return;
   const cell = 46, long = v * .055; g.strokeStyle = '#ffffff'; g.lineWidth = 1.2;
   g.globalAlpha = clamp((v - 25) / 260, 0, .4); g.beginPath();
   for (let i = Math.floor((camX - W / zoom / 2) / cell); i <= (camX + W / zoom / 2) / cell; i++) for (let j = Math.floor(camY / cell); j <= (camY + H / zoom) / cell; j++) {
@@ -407,31 +468,34 @@ const puff = (x, y, vx, vy, r, life, colour, grow = 1) => { if (bits.length < 42
 function drawBits() { for (const b of bits) {
   if (b.spark) { g.globalAlpha = 1 - b.t / b.life; g.strokeStyle = b.colour; g.lineWidth = Math.max(1.3, zoom * .22); g.beginPath(); g.moveTo(X(b.x), Y(b.y)); g.lineTo(X(b.x) - (b.vx - s.vx) * .05 * Math.max(zoom, 2), Y(b.y) + (b.vy - s.vy) * .05 * Math.max(zoom, 2)); g.stroke(); continue; } const k = b.t / b.life; g.globalAlpha = (1 - k) * .75; g.fillStyle = b.colour; g.beginPath(); g.arc(X(b.x), Y(b.y), Math.max(.5, (b.r + b.grow * k * 6) * zoom), 0, 7); g.fill(); } g.globalAlpha = 1; }
 function age(dt) {
-  waves += dt; shake = Math.max(0, shake - dt * 1.6);
+  waves = (waves + dt) % 1e4; shake = Math.max(0, shake - dt * 1.6);
   for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.2 * dt; b.vy *= 1 - 1.2 * dt; }
   bits = bits.filter(b => b.t < b.life);
-  const close = s && s.plan.target !== 'tower' && Booster.height(s) < 170 || s?.end?.how === 'landed';
+  const close = s && Booster.height(s) < 170 || s?.end?.how === 'landed';
   legs = clamp(legs + (close ? dt * .8 : -dt), 0, 1);
-  grab = clamp(grab + (s?.end?.how === 'caught' ? dt * 2.5 : -dt * 2), 0, 1);
   if (priming()) { // the igniters spit sparks until the engines light
     const [x, y] = Booster.along(s, -1), r = () => Math.random() - .5, big = Math.max(1, 2.2 / zoom);
     for (let i = 0; i < 3; i++) if (bits.length < 420) { const a = s.a + r() * 1.5, v = (9 + Math.random() * 20) * big; bits.push({ x: x + r() * 3, y, vx: s.vx - Math.sin(a) * v, vy: s.vy - Math.cos(a) * v, r: 0, grow: 0, life: .15 + Math.random() * .3, t: 0, spark: true, colour: ['#fff6d8', '#ffc04d', '#ff8a3a'][i] }); }
     if (Math.random() < .35) Snd.spark();
   }
+  if (s && mode === 'play' && heat() > .15) for (let i = 0; i < 2; i++) { // burning flecks left behind
+    const v = Math.hypot(s.vx, s.vy), x = s.x - s.vx / v * TALL * .3, y = s.y - s.vy / v * TALL * .3, r = () => (Math.random() - .5) * 26;
+    if (Math.random() < heat() && bits.length < 420) bits.push({ x: x + r() * .3, y: y + r() * .3, vx: s.vx * .35 + r(), vy: s.vy * .35 + r(), r: 0, grow: 0, life: .4 + Math.random() * .5, t: 0, spark: true, colour: ['#ffd9a0', '#ff7ab0', '#ff9040'][Math.floor(Math.random() * 3)] });
+  }
   if (s && s.one > .3 && mode === 'play') {
     const [x, y] = Booster.along(s, 0), low = y - Booster.deck(s), r = () => Math.random() - .5;
-    if (low < 32 && Math.abs(s.x) < 200) for (let i = 0; i < s.one; i++) { const side = Math.random() < .5 ? -1 : 1; puff(x + r() * 4, Booster.deck(s) + 1 + Math.random() * 2, side * (18 + Math.random() * 34) * (1 - low / 45), 2 + Math.random() * 6, 1.2, .9 + Math.random() * .7, s.plan.target === 'ship' ? '#e4eef5' : '#cbbfb0'); }
+    if (low < 32 && Math.abs(s.x) < 200) for (let i = 0; i < s.one; i++) { const side = Math.random() < .5 ? -1 : 1; puff(x + r() * 4, Booster.deck(s) + 1 + Math.random() * 2, side * (18 + Math.random() * 34) * (1 - low / 45), 2 + Math.random() * 6, 1.2, .9 + Math.random() * .7, { sea: '#e4eef5', snow: '#ffffff', desert: '#e3c493', canyon: '#d69a78', volcano: '#7a7276' }[s.plan.biome] || '#cbbfb0'); }
     else if (Math.random() < .6) puff(x - Math.sin(s.a) * (10 + s.one * 8), y - Math.cos(s.a) * (10 + s.one * 8), s.vx * .2 + r() * 6, s.vy * .2 - 6, 1, 1.4, '#d9d4d0');
   }
 }
 function explode() {
-  const [x, y] = Booster.along(s, 8), r = () => Math.random() - .5, floor = s.plan.target === 'ship' && Math.abs(s.x) > 30 ? 4 : 0;
+  const [x, y] = Booster.along(s, 8), r = () => Math.random() - .5, floor = s.plan.biome === 'sea' && Math.abs(s.x) > PAD ? 4 : 0;
   if (s.end.how === 'lost') return;
   for (let i = 0; i < 90; i++) { const a = Math.random() * 6.3, v = Math.random() * 42; puff(x + r() * 6, Math.max(2, y + r() * 20), Math.cos(a) * v, Math.abs(Math.sin(a)) * v, 1 + Math.random() * 2.5, .6 + Math.random() * 1.1, floor && i % 2 ? '#dcebf5' : ['#ff7a1e', '#ffc04d', '#fff1c4', '#5a5550'][i % 4], 1.4); }
   shake = calm.matches ? 0 : 1; Snd.boom(); buzz(180);
 }
-function pointer() { // to a target that is off the screen
-  const px = X(0); if (px > 24 && px < W - 24 || s.end) return;
+function pointer() { // to a pad that is off the screen
+  const px = X(0); if (px > 24 && px < W - 24 || s.end || entry && s.t < entry.until) return;
   const left = px < W / 2, text = `${Math.round(Math.abs(s.x))} m`, y = H - foot - 40;
   g.font = '700 15px "Red Hat Text",sans-serif'; const w = g.measureText(text).width + 40, x = left ? 12 : W - 12 - w;
   g.fillStyle = '#0b1630cc'; g.beginPath(); g.roundRect(x, y, w, 32, 16); g.fill();
@@ -442,58 +506,59 @@ function draw() {
   if (!W || !s) return;
   aim(); g.save();
   if (shake) g.translate((Math.random() - .5) * 14 * shake, (Math.random() - .5) * 14 * shake);
-  drawSky(); drawGround(); drawTarget(); drawAir();
+  drawSky(); drawGround(); drawPad(); drawAir();
   g.fillStyle = siteTheme.get() === 'dark' ? '#ffd9a8' : '#ffffff'; g.shadowColor = '#0b1630'; g.shadowBlur = 4; dots(g, route(), X, Y, 16, 2.6); g.shadowBlur = 0;
-  drawBits();
+  drawBits(); drawPlasma(false);
   if (!s.end || s.end.points) drawBooster();
-  if (s.plan.target === 'tower') arm(true);
+  drawPlasma(true); drawWeather();
   pointer(); g.restore(); drawDrag(); drawMap();
 }
 function drawMap() {
-  const w = mapC.clientWidth, h = mapC.clientHeight, top = 2050, mx = x => w / 2 + clamp(x / 520, -1, 1) * (w / 2 - 8), my = y => h - 12 - clamp(y / top, 0, 1) * (h - 24);
+  const w = mapC.clientWidth, h = mapC.clientHeight, top = 2700, wide = Math.max(420, Math.abs(s.plan.x) * 1.08), mx = x => w / 2 + clamp(x / wide, -1, 1) * (w / 2 - 8), my = y => h - 12 - clamp(y / top, 0, 1) * (h - 24);
   mg.clearRect(0, 0, w, h);
   mg.fillStyle = '#ffffff40'; mg.fillRect(6, h - 11, w - 12, 1.5);
-  mg.fillStyle = '#ff9040'; mg.fillRect(mx(0) - 7, my(s.plan.target === 'tower' ? ARMS : 0) - 1, 14, 5);
+  mg.fillStyle = '#ff9040'; mg.fillRect(mx(0) - 7, my(0) - 1, 14, 5);
   if (s.end) return;
-  if (LEVELS[s.plan.level].rights) { // the way to the target, where it would hit with no more burns, and where a full burn has to begin
+  if (LEVELS[s.plan.level].rights) { // the way to the pad, where it would hit with no more burns, and where a full burn has to begin
     mg.fillStyle = '#ffd9a8'; dots(mg, route(), mx, my, 6, 1.3);
     const ghost = structuredClone(s), still = { aim: null, burn: 0 };
     for (let i = 0; !ghost.end && i < 2400; i++) Booster.step(ghost, still);
     const hit = mx(ghost.x); mg.fillStyle = '#fff'; mg.beginPath(); mg.moveTo(hit, h - 11); mg.lineTo(hit - 4, h - 4); mg.lineTo(hit + 4, h - 4); mg.fill();
-    const y = my(Booster.stopping(s) + (s.plan.target === 'tower' ? ARMS - PINS : 0) + TALL / 2);
+    const y = my(Booster.stopping(s) + TALL / 2);
     mg.strokeStyle = '#ff9040'; mg.lineWidth = 2; mg.setLineDash([5, 4]); mg.beginPath(); mg.moveTo(8, y); mg.lineTo(w - 8, y); mg.stroke(); mg.setLineDash([]);
   }
   mg.save(); mg.translate(mx(s.x), my(s.y)); mg.rotate(s.a); mg.fillStyle = '#fff'; mg.beginPath(); mg.ellipse(0, -1, 2.2, 8, 0, 0, 7); mg.fill(); mg.fillStyle = '#ff9040'; mg.fillRect(-1.6, 5, 3.2, 3); mg.restore();
 }
-const toGo = () => s.plan.target === 'tower' ? Booster.along(s, PINS)[1] - ARMS : Booster.height(s);
+const toGo = () => Booster.height(s);
 const sideways = v => Math.abs(v) < .5 ? 'None' : `${Math.round(Math.abs(v))} m/s ${v < 0 ? '←' : '→'}`;
 function dial(id, text, say, ok) {
   const e = $(id); if (e.textContent !== text) { e.textContent = text; $(id + 'T').textContent = say; }
   e.className = ok === undefined ? '' : ok ? 'ok' : 'no';
 }
 function dials() {
-  const near = !s.end && toGo() < 250, part = Math.ceil(s.fuel / LEVELS[s.plan.level].fuel * 100);
-  const speed = Math.round(s.end ? s.end.speed : Math.hypot(s.vx, s.vy)), far = Math.round(Math.hypot(s.x, Math.max(0, toGo())));
-  const safe = Math.abs(s.vy) <= SOFT.down && Math.abs(s.vx) <= SOFT.side && Math.abs(s.a) <= SOFT.lean;
-  dial('speed', `${near && safe ? '✓ ' : ''}${speed} m/s`, `Speed ${speed} metres a second${near && safe ? ', safe to land' : ''}`, near ? safe : undefined);
-  dial('far', `${far} m`, `${far} metres to the target`);
+  const near = !s.end && toGo() < 250, part = Math.ceil(s.fuel / LEVELS[s.plan.level].fuel * 100), down = Math.round(-s.vy), across = Math.round(Math.abs(s.vx));
+  const far = Math.round(Math.hypot(s.x, Math.max(0, toGo()))), slow = Math.abs(s.vy) <= SOFT.down, still = Math.abs(s.vx) <= SOFT.side;
+  dial('down', `${down < 0 ? '↑ ' : ''}${Math.abs(down)} m/s`, `${down < 0 ? 'Up' : 'Down'} at ${Math.abs(down)} metres a second${near && slow ? ', slow enough to land' : ''}`, near ? slow : undefined);
+  dial('across', across ? s.vx < 0 ? `← ${across} m/s` : `${across} m/s →` : '0 m/s', `Sideways at ${across} metres a second${across ? s.vx < 0 ? ' to the left' : ' to the right' : ''}`, near ? still : undefined);
+  dial('far', `${far} m`, `${far} metres to the pad`);
   dial('fuel', `${part}%`, `${part}% fuel`, part < 15 ? false : undefined);
 }
 
 /* ---- a flight ---- */
 const slot = () => daily ? past ? 'run_late' : 'run_daily' : 'run';
 const keep = () => { if (s && !s.end) store.set(slot(), { ...s, day: daily ? day : null }); };
-const doneToday = () => { const d = store.get('daily_done', null); return d?.day === Menu.today() ? d : null; }; // the daily is one attempt, and this is how it ended
+const known = run => !!LEVELS[run?.plan?.level] && BIOMES.includes(run.plan.biome);
+const doneToday = () => { const d = store.get('daily_done', null); return known(d) && d.day === Menu.today() ? d : null; }; // the daily is one attempt, and this is how it ended
 function saved(name) {
   const run = store.get(name, null);
-  return run?.plan && !run.end && (name === 'run' || run.day === day) ? run : null;
+  return known(run) && !run.end && (name === 'run' || run.day === day) ? run : null;
 }
 const held = new Set(); // keys
 let drag = null;       // { id, x, y, dx, dy }: where a press began, and how far it has moved
 let spare = 0, last = 0, keptAt = 0, cued = false;
-function set(next) { s = next; bits = []; shake = grab = 0; legs = s.plan.target !== 'tower' && Booster.height(s) < 170 ? 1 : 0; letGo(); cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
+function set(next) { s = next; bits = []; shake = 0; legs = Booster.height(s) < 170 ? 1 : 0; letGo(); cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
 function fresh(plan) {
-  set(Booster.start(plan || (daily ? Booster.plan(Menu.random('booster ' + day)) : Booster.plan(Math.random, level, target))));
+  set(Booster.start(plan || (daily ? Booster.plan(Menu.random('booster ' + day)) : Booster.plan(Math.random, level))));
   ready();
 }
 function cover(html) {
@@ -503,8 +568,8 @@ function cover(html) {
 const heading = () => daily ? past ? `Daily, ${new Date(day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : "Today's landing" : `Solo, ${LEVEL_NAMES[s.plan.level].toLowerCase()}`;
 function ready() {
   mode = 'ready';
-  cover(`<p>${heading()}</p><h1>${PLACES[s.plan.target]}</h1><p>${WAYS[s.plan.target]}</p>
-    <dl class="facts"><dt>Target</dt><dd>${Math.round(Math.abs(s.x))} m to the ${s.x < 0 ? 'right' : 'left'}</dd><dt>Wind</dt><dd>${sideways(s.plan.wind)}</dd></dl><p>Press, then drag down to burn. Drag left or right to steer the other way.</p>
+  cover(`<p>${heading()}</p><h1>${PLACES[s.plan.biome]}</h1><p>${s.plan.biome === 'sea' ? "Land on the ship's deck, which rises and falls with the swell." : 'Land in the middle of the pad.'}</p>
+    <dl class="facts"><dt>Coming in from</dt><dd>${s.vx > 0 ? 'The left' : 'The right'}, at ${Math.round(Math.hypot(s.vx, s.vy))} m/s</dd><dt>Wind</dt><dd>${sideways(s.plan.wind)}</dd></dl><p>Press, then drag down to burn. Drag left or right to steer the other way.</p>
     <button class="btn go" data-do="go">Start</button>${daily && !past ? '<p>You get one go.</p>' : ''}`);
 }
 function go() { mode = 'play'; $('cover').hidden = true; $('pause').hidden = false; $('abort').hidden = daily && !past; document.activeElement?.blur(); last = 0; Snd.wake(); keep(); }
@@ -512,17 +577,16 @@ function pause() {
   if (mode !== 'play') return;
   mode = 'pause'; letGo(); Snd.engines(0, 0); keep(); waiting();
 }
-function waiting() { mode = 'pause'; cover(`<h1>Paused</h1><p>${PLACES[s.plan.target]}, ${Math.max(0, Math.round(toGo()))} m to go.</p><button class="btn go" data-do="go">Carry on</button>`); }
+function waiting() { mode = 'pause'; cover(`<h1>Paused</h1><p>${PLACES[s.plan.biome]}, ${Math.max(0, Math.round(toGo()))} m to go.</p><button class="btn go" data-do="go">Carry on</button>`); }
 // The same flight again, at once. Today's daily is one attempt, so it has no such button.
 function abort() { if (mode !== 'play' || daily && !past) return; Snd.engines(0, 0); set(Booster.start(s.plan)); go(); }
 const togglePause = () => mode === 'pause' ? go() : pause();
 
 const HOW = {
-  landed: 'Landed', caught: 'Caught',
+  landed: 'Landed',
   fast: e => `It came in too fast, at ${e.speed.toFixed(1)} m/s. Stay under ${SOFT.down} down and ${SOFT.side} sideways.`,
   leaning: e => `It was leaning ${Math.round(e.lean * 57.3)}° and fell over. Keep it under ${Math.round(SOFT.lean * 57.3)}°.`,
-  missed: e => `It came down ${Math.round(e.off)} m from the middle, off the target.`,
-  tower: () => 'It hit the tower. Come in from the open side, or straight down.',
+  missed: e => `It came down ${Math.round(e.off)} m from the middle, off the pad.`,
   lost: () => 'It flew too far away to come back.',
 };
 const praise = p => p >= 900 ? 'Perfect' : p >= 700 ? 'Smooth' : p >= 450 ? 'Good' : 'Bumpy';
@@ -537,7 +601,7 @@ function finish() {
   } else {
     e.best = e.points > (stats.bests[s.plan.level] || 0);
     stats.flights++; stats.total += e.points;
-    if (e.points) { stats.landed++; stats.by[s.plan.target] = (stats.by[s.plan.target] || 0) + 1; }
+    if (e.points) { stats.landed++; stats.places[s.plan.biome] = 1; }
     if (e.best) stats.bests[s.plan.level] = e.points;
     store.set('stats', stats);
   }
@@ -553,7 +617,7 @@ function result() {
     <div class="row">${daily ? past ? '<button class="btn go" data-do="again">Try again</button>' : '<button class="btn go" data-do="solo">Play solo</button>' : '<button class="btn go" data-do="new">New landing</button><button class="btn" data-do="again">Same again</button>'}<button class="btn" data-do="share">${Results.label()}</button></div>`);
   $('say').textContent = (e.points ? `${HOW[e.how]}, ${e.points} points. ` : 'Crashed. ') + text;
 }
-const resultText = () => { const e = s.end; return Results.text([`Booster Catch${daily ? ' daily ' + day : ''}: ${e.points ? `${e.points} of 1,000` : 'crashed'}`, PLACES[s.plan.target], ...(e.points ? [detail(e)] : [])], SHARE_URL); };
+const resultText = () => { const e = s.end; return Results.text([`Booster Catch${daily ? ' daily ' + day : ''}: ${e.points ? `${e.points} of 1,000` : 'crashed'}`, PLACES[s.plan.biome], ...(e.points ? [detail(e)] : [])], SHARE_URL); };
 async function share(button) {
   if (await Results.send(resultText()) !== 'copied') return;
   button.textContent = 'Copied'; $('say').textContent = 'Result copied';
@@ -636,13 +700,13 @@ function help() {
   $('dlgB').innerHTML = `<header><h2 id="dlgT" tabindex="-1" autofocus>How to play</h2><button class="btn" data-close>Close</button></header>
     <ul><li>Press anywhere and drag the way the flames should go. Down pushes it up, and down and left pushes it right. Drag further for more thrust.</li>
     <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
-    <li>Follow the dotted path to the target. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
-    <li>Touch down under ${SOFT.down} m/s and nearly upright. The speed turns green when it is safe.</li>
+    <li>Follow the dotted path to the pad. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
+    <li>Touch down under ${SOFT.down} m/s and nearly upright. ↕️ and ↔️ turn green when they are slow enough.</li>
     <li>Gentle and centred landings score 400 each, and spare fuel adds up to 200.</li></ul>
     <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Lean (or A and D)</dd><dt><kbd>↑</kbd></dt><dd>Three engines (or W)</dd><dt><kbd>Space</kbd></dt><dd>One engine (or ↓ or S)</dd><dt><kbd>R</kbd></dt><dd>Abort and try again</dd><dt><kbd>P</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Sound</dd><dt><kbd>L</kbd></dt><dd>Light or dark</dd><dt><kbd>?</kbd></dt><dd>Help</dd></dl></div>
     ${played.length ? `<div><h3>Your dailies</h3>${Results.nums([[played.length, 'played'], [Results.percent(n, played.length), 'landed'], [streak(), 'streak'], [bestStreak(), 'best streak']])}</div>
     <div><h3>Last seven dailies</h3>${Results.bars(recent.map(d => [short(d), days[d]]), recent.indexOf(Menu.today()), 'Points in the last seven dailies')}</div>` : ''}
-    <div><h3>Your solo flights</h3>${Results.nums([[stats.flights, stats.flights === 1 ? 'flight' : 'flights'], [Results.percent(stats.landed, stats.flights), 'landed'], [stats.landed ? Math.round(stats.total / stats.landed) : '–', 'average'], [stats.by.tower || 0, 'catches']])}</div>
+    <div><h3>Your solo flights</h3>${Results.nums([[stats.flights, stats.flights === 1 ? 'flight' : 'flights'], [Results.percent(stats.landed, stats.flights), 'landed'], [stats.landed ? Math.round(stats.total / stats.landed) : '–', 'average'], [`${Object.keys(stats.places).length}/${BIOMES.length}`, 'biomes']])}</div>
     <div><h3>Best solo score</h3>${Results.bars(Object.keys(LEVELS).map(l => [LEVEL_NAMES[l], stats.bests[l] || 0]), Object.keys(LEVELS).indexOf(level), 'Best solo score by difficulty')}</div>`;
   $('dlg').showModal(); $('dlg').scrollTop = 0;
 }
@@ -683,20 +747,19 @@ chrome();
 Menu.page({
   calendar: { first: '2026-12-01', key: [['won', 'Landed on the day'], ['late', 'Played later'], ['lost', 'Crashed']], streak, mark: d => days[d] ? 'won' : d in late ? 'late' : d in days ? 'lost' : '', at: () => daily ? day : null },
   view() {
-    const old = store.get('run', null), waits = old?.plan && !old.end, done = doneToday(), best = stats.bests[level];
+    const old = store.get('run', null), waits = known(old) && !old.end, done = doneToday(), best = stats.bests[level];
     return {
-      title: 'Bring it back in one piece', text: 'A spent booster is falling. Swing it upright, burn at the last moment and set it down.',
+      title: 'Bring it back in one piece', text: 'A booster is coming back in, fast and hot. Swing it upright, burn at the last moment and set it down.',
       sets: [
         { name: 'level', title: 'Difficulty', value: level, choices: Object.entries(LEVEL_NAMES) },
-        { name: 'target', title: 'Where to land', value: target, choices: [['any', 'Any'], ['pad', 'Pad'], ['ship', 'Ship'], ['tower', 'Tower']] },
       ],
       done: !!done,
       daily: (done ? done.end.points ? `You scored ${done.end.points} today.` : 'You crashed today. There is another tomorrow.' : 'The same landing for everyone. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
       solo: { easy: 'More fuel and little wind.', normal: 'Some wind, and fuel for one good try.', hard: "Strong wind, little fuel, no help on the map, and it won't right itself." }[level] + (best ? ` Your best is ${best}.` : ''),
-      resume: waits && `Your last solo flight, ${PLACES[old.plan.target].toLowerCase()}.`,
+      resume: waits && `Your last solo flight, ${PLACES[old.plan.biome].toLowerCase()}.`,
     };
   },
-  choose(name, value) { if (name === 'level') store.set('level', level = value); else store.set('target', target = value); },
+  choose(_, value) { store.set('level', level = value); },
   play(kind, isNew, picked = Menu.today()) {
     daily = kind === 'daily'; day = picked; past = daily && day !== Menu.today();
     const done = daily && !past && doneToday(), run = !isNew && saved(slot());

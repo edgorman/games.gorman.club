@@ -110,13 +110,13 @@ const ICONS: Record<string, ReactNode> = {
   ),
   'booster-catch': (
     <>
-      <path d="M50 4h10v58H50z" fill="#fff" opacity=".35" />
-      <path d="m50 8 10 9-10 9 10 9-10 9 10 9-10 9" fill="none" stroke="#fff" strokeWidth="2" opacity=".6" />
-      <path d="M28.500 45h7l1.500 5-5 12-5-12z" fill="var(--accent)" />
-      <path d="M27.500 45V17c0-7 2-12 4.500-15 2.500 3 4.500 8 4.500 15v28z" fill="#fff" />
-      <path d="M27.600 15c.4-6 2.100-10.300 4.400-13 2.300 2.700 4 7 4.400 13z" fill="var(--on-accent)" />
-      <path d="M27.500 17v5L20 18v-3zM36.500 17v5l7.500-4v-3z" fill="var(--accent)" />
-      <path d="M12 24h40v4H12z" fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="1.500" />
+      <path d="M2 50c10-9 18-9 27-3s20 5 33-4v19H2z" fill="#fff" opacity=".22" />
+      <ellipse cx="32" cy="58" rx="22" ry="4" fill="var(--on-accent)" />
+      <ellipse cx="32" cy="58" rx="13" ry="2.300" fill="#fff" />
+      <path d="M28.500 41h7l1.500 5-5 11-5-11z" fill="var(--accent)" />
+      <path d="M27.500 41V16c0-7 2-11 4.500-14 2.500 3 4.500 7 4.500 14v25z" fill="#fff" />
+      <path d="M27.600 14c.4-5 2.100-9.300 4.400-12 2.300 2.700 4 7 4.400 12z" fill="var(--on-accent)" />
+      <path d="M27.500 16v5L20 17v-3zM36.500 16v5l7.500-4v-3zM27.500 32v5L18 45l3-9zM36.500 32v5l9.500 8-3-9z" fill="var(--accent)" />
     </>
   ),
   'room-demo': (

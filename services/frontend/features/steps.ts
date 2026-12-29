@@ -496,12 +496,11 @@ const loadBooster = () => {
   window.eval(readFileSync('public/booster-catch/engine.js', 'utf8'))
   return window.eval('Booster')
 }
-// Just above its target, falling straight. The step after this one says how it comes down.
-const above = (target: string, off = 0, fuel = 50) => {
+// Just above its pad, falling straight. The step after this one says how it comes down.
+const above = (off = 0, fuel = 50) => {
   const Booster = loadBooster()
-  const s = Booster.start({ ...Booster.plan(() => 0.5, 'normal', target), wind: 0 })
-  const base = target === 'tower' ? Booster.ARMS - Booster.PINS : 0
-  return { Booster, s: Object.assign(s, { x: off, y: base + Booster.TALL / 2 + 0.01, vx: 0, a: 0, fuel: (s.fuel * fuel) / 100 }) }
+  const s = Booster.start({ ...Booster.plan(() => 0.5, 'normal', 'desert'), wind: 0 })
+  return { Booster, s: Object.assign(s, { x: off, y: Booster.TALL / 2 + 0.01, vx: 0, a: 0, fuel: (s.fuel * fuel) / 100 }) }
 }
 
 When('two players who open the daily landing of 29 December', (world) => {
@@ -509,7 +508,7 @@ When('two players who open the daily landing of 29 December', (world) => {
   world.plans = [1, 2].map(() => Booster.plan(window.eval('Menu').random('booster 2026-12-29')))
 })
 
-Then('they get the same target, start and wind', (world) => {
+Then('they get the same place, start and wind', (world) => {
   expect(world.plans[0]).toEqual(world.plans[1])
 })
 
@@ -517,12 +516,12 @@ Then('the difficulty is normal', (world) => {
   expect(world.plans[0].level).toBe('normal')
 })
 
-When(/^a booster over the middle of the (pad|tower)$/, (world, target: string) => {
-  world.flight = above(target)
+When('a booster over the middle of the pad', (world) => {
+  world.flight = above()
 })
 
 When('a booster {int} metres from the middle of the pad with {int}% of its fuel', (world, off: number, fuel: number) => {
-  world.flight = above('pad', off, fuel)
+  world.flight = above(off, fuel)
 })
 
 When(/^it comes down at (\d+) m\/s, moving sideways at (\d+) m\/s and leaning (\d+) degrees$/, (world, ...how: string[]) => {
