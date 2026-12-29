@@ -18,21 +18,22 @@ tasks:
   generate:
     script: |
       set -e
-      (cd ../../services/backend && go tool oapi-codegen -config oapi-codegen.yaml ../../packages/api/openapi.yaml)
+      (cd ../../services/backend && go tool oapi-codegen -config oapi-codegen.yaml -o internal/api/api.gen.go ../../packages/api/openapi.yaml)
       npx openapi-typescript openapi.yaml -o ../../services/frontend/src/gen/schema.d.ts
     deps: ['install']
     inputs: ['@group(sources)', '/services/backend/oapi-codegen.yaml', '/services/backend/go.mod']
     options:
       cache: false
       runInCI: false
+  # Into a temporary folder, because other tasks read the committed files at the same time.
   drift:
     script: |
       set -e
-      npx openapi-typescript openapi.yaml -o ../../services/frontend/src/gen/schema.d.ts
-      (cd ../../services/backend && go tool oapi-codegen -config oapi-codegen.yaml ../../packages/api/openapi.yaml)
-      root="$(git rev-parse --show-toplevel)"
-      paths="services/backend/internal/api services/frontend/src/gen"
-      test -z "$(git -C "$root" status --porcelain -- $paths)" || { git -C "$root" status --porcelain -- $paths; git -C "$root" diff -- $paths | head -100; exit 1; }
+      out="$(mktemp -d)"
+      npx openapi-typescript openapi.yaml -o "$out/schema.d.ts"
+      (cd ../../services/backend && go tool oapi-codegen -config oapi-codegen.yaml -o "$out/api.gen.go" ../../packages/api/openapi.yaml)
+      diff ../../services/frontend/src/gen/schema.d.ts "$out/schema.d.ts"
+      diff ../../services/backend/internal/api/api.gen.go "$out/api.gen.go"
     deps: ['install']
     inputs: ['@group(sources)', '@group(generated)', '/services/backend/go.mod']
     options:

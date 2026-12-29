@@ -155,17 +155,20 @@ func TestRequireSession(t *testing.T) {
 func TestDeleteCurrentUser_CanBeRetried(t *testing.T) {
 	f := newFixture(t)
 	key := f.signIn().Value
-	f.sessions.deleteOwnedErr = errors.New("firestore is down")
 
-	if got := f.send(http.MethodDelete, "/users/me", "", key).Code; got != http.StatusInternalServerError {
-		t.Fatalf("first try = %d, want 500", got)
+	f.sessions.deleteOwnedErr = errors.New("firestore is down")
+	if got := f.send(http.MethodDelete, "/users/me", "", key).Code; got != http.StatusInternalServerError || len(f.users.users) != 1 {
+		t.Fatalf("sessions failing = %d with %d accounts, want 500 and the account kept", got, len(f.users.users))
 	}
-	if got := f.send(http.MethodGet, "/users/me", "", key).Code; got != http.StatusUnauthorized {
-		t.Errorf("the deleted account = %d, want 401", got)
+
+	f.users.deleteErr = errors.New("firestore is down")
+	if got := f.send(http.MethodDelete, "/users/me", "", key).Code; got != http.StatusInternalServerError || len(f.sessions.sessions) != 0 {
+		t.Fatalf("the account failing = %d with %d sessions, want 500 and none", got, len(f.sessions.sessions))
 	}
-	rec := f.send(http.MethodDelete, "/users/me", "", key)
-	if rec.Code != http.StatusNoContent || len(f.sessions.sessions) != 0 {
-		t.Errorf("second try = %d with %d sessions left", rec.Code, len(f.sessions.sessions))
+
+	rec := f.send(http.MethodDelete, "/users/me", "", f.signIn().Value)
+	if rec.Code != http.StatusNoContent || len(f.users.users) != 0 || len(f.sessions.sessions) != 0 {
+		t.Errorf("after signing in again = %d with %v and %v left", rec.Code, f.users.users, f.sessions.sessions)
 	}
 	if cookies := rec.Result().Cookies(); len(cookies) != 1 || cookies[0].MaxAge >= 0 {
 		t.Errorf("cookies = %v, want the session's cleared", cookies)

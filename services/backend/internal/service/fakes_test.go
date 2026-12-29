@@ -9,7 +9,8 @@ import (
 
 type fakeUsers struct {
 	users map[string]entity.User
-	err   error
+	// deleteErr fails the next Delete only.
+	deleteErr error
 	// taken makes that many creations find their username taken.
 	taken int
 }
@@ -17,9 +18,6 @@ type fakeUsers struct {
 func newFakeUsers() *fakeUsers { return &fakeUsers{users: map[string]entity.User{}} }
 
 func (f *fakeUsers) Get(_ context.Context, id string) (entity.User, error) {
-	if f.err != nil {
-		return entity.User{}, f.err
-	}
 	user, ok := f.users[id]
 	if !ok {
 		return entity.User{}, repository.ErrNotFound
@@ -59,8 +57,12 @@ func (f *fakeUsers) put(user entity.User) (entity.User, error) {
 }
 
 func (f *fakeUsers) Delete(_ context.Context, id string) error {
+	if err := f.deleteErr; err != nil {
+		f.deleteErr = nil
+		return err
+	}
 	delete(f.users, id)
-	return f.err
+	return nil
 }
 
 type fakeSessions struct {

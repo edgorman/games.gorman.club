@@ -7,20 +7,21 @@ import (
 
 // A drawn username that the filter refused would fail a player's first sign-in.
 func TestGeneratedUsernamesPassTheFilter(t *testing.T) {
-	for _, pool := range [][]string{usernameAdjectives, usernameActions, usernameAnimals} {
-		for _, word := range pool {
-			if hasBlockedWord(word) {
-				t.Errorf("%q is refused", word)
+	check := func(first, second []string) {
+		for _, a := range first {
+			for _, b := range second {
+				if name := a + usernameSeparator + b; hasBlockedWord(name) {
+					t.Errorf("%q is refused", name)
+				}
 			}
 		}
 	}
-	if hasBlockedWord("wistful-trotting-otter") {
-		t.Error("a word made across a hyphen is refused")
-	}
+	check(usernameAdjectives, usernameActions)
+	check(usernameActions, usernameAnimals)
 }
 
 func TestHasBlockedWord_SpelledOut(t *testing.T) {
-	for _, name := range []string{"s-h-i-t", "sh-it", "otter-s-h-1-t"} {
+	for _, name := range []string{"s-h-i-t", "sh-it", "otter-s-h-1-t", "f-ucking", "fuc-ker"} {
 		if !hasBlockedWord(name) {
 			t.Errorf("%q is accepted", name)
 		}

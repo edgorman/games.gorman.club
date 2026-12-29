@@ -45,13 +45,14 @@ func (s *Service) writeUser(w http.ResponseWriter, r *http.Request, user entity.
 	}
 }
 
-// DeleteCurrentUser erases the sessions last, so that a failure leaves the visitor able to try again.
+// DeleteCurrentUser erases the account last, so that after a failure the player still has one to delete,
+// if only by signing in again.
 func (s *Service) DeleteCurrentUser(w http.ResponseWriter, r *http.Request) {
-	if err := s.users.Delete(r.Context(), userID(r)); err != nil {
+	if err := s.sessions.DeleteOwned(r.Context(), userID(r)); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	if err := s.sessions.DeleteOwned(r.Context(), userID(r)); err != nil {
+	if err := s.users.Delete(r.Context(), userID(r)); err != nil {
 		s.internalError(w, r, err)
 		return
 	}

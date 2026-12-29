@@ -54,21 +54,23 @@ func (u *User) SetUsername(username string) error {
 	return nil
 }
 
-// hasBlockedWord looks at each word by itself, because two harmless words can make
-// a blocked one across a hyphen. Pieces of three letters or fewer are joined first, so spelling a word out doesn't hide it.
+// hasBlockedWord looks at each word by itself, because two harmless words can make a blocked one across a
+// hyphen. A piece of three letters or fewer counts as part of its neighbours, so spelling a word out
+// doesn't hide it.
 func hasBlockedWord(username string) bool {
-	joined := ""
-	for _, word := range strings.Split(username, usernameSeparator) {
-		if len(word) <= 3 {
-			joined += word
-		} else {
-			joined = ""
+	pieces := strings.Split(username, usernameSeparator)
+	word := pieces[0]
+	for i, piece := range pieces[1:] {
+		if len(piece) <= 3 || len(pieces[i]) <= 3 {
+			word += piece
+			continue
 		}
-		if blockedWords.IsProfane(word) || blockedWords.IsProfane(joined) {
+		if blockedWords.IsProfane(word) {
 			return true
 		}
+		word = piece
 	}
-	return false
+	return blockedWords.IsProfane(word)
 }
 
 // UsernameKey is what must be unique: the same name in another case is the same name.

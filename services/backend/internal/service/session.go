@@ -32,6 +32,8 @@ func (s *Service) CreateSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
+		// Also how a wrong client id, or Google being out of reach, shows itself.
+		s.cfg.Logger.Warn("sign-in refused", "error", err)
 		writeError(w, http.StatusUnauthorized, "invalid token")
 		return
 	}
