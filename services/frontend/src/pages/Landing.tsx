@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import { CustomEditor } from '../components/CustomEditor'
 import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useApp } from '../context/AppContext'
-import { useCustom } from '../lib/custom'
 import { useDoneToday } from '../lib/dailies'
 import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
@@ -12,10 +10,8 @@ import { useView } from '../lib/view'
 
 const VIEWS: { view: View; label: string }[] = [
   { view: 'alphabetical', label: 'A–Z' },
-  { view: 'latest', label: 'Latest' },
   { view: 'favourites', label: 'Favourites' },
   { view: 'daily', label: 'Daily' },
-  { view: 'custom', label: 'Custom' },
 ]
 
 function GameCard({ game, done }: { game: Game; done: boolean }) {
@@ -49,6 +45,18 @@ function FavouriteButton({ game, pressed, onClick }: { game: Game; pressed: bool
   )
 }
 
+/** Stands where the star does while the hub is sorted by Daily. */
+function DailyBox({ done }: { done: boolean }) {
+  return (
+    <span className="daily-box" role="img" aria-label={done ? 'Daily done' : 'Daily left to play'}>
+      <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        {done && <path d="m7.5 12.5 3 3 6-7" />}
+      </svg>
+    </span>
+  )
+}
+
 export function Landing({ games: list = allGames }: { games?: Game[] }) {
   const { config } = useApp()
   const games = list.filter((game) => !game.stagingOnly || config.environment !== 'production')
@@ -57,10 +65,7 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
   const [query, setQuery] = useState('')
   const { favourites, toggleFavourite } = useFavourites()
   const done = useDoneToday()
-  const [custom, setCustom] = useCustom()
-  const [editing, setEditing] = useState(false)
-  const shown = selectGames(games, { view, query, favourites, done, custom })
-  const allHidden = view === 'custom' && games.every((game) => custom.hidden.includes(game.slug))
+  const shown = selectGames(games, { view, query, favourites, done })
   const noFavourites = view === 'favourites' && !games.some((game) => favourites.includes(game.slug))
 
   return (
@@ -83,34 +88,26 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
         />
         <div className="views" role="group" aria-label="Sort">
           {VIEWS.map((option) => (
-            <button key={option.view} type="button" aria-pressed={view === option.view} onClick={() => { setView(option.view); setEditing(false) }}>
+            <button key={option.view} type="button" aria-pressed={view === option.view} onClick={() => setView(option.view)}>
               {option.label}
             </button>
           ))}
         </div>
       </div>
-      {view === 'custom' && (
-        <div className="custom-bar">
-          <p className="text-muted">{editing ? 'Drag the games into your order, and untick any you want to hide.' : ''}</p>
-          <button type="button" onClick={() => setEditing(!editing)}>
-            {editing ? 'Done' : 'Edit order'}
-          </button>
-        </div>
-      )}
-      {editing ? (
-        <CustomEditor games={games} custom={custom} onChange={setCustom} />
-      ) : (
-        <ul className="games">
-          {shown.map((game) => (
-            <li key={game.slug} className={`game-${game.slug}`}>
-              <GameCard game={game} done={done.includes(game.slug)} />
+      <ul className="games">
+        {shown.map((game) => (
+          <li key={game.slug} className={`game-${game.slug}`}>
+            <GameCard game={game} done={view !== 'daily' && done.includes(game.slug)} />
+            {view !== 'daily' ? (
               <FavouriteButton game={game} pressed={favourites.includes(game.slug)} onClick={() => toggleFavourite(game.slug)} />
-            </li>
-          ))}
-        </ul>
-      )}
+            ) : (
+              game.daily && <DailyBox done={done.includes(game.slug)} />
+            )}
+          </li>
+        ))}
+      </ul>
       <p role="status" className="text-muted">
-        {editing ? '' : allHidden ? 'Every game is hidden. Choose Edit order to bring some back.' : shown.length === 0 ? 'No games match your search.' : noFavourites ? 'No favourites yet. Tap the star on a game to move it to the top.' : ''}
+        {shown.length === 0 ? 'No games match your search.' : noFavourites ? 'No favourites yet. Tap the star on a game to move it to the top.' : ''}
       </p>
     </main>
   )
