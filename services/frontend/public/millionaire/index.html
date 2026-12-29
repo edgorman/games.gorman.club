@@ -219,6 +219,15 @@ textarea{min-height:130px;font:14px/1.45 ui-monospace,monospace}
   .strip{display:flex;justify-content:space-between;gap:var(--s-3);font-weight:700;font-size:15px}
   .floor{min-height:100%}
 }
+@media(max-width:760px){.solo:not(.live) .act{flex:none;position:sticky;bottom:0;margin:0 -12px -12px;padding:8px 12px;background:var(--stg-bg);z-index:2}.solo:not(.live) .act p{flex-basis:140px;font-size:16px}}
+/* a phone on its side */
+@media(max-height:500px) and (min-width:761px){
+  .stage.solo{overflow:auto}.solo .floor{gap:6px;padding-block:8px}.solo .top{min-height:44px}.solo .life{height:40px}
+  .solo .arena:has(~.askbox .ask){flex-flow:row wrap;gap:2px 12px;flex:1 0 auto}.solo .arena:has(~.askbox .ask) .lead{font-size:16px}.solo .arena:has(~.askbox .ask) :is(.big,.dial){font-size:28px}.solo .arena .chart{height:64px;font-size:15px;line-height:1.1}
+  .solo .opts{gap:6px 10px}.solo .ask>span{min-height:56px;font-size:19px;padding-block:4px}.solo .opt>span{min-height:44px;font-size:17px;padding-block:4px}
+  .solo .act{min-height:48px}.solo .act p{font-size:15px}
+  .solo .tree{padding-block:4px;font-size:clamp(12px,3.2vh,15px)}.solo .tree li{padding-block:.14em}
+}
 @media(max-width:560px){.opts{grid-template-columns:1fr}.top{flex-wrap:wrap}.opt>span{min-height:52px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -781,7 +790,7 @@ const Engine = (() => {
     const freeClock = s => { if (s.clockWaiting) s.clock = resume(s.clock); s.clockWaiting = false; };
     function finish(s, type, amount) {
       s.phase = 'over'; s.panel = s.call = s.clock = null; s.clockWaiting = false;
-      s.result = { type, amount, answerShown: type === 'lost' || type === 'won' };
+      s.result = { type, amount, text: money(amount, s.settings), answerShown: type === 'lost' || type === 'won' };
       s.scores = [...s.scores, { name: s.name, amount, text: money(amount, s.settings) }].sort((a, b) => b.amount - a.amount).slice(0, 20);
     }
     const open = s => [0, 1, 2, 3].filter(i => !s.gone.includes(i));
@@ -895,6 +904,7 @@ const Engine = (() => {
       get canUndo() { return past.length > 0; },
       subscribe(f) { subs.add(f); return () => subs.delete(f); },
       setBank(b) { bank = b; },
+      load(s) { st = s; past = []; tell(); },
     };
   }
 
@@ -910,7 +920,7 @@ const Engine = (() => {
       result: s.result, scores: s.scores.slice(0, 5),
       ladder: steps(s).map(n => money(n, s.settings)), havens: HAVENS,
       banked: money(banked(s), s.settings), safe: money(safe(s), s.settings),
-      won: s.result ? money(s.result.amount, s.settings) : null,
+      won: s.result ? s.result.text ?? money(s.result.amount, s.settings) : null,
       sound: s.settings.sound, look: s.settings.stageLook,
     };
   }
@@ -1135,6 +1145,7 @@ const Sync = (() => {
   const todaysGame = () => store.get('daily_day') === Menu.today() ? store.get('daily') : null;
   /* Old dailies can be played too, from the calendar. They are kept apart, and leave the stats alone. */
   const days = store.get('days', {}), lateDays = store.get('late', {}), dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+  const readDays = () => { Object.assign(days, store.get('days')); Object.assign(lateDays, store.get('late')); };   // another tab may have added some
   if (todaysGame()?.phase === 'over') days[Menu.today()] = 1;
   let picked = null, playing = Menu.today();   // the day chosen for the next daily, and the day of this one
   const MENU = {
@@ -1143,6 +1154,7 @@ const Sync = (() => {
       streak() { let d = Menu.today(), n = 0; if (!days[d]) d = dayBefore(d); while (days[d]) { n++; d = dayBefore(d); } return n; }
     },
     view() {
+      readDays();
       const old = store.get('solo'), day = todaysGame();
       return {
         title: 'Who Wants to Be a Slightly Richer-aire?', text: 'Fifteen questions, three lifelines and a top prize of £1,000,001. Take the hot seat, or put the stage on the TV and run the show.',
@@ -1165,6 +1177,7 @@ const Sync = (() => {
       <div><h2>Use your own questions</h2><p>${mine?.questions.length ? `You have ${many(mine.questions.length)} of your own${mine.off ? ', switched off for now' : ''}.` : 'Write some for your family or friends, for solo games and for the ones you host.'}</p><button class="btn" id="hbank" data-do="bank" style="margin-top:12px">Your questions</button></div></div></section></main>`);
     Menu($('#menu'), MENU).draw();
   }
+  const timeUp = s => !!s.clock?.endsAt && s.clock.endsAt <= Date.now();
   function engine(key, instant) {
     let rnd = Math.random, state = store.get(key), slot = key;
     if (key === 'daily') { // it keeps the player's solo settings, but always climbs the classic ladder
@@ -1176,10 +1189,16 @@ const Sync = (() => {
     eng = Engine.create({ bank: bankNow(), state, rng: () => rnd(), instantAnswers: instant, choose: key === 'daily' && (level => Engine.daily(builtIn, today, level, Menu.random)) });
     if (key === 'daily') { // each question has numbers of its own, so lifelines and reloads don't change the next one
       const dispatch = eng.dispatch;
-      eng.dispatch = (type, a) => { if (type === 'SHOW_QUESTION') rnd = Menu.random(`millionaire ${today} ${eng.state.level}`); return dispatch(type, a); };
+      eng.dispatch = (type, a) => { rnd = Menu.random(`millionaire ${today} ${eng.state.level}${type === 'SHOW_QUESTION' ? '' : ' ' + type}`); return dispatch(type, a); };
     }
+    /* A game open in two tabs is one game: an answer given in one can't be taken back in the other. */
+    const raw = () => { try { return localStorage.getItem(KEY + slot); } catch { return null; } }; let kept = raw();
+    eng.ours = () => key !== 'daily' || store.get(slot === 'daily' ? 'daily_day' : 'late_day') === today;   // false once another tab has opened another day
+    eng.refresh = () => { if (!alone() || !eng.ours() || !raw() || raw() === kept) return false; kept = raw(); eng.load(store.get(slot)); return true; };
+    const act = eng.dispatch;
+    eng.dispatch = (type, a) => !eng.refresh() && act(type === 'LOCK' && alone() && timeUp(eng.state) ? 'TIMEOUT' : type, a);
     eng.dispatch('SETTINGS', { patch: { sound: store.get('sound', true) } });
-    eng.subscribe(s => { store.set(slot, s); });
+    eng.subscribe(s => { if (!eng.ours()) return; store.set(slot, s); kept = raw(); });
     eng.late = slot === 'late_game';
   }
 
@@ -1201,8 +1220,8 @@ const Sync = (() => {
   const soloStats = () => ({ played: 0, right: 0, top: 0, won: 0, dist: [0, 0, 0, 0], most: null, counted: false, ...store.get('solo_stats', {}) });
   const rightOf = s => s.result.type === 'won' ? 15 : s.level, band = n => Math.floor(n / 5);
   function countSolo(s) {
-    if (route === 'daily' && s.phase === 'over') { const [name, of] = eng.late ? ['late', lateDays] : ['days', days]; if (!of[playing]) { of[playing] = 1; store.set(name, of); } }
-    if (eng.late) return;
+    if (route === 'daily' && s.phase === 'over') { const [name, of] = eng.late ? ['late', lateDays] : ['days', days]; readDays(); if (!of[playing]) { of[playing] = 1; store.set(name, of); } }
+    if (eng.late || !eng.ours()) return;
     const t = soloStats(), over = s.phase === 'over', flag = route === 'daily' ? 'countedDaily' : 'counted'; if (!!t[flag] === over) return;
     t[flag] = over;
     if (over) {
@@ -1348,7 +1367,9 @@ const Sync = (() => {
     const all = standing(g), leave = `<div class="pt-row"><button type="button" id="gleave" data-party="leave">${p.role === 'host' ? 'Close the room' : 'Leave the room'}</button></div>`;
     if (g.phase === 'end') return p.put(`<div class="pt-in"><h1>${esc(winners(all))}</h1>${moneyTable(all)}<div class="pt-row">${p.role === 'host' ? '<button type="button" class="go" id="gover" data-do="over">Play again</button>' : `<p role="status">${esc(p.hostName)} can start another game in this room.</p>`}</div>${leave}</div>`, 'end');
     if (!on) return p.put(`<div class="pt-in"><h1>A game is on</h1><p>You are in the room, and will play in the next one.</p>${moneyTable(all)}${leave}</div>`, 'watch');
-    const h = myHand(g), at = s => $(s, stage), step = stepOf(g, me), asking = g.phase === 'q', locked = g.locked.includes(me), used = g.used[me] || [], votes = asking && undo(g, 'audience'), gone = goneFor(g), can = asking && h.lock === undefined;
+    const h = myHand(g), at = s => $(s, stage), step = stepOf(g, me), asking = g.phase === 'q', locked = g.locked.includes(me), used = g.used[me] || [], votes = asking && undo(g, 'audience'), gone = goneFor(g);
+    if (gone.includes(h.sel) || gone.includes(h.lock)) { h.sel = null; delete h.lock; toast('50:50 took that answer away. Pick another.'); }   // chosen before the 50:50 came back
+    const can = asking && h.lock === undefined;
     const others = g.locked.filter(id => id !== me).length, mine = asking ? (locked ? h.lock ?? null : null) : g.picks[me] ?? null, right = mine === g.answer;
     put(at('.top'), `<span>${cash(step)}</span><span class="lifes">${['fifty', 'audience'].map(k => { const off = used.includes(k) || !!h[k]; return `<button class="life${off ? ' used' : ''}" id="l${k}" data-do="${k}" aria-label="${LIFE[k][0]}${off ? ', used' : ''}" ${off || !can || k === 'audience' && !others ? 'disabled' : ''}>${LIFE[k][1]}</button>`; }).join('')}</span>`);
     put(at('.strip'), `<span>Question ${g.n + 1} of 15</span><span>Safe ${cash(safeStep(step))}</span>`);
@@ -1553,7 +1574,7 @@ const Sync = (() => {
 
   /* ---- every button and key goes through here ---- */
   const step = () => {
-    const s = eng.state;
+    const s = eng.state; walkAsk = false;
     if (s.phase === 'lobby' || s.phase === 'over') return DO.new();
     if (s.phase === 'ladder') return eng.dispatch('SHOW_QUESTION');
     if (s.phase === 'question') return s.shown < 4 ? eng.dispatch('SHOW_ANSWER') : eng.dispatch('LOCK');
@@ -1569,7 +1590,11 @@ const Sync = (() => {
     new() {
       if (route === 'host') return D.name();
       if (route === 'daily' && eng.state.phase === 'over') { anew = ['lobby', 'over', undefined].includes(store.get('solo')?.phase); return go('solo'); }
-      if (route === 'solo') eng.dispatch('SETTINGS', { patch: { ladder } });
+      if (route === 'solo') {
+        if (timeUp(eng.state)) eng.dispatch('TIMEOUT');   // a game already decided counts, even if its result was never opened
+        eng.dispatch('REVEAL'); eng.dispatch('NEXT'); countSolo(eng.state);
+        eng.dispatch('SETTINGS', { patch: { ladder } });
+      }
       eng.dispatch('NEW', { name: 'You' });
     },
     next: step, all: D1('SHOW_ALL'), pick: e => route === 'room' ? choose(+e.dataset.i) : eng.dispatch('SELECT', { i: +e.dataset.i }),
@@ -1654,6 +1679,7 @@ const Sync = (() => {
   }, 200);
 
   addEventListener('hashchange', open);
+  addEventListener('storage', () => { if (eng) eng.refresh(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && route === 'home') Menu($('#menu'), MENU).draw(); });
   siteTheme.subscribe(() => { if (!onTv()) { applyLook(); repaint(); } });
   open();
