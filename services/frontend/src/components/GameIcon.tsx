@@ -122,7 +122,6 @@ const ICONS: Record<string, ReactNode> = {
       </g>
       <path d="M26 56c1-5 1-9 0-13h12c-1 4-1 8 0 13z" fill="var(--accent)" />
       <path d="M29.500 56c.8-5 .8-9 0-13h5c-.8 4-.8 8 0 13z" fill="#fff3b0" />
-      <path d="M25 27v11L14 48l3-13zM39 27v11l11 10-3-13zM25 14v6l-8-3v-5zM39 14v6l8-3v-5z" fill="var(--accent)" />
       <path d="M25 42V17C25 9 28 4 32 1c4 3 7 8 7 16v25z" fill="#fff" />
       <path d="M34 42V2.700C37 6 39 11 39 17v25z" fill="#b9c6da" />
       <path d="M25.300 14C26 8 28.500 4 32 1c3.500 3 6 7 6.700 13z" fill="var(--on-accent)" />
