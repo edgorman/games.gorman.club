@@ -38,3 +38,4 @@ tasks:
     inputs: ['@group(sources)', '@group(generated)', '/services/backend/go.mod']
     options:
       cache: false
+      mutex: 'cores'
