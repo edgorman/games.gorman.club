@@ -3,14 +3,14 @@ import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useApp } from '../context/AppContext'
-import { useDoneToday } from '../lib/dailies'
+import { useToday } from '../lib/dailies'
 import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
 import { useView } from '../lib/view'
 
-const VIEWS: { view: View; label: string }[] = [
-  { view: 'alphabetical', label: 'A–Z' },
-  { view: 'daily', label: 'Daily' },
+const VIEWS: { view: View; label: string; reversedLabel?: string; reversedName?: string }[] = [
+  { view: 'alphabetical', label: 'A–Z', reversedLabel: 'Z–A' },
+  { view: 'daily', label: 'Daily', reversedLabel: 'Daily ↑', reversedName: 'Daily, finished first' },
   { view: 'favourites', label: 'Favourites' },
 ]
 
@@ -45,13 +45,16 @@ function FavouriteButton({ game, pressed, onClick }: { game: Game; pressed: bool
   )
 }
 
-/** Stands where the star does while the hub is sorted by Daily. */
-function DailyBox({ done }: { done: boolean }) {
+/** Today's date on a calendar page, green once the daily is finished. */
+function DailyCalendar({ date, done }: { date: number; done: boolean }) {
   return (
-    <span className="daily-box" role="img" aria-label={done ? 'Daily done' : 'Daily left to play'}>
-      <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3" y="3" width="18" height="18" rx="4" />
-        {done && <path d="m7.5 12.5 3 3 6-7" />}
+    <span className={done ? 'daily-calendar done' : 'daily-calendar'} role="img" aria-label={done ? 'Daily done' : 'Daily left to play'}>
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <path d="M8 1v5M18 1v5" />
+        <rect x="2" y="3.5" width="22" height="21" rx="4.5" />
+        <text x="13" y="19.5" textAnchor="middle">
+          {date}
+        </text>
       </svg>
     </span>
   )
@@ -61,11 +64,11 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
   const { config } = useApp()
   const games = list.filter((game) => !game.stagingOnly || config.environment !== 'production')
   const description = 'Free browser games to play alone or around a TV.'
-  const [view, setView] = useView()
+  const { view, reversed, choose } = useView()
   const [query, setQuery] = useState('')
   const { favourites, toggleFavourite } = useFavourites()
-  const done = useDoneToday()
-  const shown = selectGames(games, { view, query, favourites, done })
+  const { date, done } = useToday()
+  const shown = selectGames(games, { view, reversed, query, favourites, done })
   const noFavourites = view === 'favourites' && !games.some((game) => favourites.includes(game.slug))
 
   return (
@@ -87,22 +90,24 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
           onChange={(event) => setQuery(event.target.value)}
         />
         <div className="views" role="group" aria-label="Sort">
-          {VIEWS.map((option) => (
-            <button key={option.view} type="button" aria-pressed={view === option.view} onClick={() => setView(option.view)}>
-              {option.label}
-            </button>
-          ))}
+          {VIEWS.map((option) => {
+            const turned = reversed && view === option.view
+            return (
+              <button key={option.view} type="button" aria-label={turned ? option.reversedName : undefined} aria-pressed={view === option.view} onClick={() => choose(option.view)}>
+                {turned ? option.reversedLabel : option.label}
+              </button>
+            )
+          })}
         </div>
       </div>
       <ul className="games">
         {shown.map((game) => (
           <li key={game.slug} className={`game-${game.slug}`}>
-            <GameCard game={game} done={view !== 'daily' && done.includes(game.slug)} />
-            {view !== 'daily' ? (
+            <GameCard game={game} done={done.includes(game.slug)} />
+            <div className="game-marks">
+              {game.daily && <DailyCalendar date={date} done={done.includes(game.slug)} />}
               <FavouriteButton game={game} pressed={favourites.includes(game.slug)} onClick={() => toggleFavourite(game.slug)} />
-            ) : (
-              game.daily && <DailyBox done={done.includes(game.slug)} />
-            )}
+            </div>
           </li>
         ))}
       </ul>
