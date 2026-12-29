@@ -258,6 +258,35 @@ test('the audience of a hosted show votes on their phones', async ({ page, brows
   await expect(phone.getByText('The game has ended.')).toBeVisible()
 })
 
+test('a placed jigsaw piece stays on its spot when the box photo is rotated', async ({ page }) => {
+  const game = (seed: boolean) => page.evaluate(async (fill) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 800 })
+    canvas.getContext('2d')!.fillRect(0, 0, 600, 800)
+    const buf = await (await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!)))).arrayBuffer()
+    return new Promise<{ done: { px: number; py: number }[] }>((resolve) => {
+      const open = indexedDB.open('games_jigsaw_puzzle')
+      open.onsuccess = () => {
+        const change = open.result.transaction('v', 'readwrite'), saved = change.objectStore('v')
+        if (fill) {
+          saved.put({ id: 1, buf, type: 'image/png', turn: 0, pieces: 96, corners: [[0, 0], [1, 0], [1, 1], [0, 1]] }, 'box')
+          saved.put({ anchors: [], no: [], done: [{ px: 99.5, py: 49.5, at: [] }] }, 'game')
+        }
+        const read = saved.get('game')
+        change.oncomplete = () => { open.result.close(); resolve(read.result) }
+      }
+    })
+  }, seed)
+  await page.goto('/jigsaw/')
+  await expect(page.locator('#start')).not.toHaveAttribute('inert')
+  await game(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Adjust' }).click()
+  await page.getByRole('button', { name: 'Rotate' }).click()
+  await page.getByRole('button', { name: 'Use this picture' }).click()
+  await expect(page.getByRole('heading', { name: 'Your loose pieces' })).toBeVisible()
+  await expect.poll(async () => (await game(false)).done.map(({ px, py }) => [Math.round(px * 10) / 10, Math.round(py * 10) / 10])).toEqual([[397.5, 99.5]]) // the picture is 672 by 448, turned to 448 by 672
+})
+
 test('/robots.txt and /sitemap.xml answer', async ({ request }) => {
   expect((await request.get('/robots.txt')).ok()).toBe(true)
   const response = await request.get('/sitemap.xml')
