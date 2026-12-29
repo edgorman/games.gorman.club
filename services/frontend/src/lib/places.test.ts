@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs'
+// @ts-expect-error -- no declarations installed
+import { JSDOM } from 'jsdom'
 
 type Place = { id: string; name: string; keys: string[] }
 type Round = { key: string; map: string; seconds: number; answers: Place[]; others: Place[] }
@@ -73,5 +75,124 @@ describe('places', () => {
   it('goes through every country before a daily repeats one', () => {
     const seen = Array.from({ length: 59 }, (_, i) => Places.daily(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)))
     expect(new Set(seen).size).toBe(59)
+  })
+
+  it('never takes a real name outside the group for a slip', () => {
+    const enter = (key: string, text: string) => Places.entered(Places.round(key), text, []).found?.name
+    for (const text of ['Yorkshire', 'West Riding', 'Berwickshire']) expect(enter('english-counties', text), text).toBeUndefined()
+    for (const text of ['River Dee', 'River Exe', 'Tiber River', 'River Dniester', 'Volta', 'River Volta']) expect(enter('rivers', text), text).toBeUndefined()
+    expect(enter('capitals', 'Port Said')).toBeUndefined()
+    expect(enter('english-counties', 'Berkshir')).toBe('Berkshire')
+    expect(enter('rivers', 'River Danub')).toBe('Danube')
+    expect(enter('rivers', 'Rvier Nile')).toBe('Nile')
+  })
+})
+
+describe('playing State the Obvious', () => {
+  const PREFIX = 'games_places_'
+  const page = readFileSync('public/places/index.html', 'utf8').replace(/<script src="\/?([\w/]+)\.js"( data-page)?><\/script>/g, (_, file: string, attribute = '') => {
+    // A canvas can't be drawn on here, so the globe does nothing.
+    const code = file.endsWith('globe') ? 'window.Globe = () => new Proxy({}, { get: () => () => {} })' : readFileSync(`public/${/^(sets|rules)$/.test(file) ? 'places/' : ''}${file}.js`, 'utf8')
+    return `<script${attribute}>${code}</script>`
+  })
+  const wait = (ms = 30) => new Promise((done) => setTimeout(done, ms))
+  const today = new Date()
+  const key = (days = 0) => { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-') }
+
+  async function open(hash = '#daily', saved: Record<string, unknown> = {}) {
+    const { window } = new JSDOM(page, {
+      url: 'https://example.com/places/' + hash, runScripts: 'dangerously', pretendToBeVisual: true,
+      beforeParse(w: Window & typeof globalThis) {
+        w.matchMedia = () => ({ matches: false, addEventListener() {} }) as unknown as MediaQueryList
+        w.ResizeObserver = class { observe() {} } as unknown as typeof ResizeObserver
+        w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+        w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+        w.fetch = (async (file: string) => ({ ok: true, json: async () => JSON.parse(readFileSync(`public/places/${file}`, 'utf8')) })) as unknown as typeof fetch
+        for (const [name, value] of Object.entries(saved)) w.localStorage.setItem(PREFIX + name, JSON.stringify(value))
+      },
+    })
+    await wait()
+    const $ = (selector: string) => window.document.querySelector(selector)
+    const get = (name: string) => JSON.parse(window.localStorage.getItem(PREFIX + name) ?? 'null')
+    const set = (name: string, value: unknown) => {
+      window.localStorage.setItem(PREFIX + name, JSON.stringify(value))
+      window.dispatchEvent(new window.StorageEvent('storage', { key: PREFIX + name, newValue: JSON.stringify(value) }))
+    }
+    const type = (text: string) => { for (const letter of text) { $('#answer').value += letter; $('#answer').dispatchEvent(new window.Event('input')) } }
+    const giveUp = () => { $('#stop').click(); $('#stop').click() }
+    return { window, $, get, set, type, giveUp, begin: () => $('[data-do=begin]').click(), close: () => window.close() }
+  }
+  const result = (n: number) => ({ key: Places.daily(key()), n, of: 9, left: 0, done: [] })
+
+  it('gives one go at the daily across tabs', async () => {
+    const waiting = await open()
+    waiting.set('days', { [key()]: result(0) })
+    expect(waiting.$('[data-do=begin]')).toBeNull()
+    expect(waiting.$('.score')).not.toBeNull()
+    waiting.close()
+
+    const missed = await open() // the tab was frozen, and heard nothing
+    missed.window.localStorage.setItem(PREFIX + 'days', JSON.stringify({ [key()]: result(0) }))
+    missed.begin()
+    expect(missed.$('.score')).not.toBeNull()
+    missed.close()
+  })
+
+  it('keeps what another tab has saved', async () => {
+    const game = await open()
+    game.window.localStorage.setItem(PREFIX + 'days', JSON.stringify({ [key(-1)]: result(3) }))
+    game.window.localStorage.setItem(PREFIX + 'stats', JSON.stringify({ rounds: 7 }))
+    game.begin()
+    game.giveUp()
+    expect(Object.keys(game.get('days'))).toEqual([key(-1), key()])
+    expect(game.get('stats').rounds).toBe(8)
+    game.close()
+  })
+
+  it("does not gain time when the device's clock is set back", async () => {
+    const game = await open()
+    game.begin()
+    const { left } = game.get('run_daily'), now = game.window.Date.now
+    game.window.Date.now = () => now() - 3_600_000
+    await wait(450)
+    game.$('#help').click()
+    expect(game.get('run_daily').left).toBeLessThan(left)
+    game.close()
+  })
+
+  it('counts a daily left until another day as a late one, and keeps its clock', async () => {
+    const half = { key: Places.daily(key(-1)), pace: 'Normal', done: [], left: 12_000, over: false, day: key(-1) }
+    const game = await open('', { run_daily: half })
+    game.window.Menu.days()
+    if (!game.$(`[data-day="${key(-1)}"]`)) game.$('[data-step="-1"]').click()
+    game.$(`[data-day="${key(-1)}"]`).click()
+    await wait()
+    expect(game.$('#panel').textContent).toContain('0:12 left')
+    game.begin()
+    game.giveUp()
+    expect(game.get('days')).toBeNull()
+    expect(Object.keys(game.get('late'))).toEqual([key(-1)])
+    game.close()
+  })
+
+  it('plays the same group again after an old round is carried on', async () => {
+    const game = await open('#solo', { set: 'europe', pace: 'Quick', run_solo: { key: 'us-states', pace: 'Normal', done: ['texas'], left: 60_000, over: false } })
+    game.begin()
+    game.giveUp()
+    game.$('[data-do=again]').click()
+    expect(game.$('#title').textContent).toBe('US states')
+    expect(game.$('#clock').textContent).toBe('5:00')
+    game.close()
+  })
+
+  it('keeps the first letter of the next name after one that could go on', async () => {
+    for (const text of ['AfricaNazca', 'AfricanNazca', 'African PlateNazca']) {
+      const game = await open('#solo', { set: 'tectonic-plates' })
+      game.begin()
+      game.type(text)
+      expect(game.$('#count').textContent, text).toBe('2/16')
+      expect(game.$('#answer').value, text).toBe('')
+      game.close()
+    }
   })
 })
