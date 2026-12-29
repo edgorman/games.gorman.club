@@ -94,8 +94,8 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 
 /* the grid. --n is squares per side */
 .fit{width:100%;flex:1 0 auto;display:grid;place-items:center;align-content:center}
-#board{--side:min(100%,calc(100vh - 250px));--side:min(100%,calc(100dvh - 250px));width:var(--side);max-width:680px;aspect-ratio:1;container-type:inline-size;background:var(--field-deep);border-radius:12px;padding:6px;outline-offset:4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#done:not([hidden])~.fit #board{--side:min(100%,calc(100dvh - 400px));min-width:240px} /* room for the result above the grid */
+#board{--side:min(100%,calc(100vh - 250px));--side:min(100%,calc(100dvh - 250px));width:var(--side);min-width:240px;max-width:680px;aspect-ratio:1;container-type:inline-size;background:var(--field-deep);border-radius:12px;padding:6px;outline-offset:4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#done:not([hidden])~.fit #board{--side:min(100%,calc(100dvh - 400px))} /* room for the result above the grid */
 #board:focus-visible{outline:0}
 #cells{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;height:100%;font-size:calc(100cqw/var(--n))}
 .c{position:relative;background:var(--paper);color:var(--pen);border-radius:3px;display:grid;place-items:center;aspect-ratio:1;cursor:pointer;transition:background .12s}
@@ -162,7 +162,7 @@ dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}.bars{--lab:104px}
   header{height:48px}.play{padding:8px;gap:8px}.tools{gap:3px;flex-wrap:nowrap}.long{display:none}.short{display:block}#older,#newer{display:none}
   .seg{padding-inline:0}.seg button{padding:0;width:44px;gap:1px;min-height:38px;font-size:15px}.seg svg{width:11px;height:11px}.date button{padding:0 2px;min-height:44px;text-decoration:underline;text-underline-offset:4px}#clock{font-size:20px;padding:0 2px}.tools .row{gap:4px;flex-wrap:nowrap}
   .menu>button{padding:0;width:44px}
-  #board{padding:4px;--side:min(100%,calc(100dvh - 194px));min-width:240px}#cells{gap:1.5px}
+  #board{padding:4px;--side:min(100%,calc(100dvh - 194px))}#cells{gap:1.5px}
   .touch #board{--side:min(100%,calc(100dvh - 346px))}
   .clue{min-height:56px;order:1;border-radius:10px}.clue #clueText{font-size:16px}
   #keys{order:2}#done{order:1;padding:14px 16px}
@@ -170,6 +170,16 @@ dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}.bars{--lab:104px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:560px){header{gap:0;padding:0 4px}header button,header a.btn{min-width:44px;padding:0}header h1{font-size:16px;padding-left:4px;white-space:normal}}
+@media(max-height:500px) and (min-width:561px){ /* a phone on its side: the grid goes beside the keys */
+  .touch#app{height:auto}.touch main{grid-template-columns:minmax(0,1fr)}
+  .touch .play{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;justify-items:center;padding:8px;gap:8px 12px;overflow:visible}
+  .touch .fit{grid-column:1;grid-row:1/4}.touch #board,.touch #done:not([hidden])~.fit #board{--side:max(240px,calc(100dvh - 72px));width:var(--side)}
+  .touch .tools,.touch .clue,.touch #done,.touch #keys{grid-column:2}.touch .clue{min-height:56px}.touch #keys button{min-height:42px}
+}
+
+/* no reading the puzzle while its clock is stopped */
+.paused #cells,body:has(dialog[open]):has(#done[hidden]) #cells{filter:blur(14px)}
+.paused :is(#clueText,.lists),body:has(dialog[open]):has(#done[hidden]) :is(#clueText,.lists){visibility:hidden}
 
 /* a tap anywhere in the track's height counts */
 .seg button{position:relative}.seg button::after{content:"";position:absolute;inset:-3px 0}
@@ -3567,10 +3577,14 @@ function oldStarts() { // first visit since stats arrived: count the daily puzzl
 }
 function noteStart() {
   if (extra || !G.fill.some(Boolean)) return;
+  reread();
   const was = starts[slot()]; if (was && (was.up || !G.gaveUp)) return;
   starts[slot()] = { on: was?.on || today(), ...(G.gaveUp && { up: 1 }) }; store.set('starts', starts);
 }
+const reread = () => { wins = store.get('wins', wins); starts = store.get('starts', starts); }; // another tab may have added to them
 const save = () => { noteStart(); G.at = Date.now(); store.set('game_' + slot(), G); };
+const begun = () => G.ms > 0 || G.fill.some(Boolean); // the clock starts at the first letter, and rubbing it out doesn't stop it
+const keep = () => { if (!busy && begun()) save(); };
 
 function load() {
   closeMenus(); busy = true; paused = false; history = []; jump = null; $('done').hidden = true;
@@ -3622,7 +3636,7 @@ function drawTools() {
   $('newer').disabled = !extra && day >= today(); $('older').disabled = !extra && day <= FIRST_DAY;
   $('checkBtn').disabled = $('revealBtn').disabled = busy || G.done || paused;
   $('clue').hidden = !busy && G.done; $('keys').hidden = !touch || (!busy && G.done);
-  $('app').classList.toggle('touch', touch); drawClock();
+  $('app').classList.toggle('touch', touch); $('app').classList.toggle('paused', paused); drawClock();
 }
 const drawClock = () => { $('clock').textContent = paused ? 'Paused' : mmss(busy ? 0 : G.ms); $('clock').setAttribute('aria-label', (paused ? 'Carry on, ' : 'Pause, ') + mmss(busy ? 0 : G.ms)); };
 function anim(e, css) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = css; }
@@ -3651,7 +3665,7 @@ function put(ch) {
   jump = null;
   if (locked(i)) anim(cells[i], 'shake .22s');
   else {
-    remember([i]); G.fill[i] = ch; G.flag[i] = '';
+    remember([i]); G.fill[i] = ch; G.flag[i] = ''; G.ms ||= 1;
     if (auto) { if (ch === P.solution[i]) G.flag[i] = 'ok'; else { G.flag[i] = 'bad'; G.help++; } }
   }
   const made = P.words.filter(v => filled(v) && !before.has(v));
@@ -3673,13 +3687,15 @@ function rub(stay) {
   draw(); sfx.clear(); buzz(5); save();
 }
 function undo() {
-  if (busy || G.done || paused) return; const h = history.pop(); if (!h) return toast('Nothing to undo');
-  h.was.forEach(([i, f, g]) => { if (!locked(i)) { G.fill[i] = f; G.flag[i] = g; } }); G.cur = h.cur; G.dir = h.dir; jump = null; draw(); sfx.clear(); save();
+  if (busy || G.done || paused) return; let h; do h = history.pop(); while (h?.was.every(([i]) => locked(i))); if (!h) return toast('Nothing to undo');
+  h.was.forEach(([i, f, g]) => { if (!locked(i)) { G.fill[i] = f; G.flag[i] = g; } }); G.cur = h.cur; G.dir = h.dir; jump = null; draw(); sfx.clear();
+  if (P.solution.every((s, i) => G.fill[i] === s)) finish(G.cur); save();
 }
 
 /* ---- check and reveal ---- */
 const scope = what => what === 'letter' ? [G.cur] : what === 'word' ? word().cells : P.solution.map((s, i) => s ? i : -1).filter(i => i >= 0);
 function check(what) {
+  if (busy || G.done || paused) return;
   const list = scope(what).filter(i => G.fill[i] && !locked(i)); if (!list.length) return toast(scope(what).some(i => G.fill[i]) ? 'Already checked' : 'Nothing to check yet');
   G.help++; const bad = list.filter(i => G.fill[i] !== P.solution[i]);
   list.forEach(i => G.flag[i] = G.fill[i] === P.solution[i] ? 'ok' : 'bad'); draw();
@@ -3687,6 +3703,7 @@ function check(what) {
   bad.length ? sfx.wrong() : sfx.right(); toast(bad.length ? bad.length + (bad.length === 1 ? ' letter is' : ' letters are') + ' wrong' : what === 'letter' ? 'That letter is right' : 'All right so far'); save();
 }
 function reveal(what) {
+  if (busy || G.done || paused) return;
   const list = scope(what).filter(i => !locked(i)); if (!list.length) return toast('Nothing left to reveal here');
   G.help++; if (what === 'grid') G.gaveUp = true; jump = null;
   list.forEach(i => { G.flag[i] = G.fill[i] === P.solution[i] ? 'ok' : 'shown'; G.fill[i] = P.solution[i]; });
@@ -3696,10 +3713,11 @@ function reveal(what) {
 
 /* ---- finishing ---- */
 function finish(from) {
-  const wrong = P.solution.filter((s, i) => s && G.fill[i] !== s).length;
-  if (wrong) { sfx.wrong(); return toast(`Grid full, but ${wrong === 1 ? 'one letter is' : wrong + ' letters are'} wrong`); }
-  G.done = true; jump = null;
-  if (!G.gaveUp && !extra) { if (!wins[slot()]) wins[slot()] = { ms: Math.round(G.ms), help: G.help, on: today() }; store.set('wins', wins); }
+  // no count of the wrong letters: changing one at a time and watching it would solve the grid
+  if (P.solution.some((s, i) => s && G.fill[i] !== s)) { sfx.wrong(); return toast('Grid full, but something is wrong'); }
+  G.done = true; jump = null; closeMenus();
+  reread();
+  if (!G.gaveUp && !extra && !starts[slot()]?.up) { if (!wins[slot()]) wins[slot()] = { ms: Math.round(G.ms), help: G.help, on: today() }; store.set('wins', wins); }
   save(); const id = slot(); draw();
   if (G.gaveUp) return showDone();
   const fx = from % P.n, fy = Math.floor(from / P.n);
@@ -3741,12 +3759,15 @@ function drawStats() {
 /* ---- timer: runs only while the grid is in view and unfinished ---- */
 setInterval(() => {
   const now = performance.now(), dt = Math.min(now - lastTick, 1000); lastTick = now;
-  if (!Menu.open() && !busy && !paused && !G.done && !document.hidden && !document.querySelector('dialog[open]') && G.fill.some(Boolean)) { G.ms += dt; drawClock(); }
+  if (!Menu.open() && !busy && !paused && !G.done && !document.hidden && !document.querySelector('dialog[open]') && begun()) { G.ms += dt; drawClock(); }
   if (wasToday !== today()) { wasToday = today(); drawTools(); toast('A new puzzle is ready'); }
 }, 250);
-addEventListener('pagehide', () => { if (!busy && G.fill.some(Boolean)) save(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !busy && G.fill.some(Boolean)) save(); });
-function pause(on = !paused) { if (busy || G.done) return; paused = on; $('cells').style.filter = on ? 'blur(14px)' : ''; $('clueText').style.visibility = on ? 'hidden' : ''; document.querySelector('.lists').style.visibility = on ? 'hidden' : ''; drawTools(); if (!on) focusBoard(); }
+addEventListener('pagehide', keep);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+/* the same puzzle in two tabs is one game, so answers seen in one can't be typed into the other */
+addEventListener('storage', e => { reread(); if (!busy && e.newValue && e.key === 'games_crossword_game_' + slot()) load(); });
+addEventListener('pageshow', e => { if (e.persisted) { reread(); load(); } }); // the back button can bring back an old page
+function pause(on = !paused) { if (busy || G.done) return; paused = on; drawTools(); if (!on) focusBoard(); }
 
 const solved = k => SIZES.some(s => wins[k + '-' + s]);
 
@@ -3760,9 +3781,9 @@ const open = id => { closeMenus(); $(id).showModal(); };
 const openStats = () => { statSize = DAILY; drawStats(); open('stats'); };
 const setWant = s => { want = s; store.set('size', s); };
 const lastExtra = () => { const seed = store.get('extra_' + want, null), g = seed && store.get('game_' + seed + '-' + want, null); return g && !g.done ? seed : null; };
-const goOn = () => { const old = lastExtra(); if (!old) return playExtra(); size = want; extra = old; Menu.at('solo'); load(); };
-const playExtra = () => { size = want; extra = 'x' + Math.random().toString(36).slice(2, 9); store.set('extra_' + size, extra); Menu.at('solo'); load(); };
-const setDay = k => { size = DAILY; extra = null; day = k; Menu.at('daily'); load(); };
+const goOn = () => { keep(); const old = lastExtra(); if (!old) return playExtra(); size = want; extra = old; Menu.at('solo'); load(); };
+const playExtra = () => { keep(); size = want; extra = 'x' + Math.random().toString(36).slice(2, 9); store.set('extra_' + size, extra); Menu.at('solo'); load(); };
+const setDay = k => { keep(); size = DAILY; extra = null; day = k; Menu.at('daily'); load(); };
 const ICON = { on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>' };
 const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
 function drawHeader() {
@@ -3779,7 +3800,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.menu')) closeMenus();
   if (!b || b.disabled) { if (e.target.tagName === 'DIALOG') e.target.close(); return; }
   if (d.close !== undefined) return b.closest('dialog').close();
-  if (d.size) { if (d.size === size) return; if (!busy && G.fill.some(Boolean)) save(); setWant(d.size); return goOn(); }
+  if (d.size) { if (d.size === size) return; setWant(d.size); return goOn(); }
   if (d.extra !== undefined || b.id === 'extra') return playExtra();
   if (d.share !== undefined) return share();
   if (d.stats !== undefined) return openStats();
@@ -3877,7 +3898,7 @@ Menu.page({
     if (mode === 'daily') return setDay(day);
     if (fresh) playExtra(); else goOn();
   },
-  leave() { closeMenus(); if (!busy && G.fill.some(Boolean)) save(); }
+  leave() { closeMenus(); keep(); }
 });
 }
 </script></body></html>
