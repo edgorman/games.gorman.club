@@ -49,7 +49,7 @@
 
 /* ---- Booster Catch ---- */
 :root{--field:light-dark(#1f4a80,#0f1d3a);--field-deep:light-dark(#163860,#0a142a);--accent:#ff9040;--on-accent:#260e00;
-  --glass:#0b1630b3;--glass-2:#0b1630e0;--safe:#7fe9a9;--risk:#ffb3a8}
+  --glass:#0b1630b3;--glass-2:#0b1630e0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;background:var(--field);color:var(--ink);font:16px/1.45 var(--font-body);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -72,30 +72,17 @@ button{font:500 16px/1 var(--font-body);color:inherit;cursor:pointer;border:0;ba
 
 main{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
 main>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.dials,.map{position:absolute;top:var(--s-3);border-radius:var(--r-m);background:var(--glass);color:#fff}
-.dials{left:max(var(--s-3),env(safe-area-inset-left));margin:0;padding:10px var(--s-3);display:grid;grid-template-columns:auto auto;gap:5px var(--s-4);align-items:baseline;pointer-events:none}
-.dials div{display:contents}
-.dials dt{font-size:14px;line-height:1.2;color:#ffffffd0}
-.dials dd{margin:0;font:800 18px/1.2 var(--font-display);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.dials .ok{color:var(--safe)}.dials .ok::before{content:"✓ ";font-size:14px}.dials .no{color:var(--risk)}
-.fuel{grid-column:1/-1;height:8px;border-radius:9px;background:#ffffff30;overflow:hidden}
-.fuel i{display:block;height:100%;width:100%;background:var(--accent)}
+.marks{position:absolute;top:var(--s-4);left:max(var(--s-3),env(safe-area-inset-left));margin:0;padding:0;list-style:none;display:grid;gap:10px;justify-items:start;pointer-events:none}
+.marks li{position:relative;height:38px}
+.marks i{display:grid;place-items:center;width:38px;height:38px;border-radius:var(--r-full);background:var(--glass);font:20px/1 sans-serif}
+.marks b{position:absolute;left:28px;top:-5px;padding:2px 7px;border-radius:var(--r-full);background:#fff;color:#10203c;font:800 14px/1.25 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 1px 4px #0006}
+.marks .ok{background:#8df0b5}.marks .no{background:#ffb3a8}
 .side{position:absolute;top:var(--s-3);right:max(var(--s-3),env(safe-area-inset-right));display:grid;gap:var(--s-2);justify-items:end}
-.map{position:static;display:block;width:104px;height:min(210px,30vh)}
+.map{display:block;border-radius:var(--r-m);background:var(--glass);width:104px;height:min(210px,30vh)}
 .round{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:var(--r-full);background:var(--glass);color:#fff}
 .round:hover{background:var(--glass-2)}
-main>:is(.side,.pad) :focus-visible{outline-color:#fff}
+main>.side :focus-visible{outline-color:#fff}
 #cue{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:8px 16px;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);font:800 18px/1.1 var(--font-display);white-space:nowrap;pointer-events:none}
-
-.pad{display:none;position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));justify-content:space-between;gap:10px;pointer-events:none}
-.touch .pad{display:flex}
-.pad div{display:flex;gap:8px}
-.pad button{pointer-events:auto;touch-action:none;width:72px;height:76px;padding:0;display:grid;place-content:center;justify-items:center;gap:5px;border-radius:var(--r-l);background:var(--glass);color:#fff;font:700 13px/1 var(--font-body)}
-.pad .ico{width:28px;height:28px}
-.pad .fire{background:color-mix(in srgb,var(--accent) 88%,#000);color:var(--on-accent)}
-.pad .fire svg{fill:currentColor;width:34px;height:26px}
-.pad button.on{transform:scale(.94);box-shadow:0 0 0 3px #fff}
-@media(max-width:359px){.pad button{width:64px}}
 
 .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:var(--s-3);overflow:auto;background:#0610248c;touch-action:manipulation}
 .card{width:min(100%,380px);display:grid;gap:var(--s-3);padding:var(--s-5);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:var(--shadow-2)}
@@ -127,8 +114,8 @@ dialog .bars{--lab:62px}
 .keys dd{margin:0;color:var(--muted)}
 kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;background:var(--surface-2);font:700 14px/1.2 var(--font-body);text-align:center}
 @media(hover:none){dialog .kb{display:none}}
-@media(max-height:480px){.map{height:120px}.dials{gap:2px 12px;padding:6px 10px}.dials dd{font-size:15px}.pad button{height:62px}.card{padding:var(--s-4);gap:var(--s-2);width:min(100%,460px)}.card h1{font-size:22px}.card .big{font-size:36px}}
-@media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}.dials{padding:8px 10px;gap:4px 12px}.dials dd{font-size:16px}.map{width:84px}}
+@media(max-height:480px){.map{height:120px}.card{padding:var(--s-4);gap:var(--s-2);width:min(100%,460px)}.card h1{font-size:22px}.card .big{font-size:36px}}
+@media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}.map{width:84px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -142,8 +129,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></symbol>
-  <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H4M10 6l-6 6 6 6"/></symbol>
-  <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 3v5h5"/></symbol>
 </defs></svg>
 
 <header class="top">
@@ -158,24 +144,17 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 
 <main id="play">
   <canvas id="sky" role="img" aria-label="The booster coming down to its target"></canvas>
-  <dl class="dials">
-    <div><dt id="highT">Height</dt><dd id="high"></dd></div>
-    <div><dt>Down</dt><dd id="down"></dd></div>
-    <div><dt>Sideways</dt><dd id="across"></dd></div>
-    <div><dt>Lean</dt><dd id="lean"></dd></div>
-    <div><dt>Wind</dt><dd id="wind"></dd></div>
-    <div><dt>Fuel</dt><dd id="fuel"></dd></div>
-    <div class="fuel" aria-hidden="true"><i id="tank"></i></div>
-  </dl>
+  <ul class="marks" aria-label="Flight">
+    <li><i aria-hidden="true">🚀</i><b id="speed" aria-hidden="true"></b><span class="sr" id="speedT"></span></li>
+    <li><i aria-hidden="true">🎯</i><b id="far" aria-hidden="true"></b><span class="sr" id="farT"></span></li>
+    <li><i aria-hidden="true">⛽</i><b id="fuel" aria-hidden="true"></b><span class="sr" id="fuelT"></span></li>
+  </ul>
   <div class="side">
     <canvas class="map" id="map" role="img" aria-label="Map of the way down"></canvas>
     <button class="round" id="pause" aria-label="Pause" title="Pause (P)"><svg class="ico"><use href="#i-pause"/></svg></button>
+    <button class="round" id="abort" aria-label="Abort and try again" title="Abort and try again (R)"><svg class="ico"><use href="#i-again"/></svg></button>
   </div>
   <div id="cue" hidden>Full burn now</div>
-  <div class="pad" id="pad">
-    <div><button data-act="left" aria-label="Lean left"><svg class="ico"><use href="#i-left"/></svg>Lean</button><button data-act="right" aria-label="Lean right"><svg class="ico"><use href="#i-right"/></svg>Lean</button></div>
-    <div><button class="fire" data-act="one" aria-label="Burn one engine"><svg viewBox="0 0 34 26" aria-hidden="true"><path d="M17 26c-8-9-5-16 0-26 5 10 8 17 0 26z"/></svg>1 engine</button><button class="fire" data-act="three" aria-label="Burn three engines"><svg viewBox="0 0 34 26" aria-hidden="true"><path d="M17 26c-8-9-5-16 0-26 5 10 8 17 0 26zM6 24c-6-7-4-12 0-20 3 8 5 13 0 20zM28 24c-5-7-3-12 0-20 4 8 6 13 0 20z"/></svg>3 engines</button></div>
-  </div>
   <div class="cover" id="cover" hidden></div>
 </main>
 <div class="sr" id="say" aria-live="polite"></div>
@@ -190,7 +169,7 @@ const store = {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, k) => a + (b - a) * k;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const { TALL, WIDE, ARMS, PINS, TOWER, SOFT, LEVELS, TARGETS, STEP } = Booster;
+const { TALL, WIDE, MIN, MAX, ARMS, PINS, TOWER, SOFT, LEVELS, TARGETS, STEP } = Booster;
 const SHARE_URL = location.origin + location.pathname;
 const PLACES = { pad: 'Landing pad', ship: 'Ship at sea', tower: 'Tower catch' };
 const WAYS = {
@@ -258,7 +237,7 @@ const buzz = ms => { if (Snd.on && matchMedia('(pointer:coarse)').matches) navig
 
 /* ---- drawing ---- */
 const sky = $('sky'), g = sky.getContext('2d'), mapC = $('map'), mg = mapC.getContext('2d');
-let W = 0, H = 0, foot = 0, zoom = 4, camX = 0, camY = 0; // foot is the part of the screen under the buttons
+let W = 0, H = 0, foot = 0, zoom = 4, camX = 0, camY = 0; // foot is the strip kept free at the bottom
 const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 const X = x => W / 2 + (x - camX) * zoom, Y = y => H - foot - (y - camY) * zoom;
 // By theme, then by the time of day: the sky's top, middle and horizon, the ground, the sea, and the hills.
@@ -270,8 +249,8 @@ const scene = () => SKIES[siteTheme.get()][Math.min(2, Math.floor((s?.plan.hour 
 let bits = [], shake = 0, legs = 0, grab = 0, waves = 0;
 
 function size() {
-  const dpr = Math.min(2, devicePixelRatio || 1), r = sky.getBoundingClientRect(), m = mapC.getBoundingClientRect(), pad = $('pad').getBoundingClientRect();
-  W = r.width; H = r.height; foot = pad.height ? r.bottom - pad.top + 10 : Math.min(50, H * .07);
+  const dpr = Math.min(2, devicePixelRatio || 1), r = sky.getBoundingClientRect(), m = mapC.getBoundingClientRect();
+  W = r.width; H = r.height; foot = Math.min(50, H * .07);
   sky.width = W * dpr; sky.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   mapC.width = m.width * dpr; mapC.height = m.height * dpr; mg.setTransform(dpr, 0, 0, dpr, 0, 0);
   draw();
@@ -361,7 +340,7 @@ function drawBooster() {
   const tower = s.plan.target === 'tower', z = zoom, half = WIDE / 2, [bx, by] = Booster.along(s, 0);
   g.save(); g.translate(X(bx), Y(by)); g.rotate(s.a); g.scale(z, -z); // now in metres, up the booster
   if (s.one > .05) {
-    const flick = 1 + (Math.random() - .5) * .22, room = tower || Math.abs(s.x) > 40 ? 99 : Math.max(2, by - Booster.deck(s)), long = Math.min((9 + s.one * 10) * flick, room), wide = mix(1.2, half * 1.15, clamp((s.one - 1) / 2, 0, 1));
+    const flick = 1 + (Math.random() - .5) * .22, room = tower || Math.abs(s.x) > 40 ? 99 : Math.max(2, by - Booster.deck(s)), long = Math.min((9 + s.one * 10) * flick, room), wide = mix(1.2, half * 1.15, clamp((s.one - .9) / 1.6, 0, 1));
     for (const [l, w, c0, c1] of [[1, 1.25, '#ff7a1ee0', '#ff5a0000'], [.72, .85, '#ffc04dff', '#ff8a2000'], [.4, .5, '#ffffff', '#ffe9b000']]) {
       const f = g.createLinearGradient(0, 0, 0, -long * l); f.addColorStop(0, c0); f.addColorStop(1, c1); g.fillStyle = f;
       g.beginPath(); g.moveTo(-wide * w * .7, 0); g.quadraticCurveTo(-wide * w * 1.5, -long * l * .4, 0, -long * l); g.quadraticCurveTo(wide * w * 1.5, -long * l * .4, wide * w * .7, 0); g.fill();
@@ -436,7 +415,7 @@ function draw() {
   drawBits();
   if (!s.end || s.end.points) drawBooster();
   if (s.plan.target === 'tower') arm(true);
-  pointer(); g.restore(); drawMap();
+  pointer(); g.restore(); drawDrag(); drawMap();
 }
 function drawMap() {
   const w = mapC.clientWidth, h = mapC.clientHeight, top = 2050, mx = x => w / 2 + clamp(x / 520, -1, 1) * (w / 2 - 8), my = y => h - 12 - clamp(y / top, 0, 1) * (h - 24);
@@ -445,7 +424,7 @@ function drawMap() {
   mg.fillStyle = '#ff9040'; mg.fillRect(mx(0) - 7, my(s.plan.target === 'tower' ? ARMS : 0) - 1, 14, 5);
   if (s.end) return;
   if (LEVELS[s.plan.level].rights) { // the path from here with no more burns, and where a full burn has to begin
-    const ghost = structuredClone(s), still = { turn: 0, burn: 0 }; mg.fillStyle = '#ffffffb0';
+    const ghost = structuredClone(s), still = { aim: null, burn: 0 }; mg.fillStyle = '#ffffffb0';
     for (let i = 0; !ghost.end && i < 2400; i++) { Booster.step(ghost, still); if (i % 70 === 0) mg.fillRect(mx(ghost.x) - 1, my(ghost.y) - 1, 2, 2); }
     const y = my(Booster.stopping(s) + (s.plan.target === 'tower' ? ARMS - PINS : 0) + TALL / 2);
     mg.strokeStyle = '#ff9040'; mg.lineWidth = 2; mg.setLineDash([5, 4]); mg.beginPath(); mg.moveTo(8, y); mg.lineTo(w - 8, y); mg.stroke(); mg.setLineDash([]);
@@ -453,19 +432,18 @@ function drawMap() {
   mg.save(); mg.translate(mx(s.x), my(s.y)); mg.rotate(s.a); mg.fillStyle = '#fff'; mg.fillRect(-2.5, -7, 5, 14); mg.fillStyle = '#ff9040'; mg.fillRect(-2.5, 4, 5, 3); mg.restore();
 }
 const toGo = () => s.plan.target === 'tower' ? Booster.along(s, PINS)[1] - ARMS : Booster.height(s);
-function dial(id, text, ok) { const e = $(id); if (e.textContent !== text) e.textContent = text; e.className = ok === undefined ? '' : ok ? 'ok' : 'no'; }
-const sideways = v => Math.abs(v) < .5 ? '0 m/s' : v < 0 ? `← ${Math.round(-v)} m/s` : `${Math.round(v)} → m/s`.replace(' → m/s', ' m/s →');
+const sideways = v => Math.abs(v) < .5 ? 'None' : `${Math.round(Math.abs(v))} m/s ${v < 0 ? '←' : '→'}`;
+function dial(id, text, say, ok) {
+  const e = $(id); if (e.textContent !== text) { e.textContent = text; $(id + 'T').textContent = say; }
+  e.className = ok === undefined ? '' : ok ? 'ok' : 'no';
+}
 function dials() {
-  const near = toGo() < 250, full = LEVELS[s.plan.level].fuel, part = s.fuel / full;
-  $('highT').textContent = s.plan.target === 'tower' ? 'To the arms' : 'Height';
-  dial('high', `${Math.max(0, Math.round(toGo()))} m`);
-  const down = s.end ? s.end.speed : -s.vy; // what it hit at, once it has
-  dial('down', down < -.5 ? `up ${Math.round(-down)} m/s` : `${Math.max(0, Math.round(down))} m/s`, near ? Math.abs(down) <= SOFT.down : undefined);
-  dial('across', sideways(s.vx), near ? Math.abs(s.vx) <= SOFT.side : undefined);
-  dial('lean', `${Math.round(Math.abs(s.a) * 57.3)}°`, near ? Math.abs(s.a) <= SOFT.lean : undefined);
-  dial('wind', sideways(Booster.windAt(s)));
-  dial('fuel', `${Math.ceil(part * 100)}%`, part < .15 ? false : undefined);
-  $('tank').style.width = part * 100 + '%';
+  const near = !s.end && toGo() < 250, part = Math.ceil(s.fuel / LEVELS[s.plan.level].fuel * 100);
+  const speed = Math.round(s.end ? s.end.speed : Math.hypot(s.vx, s.vy)), far = Math.round(Math.hypot(s.x, Math.max(0, toGo())));
+  const safe = Math.abs(s.vy) <= SOFT.down && Math.abs(s.vx) <= SOFT.side && Math.abs(s.a) <= SOFT.lean;
+  dial('speed', `${near && safe ? '✓ ' : ''}${speed} m/s`, `Speed ${speed} metres a second${near && safe ? ', safe to land' : ''}`, near ? safe : undefined);
+  dial('far', `${far} m`, `${far} metres to the target`);
+  dial('fuel', `${part}%`, `${part}% fuel`, part < 15 ? false : undefined);
 }
 
 /* ---- a flight ---- */
@@ -476,30 +454,33 @@ function saved(name) {
   const run = store.get(name, null);
   return run?.plan && !run.end && (name === 'run' || run.day === day) ? run : null;
 }
-const held = new Set();
+const held = new Set(); // keys
+let drag = null;       // { id, x, y, dx, dy }: where a press began, and how far it has moved
 let spare = 0, last = 0, keptAt = 0, cued = false;
-function set(next) { s = next; bits = []; shake = grab = 0; legs = s.plan.target !== 'tower' && Booster.height(s) < 170 ? 1 : 0; held.clear(); cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
+function set(next) { s = next; bits = []; shake = grab = 0; legs = s.plan.target !== 'tower' && Booster.height(s) < 170 ? 1 : 0; letGo(); cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
 function fresh(plan) {
   set(Booster.start(plan || (daily ? Booster.plan(Menu.random('booster ' + day)) : Booster.plan(Math.random, level, target))));
   ready();
 }
 function cover(html) {
-  $('cover').innerHTML = `<div class="card">${html}</div>`; $('cover').hidden = false; $('pause').hidden = true;
+  $('cover').innerHTML = `<div class="card">${html}</div>`; $('cover').hidden = false; $('pause').hidden = $('abort').hidden = true;
   $('cover').querySelector('.go')?.focus({ preventScroll: true });
 }
 const heading = () => daily ? past ? `Daily, ${new Date(day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : "Today's landing" : `Solo, ${LEVEL_NAMES[s.plan.level].toLowerCase()}`;
 function ready() {
   mode = 'ready';
   cover(`<p>${heading()}</p><h1>${PLACES[s.plan.target]}</h1><p>${WAYS[s.plan.target]}</p>
-    <dl class="facts"><dt>Target</dt><dd>${Math.round(Math.abs(s.x))} m to the ${s.x < 0 ? 'right' : 'left'}</dd><dt>Wind</dt><dd>${sideways(s.plan.wind)}</dd></dl>
+    <dl class="facts"><dt>Target</dt><dd>${Math.round(Math.abs(s.x))} m to the ${s.x < 0 ? 'right' : 'left'}</dd><dt>Wind</dt><dd>${sideways(s.plan.wind)}</dd></dl><p>Press and drag to steer and burn.</p>
     <button class="btn go" data-do="go">Start</button>${daily && !past ? '<p>You get one go.</p>' : ''}`);
 }
-function go() { mode = 'play'; $('cover').hidden = true; $('pause').hidden = false; document.activeElement?.blur(); last = 0; Snd.wake(); keep(); }
+function go() { mode = 'play'; $('cover').hidden = true; $('pause').hidden = false; $('abort').hidden = daily && !past; document.activeElement?.blur(); last = 0; Snd.wake(); keep(); }
 function pause() {
   if (mode !== 'play') return;
-  mode = 'pause'; held.clear(); marks(); Snd.engines(0, 0); keep(); waiting();
+  mode = 'pause'; letGo(); Snd.engines(0, 0); keep(); waiting();
 }
 function waiting() { mode = 'pause'; cover(`<h1>Paused</h1><p>${PLACES[s.plan.target]}, ${Math.max(0, Math.round(toGo()))} m to go.</p><button class="btn go" data-do="go">Carry on</button>`); }
+// The same flight again, at once. Today's daily is one attempt, so it has no such button.
+function abort() { if (mode !== 'play' || daily && !past) return; Snd.engines(0, 0); set(Booster.start(s.plan)); go(); }
 const togglePause = () => mode === 'pause' ? go() : pause();
 
 const HOW = {
@@ -513,7 +494,7 @@ const HOW = {
 const praise = p => p >= 900 ? 'Perfect' : p >= 700 ? 'Smooth' : p >= 450 ? 'Good' : 'Bumpy';
 const detail = e => `${e.speed.toFixed(1)} m/s, ${e.off.toFixed(1)} m off centre, ${Math.round(e.left * 100)}% fuel left`;
 function finish() {
-  const e = s.end; mode = 'over'; overAt = performance.now(); Snd.engines(0, 0); $('cue').hidden = true; held.clear(); marks();
+  const e = s.end; mode = 'over'; overAt = performance.now(); Snd.engines(0, 0); $('cue').hidden = true; letGo();
   if (e.points) { Snd.landed(); buzz(40); } else explode();
   store.del(slot());
   if (daily) {
@@ -550,17 +531,61 @@ $('cover').addEventListener('click', e => {
   ({ go, solo: playSolo, new: () => fresh(), again: () => fresh(s.plan), share: () => share(b) })[b.dataset.do]();
 });
 
+/* ---- controls ---- */
+// Press anywhere and drag the way the thrust should push. Inside QUIET it only leans. From there the engines light at their
+// least thrust, and it grows to all three at full thrust at reach().
+const QUIET = 26, STILL = 8, KEY_LEAN = .44;
+const reach = () => clamp(Math.min(W, H) * .36, 90, 170);
+function controls() {
+  if (drag) {
+    const far = Math.hypot(drag.dx, drag.dy);
+    if (far < STILL) return { aim: null, burn: 0 };
+    return { aim: clamp(Math.atan2(drag.dx, -drag.dy), -Math.PI / 2, Math.PI / 2), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
+  }
+  const turn = held.has('right') - held.has('left');
+  return { aim: turn ? turn * KEY_LEAN : null, burn: held.has('three') ? MAX : held.has('one') ? 1 : 0 };
+}
+function letGo() { held.clear(); drag = null; }
+function drawDrag() {
+  if (!drag || mode !== 'play') return;
+  const { aim, burn } = controls(), { x, y } = drag, top = reach(), part = clamp((Math.hypot(drag.dx, drag.dy) - QUIET) / (top - QUIET), 0, 1);
+  const ring = (r, colour, width, from = 0, to = 7) => { g.beginPath(); g.arc(x, y, r, from, to); g.strokeStyle = colour; g.lineWidth = width; g.stroke(); };
+  g.save(); g.lineCap = 'round';
+  g.fillStyle = '#0b16301f'; g.beginPath(); g.arc(x, y, top, 0, 7); g.fill();
+  ring(top, '#ffffff66', 2); ring(QUIET, '#ffffffb0', 2);
+  if (aim !== null) {
+    const a = aim - Math.PI / 2, long = burn ? mix(QUIET, top, part) : QUIET - 8, tx = x + Math.cos(a) * long, ty = y + Math.sin(a) * long;
+    ring(top, '#ff9040', 7, a - .12 - part * .5, a + .12 + part * .5);
+    g.strokeStyle = burn ? '#ff9040' : '#fff'; g.lineWidth = burn ? 6 + part * 6 : 4; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(tx, ty, burn ? 11 : 6, 0, 7); g.fill();
+  }
+  const text = burn ? `${Math.round(burn / MAX * 100)}%` : 'Engines off', high = y - top - 18 > 8 ? y - top - 18 : y + top + 18;
+  g.font = '800 16px "Red Hat Display",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const wide = g.measureText(text).width + 20, cx = clamp(x, wide / 2 + 6, W - wide / 2 - 6);
+  g.fillStyle = '#0b1630cc'; g.beginPath(); g.roundRect(cx - wide / 2, high - 13, wide, 26, 13); g.fill(); g.fillStyle = '#fff'; g.fillText(text, cx, high + 1);
+  g.restore();
+}
+sky.addEventListener('pointerdown', e => {
+  if (mode !== 'play' || drag || e.button) return;
+  e.preventDefault(); const r = sky.getBoundingClientRect();
+  drag = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, dx: 0, dy: 0, left: e.clientX, top: e.clientY };
+  try { sky.setPointerCapture(e.pointerId); } catch { /* it has already gone */ }
+});
+sky.addEventListener('pointermove', e => { if (drag?.id === e.pointerId) { drag.dx = e.clientX - drag.left; drag.dy = e.clientY - drag.top; } });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) sky.addEventListener(type, e => { if (drag?.id === e.pointerId) drag = null; });
+sky.addEventListener('contextmenu', e => e.preventDefault());
+
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
   if (!s || Menu.open() || mode === 'pause' || mode === 'ready') return;
   if (mode === 'play') {
-    const input = { turn: held.has('right') - held.has('left'), burn: held.has('three') ? 3 : held.has('one') ? 1 : 0 };
+    const input = controls();
     for (spare += dt; spare >= STEP && !s.end; spare -= STEP) Booster.step(s, input);
     if (s.end) finish();
     else {
       Snd.engines(s.one > .1 ? s.one : 0, clamp(Math.hypot(s.vx, s.vy) / 130, 0, 1));
-      const need = LEVELS[s.plan.level].rights && s.vy < -25 && input.burn < 3 && toGo() < Booster.stopping(s) * 1.12 + 10;
+      const need = LEVELS[s.plan.level].rights && s.vy < -25 && input.burn < 2.5 && toGo() < Booster.stopping(s) * 1.12 + 10;
       if (need && !cued) { Snd.cue(); buzz(30); } cued = need; $('cue').hidden = !need;
       if (now - keptAt > 500) { keptAt = now; keep(); }
     }
@@ -574,12 +599,12 @@ function help() {
   pause();
   const played = Object.keys(days).sort(), recent = played.slice(-7).reverse(), short = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }), n = played.filter(d => days[d]).length;
   $('dlgB').innerHTML = `<header><h2 id="dlgT" tabindex="-1" autofocus>How to play</h2><button class="btn" data-close>Close</button></header>
-    <ul><li>Lean towards the target to steer, with or without the engines.</li>
-    <li>Fall fast, then burn late. Three engines stop it quickly, and one sets it down gently.</li>
-    <li>On the map, the dots are where you are heading and the dashed line is where a full burn must begin.</li>
-    <li>Touch down under ${SOFT.down} m/s, nearly upright. The dials get a tick when you are safe.</li>
+    <ul><li>Press anywhere and drag the way you want the engines to push. Drag further for more thrust, up to all three engines.</li>
+    <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
+    <li>Fall fast, then burn late. On the map, the dashed line is where a full burn must begin.</li>
+    <li>Touch down under ${SOFT.down} m/s and nearly upright. The speed turns green when it is safe.</li>
     <li>Gentle and centred landings score 400 each, and spare fuel adds up to 200.</li></ul>
-    <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Lean (or A and D)</dd><dt><kbd>↑</kbd></dt><dd>Three engines (or W)</dd><dt><kbd>Space</kbd></dt><dd>One engine (or ↓ or S)</dd><dt><kbd>P</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Sound</dd><dt><kbd>L</kbd></dt><dd>Light or dark</dd><dt><kbd>?</kbd></dt><dd>Help</dd></dl></div>
+    <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Lean (or A and D)</dd><dt><kbd>↑</kbd></dt><dd>Three engines (or W)</dd><dt><kbd>Space</kbd></dt><dd>One engine (or ↓ or S)</dd><dt><kbd>R</kbd></dt><dd>Abort and try again</dd><dt><kbd>P</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Sound</dd><dt><kbd>L</kbd></dt><dd>Light or dark</dd><dt><kbd>?</kbd></dt><dd>Help</dd></dl></div>
     ${played.length ? `<div><h3>Your dailies</h3>${Results.nums([[played.length, 'played'], [Results.percent(n, played.length), 'landed'], [streak(), 'streak'], [bestStreak(), 'best streak']])}</div>
     <div><h3>Last seven dailies</h3>${Results.bars(recent.map(d => [short(d), days[d]]), recent.indexOf(Menu.today()), 'Points in the last seven dailies')}</div>` : ''}
     <div><h3>Your solo flights</h3>${Results.nums([[stats.flights, stats.flights === 1 ? 'flight' : 'flights'], [Results.percent(stats.landed, stats.flights), 'landed'], [stats.landed ? Math.round(stats.total / stats.landed) : '–', 'average'], [stats.by.tower || 0, 'catches']])}</div>
@@ -598,34 +623,23 @@ function chrome() {
   if (!Menu.open()) draw();
 }
 function flipSound() { Snd.engines(0, 0); Snd.on = !Snd.on; store.set('sound', Snd.on); chrome(); Snd.tap(); }
-$('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle; $('help').onclick = help; $('pause').onclick = togglePause;
+$('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle; $('help').onclick = help; $('pause').onclick = togglePause; $('abort').onclick = abort;
 siteTheme.subscribe(chrome);
 
-/* ---- keys and touch ---- */
+/* ---- keys ---- */
 const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'three', w: 'three', ' ': 'one', ArrowDown: 'one', s: 'one' };
-const marks = () => document.querySelectorAll('[data-act]').forEach(b => b.classList.toggle('on', held.has(b.dataset.act)));
 addEventListener('keydown', e => {
   if (e.key === '?' && $('dlg').open) { e.preventDefault(); return $('dlg').close(); }
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  const tool = { m: flipSound, l: siteTheme.toggle, '?': help, p: togglePause, Escape: togglePause }[key];
+  const tool = { m: flipSound, l: siteTheme.toggle, '?': help, p: togglePause, Escape: togglePause, r: abort }[key];
   if (tool) { if (!e.repeat) tool(); return e.preventDefault(); }
   if ((key === ' ' || key === 'Enter') && e.target.closest?.('button,a')) { if (mode === 'over' && performance.now() - overAt < 2200) e.preventDefault(); return; }
   if (Menu.open() || !KEYS[key]) return;
-  e.preventDefault(); if (mode === 'play') { held.add(KEYS[key]); marks(); }
+  e.preventDefault(); if (mode === 'play') held.add(KEYS[key]);
 });
-addEventListener('keyup', e => { const act = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (act) { held.delete(act); marks(); } });
-const touch = () => document.documentElement.classList.contains('touch');
-function useTouch() { if (touch()) return; document.documentElement.classList.add('touch'); if (s) size(); }
-if (matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('touch');
-addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch(); }, true);
-document.querySelectorAll('[data-act]').forEach(b => {
-  const { act } = b.dataset, off = () => { held.delete(act); marks(); };
-  b.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'play') return; b.setPointerCapture(e.pointerId); held.add(act); marks(); });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, off);
-});
-addEventListener('contextmenu', e => { if (e.target.closest('#pad')) e.preventDefault(); });
-addEventListener('blur', () => { held.clear(); marks(); });
+addEventListener('keyup', e => { const act = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; held.delete(act); });
+addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('pagehide', pause);
 new ResizeObserver(() => { if (s && !Menu.open()) size(); }).observe($('play'));

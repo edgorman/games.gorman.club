@@ -529,7 +529,7 @@ When(/^it comes down at (\d+) m\/s, moving sideways at (\d+) m\/s and leaning (\
   const [down, side, lean] = how.map(Number)
   const { Booster, s } = world.flight
   Object.assign(s, { vy: -down, vx: side, a: (lean * Math.PI) / 180 })
-  for (let i = 0; i < 5 && !s.end; i++) Booster.step(s, { turn: 0, burn: 0 })
+  for (let i = 0; i < 5 && !s.end; i++) Booster.step(s, { aim: null, burn: 0 })
 })
 
 Then(/^it has (landed|crashed)$/, (world, result: string) => {

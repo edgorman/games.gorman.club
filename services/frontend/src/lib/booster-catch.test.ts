@@ -19,7 +19,7 @@ function pilot(s: State) {
   const three = Math.sqrt(2 * (43.5 / weight - 9.81) * 0.75 * Math.max(0, h - 12) + 36)
   const one = Math.sqrt(2 * Math.max(0.6, (14.5 / weight - 9.81) * 0.7) * Math.max(0, h) + 2)
   const divert = h > 250 && far > 40 && (want - s.vx) * Math.sign(off) > 8 && s.a * Math.sign(off) > 0.25
-  return { turn: Math.abs(turn) < 0.03 ? 0 : Math.sign(turn), burn: Math.abs(s.a) > 0.7 ? 0 : fall > three ? 3 : divert || (h < 140 && fall > one) ? 1 : 0 }
+  return { aim: Math.abs(turn) < 0.03 ? null : Math.sign(turn) * 0.44, burn: Math.abs(s.a) > 0.7 ? 0 : fall > three ? 3 : divert || (h < 140 && fall > one) ? 1 : 0 }
 }
 function fly(plan: object): State {
   const s = Booster.start(plan)
@@ -35,8 +35,16 @@ describe('booster flights', () => {
 
   it('crashes a booster that nobody flies', () => {
     const s = Booster.start(Booster.plan(Menu.random('still'), 'easy', 'pad'))
-    while (!s.end) Booster.step(s, { turn: 0, burn: 0 })
+    while (!s.end) Booster.step(s, { aim: null, burn: 0 })
     expect(s.end.points).toBe(0)
+  })
+
+  it('never burns below the least thrust or above three engines', () => {
+    for (const [burn, thrust] of [[0, 0], [0.1, Booster.MIN], [2, 2], [9, Booster.MAX]]) {
+      const s = Booster.start(Booster.plan(Menu.random('thrust')))
+      for (let i = 0; i < 60; i++) Booster.step(s, { aim: 0, burn })
+      expect(s.one).toBeCloseTo(thrust)
+    }
   })
 
   it('carries on the same after being saved', () => {

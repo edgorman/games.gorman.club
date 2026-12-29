@@ -4,7 +4,8 @@
 
    Booster.plan(random, level, target)  a flight's conditions, from repeatable random numbers
    Booster.start(plan)                  the state at the start, plain data that can be saved
-   Booster.step(state, input)           moves one STEP on. input is { turn: -1, 0 or 1, burn: 0, 1 or 3 engines }
+   Booster.step(state, input)           moves one STEP on. input is { aim, burn }: aim is the lean to hold, or null for none, and
+                                        burn is how many engines' thrust, 0 or MIN to MAX
    state.end                            once it is over: { how, points, gentle, centre, spare, speed, off, lean } */
 window.Booster = (() => {
   const STEP = 1 / 60, G = 9.81;
@@ -12,7 +13,7 @@ window.Booster = (() => {
   const ENGINE = 14.5;                        // what one engine gives an empty booster, in m/s²
   const TANK = 0.35;                          // a full tank's weight, next to an empty booster
   const DRAG = 5.8e-4, FINS = 1e-3;
-  const LEAN = 0.44;                          // how far it leans while a side is held
+  const MIN = 0.4, MAX = 3;                   // an engine can't burn at less than this share of its thrust, and there are three
   const ARMS = 88, PINS = 40;                 // the height of the tower's arms, and of the pins they hold on the booster
   const TOWER = { left: 17, right: 29, top: 124 };
   const SOFT = { down: 8, side: 4, lean: 0.14 };
@@ -81,7 +82,7 @@ window.Booster = (() => {
 
   function step(s, input) {
     if (s.end) return s;
-    const L = LEVELS[s.plan.level], burn = s.fuel > 0 ? input.burn : 0, pins = along(s, PINS)[1];
+    const L = LEVELS[s.plan.level], burn = s.fuel > 0 && input.burn > 0 ? clamp(input.burn, MIN, MAX) : 0, pins = along(s, PINS)[1];
     s.t += STEP;
     s.one += clamp(burn - s.one, -STEP * 14, STEP * 14); // engines take a moment to light and to stop
     s.fuel = Math.max(0, s.fuel - s.one * STEP);
@@ -90,11 +91,11 @@ window.Booster = (() => {
     s.vx += (push * Math.sin(s.a) - DRAG * speed * rx + fins) * STEP;
     s.vy += (push * Math.cos(s.a) - DRAG * speed * s.vy - G) * STEP;
     const grip = .9 + .35 * Math.min(1, s.one) + .5 * Math.min(1, speed / 130);
-    if (L.rights || input.turn) s.w += clamp((input.turn * LEAN - s.a) * 5 - s.w * 3.6, -grip, grip) * STEP;
+    if (L.rights || input.aim !== null) s.w += clamp(((input.aim ?? 0) - s.a) * 5 - s.w * 3.6, -grip, grip) * STEP;
     else s.w -= s.w * .5 * STEP;
     s.a += s.w * STEP; s.x += s.vx * STEP; s.y += s.vy * STEP;
     check(s, pins);
     return s;
   }
-  return { STEP, G, TALL, WIDE, ARMS, PINS, TOWER, SOFT, LEVELS, TARGETS, plan, start, step, deck, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, WIDE, ARMS, PINS, TOWER, SOFT, LEVELS, TARGETS, plan, start, step, deck, height, along, windAt, stopping };
 })();
