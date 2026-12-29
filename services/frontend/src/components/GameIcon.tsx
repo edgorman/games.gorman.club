@@ -2,16 +2,6 @@ import type { ReactNode } from 'react'
 
 // Drawn in the card's own colours: --accent, --on-accent and white.
 const ICONS: Record<string, ReactNode> = {
-  mastermind: (
-    <>
-      <rect x="4" y="4" width="56" height="56" rx="12" fill="#fff" />
-      <circle cx="21" cy="21" r="9" fill="var(--accent)" />
-      <circle cx="43" cy="21" r="9" fill="#ffc21a" />
-      <circle cx="21" cy="43" r="9" fill="#2f7fe0" />
-      <circle cx="43" cy="43" r="10" fill="var(--on-accent)" />
-      <path d="M40 40.500a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.100-1.500 2.100M43 48.500v.1" fill="none" stroke="#fff" strokeWidth="2.500" strokeLinecap="round" />
-    </>
-  ),
   millionaire: (
     <g fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="2.500">
       <path d="M10 45v7c0 4 10 8 22 8s22-4 22-8v-7" />
@@ -98,30 +88,6 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M10 5h44a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H40v14a2 2 0 0 1-2 2H26a2 2 0 0 1-2-2V21H10a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="var(--accent)" />
       <path d="M24 6v15h16V6" fill="none" stroke="var(--on-accent)" strokeWidth="2" opacity=".5" />
       <path d="M8 29h13v13H8zM43 29h13v13H43zM8 45h13v13H8zM25.500 45h13v13h-13zM43 45h13v13H43z" fill="#fff" />
-    </>
-  ),
-  snake: (
-    <>
-      <path d="M8 54h32a10 10 0 0 0 0-20H24a10 10 0 0 1 0-20h14" fill="none" stroke="var(--accent)" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M12 54h.1M24 54h.1M36 54h.1M48 44h.1M37 34h.1M25 34h.1M15 24h.1" fill="none" stroke="var(--on-accent)" strokeWidth="5" strokeLinecap="round" opacity=".45" />
-      <circle cx="38" cy="14" r="9" fill="var(--accent)" />
-      <circle cx="40" cy="10" r="3.500" fill="#fff" />
-      <circle cx="40" cy="18" r="3.500" fill="#fff" />
-      <circle cx="41" cy="10" r="1.800" fill="var(--on-accent)" />
-      <circle cx="41" cy="18" r="1.800" fill="var(--on-accent)" />
-      <circle cx="56" cy="14" r="5.500" fill="#fff" />
-    </>
-  ),
-  connections: (
-    <>
-      <rect x="4" y="5" width="56" height="16" rx="5" fill="var(--accent)" />
-      <path d="m26 13 4.500 4.500 8-9" fill="none" stroke="var(--on-accent)" strokeWidth="3.500" strokeLinecap="round" strokeLinejoin="round" />
-      {[4, 18.67, 33.33, 48].map((x, i) => (
-        <g key={x}>
-          <rect x={x} y="25" width="12" height="15" rx="3.500" fill={i === 2 ? 'var(--accent)' : '#fff'} />
-          <rect x={x} y="44" width="12" height="15" rx="3.500" fill={i === 1 ? 'var(--accent)' : '#fff'} />
-        </g>
-      ))}
     </>
   ),
   golf: (

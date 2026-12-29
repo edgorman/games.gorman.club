@@ -1,11 +1,5 @@
 [
   {
-    "slug": "mastermind",
-    "title": "Mind Over Matter-mind",
-    "description": "Crack the hidden colour code.",
-    "live": true
-  },
-  {
     "slug": "millionaire",
     "title": "Who Wants to Be a Slightly Richer-aire?",
     "description": "Climb the quiz ladder, with a host and a TV view.",
@@ -51,18 +45,6 @@
     "slug": "tetris",
     "title": "Block and Roll",
     "description": "Stack the falling blocks, clear the lines, keep up.",
-    "live": true
-  },
-  {
-    "slug": "snake",
-    "title": "Snake It Off",
-    "description": "Eat, grow, and keep out of your own way.",
-    "live": true
-  },
-  {
-    "slug": "connections",
-    "title": "Sort It Out",
-    "description": "Sort sixteen words into four groups of four, with a new puzzle every day.",
     "live": true
   },
   {

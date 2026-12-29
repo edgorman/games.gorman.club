@@ -4,7 +4,6 @@ import games from '../src/games.json' with { type: 'json' }
 const NO_MENU = ['jigsaw', 'room-demo']
 const NO_DAILY = ['mastermind-quiz']
 const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'places', 'tetris']
-const NEVER_MULTIPLAYER = ['mastermind']
 
 test('the hub lists every game', async ({ page }) => {
   await page.goto('/')
@@ -23,8 +22,7 @@ for (const game of games.filter((g) => g.live)) {
     await expect(page).toHaveURL(new RegExp(`/${game.slug}/`))
     await expect(page).toHaveTitle(/./)
     if (!NO_MENU.includes(game.slug)) {
-      if (NEVER_MULTIPLAYER.includes(game.slug)) await expect(page.getByRole('button', { name: 'Multiplayer' })).toHaveCount(0)
-      else await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
+      await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
       const daily = page.getByRole('button', { name: 'Daily', exact: true }), hasDaily = !NO_DAILY.includes(game.slug)
       await expect(daily).toBeVisible({ visible: hasDaily })
       await (hasDaily ? daily : page.getByRole('button', { name: 'Solo', exact: true })).click()
