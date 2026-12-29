@@ -1133,7 +1133,15 @@ const Sync = (() => {
   let ladder = store.get('ladder', 'classic'); if (!Engine.LADDERS[ladder]) ladder = 'classic';
   const alone = () => route === 'solo' || route === 'daily';
   const todaysGame = () => store.get('daily_day') === Menu.today() ? store.get('daily') : null;
+  /* Old dailies can be played too, from the calendar. They are kept apart, and leave the stats alone. */
+  const days = store.get('days', {}), lateDays = store.get('late', {}), dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+  if (todaysGame()?.phase === 'over') days[Menu.today()] = 1;
+  let picked = null, playing = Menu.today();   // the day chosen for the next daily, and the day of this one
   const MENU = {
+    calendar: {
+      first: '2026-12-01', key: [['won', 'Played on the day'], ['late', 'Played later']], mark: d => days[d] ? 'won' : lateDays[d] ? 'late' : '',
+      streak() { let d = Menu.today(), n = 0; if (!days[d]) d = dayBefore(d); while (days[d]) { n++; d = dayBefore(d); } return n; }
+    },
     view() {
       const old = store.get('solo'), day = todaysGame();
       return {
@@ -1146,7 +1154,7 @@ const Sync = (() => {
       };
     },
     choose(_, v) { ladder = v; store.set('ladder', v); },
-    play(kind, fresh) { anew = fresh; go(kind); }
+    play(kind, fresh, day) { anew = fresh; picked = day; go(kind); }
   };
   let anew = false;   // the next solo game starts over
   function openHome() {
@@ -1158,18 +1166,21 @@ const Sync = (() => {
     Menu($('#menu'), MENU).draw();
   }
   function engine(key, instant) {
-    let rnd = Math.random, state = store.get(key);
+    let rnd = Math.random, state = store.get(key), slot = key;
     if (key === 'daily') { // it keeps the player's solo settings, but always climbs the classic ladder
-      state = todaysGame() || { v: 1, settings: { ...store.get('solo')?.settings, ladder: 'classic' } }; store.set('daily_day', Menu.today());
+      playing = picked || Menu.today(); picked = null; if (playing !== Menu.today()) slot = 'late_game';
+      const old = slot === 'daily' ? todaysGame() : store.get('late_day') === playing && store.get(slot)?.phase !== 'over' && store.get(slot);
+      state = old || { v: 1, settings: { ...store.get('solo')?.settings, ladder: 'classic' } }; store.set(slot === 'daily' ? 'daily_day' : 'late_day', playing);
     }
-    const today = Menu.today();   // the built-in questions for everyone, whatever this player has loaded
+    const today = playing;   // the built-in questions for everyone, whatever this player has loaded
     eng = Engine.create({ bank: bankNow(), state, rng: () => rnd(), instantAnswers: instant, choose: key === 'daily' && (level => Engine.daily(builtIn, today, level, Menu.random)) });
     if (key === 'daily') { // each question has numbers of its own, so lifelines and reloads don't change the next one
       const dispatch = eng.dispatch;
       eng.dispatch = (type, a) => { if (type === 'SHOW_QUESTION') rnd = Menu.random(`millionaire ${today} ${eng.state.level}`); return dispatch(type, a); };
     }
     eng.dispatch('SETTINGS', { patch: { sound: store.get('sound', true) } });
-    eng.subscribe(s => { store.set(key, s); });
+    eng.subscribe(s => { store.set(slot, s); });
+    eng.late = slot === 'late_game';
   }
 
   /* TV window */
@@ -1190,6 +1201,8 @@ const Sync = (() => {
   const soloStats = () => ({ played: 0, right: 0, top: 0, won: 0, dist: [0, 0, 0, 0], most: null, counted: false, ...store.get('solo_stats', {}) });
   const rightOf = s => s.result.type === 'won' ? 15 : s.level, band = n => Math.floor(n / 5);
   function countSolo(s) {
+    if (route === 'daily' && s.phase === 'over') { const [name, of] = eng.late ? ['late', lateDays] : ['days', days]; if (!of[playing]) { of[playing] = 1; store.set(name, of); } }
+    if (eng.late) return;
     const t = soloStats(), over = s.phase === 'over', flag = route === 'daily' ? 'countedDaily' : 'counted'; if (!!t[flag] === over) return;
     t[flag] = over;
     if (over) {
@@ -1201,7 +1214,7 @@ const Sync = (() => {
   function soloText(s) {
     const n = rightOf(s), r = s.result.type, prize = Engine.stageView(s).won, left = Object.values(s.used).filter(u => !u).length;
     const line = '🟩'.repeat(n) + (r === 'won' ? '' : r === 'walked' ? '🟨' : '🟥'), row = [...line, ...'⬛'.repeat(15 - [...line].length)];
-    return Results.text(['Who Wants to Be a Slightly Richer-aire?' + (route === 'daily' ? ' Daily ' + store.get('daily_day') : ''), { won: `Won the top prize of ${prize}`, walked: `Walked away with ${prize} at question ${n + 1}`, lost: `Went home with ${prize} after question ${n + 1}`, timeout: `Ran out of time on question ${n + 1} and kept ${prize}` }[r],
+    return Results.text(['Who Wants to Be a Slightly Richer-aire?' + (route === 'daily' ? ' Daily ' + playing : ''), { won: `Won the top prize of ${prize}`, walked: `Walked away with ${prize} at question ${n + 1}`, lost: `Went home with ${prize} after question ${n + 1}`, timeout: `Ran out of time on question ${n + 1} and kept ${prize}` }[r],
       `Lifelines left: ${left} of 3`, '', row.slice(0, 5).join(''), row.slice(5, 10).join(''), row.slice(10).join('')], SHARE_URL);
   }
 

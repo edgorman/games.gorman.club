@@ -711,7 +711,7 @@ function startDaily() { stopLive(); Menu.at('daily');
   if (over) { G.at = Math.min(17, G.scores.length - 1); loadHole(); $('banner').hidden = true; set('done'); G.reopened = true; openCard(); return; } // only the scorecard is left: nothing is saved to fill the hole's own banner
   loadHole(); if (mine && mine.strokes) { G.strokes = mine.strokes; if (mine.hs) G.hs = mine.hs; G.t = mine.t || 0; G.cart = !!mine.cart; address(mine.x, mine.z); if (G.strokes >= limit()) holeOver(false); }
 }
-function startPractice(day, title) { stopLive(); Menu.at('solo'); $('card').close(); G = round(day, true, title); loadHole(); focus(); }
+function startPractice(day, title, old = false) { stopLive(); Menu.at(old ? 'daily' : 'solo'); $('card').close(); G = round(day, true, title); G.old = old; loadHole(); focus(); }
 function save() { if (G.live) keepLive(); else if (!G.practice) pref.set('round', { day: G.day, scores: G.scores, strokes: G.strokes, t: G.t, cart: G.cart, ts: G.ts, cs: G.cs, hs: G.hs, tot: G.tot, x: spot[0], z: spot[1], on: G.at >= 9 }); }
 const focus = () => $('stage').focus({ preventScroll: true }), set = m => { mode = m; modeT = 0; };
 function loadHole() { if (cart) { motorOff(); cart = null; skids = []; $('stage').classList.remove('driving'); }
@@ -757,7 +757,7 @@ function carryOn() { // the next shot, from wherever that one finished
 }
 function holeOver(sunk) { G.ahead = null;
   const n = Math.min(limit(), G.strokes), d = n - hole.par; G.scores = [...G.scores, n]; if (G.tot) { const t = G.tot, q = G.hs; G.tot = { long: Math.max(t.long, q.long), perfect: t.perfect + q.perfect, putts: t.putts + q.putts, drifts: t.drifts + q.drifts, bonks: (t.bonks || 0) + (q.bonks || 0) }; } const fast = timed(sunk); G.strokes = 0; save(); if (G.live) tell(); G.strokes = n; set('done'); hud(); const k = G.scores.length, last = k === 9 || k === 18;
-  if (last && !G.practice) { const l = log(); if (!l[G.day] || l[G.day].length < k) { l[G.day] = G.scores; pref.set('log', l); } }
+  if (last && (!G.practice || G.old)) { const at = G.old ? 'late' : 'log', l = pref.get(at, {}); if (!l[G.day] || l[G.day].length < k) { l[G.day] = G.scores; pref.set(at, l); } } // late: old courses, played after their day
   $('bName').textContent = !sunk ? 'Picked up' : n === 1 ? 'Hole in one!' : d <= -3 ? 'Albatross!' : d === -2 ? 'Eagle!' : d === -1 ? 'Birdie!' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : d + ' over par'; const mood = !sunk || d > 1 ? 'worse' : n === 1 ? 'ace' : d < -1 ? 'eagle' : d < 0 ? 'birdie' : d ? 'bogey' : 'par', o = k > 9 ? 9 : 0; $('bFace').innerHTML = face(mood); $('bStrip').innerHTML = [...Array(9).keys()].map(i => cell(G.scores[i + o], G.pars[i + o], i + o === k - 1)).join(''); $('bSo').textContent = `${vsWords(sum(G.scores) - sum(G.pars.slice(0, k))).replace(/^l/, 'L')} ${last ? 'for the round' : 'so far'}`; $('bChips').innerHTML = chips(G.hs, !sunk); $('bTime').innerHTML = timeLine(G.t, G.cart, fast); $('bReplay').hidden = !tapes.length; $('bText').textContent = sunk ? `${plural(n, 'stroke')} on a par ${hole.par}` : 'Five over par is the most a hole can cost';
   $('bNext').textContent = last ? 'See scorecard' : 'Next hole'; say(`${$('bName').textContent}. ${$('bText').textContent}. ${$('bSo').textContent}.`); const g = G; setTimeout(() => { if (G === g && mode === 'done') { dress($('bHero'), mood, sunk && d < 0); const show = () => { $('banner').hidden = false; if (!$('card').open && !$('help').open) $('bNext').focus({ preventScroll: true }); }; if (sunk && !G.hs.putts && tapes.length && !$('card').open && !$('help').open) startReplay(show); else show(); } }, sunk ? 900 : 100);
 }
@@ -1123,14 +1123,18 @@ if (scene) {
 }
 const halfway = () => !!G && G.practice && !G.live && G.scores.length < 18 && (G.scores.length > 0 || G.strokes > 0); // practice rounds last until the page closes
 const unfinished = () => kept()?.scores.length < HOLES;
+const numberOf = day => Math.round((Date.parse(day) - Date.UTC(...FIRST_DAY)) / 864e5) + 1;
+function streak() { const l = log(); let d = dayNow(), n = 0; if (!l[d]) d--; while (l[d]) { n++; d--; } return n; }
+const startOld = n => { if (G?.old && G.day === n && halfway()) focus(); else startPractice(n, 'course ' + n, true); };
 Menu.page({
+  calendar: { first: new Date(Date.UTC(...FIRST_DAY)).toISOString().slice(0, 10), key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: day => log()[numberOf(day)] ? 'won' : pref.get('late', {})[numberOf(day)] ? 'late' : '' },
   view() { const l = log()[dayNow()], n = l ? l.length : 0;
     return { title: 'Tee off', text: 'A new course every day, nine holes out and nine back. Read the wind, pick a shot and swing.', resume: halfway(),
       done: n >= 9,
       daily: n ? `Today's course: ${n} holes in ${sum(l)}, ${vsWords(sum(l) - sum(Golf.parsFor(dayNow()).slice(0, n)))}.` : `Course ${dayNow()}, the same for everyone today. The weather: ${skyFor(dayNow()).words}.`,
       solo: 'A random course, for as many rounds as you like.',
       multiplayer: unfinished() ? `Go back to your round, on hole ${kept().scores.length + 1}.` : 'Nine random holes with whoever is playing now.', another: unfinished() ? 'Find another round' : '' }; },
-  play(kind, again) { if (!scene) return; size(); if (kind === 'multiplayer') startLive(again); else if (kind === 'daily') startDaily(); else if (again || !halfway()) randomCourse(); else focus(); },
+  play(kind, again, day = Menu.today()) { if (!scene) return; size(); if (kind === 'multiplayer') startLive(again); else if (kind === 'daily') { if (day === Menu.today()) startDaily(); else startOld(numberOf(day)); } else if (again || !halfway()) randomCourse(); else focus(); },
   leave() { stopLive(); motorOff(); quiet(); }
 });
 }

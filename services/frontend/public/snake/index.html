@@ -324,7 +324,7 @@ const PALETTE = {
 const EDGES = { Walls: true, 'Wrap around': false }, BOARDS = { Open: false, Blocks: true };
 const SHARE_URL = location.origin + location.pathname;
 
-let game = null, mode = 'menu', daily = false;  // menu, play, count, pause, dying, over
+let game = null, mode = 'menu', daily = false, day = Menu.today(), past = false;  // menu, play, count, pause, dying, over
 let speed = store.get('speed', 'Normal'), walls = store.get('walls', true) !== false, blocky = store.get('blocks', false) === true;
 if (!SPEEDS[speed]) speed = 'Normal';
 const stats = { games: 0, longest: 0, total: 0, best: {}, ...store.get('stats', {}) };
@@ -335,6 +335,7 @@ const bestOf = s => s?.day ? dailyBest() : stats.best[kind(s)] || 0;
 /* ---- the dailies played so far: { '2026-12-28': score } ---- */
 const lastDone = store.get('daily_done', null);
 const days = store.get('days', null) ?? (lastDone?.day ? { [lastDone.day]: lastDone.score } : {});
+const late = store.get('late', {});             // old dailies played after their day
 const dailyBest = () => Math.max(0, ...Object.values(days));
 const dayBefore = day => { const d = new Date(day + 'T12:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 function streak() { let d = Menu.today(), n = 0; if (!(d in days)) d = dayBefore(d); while (d in days) { n++; d = dayBefore(d); } return n; }
@@ -598,18 +599,18 @@ const picks = () => daily ? '' : `<div class="picks">${seg(Object.keys(SPEEDS), 
 const touch = () => document.documentElement.classList.contains('touch');
 function cover(html) { $('cover').innerHTML = html; $('cover').hidden = !html; $('cover').scrollTop = 0; $('pause').disabled = mode !== 'play' && mode !== 'count'; }
 const choices = () => `<div class="row"><button class="btn go" data-do="resume">Carry on</button>${daily ? '' : '<button class="btn" data-do="new">New game</button>'}</div>${daily ? '' : '<p>For a new game:</p>'}${picks()}`;
-const slot = () => daily ? 'run_daily' : 'run', dailyFruit = s => Menu.random('snake ' + s.day, s.rolls);
+const slot = () => daily ? past ? 'run_late' : 'run_daily' : 'run', dailyFruit = s => Menu.random('snake ' + s.day, s.rolls);
 const doneToday = () => { const s = store.get('daily_done', null); return s?.day === Menu.today() ? s : null; }; // the daily is one attempt, and this is how it ended
 function saved(name) {
   const s = store.get(name, null);
-  if (!s?.body?.length || !SPEEDS[s.speed] || s.over || name === 'run_daily' && s.day !== Menu.today()) return null;
+  if (!s?.body?.length || !SPEEDS[s.speed] || s.over || s.day && s.day !== day) return null;
   return Game.load(s, s.day ? dailyFruit(s) : Math.random);
 }
 function start() {
   if (game && !game.s.over && game.s.score) record();
   letGo(); store.del(slot());
   if (daily) {
-    const s = { day: Menu.today(), rolls: { n: 0 } };
+    const s = { day, late: past, rolls: { n: 0 } };
     game = new Game({ random: dailyFruit(s), blocks: makeBlocks(Menu.random('snake board ' + s.day)) }); Object.assign(game.s, s);
   } else game = new Game({ speed, walls, blocks: blocky ? makeBlocks() : [] });
   clearFx(); say('Game started');
@@ -633,6 +634,7 @@ function save() { if (game && !game.s.over) store.set(slot(), game.s); }
 function record() {
   const s = game.s, best = s.score > bestOf(s);
   store.del(slot());
+  if (s.late) { late[s.day] = Math.max(late[s.day] || 0, s.score); store.set('late', late); return false; }
   if (s.day) { days[s.day] = s.score; store.set('days', days); store.set('daily_done', s); return best; }
   stats.games++; stats.total += s.score; stats.longest = Math.max(stats.longest, s.longest);
   stats.best[kind(s)] = Math.max(bestOf(s), s.score);
@@ -645,7 +647,7 @@ function ended(best) { result = best; finish(); hud(); }
 function finish() {
   const s = game.s;
   mode = 'over'; overAt = performance.now();
-  cover(`<h1>${s.won ? 'You filled the board!' : 'Game over'}</h1>${result ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(s.score)}</div><p>${s.longest} long${result ? '' : `, ${s.day ? 'daily best' : 'best'} ${fmt(bestOf(s))}`}${s.day && streak() > 1 ? `<br>${streak()} days in a row` : ''}</p>
+  cover(`<h1>${s.won ? 'You filled the board!' : 'Game over'}</h1>${result ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(s.score)}</div><p>${s.longest} long${result ? '' : `, ${s.day ? 'daily best' : 'best'} ${fmt(bestOf(s))}`}${s.day && !s.late && streak() > 1 ? `<br>${streak()} days in a row` : ''}</p>
     <div class="row">${daily ? '<button class="btn go" data-do="solo">Play solo</button>' : '<button class="btn go" data-do="new">Play again</button>'}<button class="btn" data-do="share">${Results.label()}</button></div>${picks()}`);
   // Nobody means to press a button that appears under a thumb mid-game.
   $('cover').style.pointerEvents = 'none'; setTimeout(() => { $('cover').style.pointerEvents = ''; }, 350);
@@ -775,6 +777,7 @@ addEventListener('pagehide', () => { pause(); save(); });
 if (matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('touch');
 hud(); chrome(); layout();
 Menu.page({
+  calendar: { first: '2026-12-01', key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: d => d in days ? 'won' : d in late ? 'late' : '' },
   view() {
     const old = saved('run'), done = doneToday();
     return {
@@ -788,8 +791,9 @@ Menu.page({
     };
   },
   choose(name, v) { if (name === 'speed') store.set('speed', speed = v); else if (name === 'edge') store.set('walls', walls = EDGES[v]); else store.set('blocks', blocky = BOARDS[v]); },
-  play(kind, fresh) {
-    const done = kind === 'daily' && doneToday();
+  play(kind, fresh, picked = Menu.today()) {
+    day = picked; past = day !== Menu.today();
+    const done = kind === 'daily' && !past && doneToday();
     daily = kind === 'daily'; game = done ? Game.load(done) : saved(slot()); clearFx(); layout();
     if (done) ended(false); else if (fresh) start(); else resume();
   },

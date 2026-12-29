@@ -112,11 +112,6 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 #statBody{display:grid;gap:var(--s-4);--lab:92px;--bar:light-dark(#0b6796,#24638f)}
 .levels{display:grid;gap:6px}.levels span{background:var(--c);color:var(--g-ink);border-radius:var(--r-s);padding:6px 14px;font-weight:700}
 .sheet{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:baseline}
-.month{display:flex;align-items:center;justify-content:space-between}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.cal button{padding:0;border-color:transparent;flex-direction:column;gap:3px;min-height:48px}
-.cal button[aria-current]{border-color:var(--ink)}
-.cal em{height:8px;display:grid;place-items:center}.cal em.y::before{content:"";width:8px;height:8px;border-radius:50%;background:light-dark(#0b6796,var(--accent))}.cal em.n::before{content:"";width:8px;height:3px;background:var(--muted)}
 #toast{position:fixed;left:50%;top:64px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
 .sr{position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
@@ -126,7 +121,7 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 @media(max-width:560px){header{gap:0;padding:0 4px}header button,header a.btn{min-width:44px;padding:0}header h1{font-size:16px;padding-left:4px;white-space:normal}}
 /* a tap anywhere in the track's height counts */
 .seg button{position:relative}.seg button::after{content:"";position:absolute;inset:-3px 0}
-.cal{grid-template-columns:repeat(7,minmax(0,1fr))}.month button{min-width:44px}@media(max-width:480px){.cal{gap:0;margin-inline:-16px}}
+
 dialog h2:focus{outline:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -173,13 +168,6 @@ dialog h2:focus{outline:0}
 
 <dialog id="stats" aria-labelledby="statH"><div><h2 id="statH">Your daily stats</h2><div id="statBody"></div><button class="go" data-close>Close</button></div></dialog>
 
-<dialog id="days" aria-labelledby="daysH"><div>
-  <h2 id="daysH">Choose a day</h2>
-  <div class="month"><button id="mPrev" aria-label="Month before">‹</button><h3 id="mName"></h3><button id="mNext" aria-label="Month after">›</button></div>
-  <div class="cal" id="cal"></div>
-  <p>A dot means solved. A dash means not solved.</p>
-  <div class="row"><button data-close>Close</button></div>
-</div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 // One puzzle a line, easiest group first: theme=four words|... Daily ones run in calendar order: add at the end, never reorder.
@@ -673,16 +661,6 @@ function drawStats() {
 const resultText = () => Results.text([`Sort It Out, ${mode === 'daily' ? nice(day) : 'practice puzzle'}`, G.done === 'won' ? `Sorted with ${misses() ? plural(misses(), 'mistake') : 'no mistakes'}` : `Found ${G.found.length} of 4 groups`, ...G.guesses.map(g => g.map(w => SQUARE[groupOf(w)]).join(''))], location.origin + '/connections/');
 const share = async () => { if (await Results.send(resultText()) === 'copied') toast('Result copied'); };
 
-/* ---- calendar ---- */
-let month = null;
-function drawDays() {
-  const [y, m] = month, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
-  $('mName').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  $('mPrev').disabled = keyOf(first) <= FIRST_DAY; $('mNext').disabled = keyOf(new Date(y, m + 1, 1)) > today();
-  $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(lead) + Array.from({ length: n }, (_, i) => {
-    const k = keyOf(new Date(y, m, i + 1)), d = days[k]; return `<button data-day="${k}" ${k > today() || k < FIRST_DAY ? 'disabled' : ''} ${k === day ? 'aria-current="date"' : ''} aria-label="${nice(k)}${d ? d.won ? ', solved' : ', not solved' : ''}">${i + 1}<em class="${d ? d.won ? 'y' : 'n' : ''}"></em></button>`;
-  }).join('');
-}
 setInterval(() => { if (wasToday !== today()) { wasToday = today(); drawTools(); toast('A new puzzle is ready'); } }, 1000);
 
 /* ---- dragging a word onto another swaps them ---- */
@@ -718,7 +696,6 @@ document.addEventListener('click', e => {
   if (d.close !== undefined) return b.closest('dialog').close();
   if (d.act) return ACTS[d.act]();
   if (d.mode) return d.mode === mode ? undefined : go(d.mode);
-  if (d.day) { $('days').close(); return go('daily', d.day); }
   if (d.next !== undefined) { go('practice', day, mode === 'practice' || store.get('g_practice', {}).done); return focusTile(G.order[0]); }
   if (d.review !== undefined) { review = !review; drawCard(); $('card').querySelector('[data-review]').focus({ preventScroll: true }); return review ? $('card').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }) : undefined; }
   if (d.share !== undefined) return share();
@@ -727,10 +704,9 @@ document.addEventListener('click', e => {
     case 'look': return siteTheme.toggle();
     case 'helpBtn': return $('help').showModal();
     case 'statsBtn': drawStats(); return $('stats').showModal();
-    case 'day': if (mode === 'practice') return go('practice', day, true); { const t = dateOf(day); month = [t.getFullYear(), t.getMonth()]; drawDays(); return $('days').showModal(); }
+    case 'day': if (mode === 'practice') return go('practice', day, true); return Menu.days();
     case 'older': return go('daily', shift(day, -1));
     case 'newer': return go('daily', shift(day, 1));
-    case 'mPrev': case 'mNext': { const t = new Date(month[0], month[1] + (b.id === 'mNext' ? 1 : -1), 1); month = [t.getFullYear(), t.getMonth()]; return drawDays(); }
   }
 });
 const MOVE = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 };
@@ -751,6 +727,10 @@ document.addEventListener('keydown', e => {
 });
 siteTheme.subscribe(drawHeader); drawHeader(); load();
 Menu.page({
+  calendar: {
+    first: FIRST_DAY, key: [['won', 'Solved on the day'], ['late', 'Solved later'], ['lost', 'Not solved']], streak, at: () => mode === 'daily' && day,
+    mark: k => { const d = days[k]; return !d ? '' : !d.won ? 'lost' : d.on === k ? 'won' : 'late'; }
+  },
   view() {
     const d = days[today()], left = store.get('g_practice', null);
     return {
@@ -760,7 +740,7 @@ Menu.page({
       solo: 'A practice puzzle at random. These leave your stats alone.', resume: !!left?.guesses.length && !left.done
     };
   },
-  play: (mode, fresh) => go(mode === 'daily' ? 'daily' : 'practice', today(), fresh)
+  play: (mode, fresh, day = today()) => go(mode === 'daily' ? 'daily' : 'practice', day, fresh)
 });
 </script>
 </body>

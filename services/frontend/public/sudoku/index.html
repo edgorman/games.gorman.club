@@ -143,11 +143,6 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 #statBody .seg{justify-self:start}
 .sheet{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:baseline}
 .check{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700}.check input{width:22px;height:22px;accent-color:#7c4fc0}
-.month{display:flex;align-items:center;justify-content:space-between}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.cal button{padding:0;border-color:transparent;flex-direction:column;gap:3px;min-height:48px}
-.cal button[aria-current]{border-color:var(--ink)}
-.cal em{display:flex;gap:3px;height:6px}.cal em i{width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--muted)}.cal em i.y{background:light-dark(#5d3a8e,var(--accent));box-shadow:none}
 #toast{position:fixed;left:50%;top:10px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
 .sr{position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
@@ -166,7 +161,7 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 @media(max-width:389px){#levels button{font-size:14px;padding:0 4px}.date #day{font-size:14px;padding:0 2px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:560px){header{gap:0;padding:0 4px}header button,header a.btn{min-width:44px;padding:0}header h1{font-size:16px;padding-left:4px;white-space:normal}}
-.cal{grid-template-columns:repeat(7,minmax(0,1fr))}.month button{min-width:44px}@media(max-width:480px){.cal{gap:0;margin-inline:-16px}}
+
 dialog h2:focus{outline:0}
 </style>
 </head>
@@ -223,14 +218,6 @@ dialog h2:focus{outline:0}
 
 <dialog id="stats" aria-labelledby="statH"><div><h2 id="statH">Your stats</h2><div id="statBody"></div><button class="go" data-close>Close</button></div></dialog>
 
-<dialog id="days" aria-labelledby="daysH"><div>
-  <h2 id="daysH">Choose a puzzle</h2>
-  <div class="row" id="randoms"></div>
-  <div class="month"><button id="mPrev" aria-label="Month before">‹</button><h3 id="mName"></h3><button id="mNext" aria-label="Month after">›</button></div>
-  <div class="cal" id="cal"></div>
-  <p>A filled dot is a day you solved.</p>
-  <div class="row"><button data-close>Close</button></div>
-</div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 /* ENGINE. Makes, grades and explains puzzles. A grid is 81 digits (0 = empty); candidates are bit masks, bit 0 = 1.
@@ -665,25 +652,13 @@ const keep = () => { if (starts[slot()] || extra) save(); };
 addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
 function pause(on = !paused) { if (G.done) return; paused = on; hint = null; draw(); if (on) $('resume').focus(); else focusCell(); }
 
-/* ---- calendar ---- */
-let month = null;
 const solved = k => LEVELS.some(l => wins[k + '-' + l]);
-function drawDays() {
-  const [y, m] = month, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
-  $('randoms').innerHTML = '<span>Random:</span>' + LEVELS.map(l => `<button data-random="${l}">${Cap(l)}</button>`).join('');
-  $('mName').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  $('mPrev').disabled = keyOf(first) <= FIRST_DAY; $('mNext').disabled = keyOf(new Date(y, m + 1, 1)) > today();
-  $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(lead) + Array.from({ length: n }, (_, i) => {
-    const k = keyOf(new Date(y, m, i + 1)); return `<button data-day="${k}" ${k > today() ? 'disabled' : ''} ${k === day && !extra ? 'aria-current="date"' : ''} aria-label="${nice(k)}, ${solved(k) ? 'solved' : 'not solved'}">${i + 1}<em><i class="${solved(k) ? 'y' : ''}"></i></em></button>`;
-  }).join('');
-}
 
 /* ---- buttons ---- */
 const focusCell = () => cells[sel].focus({ preventScroll: true });
 const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.put(5); };
 const go = (d, l, x, fresh) => { keep(); friend = null; if (location.search) history.replaceState(null, '', location.pathname + location.hash); day = d; level = x ? l : DAILY; extra = x; if (x) store.set('level', want = l); Menu.at(x ? 'solo' : 'daily'); load(fresh); focusCell(); };
 const ACTS = { undo: () => back('undo', 'redo'), redo: () => back('redo', 'undo'), erase, fill: fillMarks, check: () => check(), hint: openHint, more: moreHint, take: takeHint, nohint() { hint = null; draw(); focusCell(); }, pencil() { if (G.done || paused) return; pencil = !pencil; sfx.mark(5); draw(); say(pencil ? 'Pencil on' : 'Pencil off'); } };
-const openDays = () => { const d = dateOf(day); month = [d.getFullYear(), d.getMonth()]; drawDays(); $('days').showModal(); };
 $('cells').addEventListener('click', e => { const c = e.target.closest('.c'); if (c && held && !G.done && !paused) { sel = +c.dataset.i; tapWith(sel); } }); // a click, so that scrolling fills nothing in
 $('cells').addEventListener('pointerdown', e => { const c = e.target.closest('.c'); if (!c || G.done || paused || e.button) return; hint = null; sel = +c.dataset.i; draw(); focusCell(); e.preventDefault(); });
 document.addEventListener('click', e => {
@@ -693,8 +668,7 @@ document.addEventListener('click', e => {
   if (d.d) return first ? hold(+d.d) : press(+d.d);
   if (d.act) return ACTS[d.act]();
   if (d.level) return go(day, d.level, true);
-  if (d.random) { $('days').close(); return go(day, d.random, true, true); }
-  if (d.day) { $('days').close(); return go(d.day, level, false); }
+  if (d.random) return go(day, d.random, true, true);
   if (d.share !== undefined) return share();
   if (d.stat) { statLevel = d.stat; drawStats(); return $('stats').querySelector(`[data-stat=${d.stat}]`).focus(); }
   if (d.mode) { statMode = d.mode; statLevel = d.mode === 'solo' ? want : DAILY; drawStats(); return $('stats').querySelector(`[data-mode=${d.mode}]`).focus(); }
@@ -704,10 +678,9 @@ document.addEventListener('click', e => {
     case 'helpBtn': return $('help').showModal();
     case 'statsBtn': statMode = extra && !Menu.open() ? 'solo' : 'daily'; statLevel = statMode === 'solo' ? level : DAILY; drawStats(); return $('stats').showModal();
     case 'clock': case 'resume': return pause();
-    case 'day': return openDays();
+    case 'day': return Menu.days();
     case 'older': return go(extra ? day : shift(day, -1), level, false);
     case 'newer': return go(shift(day, 1), level, false);
-    case 'mPrev': case 'mNext': { const t = new Date(month[0], month[1] + (b.id === 'mNext' ? 1 : -1), 1); month = [t.getFullYear(), t.getMonth()]; return drawDays(); }
   }
 });
 const KEYS = { n: 'pencil', a: 'fill', c: 'check', h: 'hint', u: 'undo', Backspace: 'erase', Delete: 'erase', 0: 'erase' };
@@ -736,6 +709,11 @@ function openLink() {
 
 /* ---- the menu ---- */
 Menu.page({
+  calendar: {
+    first: FIRST_DAY, key: [['won', 'Solved on the day'], ['late', 'Solved later']], streak, at: () => !extra && !friend && day,
+    mark: k => !solved(k) ? '' : LEVELS.some(l => wins[k + '-' + l]?.on === k) ? 'won' : 'late',
+    more: () => Menu.open() ? '' : '<span>Random:</span>' + LEVELS.map(l => `<button type="button" data-random="${l}">${Cap(l)}</button>`).join('')
+  },
   view() {
     const won = wins[today() + '-' + DAILY], f = linked(), left = f ? savedFriend(f) : store.get('g_random-' + want, null);
     return {
@@ -747,7 +725,7 @@ Menu.page({
     };
   },
   choose(_, l) { store.set('level', want = l); },
-  play: (mode, fresh) => mode === 'solo' && !fresh && new URLSearchParams(location.search).has('p') ? openLink() : go(today(), want, mode === 'solo', fresh),
+  play: (mode, fresh, day = today()) => mode === 'solo' && !fresh && new URLSearchParams(location.search).has('p') ? openLink() : go(day, want, mode === 'solo', fresh),
   leave: keep
 });
 </script>
