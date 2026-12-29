@@ -120,7 +120,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 </style>
 </head>
 <body>
-<template id="menu-art"><svg viewBox="0 0 64 64"><path d="M50 4h10v58H50z" fill="#fff" opacity=".35"/><path d="M50 8l10 9-10 9 10 9-10 9 10 9-10 9" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M26 45h12l-2 6 1 4-5 8-5-8 1-4z" fill="var(--accent)"/><path d="M27 10a5 5 0 0 1 10 0v35H27z" fill="#fff"/><path d="M27 10h10v6H27z" fill="var(--on-accent)"/><path d="M20 17h7v4h-7zM37 17h7v4h-7z" fill="var(--accent)"/><path d="M12 23h40v5H12z" fill="var(--accent)" stroke="var(--on-accent)" stroke-width="1.500"/></svg></template>
+<template id="menu-art"><svg viewBox="0 0 64 64"><path d="M50 4h10v58H50z" fill="#fff" opacity=".35"/><path d="M50 8l10 9-10 9 10 9-10 9 10 9-10 9" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M28.500 45h7l1.500 5-5 12-5-12z" fill="var(--accent)"/><path d="M27.500 45V17c0-7 2-12 4.500-15 2.500 3 4.500 8 4.500 15v28z" fill="#fff"/><path d="M27.600 15c.4-6 2.100-10.300 4.400-13 2.300 2.700 4 7 4.400 13z" fill="var(--on-accent)"/><path d="M27.500 17v5L20 18v-3zM36.500 17v5l7.500-4v-3z" fill="var(--accent)"/><path d="M12 24h40v4H12z" fill="var(--accent)" stroke="var(--on-accent)" stroke-width="1.500"/></svg></template>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
@@ -169,7 +169,7 @@ const store = {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, k) => a + (b - a) * k;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const { TALL, WIDE, MIN, MAX, ARMS, PINS, TOWER, SOFT, LEVELS, TARGETS, STEP } = Booster;
+const { TALL, MIN, MAX, ARMS, PINS, TOWER, SOFT, LEVELS, TARGETS, STEP } = Booster;
 const SHARE_URL = location.origin + location.pathname;
 const PLACES = { pad: 'Landing pad', ship: 'Ship at sea', tower: 'Tower catch' };
 const WAYS = {
@@ -224,6 +224,7 @@ const Snd = {
   },
   cue() { this.tone(880, 90, { type: 'square', vol: .04 }); this.tone(880, 90, { type: 'square', vol: .04, at: 150 }); },
   tap() { this.tone(520, 60); },
+  spark() { this.tone(1800 + Math.random() * 2600, 18, { type: 'sawtooth', vol: .02 + Math.random() * .02, to: 900 }); },
   landed() { this.tone(120, 260, { vol: .3, to: 50 }); [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 260, { at: 350 + i * 110 })); },
   boom() {
     const c = this.wake(); if (!c) return;
@@ -337,36 +338,60 @@ function arm(front) {
   if (front) { g.strokeStyle = '#260e0066'; g.lineWidth = Math.max(1, zoom * .3); g.beginPath(); g.moveTo(X(TOWER.left), Y(ARMS)); g.lineTo(X(-11), Y(y)); g.stroke(); }
 }
 function drawBooster() {
-  const tower = s.plan.target === 'tower', z = zoom, half = WIDE / 2, [bx, by] = Booster.along(s, 0);
+  const tower = s.plan.target === 'tower', z = zoom, [bx, by] = Booster.along(s, 0);
   g.save(); g.translate(X(bx), Y(by)); g.rotate(s.a); g.scale(z, -z); // now in metres, up the booster
   if (s.one > .05) {
-    const flick = 1 + (Math.random() - .5) * .22, room = tower || Math.abs(s.x) > 40 ? 99 : Math.max(2, by - Booster.deck(s)), long = Math.min((9 + s.one * 10) * flick, room), wide = mix(1.2, half * 1.15, clamp((s.one - .9) / 1.6, 0, 1));
+    const flick = 1 + (Math.random() - .5) * .22, room = tower || Math.abs(s.x) > 40 ? 99 : Math.max(2, by - Booster.deck(s)), long = Math.min((9 + s.one * 10) * flick, room), wide = mix(1, 2.3, clamp((s.one - .9) / 1.6, 0, 1));
     for (const [l, w, c0, c1] of [[1, 1.25, '#ff7a1ee0', '#ff5a0000'], [.72, .85, '#ffc04dff', '#ff8a2000'], [.4, .5, '#ffffff', '#ffe9b000']]) {
       const f = g.createLinearGradient(0, 0, 0, -long * l); f.addColorStop(0, c0); f.addColorStop(1, c1); g.fillStyle = f;
       g.beginPath(); g.moveTo(-wide * w * .7, 0); g.quadraticCurveTo(-wide * w * 1.5, -long * l * .4, 0, -long * l); g.quadraticCurveTo(wide * w * 1.5, -long * l * .4, wide * w * .7, 0); g.fill();
     }
   }
-  g.fillStyle = '#2a2f3a';
-  for (const e of [-1.5, 0, 1.5]) { g.beginPath(); g.moveTo(e - .45, .6); g.lineTo(e + .45, .6); g.lineTo(e + .8, -.9); g.lineTo(e - .8, -.9); g.fill(); }
-  const skin = g.createLinearGradient(-half, 0, half, 0);
-  (tower ? [[0, '#7f8996'], [.3, '#dfe5ec'], [.6, '#aeb8c4'], [1, '#626c79']] : [[0, '#b9c0ca'], [.35, '#ffffff'], [.65, '#eceff3'], [1, '#969eaa']]).forEach(([k, c]) => skin.addColorStop(k, c));
-  g.fillStyle = skin; g.fillRect(-half, 0, WIDE, TALL - 1); g.beginPath(); g.ellipse(0, TALL - 1, half, 1, 0, 0, 7); g.fill();
-  const soot = g.createLinearGradient(0, 0, 0, 30); soot.addColorStop(0, '#171a20d0'); soot.addColorStop(.5, '#2a2e3666'); soot.addColorStop(1, '#2a2e3600');
-  g.fillStyle = soot; g.fillRect(-half, 0, WIDE, 30);
-  g.fillStyle = '#232936'; g.fillRect(-half, TALL - 7, WIDE, 6);
-  g.fillStyle = '#ff9040'; g.fillRect(-half, TALL - 9.500, WIDE, 1.2);
-  for (const side of [-1, 1]) { // the fins, which steer, and the legs
-    const out = side * half;
-    g.fillStyle = '#3a4150'; g.fillRect(Math.min(out, out + side * 3.6), PINS - 3.2, 3.6, 2.6);
-    g.strokeStyle = '#c9d0da'; g.lineWidth = .18; g.beginPath(); for (let i = 1; i < 4; i++) { g.moveTo(out + side * i * .9, PINS - 3.2); g.lineTo(out + side * i * .9, PINS - .6); } g.moveTo(out, PINS - 1.9); g.lineTo(out + side * 3.6, PINS - 1.9); g.stroke();
-    if (tower) { g.fillStyle = '#ff9040'; g.fillRect(Math.min(out, out + side * 1.4), PINS - .4, 1.4, .9); }
-    else {
-      const a = mix(.02, 2.05, legs), len = 11, fx = out + side * Math.sin(a) * len, fy = 5 + Math.cos(a) * len;
-      g.strokeStyle = siteTheme.get() === 'dark' ? '#8d97ab' : '#2b313d'; g.lineCap = 'round'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(out, 5); g.lineTo(fx, fy); g.stroke();
-      if (legs > .2) { g.lineWidth = .5; g.beginPath(); g.moveTo(out, 14); g.lineTo(mix(out, fx, .85), mix(5, fy, .85)); g.stroke(); g.lineWidth = .8; g.beginPath(); g.moveTo(fx - 1, fy); g.lineTo(fx + 1, fy); g.stroke(); }
-    }
+  if (priming()) { const glow = g.createRadialGradient(0, -1, 0, 0, -1, 5), c = .45 + Math.random() * .5; glow.addColorStop(0, `rgba(210,255,190,${c})`); glow.addColorStop(.4, `rgba(255,180,80,${c * .6})`); glow.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = glow; g.fillRect(-5, -6, 10, 10); }
+  const slim = 2, neck = TALL - 9, tip = TALL + 1.5, dark = siteTheme.get() === 'dark';
+  for (const e of [-1.15, 1.15, 0]) { // the engine bells
+    g.fillStyle = e ? '#20252f' : '#39404e'; g.beginPath(); g.moveTo(e - .35, .8); g.lineTo(e + .35, .8); g.quadraticCurveTo(e + .45, -.3, e + .75, -1.3); g.lineTo(e - .75, -1.3); g.quadraticCurveTo(e - .45, -.3, e - .35, .8); g.fill();
+  }
+  if (!tower) for (const side of [-1, 1]) { // legs: slim blades that fold flat against the body
+    const a = mix(.03, 2.02, legs), len = 12.5, fx = side * (slim + Math.sin(a) * len), fy = 5 + Math.cos(a) * len, px = side * slim;
+    const nx = Math.cos(a) * .75, ny = -Math.sin(a) * .75 * side;
+    if (legs > .15) { g.strokeStyle = dark ? '#77829a' : '#4a5364'; g.lineCap = 'round'; g.lineWidth = .38; g.beginPath(); g.moveTo(px, 16); g.lineTo(mix(px, fx, .8), mix(5, fy, .8)); g.stroke(); }
+    g.fillStyle = dark ? '#aab4c8' : '#2c3340'; g.beginPath(); g.moveTo(px - nx * side, 5 - ny * side); g.lineTo(px + nx * side, 5 + ny * side); g.lineTo(fx + nx * .3 * side, fy + ny * .3 * side); g.lineTo(fx - nx * .3 * side, fy - ny * .3 * side); g.fill();
+    if (legs > .6) { g.fillStyle = '#2c3340'; g.beginPath(); g.ellipse(fx, fy + .1, 1.2, .35, 0, 0, 7); g.fill(); }
+  }
+  const hull = () => { g.beginPath(); g.moveTo(-slim * .94, .4); g.lineTo(-slim, 3); g.lineTo(-slim, neck); g.bezierCurveTo(-slim, TALL - 3, -slim * .62, tip, 0, tip); g.bezierCurveTo(slim * .62, tip, slim, TALL - 3, slim, neck); g.lineTo(slim, 3); g.lineTo(slim * .94, .4); g.closePath(); };
+  const skin = g.createLinearGradient(-slim, 0, slim, 0);
+  (tower ? [[0, '#4c5563'], [.18, '#8f9aa9'], [.34, '#f4f7fa'], [.46, '#b4bdc9'], [.8, '#6d7786'], [1, '#3d4552']] : [[0, '#a9b2bf'], [.2, '#eef1f5'], [.36, '#ffffff'], [.6, '#e6eaef'], [.85, '#b3bbc7'], [1, '#7f8998']]).forEach(([k, c]) => skin.addColorStop(k, c));
+  hull(); g.fillStyle = skin; g.fill();
+  g.save(); hull(); g.clip();
+  const soot = g.createLinearGradient(0, 0, 0, 22); soot.addColorStop(0, '#12151bd8'); soot.addColorStop(.35, '#1b1f2870'); soot.addColorStop(1, '#1b1f2800');
+  g.fillStyle = soot; g.fillRect(-slim, 0, slim * 2, 22);
+  const black = g.createLinearGradient(-slim, 0, slim, 0); black.addColorStop(0, '#0c0f15'); black.addColorStop(.33, '#4d5668'); black.addColorStop(.45, '#1c212b'); black.addColorStop(1, '#090b10');
+  g.fillStyle = black; g.fillRect(-slim, neck, slim * 2, 12);
+  g.fillStyle = '#ff9040'; g.fillRect(-slim, neck - 1.1, slim * 2, .7); g.fillRect(slim * .3, 24, .5, neck - 27); // the band, and a pinstripe down one side
+  g.fillStyle = '#00000022'; g.fillRect(-slim, 23, slim * 2, .18);
+  g.restore();
+  for (const side of [-1, 1]) { // swept fins, which steer
+    const x = side * slim, y = PINS - 3.2;
+    g.fillStyle = dark ? '#8590a6' : '#323a48'; g.beginPath(); g.moveTo(x, y + 1.6); g.lineTo(x + side * 3.1, y + 2.7); g.lineTo(x + side * 3.1, y + 1.5); g.lineTo(x, y - 1.2); g.fill();
+    if (tower) { g.fillStyle = '#ff9040'; g.beginPath(); g.roundRect(Math.min(x, x + side * 1.5), PINS - .35, 1.5, .8, .3); g.fill(); }
   }
   g.restore();
+}
+// The way to the target from here: it leaves along the booster's own path and comes in from straight above.
+function route() {
+  const tower = s.plan.target === 'tower', [x, y] = Booster.along(s, tower ? PINS : 0), end = tower ? ARMS : Booster.deck(s), high = Math.max(0, y - end);
+  const ahead = clamp(high / Math.max(20, -s.vy) * .4, 0, 5);
+  return k => { const m = 1 - k, a = m * m * m, b = 3 * m * m * k, c = 3 * m * k * k; return [a * x + b * (x + s.vx * ahead), a * y + b * (y - high * .35) + c * (end + high * .4) + k * k * k * end]; };
+}
+function dots(pen, at, toX, toY, gap, size) { // evenly spaced on the screen, whatever the scale
+  if (s.end || !LEVELS[s.plan.level].rights) return;
+  let [px, py] = at(0), left = gap; px = toX(px); py = toY(py);
+  for (let i = 1; i <= 240; i++) {
+    const [mx, my] = at(i / 240), x = toX(mx), y = toY(my), far = Math.hypot(x - px, y - py);
+    for (; left <= far; left += gap) { const k = left / far; pen.beginPath(); pen.arc(mix(px, x, k), mix(py, y, k), size, 0, 7); pen.fill(); }
+    left -= far; px = x; py = y;
+  }
 }
 function drawAir() { // specks that stand still in the air, so speed shows
   const v = Math.hypot(s.vx, s.vy); if (v < 25 || s.end || calm.matches) return;
@@ -379,7 +404,8 @@ function drawAir() { // specks that stand still in the air, so speed shows
   g.stroke(); g.globalAlpha = 1;
 }
 const puff = (x, y, vx, vy, r, life, colour, grow = 1) => { if (bits.length < 420) bits.push({ x, y, vx, vy, r, life, t: 0, colour, grow }); };
-function drawBits() { for (const b of bits) { const k = b.t / b.life; g.globalAlpha = (1 - k) * .75; g.fillStyle = b.colour; g.beginPath(); g.arc(X(b.x), Y(b.y), Math.max(.5, (b.r + b.grow * k * 6) * zoom), 0, 7); g.fill(); } g.globalAlpha = 1; }
+function drawBits() { for (const b of bits) {
+  if (b.spark) { g.globalAlpha = 1 - b.t / b.life; g.strokeStyle = b.colour; g.lineWidth = Math.max(1.3, zoom * .22); g.beginPath(); g.moveTo(X(b.x), Y(b.y)); g.lineTo(X(b.x) - (b.vx - s.vx) * .05 * Math.max(zoom, 2), Y(b.y) + (b.vy - s.vy) * .05 * Math.max(zoom, 2)); g.stroke(); continue; } const k = b.t / b.life; g.globalAlpha = (1 - k) * .75; g.fillStyle = b.colour; g.beginPath(); g.arc(X(b.x), Y(b.y), Math.max(.5, (b.r + b.grow * k * 6) * zoom), 0, 7); g.fill(); } g.globalAlpha = 1; }
 function age(dt) {
   waves += dt; shake = Math.max(0, shake - dt * 1.6);
   for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.2 * dt; b.vy *= 1 - 1.2 * dt; }
@@ -387,6 +413,11 @@ function age(dt) {
   const close = s && s.plan.target !== 'tower' && Booster.height(s) < 170 || s?.end?.how === 'landed';
   legs = clamp(legs + (close ? dt * .8 : -dt), 0, 1);
   grab = clamp(grab + (s?.end?.how === 'caught' ? dt * 2.5 : -dt * 2), 0, 1);
+  if (priming()) { // the igniters spit sparks until the engines light
+    const [x, y] = Booster.along(s, -1), r = () => Math.random() - .5, big = Math.max(1, 2.2 / zoom);
+    for (let i = 0; i < 3; i++) if (bits.length < 420) { const a = s.a + r() * 1.5, v = (9 + Math.random() * 20) * big; bits.push({ x: x + r() * 3, y, vx: s.vx - Math.sin(a) * v, vy: s.vy - Math.cos(a) * v, r: 0, grow: 0, life: .15 + Math.random() * .3, t: 0, spark: true, colour: ['#fff6d8', '#ffc04d', '#ff8a3a'][i] }); }
+    if (Math.random() < .35) Snd.spark();
+  }
   if (s && s.one > .3 && mode === 'play') {
     const [x, y] = Booster.along(s, 0), low = y - Booster.deck(s), r = () => Math.random() - .5;
     if (low < 32 && Math.abs(s.x) < 200) for (let i = 0; i < s.one; i++) { const side = Math.random() < .5 ? -1 : 1; puff(x + r() * 4, Booster.deck(s) + 1 + Math.random() * 2, side * (18 + Math.random() * 34) * (1 - low / 45), 2 + Math.random() * 6, 1.2, .9 + Math.random() * .7, s.plan.target === 'ship' ? '#e4eef5' : '#cbbfb0'); }
@@ -412,6 +443,7 @@ function draw() {
   aim(); g.save();
   if (shake) g.translate((Math.random() - .5) * 14 * shake, (Math.random() - .5) * 14 * shake);
   drawSky(); drawGround(); drawTarget(); drawAir();
+  g.fillStyle = siteTheme.get() === 'dark' ? '#ffd9a8' : '#ffffff'; g.shadowColor = '#0b1630'; g.shadowBlur = 4; dots(g, route(), X, Y, 16, 2.6); g.shadowBlur = 0;
   drawBits();
   if (!s.end || s.end.points) drawBooster();
   if (s.plan.target === 'tower') arm(true);
@@ -423,13 +455,15 @@ function drawMap() {
   mg.fillStyle = '#ffffff40'; mg.fillRect(6, h - 11, w - 12, 1.5);
   mg.fillStyle = '#ff9040'; mg.fillRect(mx(0) - 7, my(s.plan.target === 'tower' ? ARMS : 0) - 1, 14, 5);
   if (s.end) return;
-  if (LEVELS[s.plan.level].rights) { // the path from here with no more burns, and where a full burn has to begin
-    const ghost = structuredClone(s), still = { aim: null, burn: 0 }; mg.fillStyle = '#ffffffb0';
-    for (let i = 0; !ghost.end && i < 2400; i++) { Booster.step(ghost, still); if (i % 70 === 0) mg.fillRect(mx(ghost.x) - 1, my(ghost.y) - 1, 2, 2); }
+  if (LEVELS[s.plan.level].rights) { // the way to the target, where it would hit with no more burns, and where a full burn has to begin
+    mg.fillStyle = '#ffd9a8'; dots(mg, route(), mx, my, 6, 1.3);
+    const ghost = structuredClone(s), still = { aim: null, burn: 0 };
+    for (let i = 0; !ghost.end && i < 2400; i++) Booster.step(ghost, still);
+    const hit = mx(ghost.x); mg.fillStyle = '#fff'; mg.beginPath(); mg.moveTo(hit, h - 11); mg.lineTo(hit - 4, h - 4); mg.lineTo(hit + 4, h - 4); mg.fill();
     const y = my(Booster.stopping(s) + (s.plan.target === 'tower' ? ARMS - PINS : 0) + TALL / 2);
     mg.strokeStyle = '#ff9040'; mg.lineWidth = 2; mg.setLineDash([5, 4]); mg.beginPath(); mg.moveTo(8, y); mg.lineTo(w - 8, y); mg.stroke(); mg.setLineDash([]);
   }
-  mg.save(); mg.translate(mx(s.x), my(s.y)); mg.rotate(s.a); mg.fillStyle = '#fff'; mg.fillRect(-2.5, -7, 5, 14); mg.fillStyle = '#ff9040'; mg.fillRect(-2.5, 4, 5, 3); mg.restore();
+  mg.save(); mg.translate(mx(s.x), my(s.y)); mg.rotate(s.a); mg.fillStyle = '#fff'; mg.beginPath(); mg.ellipse(0, -1, 2.2, 8, 0, 0, 7); mg.fill(); mg.fillStyle = '#ff9040'; mg.fillRect(-1.6, 5, 3.2, 3); mg.restore();
 }
 const toGo = () => s.plan.target === 'tower' ? Booster.along(s, PINS)[1] - ARMS : Booster.height(s);
 const sideways = v => Math.abs(v) < .5 ? 'None' : `${Math.round(Math.abs(v))} m/s ${v < 0 ? '←' : '→'}`;
@@ -470,7 +504,7 @@ const heading = () => daily ? past ? `Daily, ${new Date(day + 'T12:00').toLocale
 function ready() {
   mode = 'ready';
   cover(`<p>${heading()}</p><h1>${PLACES[s.plan.target]}</h1><p>${WAYS[s.plan.target]}</p>
-    <dl class="facts"><dt>Target</dt><dd>${Math.round(Math.abs(s.x))} m to the ${s.x < 0 ? 'right' : 'left'}</dd><dt>Wind</dt><dd>${sideways(s.plan.wind)}</dd></dl><p>Press and drag to steer and burn.</p>
+    <dl class="facts"><dt>Target</dt><dd>${Math.round(Math.abs(s.x))} m to the ${s.x < 0 ? 'right' : 'left'}</dd><dt>Wind</dt><dd>${sideways(s.plan.wind)}</dd></dl><p>Press, then drag down to burn. Drag left or right to steer the other way.</p>
     <button class="btn go" data-do="go">Start</button>${daily && !past ? '<p>You get one go.</p>' : ''}`);
 }
 function go() { mode = 'play'; $('cover').hidden = true; $('pause').hidden = false; $('abort').hidden = daily && !past; document.activeElement?.blur(); last = 0; Snd.wake(); keep(); }
@@ -532,7 +566,7 @@ $('cover').addEventListener('click', e => {
 });
 
 /* ---- controls ---- */
-// Press anywhere and drag the way the thrust should push. Inside QUIET it only leans. From there the engines light at their
+// Press anywhere and drag the way the flames should go: the booster is pushed the other way. Inside QUIET it only leans. From there the engines light at their
 // least thrust, and it grows to all three at full thrust at reach().
 const QUIET = 26, STILL = 8, KEY_LEAN = .44;
 const reach = () => clamp(Math.min(W, H) * .36, 90, 170);
@@ -540,11 +574,12 @@ function controls() {
   if (drag) {
     const far = Math.hypot(drag.dx, drag.dy);
     if (far < STILL) return { aim: null, burn: 0 };
-    return { aim: clamp(Math.atan2(drag.dx, -drag.dy), -Math.PI / 2, Math.PI / 2), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
+    return { aim: clamp(Math.atan2(-drag.dx, drag.dy), -Math.PI / 2, Math.PI / 2), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
   }
   const turn = held.has('right') - held.has('left');
   return { aim: turn ? turn * KEY_LEAN : null, burn: held.has('three') ? MAX : held.has('one') ? 1 : 0 };
 }
+const priming = () => mode === 'play' && !!drag && s.fuel > 0 && s.one < .05 && controls().burn === 0;
 function letGo() { held.clear(); drag = null; }
 function drawDrag() {
   if (!drag || mode !== 'play') return;
@@ -554,12 +589,12 @@ function drawDrag() {
   g.fillStyle = '#0b16301f'; g.beginPath(); g.arc(x, y, top, 0, 7); g.fill();
   ring(top, '#ffffff66', 2); ring(QUIET, '#ffffffb0', 2);
   if (aim !== null) {
-    const a = aim - Math.PI / 2, long = burn ? mix(QUIET, top, part) : QUIET - 8, tx = x + Math.cos(a) * long, ty = y + Math.sin(a) * long;
+    const a = aim + Math.PI / 2, long = burn ? mix(QUIET, top, part) : QUIET - 8, tx = x + Math.cos(a) * long, ty = y + Math.sin(a) * long;
     ring(top, '#ff9040', 7, a - .12 - part * .5, a + .12 + part * .5);
     g.strokeStyle = burn ? '#ff9040' : '#fff'; g.lineWidth = burn ? 6 + part * 6 : 4; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(tx, ty, burn ? 11 : 6, 0, 7); g.fill();
   }
-  const text = burn ? `${Math.round(burn / MAX * 100)}%` : 'Engines off', high = y - top - 18 > 8 ? y - top - 18 : y + top + 18;
+  const text = burn ? `${Math.round(burn / MAX * 100)}%` : 'Ready to light', high = y - QUIET - 20;
   g.font = '800 16px "Red Hat Display",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const wide = g.measureText(text).width + 20, cx = clamp(x, wide / 2 + 6, W - wide / 2 - 6);
   g.fillStyle = '#0b1630cc'; g.beginPath(); g.roundRect(cx - wide / 2, high - 13, wide, 26, 13); g.fill(); g.fillStyle = '#fff'; g.fillText(text, cx, high + 1);
@@ -599,9 +634,9 @@ function help() {
   pause();
   const played = Object.keys(days).sort(), recent = played.slice(-7).reverse(), short = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }), n = played.filter(d => days[d]).length;
   $('dlgB').innerHTML = `<header><h2 id="dlgT" tabindex="-1" autofocus>How to play</h2><button class="btn" data-close>Close</button></header>
-    <ul><li>Press anywhere and drag the way you want the engines to push. Drag further for more thrust, up to all three engines.</li>
+    <ul><li>Press anywhere and drag the way the flames should go. Down pushes it up, and down and left pushes it right. Drag further for more thrust.</li>
     <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
-    <li>Fall fast, then burn late. On the map, the dashed line is where a full burn must begin.</li>
+    <li>Follow the dotted path to the target. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
     <li>Touch down under ${SOFT.down} m/s and nearly upright. The speed turns green when it is safe.</li>
     <li>Gentle and centred landings score 400 each, and spare fuel adds up to 200.</li></ul>
     <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Lean (or A and D)</dd><dt><kbd>↑</kbd></dt><dd>Three engines (or W)</dd><dt><kbd>Space</kbd></dt><dd>One engine (or ↓ or S)</dd><dt><kbd>R</kbd></dt><dd>Abort and try again</dd><dt><kbd>P</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Sound</dd><dt><kbd>L</kbd></dt><dd>Light or dark</dd><dt><kbd>?</kbd></dt><dd>Help</dd></dl></div>
