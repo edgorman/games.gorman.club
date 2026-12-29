@@ -8,11 +8,18 @@ import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
 import { useView } from '../lib/view'
 
-const VIEWS: { view: View; label: string; reversedLabel?: string; reversedName?: string }[] = [
-  { view: 'alphabetical', label: 'A–Z', reversedLabel: 'Z–A' },
-  { view: 'daily', label: 'Daily', reversedLabel: 'Daily ↑', reversedName: 'Daily, finished first' },
+const VIEWS: { view: View; label: string; reversedName?: string }[] = [
+  { view: 'alphabetical', label: 'A–Z', reversedName: 'Z–A' },
+  { view: 'daily', label: 'Daily', reversedName: 'Daily, finished first' },
   { view: 'favourites', label: 'Favourites' },
 ]
+
+/** A sort's name, upside down while the sort is reversed. Counting the half turns keeps every turn clockwise. */
+function SortLabel({ label, turned }: { label: string; turned: boolean }) {
+  const [halfTurns, setHalfTurns] = useState(turned ? 1 : 0)
+  if ((halfTurns % 2 === 1) !== turned) setHalfTurns(halfTurns + 1)
+  return <span style={{ rotate: `${halfTurns * 180}deg` }}>{label}</span>
+}
 
 function GameCard({ game, done }: { game: Game; done: boolean }) {
   const content = (
@@ -63,7 +70,6 @@ function DailyCalendar({ date, done }: { date: number; done: boolean }) {
 export function Landing({ games: list = allGames }: { games?: Game[] }) {
   const { config } = useApp()
   const games = list.filter((game) => !game.stagingOnly || config.environment !== 'production')
-  const description = 'Free browser games to play alone or around a TV.'
   const { view, reversed, choose } = useView()
   const [query, setQuery] = useState('')
   const { favourites, toggleFavourite } = useFavourites()
@@ -73,12 +79,9 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
 
   return (
     <main className="page">
-      <PageMeta path="/" description={description} />
+      <PageMeta path="/" description="Free browser games to play alone or around a TV." />
       <header className="page-header">
-        <div>
-          <h1>Games</h1>
-          <p className="text-muted">{description}</p>
-        </div>
+        <h1>Games</h1>
         <ThemeToggle />
       </header>
       <div className="controls">
@@ -94,7 +97,7 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
             const turned = reversed && view === option.view
             return (
               <button key={option.view} type="button" aria-label={turned ? option.reversedName : undefined} aria-pressed={view === option.view} onClick={() => choose(option.view)}>
-                {turned ? option.reversedLabel : option.label}
+                <SortLabel label={option.label} turned={turned} />
               </button>
             )
           })}

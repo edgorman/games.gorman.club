@@ -67,6 +67,22 @@ describe('Landing', () => {
       expect(titles()).toEqual(['Backgammon', 'Chess', 'Draughts'])
     })
 
+    it('turns the label half a turn clockwise each time its sort reverses', async () => {
+      renderWithApp(<Landing games={several} />)
+      const turn = (label: string) => screen.getByText(label).style.rotate
+      expect(turn('A–Z')).toBe('0deg')
+      await press('A–Z')
+      expect(turn('A–Z')).toBe('180deg')
+      await press('Z–A')
+      expect(turn('A–Z')).toBe('360deg')
+      await press('Daily')
+      expect(turn('Daily')).toBe('0deg')
+      await press('Daily')
+      expect(turn('Daily')).toBe('180deg')
+      await press('Favourites')
+      expect(turn('Daily')).toBe('360deg')
+    })
+
     it('puts favourites first, and remembers them', async () => {
       const { unmount } = renderWithApp(<Landing games={several} />)
       await press('Favourites')
