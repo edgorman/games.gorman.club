@@ -320,14 +320,16 @@ let revealing = false, sendNext = false;
 const blank = () => Array(LEN).fill('');
 const over = () => g.rows.at(-1) === g.answer || g.rows.length >= ROWS;
 const won = () => g.rows.at(-1) === g.answer;
+const kept = store.get('days', {}), isoOf = id => dateOf(id).toISOString().slice(0, 10); // every daily finished: { '2026-12-28': { on, won } }
+// mode is 'daily', 'late' for an old daily, or 'practice'
 const save = () => store.set(g.mode, { id: g.id, rows: g.rows, cur: g.cur, pos: g.pos, hard: g.hard });
 
 function load(m, id) {
-  const s = store.get(m, null), list = m === 'daily' ? daily : practice;
+  const s = store.get(m, null), list = m === 'practice' ? practice : daily;
   if (id === undefined) id = m === 'daily' ? today() : s ? s.id : Math.floor(Math.random() * practice.length);
   const same = s && s.id === id && Array.isArray(s.rows);
-  g = { mode: m, id, answer: list[mod(id, list.length)], rows: same ? s.rows : [], cur: same && s.cur?.length === LEN ? s.cur : blank(), pos: same ? s.pos | 0 : 0, hard: m !== 'daily' && (same ? !!s.hard : hard) }; // the daily is never on hard, so everyone plays the same game
-  mode = m; store.set('mode', m); save(); Menu.at(m === 'daily' ? 'daily' : 'solo');
+  g = { mode: m, id, answer: list[mod(id, list.length)], rows: same ? s.rows : [], cur: same && s.cur?.length === LEN ? s.cur : blank(), pos: same ? s.pos | 0 : 0, hard: m === 'practice' && (same ? !!s.hard : hard) }; // the daily is never on hard, so everyone plays the same game
+  mode = m; store.set('mode', m); save(); Menu.at(m === 'practice' ? 'solo' : 'daily');
   run++; revealing = sendNext = false;
   paintAll();
 }
@@ -366,9 +368,9 @@ function paintAll() {
   paintLive(); paintTop(); paintEnd(over()); paintSide(); hideToast();
 }
 function paintTop() {
-  const d = g.mode === 'daily';
+  const d = g.mode !== 'practice';
   $('when').textContent = d ? `${fmt(g.id, { weekday: 'long', day: 'numeric', month: 'long' })}, no. ${g.id + 1}` : 'Practice word';
-  $('mDaily').setAttribute('aria-pressed', d); $('mPractice').setAttribute('aria-pressed', !d);
+  $('mDaily').setAttribute('aria-pressed', g.mode === 'daily'); $('mPractice').setAttribute('aria-pressed', !d);
 }
 const PRAISE = ['First try!', 'Brilliant!', 'Superb!', 'Nicely done!', 'Got there!', 'Just in time!'];
 function paintEnd(show) {
@@ -377,7 +379,7 @@ function paintEnd(show) {
   const w = won();
   $('eHead').textContent = w ? PRAISE[g.rows.length - 1] : 'The word was';
   $('ans').hidden = w; $('ans').innerHTML = w ? '' : [...g.answer].map(c => `<span class="t exact">${c}</span>`).join('');
-  $('eNext').textContent = g.mode === 'daily' ? 'Practice' : 'Next word';
+  $('eNext').textContent = g.mode === 'practice' ? 'Next word' : 'Practice';
   tick();
 }
 function tick() {
@@ -392,7 +394,7 @@ function dailyDone() {
   return s.rows.at(-1) === a ? s.rows.length : s.rows.length >= ROWS ? 0 : null;
 }
 const KINDS = { daily: 'Daily', solo: 'Solo', hard: 'Solo, hard' }, STORED = { daily: 'stats', solo: 'solo_stats', hard: 'hard_stats' };
-const kindOf = game => game.mode === 'daily' ? 'daily' : game.hard ? 'hard' : 'solo';
+const kindOf = game => game.mode !== 'practice' ? 'daily' : game.hard ? 'hard' : 'solo';
 const getStats = kind => ({ played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0], last: null, ...store.get(STORED[kind], {}) }); // last is the daily's only
 function statsHTML(kind) {
   const s = getStats(kind), isDaily = kind === 'daily';
@@ -518,7 +520,7 @@ function submit() {
   if (word.length < LEN) return refuse(word ? 'Not enough letters' : 'Type a five-letter word');
   if (!valid.has(word)) return refuse('Not in the word list');
   if (g.rows.includes(word)) return refuse('You tried that one already');
-  if (!r) g.hard = hard && g.mode !== 'daily';
+  if (!r) g.hard = hard && g.mode === 'practice';
   const p = g.hard && hardProblem(word, g.rows, g.answer); if (p) return refuse(p);
   const marks = mark(word, g.answer);
   g.rows.push(word); g.cur = blank(); g.pos = 0; save();
@@ -529,6 +531,8 @@ function submit() {
 }
 function record() {
   const kind = kindOf(g), isDaily = kind === 'daily', s = getStats(kind);
+  if (isDaily) { kept[isoOf(g.id)] ??= { on: isoOf(g.mode === 'late' ? today() : g.id), won: won() }; store.set('days', kept); }
+  if (g.mode === 'late') return;
   if (isDaily && s.last !== null && s.last >= g.id) return;
   s.played++;
   if (won()) { s.wins++; s.dist[g.rows.length - 1]++; s.streak = !isDaily || s.last === g.id - 1 ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
@@ -579,7 +583,7 @@ addEventListener('keydown', e => {
 
 /* ---------- result, settings, dialogs ---------- */
 const EMO = { exact: '🟩', near: '🟣', miss: '⬛' };
-const resultText = () => Results.text([`Letter Rip ${g.mode === 'daily' ? 'no. ' + (g.id + 1) : 'practice'} ${won() ? g.rows.length : 'X'}/${ROWS}${g.hard ? '*' : ''}`, '', ...g.rows.map(w => mark(w, g.answer).map(m => EMO[m]).join(''))], SHARE_URL);
+const resultText = () => Results.text([`Letter Rip ${g.mode !== 'practice' ? 'no. ' + (g.id + 1) : 'practice'} ${won() ? g.rows.length : 'X'}/${ROWS}${g.hard ? '*' : ''}`, '', ...g.rows.map(w => mark(w, g.answer).map(m => EMO[m]).join(''))], SHARE_URL);
 $('eCopy').textContent = Results.label();
 $('eCopy').onclick = async () => {
   if (await Results.send(resultText()) !== 'copied') return;
@@ -607,8 +611,8 @@ function openHelp() {
   $('sHard').checked = hard; $('sBuzz').checked = buzzOn; $('buzzRow').hidden = !navigator.vibrate; paintHard();
   $('dHelp').showModal(); store.set('seen', true);
 }
-function paintHard() { $('hardNote').textContent = hard && g.mode !== 'daily' && g.rows.length && !g.hard && !over() ? 'Starts with your next word.' : 'Practice words only. Later guesses must use every clue.'; }
-function setHard(on) { hard = on; store.set('hard', hard); if (g.mode !== 'daily' && !over() && (!hard || !g.rows.length)) g.hard = hard; save(); paintSide(); }
+function paintHard() { $('hardNote').textContent = hard && g.mode === 'practice' && g.rows.length && !g.hard && !over() ? 'Starts with your next word.' : 'Practice words only. Later guesses must use every clue.'; }
+function setHard(on) { hard = on; store.set('hard', hard); if (g.mode === 'practice' && !over() && (!hard || !g.rows.length)) g.hard = hard; save(); paintSide(); }
 $('sHard').onchange = e => { setHard(e.target.checked); paintHard(); };
 $('sBuzz').onchange = e => { buzzOn = e.target.checked; store.set('buzz', buzzOn); buzz(20); };
 $('bSound').onclick = () => { flipSound(); $('bSound').blur(); };
@@ -630,7 +634,13 @@ setInterval(() => { if (!$('end').hidden) tick(); newDay(); }, 1000);
 paintToggles();
 siteTheme.subscribe(paintToggles);
 load(mode === 'practice' ? 'practice' : 'daily');
+if (dailyDone() !== null) kept[isoOf(today())] ??= { on: isoOf(today()), won: !!dailyDone() }; // finished before days were kept
 Menu.page({
+  calendar: {
+    first: isoOf(0), key: [['won', 'Found on the day'], ['late', 'Found later'], ['lost', 'Got away']],
+    streak() { const s = getStats('daily'); return s.last !== null && s.last >= today() - 1 ? s.streak : 0; },
+    mark: day => { const d = kept[day]; return !d ? '' : !d.won ? 'lost' : d.on === day ? 'won' : 'late'; }
+  },
   letters: false, // M and L are letters here
   view() {
     const done = dailyDone(), s = store.get('practice', null);
@@ -642,7 +652,11 @@ Menu.page({
     };
   },
   choose: (_, v) => setHard(v === 'hard'),
-  play(mode, fresh) { fresh ? load('practice', nextPractice()) : load(mode === 'daily' ? 'daily' : 'practice'); document.activeElement?.blur(); }
+  play(mode, fresh, day = isoOf(today())) {
+    if (mode === 'daily') { const id = Math.round((Date.parse(day) - FIRST_DAY) / 864e5); if (id === today()) load('daily'); else load('late', id); }
+    else load('practice', fresh ? nextPractice() : undefined);
+     document.activeElement?.blur();
+  }
 });
 }
 </script>

@@ -204,14 +204,15 @@ const { SETS } = Places, PACES = Object.keys(Places.PACES), PAUSE = 700; // ms b
 const COUNT_IN = 3000, SETTLE = 1500;                // ms at the start of a race, and for the last answers to arrive at its end
 
 /* ---- the round being played ----
-   run   { key, pace, done: [id], left, over, day, seed }   left is in ms. day is the date of a daily, and seed belongs to a race */
+   run   { key, pace, done: [id], left, over, day, seed }   left is in ms. day is the date of a daily, late is set after that day, and seed belongs to a race */
 let run = null, round = null, mode = 'menu'; // menu, ready, play, over
 let map = null, setId = store.get('set', ''), pace = store.get('pace', 'Normal'), waitT = 0, rest = null, sure = 0, tickAt = 0, ticked = 0;
 if (!SETS.some(s => s.id === setId)) setId = SETS[0].id;
 if (!PACES.includes(pace)) pace = 'Normal';
 const days = store.get('days', {});                                     // { '2026-12-28': { key, n, of, left, done } }
+const late = store.get('late', {});                                     // the same, for old dailies played after their day
 const stats = { rounds: 0, share: 0, all: 0, bars: [0, 0, 0, 0, 0], best: {}, ...store.get('stats', {}) }; // best: { 'us-states:Normal': { n, left } }
-const slot = r => r.seed ? 'run_race' : r.day ? 'run_daily' : 'run_solo';
+const slot = r => r.seed ? 'run_race' : r.day ? r.late ? 'run_late' : 'run_daily' : 'run_solo';
 const saved = (name, day) => { const r = store.get(name, null); return r && !r.over && Array.isArray(r.done) && PACES.includes(r.pace) && Places.round(r.key) && r.day === day ? r : null; };
 const save = () => { if (run && !run.over) store.set(slot(run), run); };
 const fresh = (key, atPace, more) => ({ key, pace: atPace, done: [], left: Places.seconds(Places.round(key), atPace) * 1000, over: false, ...more });
@@ -366,7 +367,7 @@ function giveUp() {
 function finish() {
   clearTimeout(waitT); unsure(); run.over = true; mode = 'over'; if (run.seed) store.set('run_race', run); else store.del(slot(run));
   const n = run.done.length, of = round.answers.length, all = n === of, best = keep(n, of, all);
-  if (run.day) { days[run.day] = { key: run.key, n, of, left: run.left, done: run.done }; store.set('days', days); }
+  if (run.day) { (run.late ? late : days)[run.day] = { key: run.key, n, of, left: run.left, done: run.done }; store.set(run.late ? 'late' : 'days', run.late ? late : days); }
   if (all) Snd.win(); else Snd.end();
   ended(best); if (run.seed) report();
 }
@@ -576,6 +577,7 @@ addEventListener('pagehide', () => { pause(); save(); });
 addEventListener('hashchange', () => { if (inRoom) party.open(location.hash); });
 
 Menu.page({
+  calendar: { first: '2026-12-01', key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: d => d in days ? 'won' : d in late ? 'late' : '' },
   view() {
     const old = saved('run_solo'), today = Menu.today(), done = days[today], half = saved('run_daily', today), day = Places.round(Places.daily(today)), set = SETS.find(s => s.id === setId), one = Places.round(Places.pick(setId)), best = stats.best[`${setId}:${pace}`];
     return {
@@ -587,11 +589,12 @@ Menu.page({
     };
   },
   choose(name, v) { if (name === 'set') { store.set('set', setId = v); aim(v); } else store.set('pace', pace = v); },
-  play(kind, isFresh) {
+  play(kind, isFresh, day = Menu.today()) {
     if (kind === 'multiplayer') return enterRoom();
     leaveRoom(); showPlay(true); if (small) globe.from(small.cam);
     if (kind === 'solo') return start(!isFresh && saved('run_solo') || newSolo());
-    const day = Menu.today(), done = days[day];
+    if (day !== Menu.today()) return start(saved('run_late', day) || fresh(Places.daily(day), 'Normal', { day, late: true }));
+    const done = days[day];
     if (!done) return start(saved('run_daily', day) || fresh(Places.daily(day), 'Normal', { day }));
     run = { key: done.key, pace: 'Normal', done: done.done, left: done.left, over: true, day }; round = Places.round(run.key); mode = 'over'; hold(); loadMap().then(ok => { if (ok) ended(); }); ended();
   },

@@ -27,3 +27,15 @@ Feature: The menu a game opens to
     Scenario: A game that a daily doesn't suit
       Given a game without a daily that has opened to its menu
       Then the menu offers Solo and Multiplayer, but no Daily
+
+  Rule: MENU-2 An earlier daily can be played from the calendar, but only today's counts towards a streak
+
+    Scenario Outline: Picking a day
+      Given a game with a daily calendar that has opened to its menu on 5 January
+      When someone picks <day> January in the calendar
+      Then they get the daily of <day> January
+
+      Examples:
+        | day |
+        | 5   |
+        | 3   |

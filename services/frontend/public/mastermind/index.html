@@ -774,21 +774,27 @@ const palette = (n, doName, gone = []) => `<div class="palette">${MM.COLORS.slic
 
 /* ---- solo ---- */
 const newSolo = level => ({ ...MM.newCode(level), hints: 0 });
-// Two codes are kept, the daily and the solo one. The daily carries its day.
-const saved = kind => { const p = store.get(kind, null); return p?.cfg && MM.LEVELS[p.cfg.level] && (kind === 'solo' || p.day === Menu.today()) ? p : null; };
+// Three codes are kept: the daily, an old daily played late, and the solo one. A daily carries its day.
+const slotOf = p => p.day ? p.late ? 'late' : 'daily' : 'solo';
+const saved = (kind, day = Menu.today()) => { const p = store.get(kind, null); return p?.cfg && MM.LEVELS[p.cfg.level] && (kind === 'solo' || p.day === day) ? p : null; };
 let level = store.get('level', saved('solo')?.cfg.level); if (!MM.LEVELS[level]) level = 'classic';
 let P = saved('solo') || newSolo(level);
-const newDaily = () => { const day = Menu.today(); return { ...MM.newCode('classic', Menu.random('mastermind ' + day)), hints: 0, day }; };
+const newDaily = (day, late) => ({ ...MM.newCode('classic', Menu.random('mastermind ' + day)), hints: 0, day, late });
 // The next peg goes in the hole that was tapped, or the first empty one. placed is the order pegs went in, for Take back.
 let at = null, placed = [];
 const clearDraft = () => { at = null; placed = []; };
-const load = (kind, fresh) => {
+const load = (kind, fresh, day = Menu.today()) => {
   if (kind === 'solo' && fresh && unfinished()) { stats.played++; stats.streak = 0; store.set('stats', stats); }
   clearDraft();
-  P = !fresh && saved(kind) || (kind === 'daily' ? newDaily() : newSolo(level));
+  if (kind === 'daily' && day !== Menu.today()) { const old = saved('late', day); P = old?.status === 'play' ? old : newDaily(day, true); return; }
+  P = !fresh && saved(kind) || (kind === 'daily' ? newDaily(day) : newSolo(level));
 };
 const unfinished = () => { const old = saved('solo'); return old?.status === 'play' && old.guesses.length > 0; };
 const menu = Menu($('menu'), {
+  calendar: {
+    first: '2026-12-01', key: [['won', 'Cracked on the day'], ['late', 'Cracked later'], ['lost', 'Not cracked']], streak: () => dayStreak(),
+    mark: day => { const d = days[day]; return !d ? '' : !d.won ? 'lost' : d.on === day ? 'won' : 'late'; }
+  },
   view() {
     const day = saved('daily'), resume = unfinished(), L = MM.LEVELS[level];
     return {
@@ -801,14 +807,18 @@ const menu = Menu($('menu'), {
     };
   },
   choose(_, k) { level = k; store.set('level', k); },
-  play: (kind, fresh) => common.go(kind, fresh)
+  play: (kind, fresh, day) => common.go(kind, fresh, day)
 });
 let stats = { played: 0, won: 0, streak: 0, best: 0, dist: {}, ...store.get('stats', {}) }; stats.top ??= stats.streak; // dist: wins by number of guesses, for each level
 let dailyStats = { played: 0, won: 0, streak: 0, top: 0, dist: [], last: '', ...store.get('daily_stats', {}) }; // last: the day of the last one finished
+const days = store.get('days', {}); // every daily finished: { '2026-12-28': { on, won } }
+{ const p = saved('daily'); if (p && p.status !== 'play') days[p.day] ??= { on: p.day, won: p.status === 'won' }; } // finished before days were kept
+const dayStreak = () => daysAfter(dailyStats.last, Menu.today()) <= 1 ? dailyStats.streak : 0;
 const daysAfter = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5; // NaN when there is no first day
 function recordDaily() {
   const s = dailyStats, won = P.status === 'won';
-  if (s.last >= P.day) return;
+  if (!days[P.day] || won && !days[P.day].won) { days[P.day] = { on: P.late ? Menu.today() : P.day, won }; store.set('days', days); }
+  if (P.late || s.last >= P.day) return;
   s.streak = won ? (daysAfter(s.last, P.day) === 1 ? s.streak : 0) + 1 : 0;
   s.played++; s.last = P.day; s.top = Math.max(s.top, s.streak);
   if (won) { s.won++; s.dist[P.guesses.length - 1] = (s.dist[P.guesses.length - 1] || 0) + 1; }
@@ -826,7 +836,7 @@ const LINE = f => '🔴'.repeat(f.exact) + '⚪'.repeat(f.near) + '⚫'.repeat(P
 const soloText = () => Results.text([`Mind Over Matter-mind, ${P.day ? 'daily ' + P.day : MM.LEVELS[P.cfg.level].label}`, `${P.status === 'won' ? `Cracked in ${P.guesses.length} of` : 'Not cracked in'} ${MM.LEVELS[P.cfg.level].rows}, ${P.hints ? P.hints + (P.hints === 1 ? ' clue' : ' clues') : 'no clues'}`, '', ...P.guesses.map(g => LINE(g.fb))], SHARE_URL);
 function drawStats() {
   const daily = statLevel === 'daily', L = { daily: { label: 'Daily', rows: MM.LEVELS.classic.rows }, ...MM.LEVELS }, s = daily ? dailyStats : stats;
-  const streak = daily && !(daysAfter(s.last, Menu.today()) <= 1) ? 0 : s.streak, d = (daily ? s.dist : s.dist[statLevel]) || [], n = d.reduce((a, b) => a + (b || 0), 0), all = Object.values(stats.dist).flat().reduce((a, b) => a + (b || 0), 0);
+  const streak = daily ? dayStreak() : s.streak, d = (daily ? s.dist : s.dist[statLevel]) || [], n = d.reduce((a, b) => a + (b || 0), 0), all = Object.values(stats.dist).flat().reduce((a, b) => a + (b || 0), 0);
   draw($('statBody'), Results.nums([[s.played, 'played'], [Results.percent(s.won, s.played), 'cracked'], [streak, daily ? 'day streak' : 'streak'], [s.top, 'best']])
     + `<div class="seg" role="group" aria-label="Which games">${Object.keys(L).map(k => `<button data-do="statLevel" data-v="${k}" aria-pressed="${k === statLevel}">${L[k].label}</button>`).join('')}</div>`
     + Results.bars(Array.from({ length: L[statLevel].rows }, (_, i) => [i + 1, d[i] || 0]), P.status === 'won' && statOf() === statLevel ? P.guesses.length - 1 : -1, L[statLevel].label + ' codes cracked, by number of guesses')
@@ -841,7 +851,7 @@ function drawSolo() {
     ${over ? '' : palette(P.cfg.colors, 'soloPut')}
     <div class="row">${over ? `<button class="go" data-do="soloNew">${P.day ? 'Play solo' : 'New game'}</button><button data-do="soloShare">${Results.label()}</button>` : `<button data-do="soloDel">Take back</button><button data-do="soloHint" ${P.hints > 1 || P.cfg.rows - P.guesses.length < 3 ? 'disabled' : ''}>Clue, −1 row</button><button class="go" data-do="soloGo" ${P.draft.includes(null) ? 'disabled' : ''}>Check guess</button>`}</div></div>`);
   soloFresh = -1;
-  store.set(P.day ? 'daily' : 'solo', P);
+  store.set(slotOf(P), P);
 }
 const solo = {
   soloPut(v) {
@@ -1040,7 +1050,7 @@ function onMessage(m) {
   }
 }
 const playing = () => view === 'daily' || view === 'solo';
-function route(fresh = false) {
+function route(fresh = false, day) {
   const v = /^#(daily|solo|host|stage)$/.exec(location.hash)?.[1] || 'menu', was = view;
   if (v === was) return;
   net?.close(); net = null; view = v; common.close();
@@ -1051,7 +1061,7 @@ function route(fresh = false) {
   $('stageBtn').hidden = v !== 'stage';
   setLook();
   if (tv) { net = createTransport(); net.onMessage(onMessage); }
-  if (playing()) { load(v, fresh); drawSolo(); }
+  if (playing()) { load(v, fresh, day); drawSolo(); }
   if (v === 'menu') { menu.draw(); if (was) $('menu').querySelector('h1').focus({ preventScroll: true }); }
   if (v === 'host') { S = E.repair(store.get('host', S)); past = []; rival = false; seen = 0; $('notes').value = store.get('notes', ''); net.send({ t: 'claim', id: myId }); net.send({ t: 'ping' }); push(); drawHost(); }
   if (v === 'stage') { V = null; lastFx = null; drawStage(); net.send({ t: 'hello' }); wakeStage(); }
@@ -1085,7 +1095,7 @@ addEventListener('pointermove', () => view === 'stage' && wakeStage());
 const bankInfo = (msg = '') => { const n = bank.categories.reduce((s, c) => s + c.questions.length, 0), m = bank.subjects.reduce((s, c) => s + c.questions.length, 0); $('bankInfo').textContent = `Now using "${bank.name || 'Custom set'}": ${n} buzzer questions in ${bank.categories.length} categories and ${m} specialist questions in ${bank.subjects.length} subjects.`; $('bankMsg').textContent = msg; };
 const useBank = b => { bank = b; E = MM.createEngine(b); S = E.repair(S); past = []; store.set('host', S); if (view === 'host') { push(); drawHost(); } };
 const common = {
-  go(v, fresh) { location.hash = v === 'menu' ? '' : v; route(fresh === true); },
+  go(v, fresh, day) { location.hash = v === 'menu' ? '' : v; route(fresh === true, day); },
   sound() { sound.on = !sound.on; store.set('sound', sound.on); sound.wake(); icons(); },
   look: () => siteTheme.toggle(),
   soloShare() { Results.send(soloText()).then(r => r === 'copied' && toast('Result copied.')); },

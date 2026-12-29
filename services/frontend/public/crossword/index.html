@@ -151,12 +151,6 @@ dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
 .check{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700}.check input{width:22px;height:22px;accent-color:#b32a86}
 dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}.bars{--lab:104px}
 #statBody{display:grid;gap:var(--s-4)}#statBody .seg{justify-self:start;color:#fff}#statBody .seg button{background:none;color:#fff;width:auto;padding:0 14px;font-size:16px}#statBody .seg button[aria-pressed=true]{background:#fff;color:#5e1046}
-.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.figs .num{display:block;font-size:34px}
-.month{display:flex;align-items:center;justify-content:space-between}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.cal button{padding:0;border-color:transparent;flex-direction:column;gap:3px;min-height:48px}
-.cal button[aria-current]{border-color:var(--ink)}
-.cal em{display:flex;gap:3px;height:6px}.cal em i{width:6px;height:6px;border-radius:50%;background:var(--line)}.cal em i.y{background:light-dark(#b32a86,var(--accent))}
 #toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
 .touch~#toast{bottom:auto;top:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -176,7 +170,7 @@ dialog{--bar:var(--surface-2);--bar-ink:var(--ink)}.bars{--lab:104px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:560px){header{gap:0;padding:0 4px}header button,header a.btn{min-width:44px;padding:0}header h1{font-size:16px;padding-left:4px;white-space:normal}}
-.cal{grid-template-columns:repeat(7,minmax(0,1fr))}.month button{min-width:44px}@media(max-width:480px){.cal{gap:0;margin-inline:-16px}}
+
 /* a tap anywhere in the track's height counts */
 .seg button{position:relative}.seg button::after{content:"";position:absolute;inset:-3px 0}
 dialog h2:focus{outline:0}
@@ -228,14 +222,6 @@ dialog h2:focus{outline:0}
   <div><button class="go" data-close>Back to the puzzle</button></div>
 </div></dialog>
 
-<dialog id="days" aria-labelledby="daysH"><div>
-  <h2 id="daysH">Choose a puzzle</h2>
-  <div class="figs" id="figs"></div>
-  <div class="month"><button id="mPrev" aria-label="Month before">‹</button><h3 id="mName"></h3><button id="mNext" aria-label="Month after">›</button></div>
-  <div class="cal" id="cal"></div>
-  <p>A filled dot is a day you solved.</p>
-  <div class="row"><button class="go" id="extra">Play a random extra puzzle</button><button data-close>Close</button></div>
-</div></dialog>
 <div id="toast" role="status" hidden></div>
 <!-- CLUES: one per line, ANSWER|clue|another clue. Spaces in an answer become the (3,5) style word lengths. The schedule finds answers by line, so reword clues freely and add answers at the end, but never move or remove a line. -->
 <script type="text/plain" id="clue-bank">
@@ -3761,19 +3747,7 @@ addEventListener('pagehide', () => { if (!busy && G.fill.some(Boolean)) save(); 
 document.addEventListener('visibilitychange', () => { if (document.hidden && !busy && G.fill.some(Boolean)) save(); });
 function pause(on = !paused) { if (busy || G.done) return; paused = on; $('cells').style.filter = on ? 'blur(14px)' : ''; $('clueText').style.visibility = on ? 'hidden' : ''; document.querySelector('.lists').style.visibility = on ? 'hidden' : ''; drawTools(); if (!on) focusBoard(); }
 
-/* ---- calendar ---- */
-let month = null;
 const solved = k => SIZES.some(s => wins[k + '-' + s]);
-function drawDays() {
-  const [y, m] = month, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
-  const mine = Object.entries(wins), best = mine.filter(([k]) => k.endsWith(DAILY)).map(x => x[1].ms).sort((a, b) => a - b)[0];
-  $('figs').innerHTML = `<div><b class="num">${streak()}</b>day streak</div><div><b class="num">${mine.length}</b>solved</div><div><b class="num">${best ? mmss(best) : '–'}</b>best time</div>`;
-  $('mName').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  $('mPrev').disabled = keyOf(first) <= FIRST_DAY; $('mNext').disabled = keyOf(new Date(y, m + 1, 1)) > today();
-  $('cal').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(lead) + Array.from({ length: n }, (_, i) => {
-    const k = keyOf(new Date(y, m, i + 1)); return `<button data-day="${k}" ${k > today() ? 'disabled' : ''} ${k === day && !extra ? 'aria-current="date"' : ''} aria-label="${nice(k)}, ${solved(k) ? 'solved' : 'not solved'}">${i + 1}<em><i class="${solved(k) ? 'y' : ''}"></i></em></button>`;
-  }).join('');
-}
 
 /* ---- buttons ---- */
 const focusBoard = () => { released = false; $('board').focus({ preventScroll: true }); idle(); };
@@ -3805,8 +3779,7 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) { if (e.target.tagName === 'DIALOG') e.target.close(); return; }
   if (d.close !== undefined) return b.closest('dialog').close();
   if (d.size) { if (d.size === size) return; if (!busy && G.fill.some(Boolean)) save(); setWant(d.size); return goOn(); }
-  if (d.extra !== undefined || b.id === 'extra') { $('days').close(); return playExtra(); }
-  if (d.day) { $('days').close(); return setDay(d.day); }
+  if (d.extra !== undefined || b.id === 'extra') return playExtra();
   if (d.share !== undefined) return share();
   if (d.stats !== undefined) return openStats();
   if (d.stat) { statSize = d.stat; drawStats(); return $('stats').querySelector(`[data-stat=${d.stat}]`).focus(); }
@@ -3826,8 +3799,7 @@ document.addEventListener('click', e => {
     case 'clock': return pause();
     case 'older': return setDay(extra ? day : shift(day, -1));
     case 'newer': return setDay(extra ? day : shift(day, 1));
-    case 'day': { const t = dateOf(day); month = [t.getFullYear(), t.getMonth()]; drawDays(); return open('days'); }
-    case 'mPrev': case 'mNext': { const t = new Date(month[0], month[1] + (b.id === 'mNext' ? 1 : -1), 1); month = [t.getFullYear(), t.getMonth()]; return drawDays(); }
+    case 'day': closeMenus(); return Menu.days();
   }
   if (busy || paused) return;
   if (b.id === 'prev') { stepWord(-1); focusBoard(); } if (b.id === 'next') { stepWord(1); focusBoard(); } if (b.id === 'clueText') { turn(); focusBoard(); }
@@ -3875,7 +3847,7 @@ document.addEventListener('keydown', e => {
   if (e.repeat || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox') return;
   if (k === 'm' || k === 'M') flipSound(); if (k === 'l' || k === 'L') flipLook();
 });
-for (const id of ['help', 'days', 'stats']) $(id).addEventListener('close', () => { if (!busy) focusBoard(); });
+for (const id of ['help', 'stats']) $(id).addEventListener('close', () => { if (!busy) focusBoard(); });
 $('optAuto').checked = auto; $('optAuto').onchange = e => { auto = e.target.checked; store.set('auto', auto); };
 $('optKeys').checked = touch; $('optKeys').onchange = e => { touch = e.target.checked; store.set('keys', touch); drawTools(); };
 
@@ -3884,18 +3856,23 @@ store.tidy(); drawHeader(); load();
 /* ---- the menu ---- */
 Menu.page({
   letters: false, // M and L are letters here
+  calendar: {
+    first: FIRST_DAY, key: [['won', 'Solved on the day'], ['late', 'Solved later']], streak, at: () => !extra && day,
+    mark: k => !solved(k) ? '' : SIZES.some(s => wins[k + '-' + s]?.on === k) ? 'won' : 'late',
+    more: () => Menu.open() ? '' : '<button type="button" data-extra>Play a random extra puzzle</button>'
+  },
   view() {
     const won = wins[today() + '-' + DAILY], up = starts[today() + '-' + DAILY]?.up;
     return {
       title: 'A clue for every word', text: 'A new crossword every day, and as many more as you like. Check or reveal a letter whenever you need a hand.',
       sets: [{ name: 'size', title: 'Size', value: want, choices: SIZES.map(s => [s, Cap(s)]) }],
       daily: won ? `Today's crossword, solved in ${mmss(won.ms)}.` : up ? 'You revealed the answers today.' : `Today's ${DAILY} crossword, the same for everyone.`,
-      solo: `A ${want} crossword at random, as many as you like.`, resume: !!lastExtra()
+      solo: `A ${want} crossword at random, as many as you like.`, resume: !!lastExtra(), leaderboards: true, multiplayer: false
     };
   },
   choose: (_, s) => setWant(s),
-  play(mode, fresh) {
-    if (mode === 'daily') return setDay(today());
+  play(mode, fresh, day = today()) {
+    if (mode === 'daily') return setDay(day);
     if (fresh) playExtra(); else goOn();
   },
   leave() { closeMenus(); if (!busy && G.fill.some(Boolean)) save(); }

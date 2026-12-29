@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-type Seen = { mode: string; fresh: boolean }
+type Seen = { mode: string; fresh: boolean; day?: string }
 // The page script puts Menu on window, as it does for the games.
 const load = () => {
   window.eval(readFileSync('public/menu.js', 'utf8'))
@@ -8,7 +8,7 @@ const load = () => {
 }
 const button = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === text)!
 
-function open(hash = '', resume = false, more = {}) {
+function open(hash = '', resume = false, more = {}, calendar?: object) {
   history.replaceState(null, '', '/' + hash)
   document.documentElement.className = ''
   document.body.innerHTML = '<header><a href="/" aria-label="All games"></a></header><main></main>'
@@ -21,7 +21,8 @@ function open(hash = '', resume = false, more = {}) {
       sets: [{ name: 'level', title: 'Level', value: level, choices: [['easy', 'Easy'], ['hard', 'Hard']] }], ...more,
     }),
     choose: (_: string, value: string) => { level = value },
-    play: (mode: string, fresh: boolean) => { seen.push({ mode, fresh }) },
+    play: (mode: string, fresh: boolean, day?: string) => { seen.push({ mode, fresh, ...(day && { day }) }) },
+    ...(calendar && { calendar }),
   })
   return { Menu, seen }
 }
@@ -42,6 +43,57 @@ describe('menu', () => {
     expect(open('', false, { multiplayer: 'With others', another: 'Find another round' }).seen).toEqual([])
     button('Find another round').click()
     expect(seen).toEqual([{ mode: 'multiplayer', fresh: false }])
+  })
+
+  it('shows leaderboards as coming soon, between Daily and its calendar', () => {
+    open('', false, { leaderboards: true, multiplayer: false }, { first: '2026-12-27', key: [], streak: () => 0, mark: () => '' })
+    expect(button('Leaderboards').disabled).toBe(true)
+    expect([...document.querySelector('.gm-part')!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Daily', 'Leaderboards', 'Daily calendar'])
+    expect(button('Multiplayer')).toBeUndefined()
+  })
+
+  describe('calendar', () => {
+    const calendar = { first: '2026-12-27', key: [['won', 'Won on the day'], ['late', 'Won later']], streak: () => 2, mark: (day: string) => ({ '2026-12-30': 'won', '2027-01-01': 'late' })[day] }
+    const label = (text: string) => document.querySelector<HTMLButtonElement>(`dialog [aria-label="${text}"]`)!
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date(2027, 0, 2, 12) })
+      HTMLDialogElement.prototype.showModal = function () { this.open = true }
+      HTMLDialogElement.prototype.close = function () { this.open = false }
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('sits under Daily, in the games that have one', () => {
+      open('', false, {}, calendar)
+      expect([...document.querySelector('.gm-part')!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Daily', 'Daily calendar'])
+      open()
+      expect(button('Daily calendar')).toBeUndefined()
+    })
+
+    it('marks the days played, and offers no day before the first or after today', () => {
+      open('', false, {}, calendar)
+      button('Daily calendar').click()
+      expect(document.querySelector('dialog')!.textContent).toContain('Your streak is 2 days.')
+      expect(label('1 January, won later').className).toBe('late')
+      expect(label('2 January, today').disabled).toBe(false)
+      expect(label('3 January').disabled).toBe(true)
+      expect(label('Month after').disabled).toBe(true)
+      label('Month before').click()
+      expect(label('30 December, won on the day').className).toBe('won')
+      expect(label('26 December').disabled).toBe(true)
+      expect(label('27 December').disabled).toBe(false)
+      expect(label('Month before').disabled).toBe(true)
+    })
+
+    it('plays the day picked, from the menu and again while playing', () => {
+      const { Menu, seen } = open('', false, {}, calendar)
+      button('Daily calendar').click()
+      label('1 January, won later').click()
+      expect(location.hash).toBe('#daily')
+      expect(document.querySelector('dialog')!.open).toBe(false)
+      Menu.days()
+      label('2 January, today').click()
+      expect(seen).toEqual([{ mode: 'daily', fresh: false, day: '2027-01-01' }, { mode: 'daily', fresh: false, day: '2027-01-02' }])
+    })
   })
 
   it('stays at the menu when the address asks for a multiplayer that is not there', () => {
