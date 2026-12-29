@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { currentSlug } from './games'
 
 const STORAGE_KEY = 'games_hub_favourites'
 
 function read(): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
-    return Array.isArray(saved) ? saved.filter((slug) => typeof slug === 'string').map(currentSlug) : []
+    return Array.isArray(saved) ? saved.filter((slug) => typeof slug === 'string') : []
   } catch {
     return []
   }

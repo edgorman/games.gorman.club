@@ -659,7 +659,7 @@ const FIRST_DAY = [2026, 11, 28];     // course number 1: 28 December 2026 (mont
 const OVER_MAX = 5;                   // five over par is the most a hole can cost
 const { DT, CLUBS, SHOTS, clamp, YARD } = Golf, PUTTER = CLUBS[7];
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)');
-// The saves and the relay know this game as golf, whatever its address (docs/decisions/0002-frontend.md).
+// The prefix isn't this page's address: players' saves are under it (docs/decisions/0002-frontend.md).
 const pref = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('games_golf_' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('games_golf_' + k, JSON.stringify(v)); } catch { /* not remembered, still works */ } } };
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), sum = a => a.reduce((x, y) => x + y, 0), TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t;
 const vsPar = d => d === 0 ? 'level' : d > 0 ? '+' + d : '−' + -d, vsWords = d => d === 0 ? 'level par' : Math.abs(d) + (d > 0 ? ' over par' : ' under par');
@@ -1087,10 +1087,10 @@ function lobby(title, text, stuck) { $('lTitle').textContent = title; $('lText')
 const stuck = text => { stopLive(); lobby('No round to join', text, true); };
 function stopLive() { seek++; clearTimeout(joinT); room?.close(); room = null; online = false; others.clear(); here = []; bots = []; botsV = aloneFor = 0; botDue = {}; liveHoles = {}; if (G?.live && G.scores.length === HOLES) pref.set('match', null); }
 function startLive(another) { const s = kept(); stopLive(); if (s && !another) joinLive(s.code, s); else findRound(s?.code); }
-function findRound(not, tries = 0) { stopLive(); const mine = seek; lobby('Finding a round', 'Looking for players…'); Room.find('golf', not).then(code => { if (mine === seek) joinLive(code, null, tries); }, e => { if (mine === seek) stuck(e.message); }); }
+function findRound(not, tries = 0) { stopLive(); const mine = seek; lobby('Finding a round', 'Looking for players…'); Room.find('fairway-finder', not).then(code => { if (mine === seek) joinLive(code, null, tries); }, e => { if (mine === seek) stuck(e.message); }); }
 function joinLive(code, s, tries = 0) { // s: the round as this browser kept it, which can go on while the connection is made
   const mine = seek; let playing = !!s; if (s) playLive(code, s); if (s?.gone) return; if (!s) joinT = setTimeout(() => { if (mine === seek) stuck(Room.WHY.offline); }, 12000);
-  room = Room.join({ game: 'golf', code, role: 'player', on(m) {
+  room = Room.join({ game: 'fairway-finder', code, role: 'player', on(m) {
     if (mine !== seek) return;
     if (m.t === 'welcome') { clearTimeout(joinT); online = true; me = m.id; here = m.here.players; const old = others; others = new Map(); for (const [id, d] of Object.entries(m.players)) { if (old.has(id)) others.set(id, old.get(id)); meet(id, d, old.has(id)); } if (!playing) { playing = true; playLive(code, null); } tell(); }
     if (m.t === 'mine') meet(m.id, m.data, true); if (m.t === 'here') here = m.here.players; if (m.t === 'lost') online = false;

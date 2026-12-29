@@ -28,7 +28,7 @@ const ICONS: Record<string, ReactNode> = {
       </g>
     </>
   ),
-  'mastermind-quiz': (
+  'know-it-all': (
     <>
       <path d="M24 2h16l20 58H4z" fill="#fff" opacity=".28" />
       <g fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="2.500" strokeLinejoin="round">

@@ -107,16 +107,6 @@ describe('Landing', () => {
       expect(screen.getByRole('status')).toHaveTextContent('No games match')
     })
 
-    it('keeps the favourite and the finished daily of a renamed game', () => {
-      const now = new Date()
-      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
-      localStorage.setItem('games_hub_favourites', '["sudoku"]')
-      localStorage.setItem('games_dailies_done', JSON.stringify({ sudoku: today }))
-      renderWithApp(<Landing games={[{ ...game, slug: 'number-nook', title: 'Number Nook', daily: true }]} />)
-      expect(screen.getByText('Daily done')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Favourite Number Nook' })).toHaveAttribute('aria-pressed', 'true')
-    })
-
     it('ignores saved favourites it cannot read', async () => {
       localStorage.setItem('games_hub_favourites', '{broken')
       renderWithApp(<Landing games={several} />)

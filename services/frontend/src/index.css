@@ -247,7 +247,7 @@ a.game-card:hover {
   --accent: #74d3ff;
   --on-accent: #04212f;
 }
-.game-mastermind-quiz {
+.game-know-it-all {
   --field: light-dark(#ad4316, #7a2c0d);
   --accent: #7fe3d0;
   --on-accent: #06231d;

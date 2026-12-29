@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
-const MULTIPLAYER = ['fairway-finder', 'mastermind-quiz', 'millionaire', 'places', 'tetris']
+const MULTIPLAYER = ['fairway-finder', 'know-it-all', 'millionaire', 'places', 'tetris']
 const NEVER_MULTIPLAYER = ['crossy-mccrossword', 'solitaire']
 
 test('the hub lists every game', async ({ page }) => {
@@ -110,11 +110,11 @@ test('a room carries the host and a player to the big screen', async ({ page, br
 
 // Closing the page keeps a golfer's place, so the next real player would find them still in the round.
 const leaveGolf = (golfer: Page) => golfer.evaluate(() => {
-  const place = localStorage.getItem('games_golf_room_player')
+  const place = localStorage.getItem('games_fairway-finder_room_player')
   if (!place) return
   const { code, key } = JSON.parse(place)
   return new Promise<void>((resolve) => {
-    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/rooms/${code}?${new URLSearchParams({ game: 'golf', role: 'player', key })}`)
+    const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/rooms/${code}?${new URLSearchParams({ game: 'fairway-finder', role: 'player', key })}`)
     socket.onmessage = ({ data }) => {
       const { t } = JSON.parse(data)
       if (t === 'welcome') socket.send(JSON.stringify({ t: 'leave' }))
@@ -148,7 +148,7 @@ test('two golfers who press Multiplayer play the same round, and leave nobody in
 test('friends play together, with a big screen', async ({ page, browser }) => {
   const [friend, screen] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
   const games = [
-    { path: '/mastermind-quiz/', stage: '#stage', begun: (device: typeof page) => device.locator('#soloText') },
+    { path: '/know-it-all/', stage: '#stage', begun: (device: typeof page) => device.locator('#soloText') },
     { path: '/millionaire/', stage: '.stage', begun: (device: typeof page) => device.locator('#o0') },
     { path: '/tetris/', stage: '#room', begun: (device: typeof page) => device.locator('#board') },
     { path: '/places/', stage: '#room', begun: (device: typeof page) => device.locator('#answer') },

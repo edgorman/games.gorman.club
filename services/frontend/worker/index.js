@@ -24,9 +24,6 @@ async function route(request, env, url, siteUrl, prod, environment) {
     return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
   }
   if (url.pathname === '/sitemap.xml') return sitemap(siteUrl)
-  const [, slug, rest = '/'] = /^\/([^/]+)(\/.*)?$/.exec(url.pathname) ?? []
-  const renamed = slug && games.find((game) => game.was === slug)
-  if (renamed) return Response.redirect(new URL(`/${renamed.slug}${rest}${url.search}`, url), 301)
   // The hub answers instead, and its router says the page isn't found.
   if (environment === 'production' && STAGING_ONLY.some((path) => url.pathname === path || url.pathname.startsWith(`${path}/`))) {
     return env.ASSETS.fetch(new Request(new URL('/', url), request))

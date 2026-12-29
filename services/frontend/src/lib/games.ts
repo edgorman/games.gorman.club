@@ -2,8 +2,6 @@ import list from '../games.json'
 
 export interface Game {
   slug: string
-  /** Its slug before it was renamed. Old links and saved favourites still use it. */
-  was?: string
   title: string
   description: string
   live: boolean
@@ -14,9 +12,6 @@ export interface Game {
 }
 
 export const games: Game[] = list
-
-/** Where a saved slug points now, as its game may have been renamed since. */
-export const currentSlug = (slug: string) => games.find((game) => game.was === slug)?.slug ?? slug
 
 export type View = 'alphabetical' | 'favourites' | 'daily'
 

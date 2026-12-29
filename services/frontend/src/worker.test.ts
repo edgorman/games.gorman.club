@@ -28,14 +28,6 @@ describe('worker', () => {
     expect(response.headers.get('Content-Security-Policy')).toBe("default-src 'self'")
   })
 
-  it('sends the old address of a renamed game to the new one, puzzle links included', async () => {
-    for (const [from, to] of [['/crossword/', '/crossy-mccrossword/'], ['/golf', '/fairway-finder/'], ['/sudoku', '/number-nook/'], ['/sudoku/', '/number-nook/'], ['/sudoku/?p=a1b&t=90', '/number-nook/?p=a1b&t=90']]) {
-      const response = await get(`https://example.com${from}`)
-      expect(response.status).toBe(301)
-      expect(response.headers.get('Location')).toBe(`https://example.com${to}`)
-    }
-  })
-
   it('names the sitemap in robots.txt', async () => {
     const response = await get('https://example.com/robots.txt')
     expect(await response.text()).toBe('User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml\n')
