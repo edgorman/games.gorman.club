@@ -125,14 +125,14 @@ header.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 .opts label,.check{font-weight:700}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;height:22px;accent-color:#138a75}
 .clock{display:flex;align-items:center;gap:var(--s-4);background:var(--field);color:#fff;border-radius:var(--r-l);padding:var(--s-3) var(--s-5)}
-.clock .num{font-size:52px;min-width:2.6ch}.clock span{flex:1}
+.clock .num{font-size:52px;min-width:2.6ch}.clock span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q{font:700 24px/1.25 var(--font-display)}
 .secret{background:var(--surface);border-radius:var(--r-m);padding:var(--s-3) var(--s-4)}
 .secret .a{font:800 28px/1.15 var(--font-display)}
 .judge{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.judge button{min-height:72px;font-size:19px;flex-wrap:wrap}
 .score{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .score.on b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:var(--accent)}
-.score .num{font-size:28px;min-width:2ch;text-align:right}.score small{display:block;font-size:14px;color:var(--muted)}
+.score b{overflow-wrap:anywhere}.score .num{font-size:28px;min-width:2ch;text-align:right}.score small{display:block;font-size:14px;color:var(--muted)}
 .score button{width:44px;padding:0;font-size:20px}
 #host .log li{border-color:var(--line)}
 .warn{background:var(--accent);color:var(--on-accent);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:700}
@@ -178,7 +178,7 @@ dialog h2{font-size:26px}dialog h3{font-size:18px}
 .keysheet{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
 #toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-m);font-weight:700;z-index:9;max-width:calc(100vw - 32px)}
 @media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}.gm-art{min-height:min(36vh,300px)}}
-@media(max-width:480px){.person{grid-template-columns:minmax(0,1fr) auto}.person select{grid-column:1/-1;order:3}header.bar button{padding:0 8px}.sm-hide{display:none!important}.judge button kbd{display:none}.q{font-size:21px}}
+@media(max-width:480px){.clock{gap:var(--s-2);padding-inline:var(--s-4)}.clock .num{font-size:40px}.person{grid-template-columns:minmax(0,1fr) auto}.person select{grid-column:1/-1;order:3}header.bar button{padding:0 8px}.sm-hide{display:none!important}.judge button kbd{display:none}.q{font-size:21px}}
 dialog .own{list-style:none;padding:0;gap:0}.own li{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:8px 0;border-top:1px solid var(--line)}.own b{display:block;overflow-wrap:anywhere}
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}summary::before{content:'▸';margin-right:8px}[open]>summary::before{content:'▾'}
 #statBody table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#statBody th,#statBody td{padding:8px 0 8px 10px;border-top:1px solid var(--line);text-align:right}#statBody th:first-child{padding-left:0;text-align:left;overflow-wrap:anywhere}#statBody thead th{border:0;font-weight:500;color:var(--muted)}
@@ -618,7 +618,7 @@ dialog h2:focus{outline:0}
 {"d":1,"q":"What do we call a scientist who studies stars and planets?","a":"Astronomer"},
 {"d":1,"q":"What is it called when the Moon passes between the Earth and the Sun?","a":"Solar eclipse","accept":["Eclipse","Eclipse of the Sun"]},
 {"d":1,"q":"What do we call a rock from space that reaches the ground?","a":"Meteorite"},
-{"d":1,"q":"What icy object grows a tail as it nears the Sun?","a":"Comet"},
+{"d":1,"q":"What icy object grows a tail as it nears the Sun?","a":"Comet","accept":["Halley's Comet"]},
 {"d":1,"q":"Which famous comet returns about every 76 years?","a":"Halley's Comet","accept":["Halley"]},
 {"d":1,"q":"Which mission first landed people on the Moon?","a":"Apollo 11"},
 {"d":1,"q":"What are the bowl-shaped hollows on the Moon's surface called?","a":"Craters","accept":["Crater"]},
@@ -668,7 +668,7 @@ dialog h2:focus{outline:0}
 {"d":3,"q":"Which 1520 meeting between Henry VIII and Francis I was named after a rich fabric?","a":"Field of the Cloth of Gold","accept":["Field of Cloth of Gold"]},
 {"d":3,"q":"Who was Elizabeth I's spymaster?","a":"Francis Walsingham","accept":["Walsingham","Sir Francis Walsingham"]},
 {"d":1,"q":"Which Tudor king founded the Church of England?","a":"Henry VIII","accept":["Henry the Eighth","Henry 8"]},
-{"d":1,"q":"What was the name of Henry VIII's only legitimate son to survive infancy?","a":"Edward","accept":["Edward VI"]},
+{"d":1,"q":"What was the name of Henry VIII's only legitimate son to survive infancy?","a":"Edward","accept":["Edward VI","Edward the Sixth"]},
 {"d":1,"q":"Which flower was the emblem of the Tudors?","a":"Rose","accept":["Tudor rose"]},
 {"d":1,"q":"How was Anne Boleyn put to death?","a":"Beheaded","accept":["Beheading","Executed with a sword"]},
 {"d":1,"q":"Which country sent the Armada against England?","a":"Spain"},
@@ -1015,7 +1015,7 @@ dialog h2:focus{outline:0}
 {"d":2,"q":"Which Colombian won the Golden Boot in 2014?","a":"James Rodriguez","accept":["Rodriguez","James"]},
 {"d":3,"q":"Who captained West Germany to the 1974 title and managed them to the 1990 title?","a":"Franz Beckenbauer","accept":["Beckenbauer"]},
 {"d":3,"q":"Which Cameroon striker danced at the corner flag in 1990, aged 38?","a":"Roger Milla","accept":["Milla"]},
-{"d":3,"q":"Which country beat England 1-0 in a famous shock at the 1950 finals?","a":"United States","accept":["USA","America","US"]},
+{"d":3,"q":"Which country beat England 1-0 in a famous shock at the 1950 finals?","a":"United States","accept":["USA","America","US","United States of America"]},
 {"d":3,"q":"Who was the goalkeeper for England in the 1966 final?","a":"Gordon Banks","accept":["Banks"]},
 {"d":3,"q":"Which country did Italy beat on penalties in the 2006 final?","a":"France"}
 ]},
@@ -1026,7 +1026,7 @@ dialog h2:focus{outline:0}
 {"d":1,"q":"Which London theatre is most closely linked with Shakespeare?","a":"The Globe","accept":["Globe Theatre"]},
 {"d":1,"q":"In which country is Hamlet set?","a":"Denmark"},
 {"d":1,"q":"How many witches appear together at the start of Macbeth?","a":"3"},
-{"d":2,"q":"What was the first name of Shakespeare's wife?","a":"Anne"},
+{"d":2,"q":"What was the first name of Shakespeare's wife?","a":"Anne","accept":["Anne Hathaway"]},
 {"d":2,"q":"In which play does Puck appear?","a":"A Midsummer Night's Dream","accept":["Midsummer Night's Dream"]},
 {"d":2,"q":"Which king has three daughters named Goneril, Regan and Cordelia?","a":"King Lear","accept":["Lear"]},
 {"d":2,"q":"Which play is nicknamed the Scottish play?","a":"Macbeth"},
@@ -1471,12 +1471,12 @@ dialog h2:focus{outline:0}
 {"d":1,"q":"Which black and white animal eats mainly bamboo?","a":"Giant panda","accept":["Panda"]},
 {"d":1,"q":"What does a caterpillar turn into?","a":"Butterfly","accept":["Moth","Butterfly or moth"]},
 {"d":1,"q":"What is a baby frog called?","a":"Tadpole"},
-{"d":1,"q":"Which big cat has stripes?","a":"Tiger"},
+{"d":1,"q":"Which big cat has stripes?","a":"Tiger","accept":["Siberian tiger","Amur tiger"]},
 {"d":1,"q":"What do we call animals that eat only plants?","a":"Herbivores","accept":["Herbivore","Vegetarian"]},
 {"d":1,"q":"Which bird has a red breast and appears on Christmas cards?","a":"Robin"},
 {"d":1,"q":"Which animal has a hump and carries people across deserts?","a":"Camel","accept":["Dromedary"]},
 {"d":1,"q":"How many arms does an octopus have?","a":"8"},
-{"d":1,"q":"Which animal has a trunk?","a":"Elephant"},
+{"d":1,"q":"Which animal has a trunk?","a":"Elephant","accept":["African elephant"]},
 {"d":1,"q":"What is a male chicken called?","a":"Cockerel","accept":["Rooster","Cock"]},
 {"d":2,"q":"What is a baby goat called?","a":"Kid"},
 {"d":2,"q":"What is a baby hare called?","a":"Leveret"},
@@ -1599,6 +1599,7 @@ const Quiz = (() => {
     const errs = [], check = (s, min) => errs.push(...checkSet(s, min));
     if (!b || typeof b !== 'object') return ['This is not a question set.'];
     check(b.general, 20);
+    if (Array.isArray(b.specialist) && b.specialist.some(s => /:|^gk$/.test(s?.id))) errs.push('A subject id cannot be "gk" or have a colon in it.');
     if (!Array.isArray(b.specialist) || !b.specialist.length) errs.push('Add at least one specialist subject.');
     else { b.specialist.forEach(s => check(s, 10)); if (new Set(b.specialist.map(s => s && s.id)).size < b.specialist.length) errs.push('Two subjects share the same id.'); }
     return errs;
@@ -1621,19 +1622,36 @@ const Quiz = (() => {
   }).join('\n');
 
   /* ---- typed answers ---- */
-  const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
-  const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '').replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(w => WORDS.includes(w) ? String(WORDS.indexOf(w)) : w).filter((w, i, all) => !(all.length > 1 && i === 0 && /^(the|a|an)$/.test(w))).join(' ');
+  const UNITS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' '), LETTERS = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' };
+  function numbers(words) { // "two hundred and six" is 206, and "nineteen sixty six" is 19 66
+    const out = []; let last = null; // the number in words that the next word may add to
+    words.forEach((w, i) => {
+      const unit = UNITS.indexOf(w), n = unit >= 0 ? unit : TENS.includes(w) ? TENS.indexOf(w) * 10 + 20 : -1, times = { hundred: 100, thousand: 1000 }[w];
+      if (times) { if (last > 0 && last < times) out.pop(); else last = 1; out.push(last *= times); }
+      else if (n >= 0) { if (last >= 100 ? n > 0 : last >= 20 && last % 10 === 0 && n > 0 && n < 10) { out.pop(); last += n; } else last = n; out.push(last); }
+      else if (w !== 'and' || !(last >= 100) || ![...UNITS, ...TENS].includes(words[i + 1])) { last = null; out.push(w); }
+    });
+    return out;
+  }
+  const norm = s => numbers(String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ßæœøłđðþı]/g, c => LETTERS[c]).replace(/['’.]/g, '').replace(/&/g, ' and ')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim().split(' ')).filter((w, i, all) => !(all.length > 1 && i === 0 && /^(the|a|an)$/.test(w))).join(' ');
   function distance(a, b) {
     let row = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) { let prev = row[0]; row[0] = i; for (let j = 1; j <= b.length; j++) { const t = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
     return row[b.length];
   }
-  function isCorrect(typed, q) {
+  // others: the answers to the rest of the set. One of them is never a slip of this answer, nor may it stand beside it.
+  function isCorrect(typed, q, others = []) {
     const t = norm(typed); if (!t) return false;
-    return [q.a, ...(q.accept || [])].map(norm).some(a => {
-      if (t === a || t.replace(/ /g, '') === a.replace(/ /g, '')) return true;
-      if ((' ' + t + ' ').includes(' ' + a + ' ') && a.length > 2 && t.split(' ').length <= a.split(' ').length + 2) return true;
+    const right = [q.a, ...(q.accept || [])].map(norm), within = (text, part) => (' ' + text + ' ').includes(' ' + part + ' ');
+    if (right.some(a => t === a || t.replace(/ /g, '') === a.replace(/ /g, ''))) return true;
+    const rest = others.map(norm).filter(o => o && !right.includes(o)); if (rest.includes(t)) return false;
+    return right.some(a => {
+      if (within(t, a) && a.length > 2 && t.split(' ').length <= a.split(' ').length + 2) {
+        const more = (' ' + t + ' ').replace(' ' + a + ' ', ' | ').trim();
+        return !within(more, 'or') && !within(more, 'not') && !(/\d/.test(a) && /\d/.test(more)) && !rest.some(o => within(more, o));
+      }
       if (/\d/.test(a) || t[0] !== a[0] || a.length < 6) return false; // small slips only, never in numbers
       const end = a.split(' ').pop(); // "Vitamin C" is not "Vitamin D", nor Henry VII Henry VIII
       if ((end.length < 4 || /^[ivx]+$/.test(end)) && t.split(' ').pop() !== end) return false;
@@ -1653,6 +1671,7 @@ const Quiz = (() => {
       while (out.length < Math.min(qs.length, 45)) { const d = MIX[out.length % MIX.length]; out.push((by[d].length ? by[d] : by[2].length ? by[2] : by[1].length ? by[1] : by[3]).shift()); }
       return out;
     }
+    const isRight = (typed, key) => isCorrect(typed, question(key), setFor(key.split(':')[0]).questions.flatMap(x => [x.a, ...(x.accept || [])]));
     const count = (p, r) => p[r] ? p[r].log.filter(x => x.r === 'right').length : 0;
     const passes = (p, r) => p[r] ? p[r].log.filter(x => x.r === 'pass').length : 0;
     const total = p => count(p, 'sp') + count(p, 'gk') + p.adj;
@@ -1733,7 +1752,7 @@ const Quiz = (() => {
       });
       return view;
     }
-    return { create, reduce, publicView, question, current, player, left, count, passes, total, allPasses, ranked, setFor };
+    return { create, reduce, publicView, question, isRight, current, player, left, count, passes, total, allPasses, ranked, setFor };
   }
   return { validateBank, checkSet, readLines, writeLines, createEngine, isCorrect };
 })();
@@ -1854,7 +1873,7 @@ function controller(key, onChange) {
     set(s) { c.s = s; c.hist = []; c.save(); onChange(); },
     do(a) {
       if (key === 'group') { if (a.type === 'toggle') return; rnd = Menu.random(`quiz ${c.s.seed} ${c.s.turn?.round}`); }
-      const before = c.s, next = E.reduce(before, a, Date.now()); rnd = Math.random; if (next === before) return;
+      const before = c.s, next = E.reduce(before, a, a.at ?? Date.now()); rnd = Math.random; if (next === before) return;
       if (!['toggle', 'expire', 'rename', 'config', 'add', 'remove', 'subject'].includes(a.type)) c.hist = [...c.hist.slice(-39), before];
       c.s = next; c.save(); if (next.fx.n !== before.fx.n) play(next.fx.name); onChange(a);
     },
@@ -1922,6 +1941,7 @@ function soloText() { // one square per question, and no answers
   return Results.text([`Know It All: ${plural(t.total, 'point')}, ${plural(t.passes, 'pass')}`, '', `${t.subject}: ${t.sp}`, ...strip('sp'), `General knowledge: ${t.gk}`, ...strip('gk')], SHARE_URL);
 }
 const soloLine = v => !v.last ? 'Type your answer. Enter on an empty box passes.' : v.last.r === 'right' ? 'Correct: ' + v.last.a : v.last.r === 'pass' ? 'Passed. You will see the answer after the round.' : 'No. The answer was ' + v.last.a;
+let askedAt = 0, drawnFor = null, draft = { k: null, text: '' }; // when the question came up, and what was typed for it before a pause
 function drawSolo(a) {
   const s = one.s; if (!s) return go('');
   const now = Date.now(), v = E.publicView(s, now), p = s.players[0], paused = v.phase === 'playing' && !v.running && !v.over;
@@ -1929,7 +1949,7 @@ function drawSolo(a) {
   if (v.phase === 'ready') html = `<p>${v.round === 'sp' ? 'Your specialist subject' : 'Round two'}</p><h1>${esc(v.subject)}</h1><p>${mins(s.cfg[v.round])} on the clock.${v.before != null ? ` You have ${plural(v.before, 'point')} so far.` : ' A pass costs nothing but time.'}</p><div><button class="go" id="soloGo" data-do="act" data-v='{"type":"start"}'>Start the clock</button></div>`;
   if (v.phase === 'playing') html = `<div class="strap"><span>${esc(v.subject)}<br>${plural(v.score, 'point')}, ${plural(v.passes, 'pass')}</span><b class="num" id="soloNum"></b></div><div class="track"><i id="soloBar"></i></div>` +
     (paused ? `<h1 class="qu">Paused</h1><div class="row"><button class="go" id="soloGo" data-do="act" data-v='{"type":"toggle"}'>Carry on</button><button data-do="act" data-v='{"type":"finish"}'>End the round</button></div>`
-      : `<h1 class="qu" aria-live="polite">${esc(E.question(E.current(s)).q)}</h1><form id="soloForm"><input type="text" id="soloText" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go">Answer</button><button type="button" data-do="soloPass">Pass</button>${v.over || s.seed ? '' : '<button type="button" data-do="act" data-v=\'{"type":"toggle"}\'>Pause</button>'}</form>`) +
+      : `<h1 class="qu" aria-live="polite">${esc(E.question(E.current(s)).q)}</h1><form id="soloForm"><input type="text" id="soloText" maxlength="80" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go">Answer</button><button type="button" data-do="soloPass">Pass</button>${v.over || s.seed ? '' : '<button type="button" data-do="act" data-v=\'{"type":"toggle"}\'>Pause</button>'}</form>`) +
     `<p class="say" role="status">${v.over ? 'Time is up, but you can finish this question.' : paused ? '' : esc(soloLine(v))}</p>`;
   if (v.phase === 'roundEnd' || v.phase === 'final') {
     const fin = v.phase === 'final', t = v.table[0], log = fin ? [] : p[v.round].log;
@@ -1941,15 +1961,19 @@ function drawSolo(a) {
   }
   // a new question must rebuild even if its markup matches, so the box is empty
   if (a?.type === 'judge') drawn.delete($('soloMain'));
-  const kept = $('soloText')?.value, changed = draw($('soloMain'), `<div class="box">${html}</div>`);
-  if (changed) { const f = $('soloText'); if (f) { if (a?.type === 'expire' && kept) f.value = kept; f.focus(); } else if (a?.type !== 'overrule') { scrollTo(0, 0); $('soloGo')?.focus({ preventScroll: true }); } }
+  if (a?.type === 'judge' || a?.type === 'start') { askedAt = now; draft = { k: null, text: '' }; }
+  else if ($('soloText')) draft = { k: drawnFor, text: $('soloText').value };
+  drawnFor = E.current(s);
+  const changed = draw($('soloMain'), `<div class="box">${html}</div>`);
+  if (changed) { const f = $('soloText'); if (f) { if (draft.k === drawnFor) f.value = draft.text; f.focus(); } else if (a?.type !== 'overrule') { scrollTo(0, 0); $('soloGo')?.focus({ preventScroll: true }); } }
   tickSolo();
 }
 function tickSolo() { const n = $('soloNum'); if (!n) return; const l = E.left(one.s, Date.now()); n.textContent = mmss(l); $('soloBar').style.width = l / one.s.cfg[one.s.turn.round] / 10 + '%'; }
+const TWICE = 400; // ms in which a second tap was meant for the question before
 function soloAnswer(pass) {
   if (!alone() || one.s?.phase !== 'playing' || !$('soloText')) return;
-  const typed = $('soloText').value.trim();
-  one.do(pass || !typed ? { type: 'judge', result: 'pass' } : { type: 'judge', result: Quiz.isCorrect(typed, E.question(E.current(one.s))) ? 'right' : 'wrong', typed });
+  const typed = $('soloText').value.trim(); if ((pass || !typed) && Date.now() - askedAt < TWICE) return;
+  one.do(pass || !typed ? { type: 'judge', result: 'pass' } : { type: 'judge', result: E.isRight(typed, E.current(one.s)) ? 'right' : 'wrong', typed });
 }
 const newSolo = () => { sound.wake(); one = solo; const s = E.create({ names: ['You'], used }); s.players[0].subject = pick; solo.set(E.reduce(s, { type: 'begin' }, Date.now())); play('intro'); go('solo'); };
 
@@ -1957,6 +1981,7 @@ const newSolo = () => { sound.wake(); one = solo; const s = E.create({ names: ['
 const tvOn = () => Date.now() - lastSeen < 5000 || cast.screens > 0;
 const cast = Party.cast('know-it-all', { heard: m => { if (m) tvSound = !!m.sound; }, changed: () => { sendView(); tickHost(); } });
 const freshHost = names => E.create({ names, used, cfg: store.get('cfg', {}) });
+let hostStep = '';
 function drawHost() {
   const s = host.s; if (!s || route !== 'host') return;
   const now = Date.now(), v = E.publicView(s, now), T = s.turn, k = E.current(s), q = k && E.question(k);
@@ -1983,7 +2008,9 @@ function drawHost() {
       <ul class="log">${log.map((l, i) => { const q = E.question(l.k); return `<li><span>${esc(q.q)}<b>${esc(q.a)}</b></span><span class="btns">${{ right: 'Correct', wrong: 'Wrong', pass: 'Pass' }[l.r]}${l.r === 'pass' ? '' : act({ type: 'overrule', i }, 'Change')}</span></li>`; }).join('')}</ul>`; }
   if (v.phase === 'scores') h = `<h2>The scores are on the TV</h2><div>${act({ type: 'next' }, 'Call the next contestant <kbd>N</kbd>', 'go')}</div>`;
   if (v.phase === 'final') h = `<h2>${v.winners.length > 1 ? 'A tie: ' + esc(v.winners.join(' and ')) : esc(v.winners[0]) + ' wins'}</h2><div><button class="go" data-do="again">New quiz, same contestants</button></div>`;
+  const step = v.phase + (T ? T.id + T.round : '');
   draw($('hostMain'), h);
+  if (step !== hostStep) { if (hostStep) scrollTo(0, 0); hostStep = step; } // the last button pressed may be far down a phone's screen
   draw($('hostSide'), v.phase === 'setup' ? '<p class="muted">Keep this window to yourself, because it shows the answers. Open the TV view, then drag it to the big screen.</p>'
     : `<h2>Scores</h2><div>${E.ranked(s).map(p => `<div class="score ${T && p.id === T.id ? 'on' : ''}"><span><b>${esc(p.name)}</b><small>${esc(E.setFor(p.subject).title)}, ${plural(E.allPasses(p), 'pass')}</small></span><span class="num">${E.total(p)}</span>${act({ type: 'adjust', id: p.id, by: -1 }, '−', '', `aria-label="Take a point from ${esc(p.name)}"`)}${act({ type: 'adjust', id: p.id, by: 1 }, '+', '', `aria-label="Give a point to ${esc(p.name)}"`)}</div>`).join('')}</div>
       <label class="check"><input type="checkbox" id="showQ" ${s.cfg.showQ ? 'checked' : ''}>Show each question on the TV</label>${v.phase === 'final' ? '' : `<div><button data-do="abandon">${armed ? 'Tap again to end this quiz' : 'End this quiz'}</button></div>`}`);
@@ -2021,7 +2048,7 @@ function tickStage() {
 /* ---- with friends: everyone runs their own round, as in solo, and the host decides which round is on ----
    party.game  { seed, phase: 'sp' | 'gk' | 'final', ids: [{ id, name, subject, out }], next, verdicts, table }
                seed picks the questions. The shared clock counts the round, or the wait for the next one once `next` is true
-   mine        { subject, seed, phase, done, sp, gk, passes }
+   mine        { subject, seed, phase, done, sp, gk, passes }   points without what the host gave, which is in verdicts
    say         { asks: [{ ask, k, typed }] }   marked-down answers, for the host to decide. `ask` is "seed phase number"
    No answer to a question is in any of it, so a big screen never has one to show. */
 const READY = 4000, NEXT = 20000, LENGTH = { sp: 120000, gk: 150000 }, ROUND = { sp: 'Specialist subjects', gk: 'General knowledge' };
@@ -2057,6 +2084,7 @@ function game() { // what the host sent, or null while waiting, or when it makes
   return g && typeof g.seed === 'string' && ['sp', 'gk', 'final'].includes(g.phase) && Array.isArray(g.ids) && g.verdicts && (g.phase !== 'final' || Array.isArray(g.table)) ? g : null;
 }
 const playing = g => g.ids.some(x => x.id === party.me);
+const earned = r => tally(r) - (group.s?.players[0][r]?.log.filter(l => l.given).length || 0); // without what the host gave, which rows() adds
 const tally = r => group.s?.players[0][r] ? E.count(group.s.players[0], r) : 0;
 
 // Brings this player's own round to where the host is.
@@ -2068,7 +2096,7 @@ function follow(p) {
     group.s = E.reduce(s, { type: 'begin' }, Date.now()); group.s.startAt = Date.now() + READY; group.save(); play('intro');
   }
   const s = group.s, log = s.players[0][s.turn.round]?.log || [];
-  if (s.phase === 'roundEnd') log.forEach((l, i) => { if (l.r === 'wrong' && g.verdicts[`${p.me} ${g.seed} ${s.turn.round} ${i}`] === true) { l.r = 'right'; group.save(); } });
+  if (s.phase === 'roundEnd') log.forEach((l, i) => { if (l.r === 'wrong' && g.verdicts[`${p.me} ${g.seed} ${s.turn.round} ${i}`] === true) { l.r = 'right'; l.given = true; group.save(); } });
   if (g.phase !== 'sp' && s.turn.round === 'sp') {
     if (s.phase === 'ready') act('start'); if (s.phase !== 'roundEnd') act('finish');
     act('next'); group.s.startAt = Date.now() + READY; group.save(); play('intro');
@@ -2077,18 +2105,19 @@ function follow(p) {
 }
 function report(p) {
   const g = game(), s = group.s;
-  p.mine(!g || !playing(g) ? { subject: ours } : { subject: s.players[0].subject, seed: s.seed, phase: s.turn.round, done: s.phase === 'roundEnd', sp: tally('sp'), gk: tally('gk'), passes: E.allPasses(s.players[0]) });
+  p.mine(!g || !playing(g) ? { subject: ours } : { subject: s.players[0].subject, seed: s.seed, phase: s.turn.round, done: s.phase === 'roundEnd', sp: earned('sp'), gk: earned('gk'), passes: E.allPasses(s.players[0]) });
 }
 function rows(p, g) { // best first. Someone who left keeps what they had
+  const given = (id, r) => Object.keys(g.verdicts).filter(key => g.verdicts[key] === true && key.startsWith(`${id} ${g.seed} ${r} `)).length;
   return g.ids.map(x => {
-    const now = p.players.find(y => y.id === x.id), d = now?.data?.seed === g.seed ? now.data : now ? {} : x.out || {};
-    return { id: x.id, name: Party.clean(x.name), subject: subjectOf(x.subject).title, sp: int(d.sp), gk: int(d.gk), total: int(d.sp) + int(d.gk), passes: int(d.passes), here: !!now?.here, left: !now, done: !now || d.phase === g.phase && d.done === true };
+    const now = p.players.find(y => y.id === x.id), d = now?.data?.seed === g.seed ? now.data : now ? {} : x.out || {}, sp = int(d.sp) + given(x.id, 'sp'), gk = int(d.gk) + given(x.id, 'gk');
+    return { id: x.id, name: Party.clean(x.name), subject: subjectOf(x.subject).title, sent: { sp: int(d.sp), gk: int(d.gk), passes: int(d.passes) }, sp, gk, total: sp + gk, passes: int(d.passes), here: !!now?.here, left: !now, done: !now || d.phase === g.phase && d.done === true };
   }).sort((a, b) => b.total - a.total || a.passes - b.passes);
 }
 function steer(p) { // the host's phone moves everyone on
   const g = game(); if (!g || g.phase === 'final') return;
   const all = rows(p, g), gone = g.ids.filter(x => !x.out && !p.players.some(y => y.id === x.id));
-  all.forEach(x => { if (!x.left) lastSeenRow[x.id] = { sp: x.sp, gk: x.gk, passes: x.passes }; });
+  all.forEach(x => { if (!x.left) lastSeenRow[x.id] = x.sent; });
   if (gone.length) return p.show({ ...g, ids: g.ids.map(x => gone.includes(x) ? { ...x, out: lastSeenRow[x.id] || {} } : x) });
   const ready = all.every(x => x.done) && !waiting(g).length;
   if (ready !== g.next) return p.show({ ...g, next: ready }, ready ? NEXT : null);
@@ -2105,7 +2134,7 @@ function onward() {
 function rule(key, yes) { const g = game(); if (g && asks[key]) { delete asks[key]; party.show({ ...g, verdicts: { ...g.verdicts, [key]: yes } }); } }
 function askAgain() { // until the host has decided
   const g = game(), s = group.s; if (!g || party.role !== 'player' || s?.seed !== g.seed || s.phase !== 'roundEnd') return;
-  const list = Object.keys(s.asked).filter(ask => ask.startsWith(`${g.seed} ${g.phase} `) && !(`${party.me} ${ask}` in g.verdicts)).map(ask => { const l = s.players[0][s.turn.round].log[ask.split(' ')[2]]; return { ask, k: l.k, typed: l.typed }; });
+  const list = Object.keys(s.asked).filter(ask => ask.startsWith(`${g.seed} ${g.phase} `) && !(`${party.me} ${ask}` in g.verdicts)).map(ask => { const l = s.players[0][s.turn.round].log[ask.split(' ')[2]]; return { ask, k: l.k, typed: l.typed?.slice(0, 80) }; });
   if (list.length) party.say({ asks: list });
 }
 const tableOf = (all, live) => `<table class="pt-table"><thead><tr><th scope="col">Player</th><th scope="col">Specialist</th><th scope="col">General</th><th scope="col">Passes</th><th scope="col">Total</th></tr></thead><tbody>${all.map(x => `<tr class="${x.id === party.me ? 'me' : ''}"><th scope="row">${esc(x.name)}<small>${esc(x.subject)}${!live ? '' : x.left ? ', left' : !x.here ? ', away' : x.done ? ', finished' : ', playing'}</small></th><td>${int(x.sp)}</td><td>${int(x.gk)}</td><td>${int(x.passes)}</td><td><b>${int(x.total)}</b></td></tr>`).join('')}</tbody></table>`;
@@ -2140,7 +2169,7 @@ function drawGroup(a) {
 }
 function tickGroup() {
   const g = game(), s = group.s; if (!g || !party.ready) return;
-  if (g.phase !== 'final' && playing(g) && s?.phase === 'ready' && s.seed === g.seed && Date.now() >= s.startAt) return group.do({ type: 'start' });
+  if (g.phase !== 'final' && playing(g) && s?.phase === 'ready' && s.seed === g.seed && Date.now() >= s.startAt) return group.do({ type: 'start', at: s.startAt }); // whoever left during the countdown has lost that time
   if (party.role === 'host') steer(party);
   if ($('gNum')) $('gNum').textContent = Math.max(0, Math.ceil((s.phase === 'ready' ? s.startAt - Date.now() : party.left()) / 1000));
 }
@@ -2194,13 +2223,15 @@ function show() {
 }
 addEventListener('hashchange', show);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !route) menu.draw(); });
-addEventListener('pagehide', () => { if (route === 'stage') here('bye'); active()?.s && !rival && active().save(); });
+// Every move is saved as it is made. Saving the whole game here would undo what another tab did since.
+const keepTime = () => { if (['solo', 'host'].includes(route) && !(route === 'host' && rival) && active().s?.clock?.ends) store.set(route + '_at', Date.now()); };
+addEventListener('pagehide', () => { if (route === 'stage') here('bye'); keepTime(); });
 
 setInterval(() => {
   if (alone()) tickSolo(); if (route === 'host') tickHost(); if (route === 'stage' || route === 'screen') tickStage(); if (route === 'room') tickGroup();
   const c = active(); if (c?.s?.phase === 'playing' && c.s.clock.ends && !(route === 'host' && rival) && !E.left(c.s, Date.now())) c.do({ type: 'expire' });
 }, 100);
-setInterval(() => { if (route === 'room') askAgain(); if (route === 'screen') here(); if (route === 'host' && !rival) wire.send({ t: 'ping' }); const c = active(); if (c?.s?.clock?.ends && !(route === 'host' && rival)) store.set((route) + '_at', Date.now()); }, 1500);
+setInterval(() => { if (route === 'room') askAgain(); if (route === 'screen') here(); if (route === 'host' && !rival) wire.send({ t: 'ping' }); keepTime(); }, 1500);
 
 /* ---- sound and look ---- */
 const ICON = { son: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>', soff: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5m0-5-5 5"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>' };
@@ -2293,6 +2324,7 @@ addEventListener('change', e => {
 });
 addEventListener('keydown', e => {
   if (e.key === '?' && $('help').open) { e.preventDefault(); return $('help').close(); }
+  if (e.repeat && e.key === 'Enter' && alone()) return e.preventDefault(); // holding Enter must not pass every question
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();
