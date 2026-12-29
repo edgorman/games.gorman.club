@@ -21,3 +21,12 @@ describe('the built-in Slightly Richer-aire questions', () => {
     }
   })
 })
+
+describe('a finished Slightly Richer-aire game', () => {
+  it('keeps the prize it ended with when the ladder and currency change', () => {
+    const Engine = window.eval(`${/const Engine = [\s\S]*?\n\}\)\(\);/.exec(html)?.[0]} Engine`)
+    const game = Engine.create({ bank: { questions }, instantAnswers: true })
+    for (const [type, a] of [['NEW', {}], ['LEVEL', { by: 1 }], ['WALK', {}], ['SETTINGS', { patch: { currency: '$', ladder: 'pocket' } }]]) game.dispatch(type, a)
+    expect(Engine.stageView(game.state).won).toBe('£100')
+  })
+})
