@@ -14,9 +14,9 @@
     "daily": true
   },
   {
-    "slug": "mastermind-quiz",
-    "title": "UK Mastermind Quiz",
-    "description": "A specialist subject, then general knowledge.",
+    "slug": "know-it-all",
+    "title": "Know It All",
+    "description": "A quiz on your specialist subject, then general knowledge.",
     "live": true
   },
   {
@@ -33,15 +33,15 @@
     "daily": true
   },
   {
-    "slug": "crossword",
-    "title": "Daily Crossword",
+    "slug": "crossy-mccrossword",
+    "title": "Crossy McCrossword",
     "description": "A new crossword every day, plus random small, medium and large ones.",
     "live": true,
     "daily": true
   },
   {
-    "slug": "sudoku",
-    "title": "Sudoku",
+    "slug": "number-nook",
+    "title": "Number Nook",
     "description": "A new puzzle every day, plus random ones from easy to expert.",
     "live": true,
     "daily": true
@@ -54,9 +54,9 @@
     "daily": true
   },
   {
-    "slug": "golf",
-    "title": "Daily Golf",
-    "description": "Nine new 3D holes every day: read the wind, swing, putt.",
+    "slug": "fairway-finder",
+    "title": "Fairway Finder",
+    "description": "Nine new 3D golf holes every day: read the wind, swing, putt.",
     "live": true,
     "daily": true
   },

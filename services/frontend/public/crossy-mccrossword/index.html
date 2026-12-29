@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Daily Crossword · Gorman Club Games</title>
+<title>Crossy McCrossword · Gorman Club Games</title>
 <meta name="description" content="A new crossword every day, plus random small, medium and large ones.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
@@ -44,7 +44,7 @@
 :root[data-theme=dark]{color-scheme:dark}
 
 
-/* ---- Daily Crossword: its own two colours, then the page ---- */
+/* ---- Crossy McCrossword: its own two colours, then the page ---- */
 :root{--field:light-dark(#b32a86,#64164b);--field-deep:light-dark(#5e1046,#330a27);--accent:#7be7f5;--on-accent:#04252b;
   --paper:light-dark(#ffffff,#fae6f3);--word:light-dark(#f7c3e4,#eda6d4);--pen:#2b0a22;--pen-ok:#1a37c9;--pen-bad:#c2152d}
 *{box-sizing:border-box;min-width:0}
@@ -179,7 +179,7 @@ dialog h2:focus{outline:0}
 <body>
 <template id="menu-art"><svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="8" fill="var(--on-accent)"></rect><path d="M8 8h15v15H8zM41 8h15v15H41zM8 41h15v15H8zM41 41h15v15H41z" fill="#fff"></path><path d="M8 24.500h15v15H8zM24.500 24.500h15v15h-15zM41 24.500h15v15H41z" fill="var(--accent)"></path><path d="m12 36 3.500-8 3.500 8M13.300 33.500h4.400M29 28v8h3a2 2 0 0 0 0-4h-3 2.500a2 2 0 0 0 0-4zM51.500 29.300a4 4 0 1 0 0 5.400" fill="none" stroke="var(--on-accent)" stroke-width="2" stroke-linejoin="round"></path></svg></template>
 <div id="app">
-<header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Daily Crossword</h1><span class="sp"></span>
+<header><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Crossy McCrossword</h1><span class="sp"></span>
   <button id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button id="sound"></button><button id="look"></button><button id="helpBtn" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg></button></header>
 <main>
   <div class="play" id="play">
@@ -3497,11 +3497,12 @@ const Crossword = (() => {
 </script><script>
 /* PAGE. Draws the puzzle, turns keys and taps into moves, and saves as you go. */
 {
-const SHARE_URL = location.origin + '/crossword/'; // added under a shared result, once the game has a public address
+const SHARE_URL = location.origin + '/crossy-mccrossword/'; // added under a shared result, once the game has a public address
 const FIRST_DAY = '2026-01-01'; // the calendar goes back this far
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const store = {
+  // The prefix isn't this page's address: players' saves are under it (docs/decisions/0002-frontend.md).
   get(k, d) { try { const v = localStorage.getItem('games_crossword_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('games_crossword_' + k, JSON.stringify(v)); } catch { /* private window: play on without saving */ } },
   tidy() { try { const old = Object.keys(localStorage).filter(k => k.startsWith('games_crossword_game_')); if (old.length > 60) old.map(k => [JSON.parse(localStorage[k]).at || 0, k]).sort((a, b) => a[0] - b[0]).slice(0, -60).forEach(x => localStorage.removeItem(x[1])); } catch { /* same */ } }
@@ -3716,7 +3717,7 @@ function showDone(fresh) {
 /* One square per clue: blue if you got it yourself, yellow if any of its letters were revealed. No answers. */
 function resultText() {
   const line = dir => { const all = P.words.filter(w => w.dir === dir).map(w => w.cells.some(c => G.flag[c] === 'shown') ? '🟨' : '🟦'), out = []; while (all.length) out.push(all.splice(0, 10).join('')); return out; };
-  return Results.text([`Daily Crossword, ${size}, ${extra ? 'extra puzzle' : nice(day)}`, `Solved in ${mmss(G.ms)}, ${G.help ? `help used ${G.help === 1 ? 'once' : G.help + ' times'}` : 'no help'}`, '', 'Across', ...line('across'), 'Down', ...line('down')], SHARE_URL);
+  return Results.text([`Crossy McCrossword, ${size}, ${extra ? 'extra puzzle' : nice(day)}`, `Solved in ${mmss(G.ms)}, ${G.help ? `help used ${G.help === 1 ? 'once' : G.help + ' times'}` : 'no help'}`, '', 'Across', ...line('across'), 'Down', ...line('down')], SHARE_URL);
 }
 const share = async () => { if (await Results.send(resultText()) === 'copied') toast('Result copied'); };
 

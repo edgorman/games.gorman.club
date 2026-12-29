@@ -10,7 +10,7 @@ interface Engine {
   daily(size: string, key: string, bank: Bank[], schedule: string[]): Puzzle
 }
 
-const html = readFileSync('public/crossword/index.html', 'utf8')
+const html = readFileSync('public/crossy-mccrossword/index.html', 'utf8')
 const block = (id: string) => html.split(`id="${id}">`)[1].split('</script>')[0].trim()
 const source = /const Crossword = [\s\S]*?\n\}\)\(\);/.exec(html)![0]
 const Crossword = new Function(`${source} return Crossword`)() as Engine
