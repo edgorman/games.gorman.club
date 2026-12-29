@@ -247,7 +247,7 @@ a.game-card:hover {
   --accent: #7be7f5;
   --on-accent: #04252b;
 }
-.game-sudoku {
+.game-number-nook {
   --field: light-dark(#5d3a8e, #2f1b50);
   --accent: #ffa64d;
   --on-accent: #2a1300;

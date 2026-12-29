@@ -4,10 +4,10 @@ type Step = { rank: number; place?: [number, number]; cut?: [number, number][] }
 type Puzzle = { grid: number[]; solution: number[] }
 
 // The engine is the page's first inline script.
-const engine = /const Sudoku = [\s\S]*?\n}\)\(\);/.exec(readFileSync('public/sudoku/index.html', 'utf8'))![0]
+const engine = /const Sudoku = [\s\S]*?\n}\)\(\);/.exec(readFileSync('public/number-nook/index.html', 'utf8'))![0]
 const Sudoku = window.eval(`(() => { ${engine} return Sudoku })()`)
 
-describe('sudoku puzzles', () => {
+describe('Number Nook puzzles', () => {
   it.each([['easy', [1]], ['medium', [2, 3]], ['hard', [4]], ['expert', [5]]])('makes %s puzzles with one solution that sound steps reach', (level, ranks) => {
     for (let n = 0; n < 10; n++) {
       const { grid, solution }: Puzzle = Sudoku.make(`test-${n}`, level)

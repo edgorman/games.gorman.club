@@ -50,7 +50,7 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/jigsaw/` | Jigsaw Piece Finder | Live |
 | `/letter-rip/` | Letter Rip | Live |
 | `/crossword/` | Daily Crossword | Live |
-| `/sudoku/` | Sudoku | Live |
+| `/number-nook/` | Number Nook | Live |
 | `/tetris/` | Block and Roll | Live |
 | `/golf/` | Daily Golf | Live |
 | `/places/` | State the Obvious | Live |

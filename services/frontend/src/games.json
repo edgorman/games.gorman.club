@@ -40,8 +40,8 @@
     "daily": true
   },
   {
-    "slug": "sudoku",
-    "title": "Sudoku",
+    "slug": "number-nook",
+    "title": "Number Nook",
     "description": "A new puzzle every day, plus random ones from easy to expert.",
     "live": true,
     "daily": true

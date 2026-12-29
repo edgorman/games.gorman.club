@@ -75,7 +75,7 @@ const ICONS: Record<string, ReactNode> = {
       <path d="m12 36 3.500-8 3.500 8M13.300 33.500h4.400M29 28v8h3a2 2 0 0 0 0-4h-3 2.500a2 2 0 0 0 0-4zM51.500 29.300a4 4 0 1 0 0 5.400" fill="none" stroke="var(--on-accent)" strokeWidth="2" strokeLinejoin="round" />
     </>
   ),
-  sudoku: (
+  'number-nook': (
     <>
       <rect x="4" y="4" width="56" height="56" rx="10" fill="#fff" />
       <rect x="23" y="23" width="18" height="18" fill="var(--accent)" />

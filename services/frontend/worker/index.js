@@ -2,6 +2,8 @@ import games from '../src/games.json'
 
 const PAGES = ['/', ...games.filter((game) => game.live && !game.stagingOnly).map((game) => `/${game.slug}/`)]
 const STAGING_ONLY = games.filter((game) => game.stagingOnly).map((game) => `/${game.slug}`)
+// Old addresses that links and bookmarks still use.
+const RENAMED = { sudoku: 'number-nook' }
 
 export default {
   async fetch(request, env) {
@@ -24,6 +26,8 @@ async function route(request, env, url, siteUrl, prod, environment) {
     return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
   }
   if (url.pathname === '/sitemap.xml') return sitemap(siteUrl)
+  const [, slug, rest = '/'] = /^\/([^/]+)(\/.*)?$/.exec(url.pathname) ?? []
+  if (Object.hasOwn(RENAMED, slug)) return Response.redirect(new URL(`/${RENAMED[slug]}${rest}${url.search}`, url), 301)
   // The hub answers instead, and its router says the page isn't found.
   if (environment === 'production' && STAGING_ONLY.some((path) => url.pathname === path || url.pathname.startsWith(`${path}/`))) {
     return env.ASSETS.fetch(new Request(new URL('/', url), request))

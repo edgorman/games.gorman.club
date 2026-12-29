@@ -106,6 +106,12 @@ describe('Landing', () => {
       expect(screen.getByRole('status')).toHaveTextContent('No games match')
     })
 
+    it('keeps a favourite whose game was renamed', () => {
+      localStorage.setItem('games_hub_favourites', '["sudoku"]')
+      renderWithApp(<Landing games={[{ ...game, slug: 'number-nook', title: 'Number Nook' }]} />)
+      expect(screen.getByRole('button', { name: 'Favourite Number Nook' })).toHaveAttribute('aria-pressed', 'true')
+    })
+
     it('ignores saved favourites it cannot read', async () => {
       localStorage.setItem('games_hub_favourites', '{broken')
       renderWithApp(<Landing games={several} />)
