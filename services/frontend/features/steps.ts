@@ -490,3 +490,29 @@ Then('every whole group comes up', (world) => {
 Then('{int} of them are about one country', (world, count: number) => {
   expect(world.dailies.filter((key: string) => key.includes('/'))).toHaveLength(count)
 })
+
+const loadHertz = () => {
+  for (const file of ['menu', 'it-hertz/rules']) window.eval(readFileSync(`public/${file}.js`, 'utf8'))
+  return window.eval('Hertz')
+}
+
+When('a pitch of {int} Hz to remember', (world, pitch: number) => {
+  world.pitch = pitch
+})
+
+When('the player locks in {int} Hz', (world, guess: number) => {
+  world.off = loadHertz().off(world.pitch, guess)
+})
+
+Then('they are {int} Hz off', (world, off: number) => {
+  expect(world.off).toBe(off)
+})
+
+When(/^two players open the daily pitch of (\S+)$/, (world, day: string) => {
+  world.rounds = [1, 2].map(() => loadHertz().daily(day, window.eval('Menu').random))
+})
+
+Then('they get the same pitch, with the slider in the same place', (world) => {
+  expect(world.rounds[0].target).toBeGreaterThan(0)
+  expect(world.rounds[1]).toEqual(world.rounds[0])
+})

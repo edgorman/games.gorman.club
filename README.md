@@ -54,6 +54,7 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/tetris/` | Block and Roll | Live |
 | `/golf/` | Daily Golf | Live |
 | `/places/` | State the Obvious | Live |
+| `/it-hertz/` | It Hertz | Live |
 | `/room-demo/` | Room Demo | Staging only |
 
 Each game is developed outside this repository for now and [copied in](docs/getting-started.md#4-add-a-game) as a finished page.

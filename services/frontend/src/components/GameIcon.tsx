@@ -108,6 +108,15 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="36" cy="21" r="5" fill="#fff" />
     </>
   ),
+  'it-hertz': (
+    <>
+      <circle cx="32" cy="32" r="28" fill="none" stroke="#fff" strokeWidth="3" opacity=".35" />
+      <path d="M4 32c5-22 9-22 14 0s9 22 14 0 9-22 14 0 9 22 14 0" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
+      <path d="M41 8v48" stroke="var(--on-accent)" strokeWidth="8" strokeLinecap="round" />
+      <path d="M41 8v48" stroke="var(--accent)" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="41" cy="44" r="8" fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="2.500" />
+    </>
+  ),
   'room-demo': (
     <>
       <rect x="4" y="6" width="44" height="31" rx="5" fill="#fff" />

@@ -80,6 +80,23 @@ test('a finished daily golf round reopens at its scorecard, and leaving that goe
   await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeVisible()
 })
 
+test('the daily pitch can be locked in once', async ({ page }) => {
+  await page.goto('/it-hertz/#daily')
+  await page.getByRole('button', { name: 'Play the pitch' }).click()
+  const slider = page.getByRole('slider', { name: 'Your pitch' })
+  await expect(slider).toBeFocused({ timeout: 15_000 })
+  const before = Number(await slider.inputValue())
+  await page.keyboard.press('ArrowLeft')
+  await expect(slider).toHaveValue(String(before - 1))
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Carry on tuning' })).toBeVisible()
+  await page.getByRole('button', { name: 'Start tuning' }).click()
+  await page.getByRole('button', { name: 'Lock it in' }).click()
+  await page.reload()
+  await expect(page.getByText(`Yours: ${before - 1} Hz`)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play the pitch' })).toHaveCount(0)
+})
+
 test('a room carries the host and a player to the big screen', async ({ page, browser }) => {
   const phone = async (button: string) => {
     const device = await (await browser.newContext()).newPage()

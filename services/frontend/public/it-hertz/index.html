@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>It Hertz · Gorman Club Games</title>
+<meta name="description" content="Hear a pitch, hold it in your head, then slide until you match it.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<script src="/menu.js" data-page></script>
+<script src="/results.js"></script>
+<script src="/it-hertz/rules.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/results.css">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* the in-page toggle wins over the viewer's theme */
+:root[data-look=light]{color-scheme:light}
+:root[data-look=dark]{color-scheme:dark}
+
+/* ---- It Hertz ---- */
+:root{--field:light-dark(#00706b,#053b3a);--field-deep:light-dark(#00524e,#032625);--accent:#ffb3dc;--on-accent:#35002a;--soft:#ffffffd6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--field);color:var(--on-field);font:16px/1.45 var(--font-body);-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.num{font-family:var(--font-display);font-weight:800;line-height:1.08;text-wrap:balance}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+:is(dialog,.top) :focus-visible{outline-color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 var(--s-5);border-radius:var(--r-full);font-weight:700;background:#ffffff24}
+.btn:hover{background:#ffffff3d}
+.btn.go,.btn.go:hover{background:var(--accent);color:var(--on-accent)}
+.btn.go:hover{filter:brightness(1.07)}
+
+.top{background:var(--bg);color:var(--ink);display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-4)}
+.top a,.top button{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:var(--r-m);color:var(--muted)}
+:is(.top a,.top button):hover{background:var(--surface);color:var(--ink)}
+.brand{flex:1;font:800 18px/1.1 var(--font-display)}
+@media(max-width:480px){.top{gap:0;padding-inline:4px}.brand{padding-left:4px}}
+
+main{flex:1;min-height:0;overflow:auto;display:grid;grid-template-rows:auto minmax(150px,1fr) auto;gap:var(--s-4);width:100%;max-width:860px;margin:0 auto;padding:var(--s-4) var(--s-4) max(var(--s-5),env(safe-area-inset-bottom))}
+#what{color:var(--soft);text-align:center}
+#stage{position:relative;border-radius:var(--r-l);background:var(--field-deep);overflow:hidden}
+#wave{position:absolute;inset:0;width:100%;height:100%}
+#big{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:var(--s-4)}
+#big .num{font-size:clamp(60px,20vmin,150px)}
+/* the numbers sit over the waves in these two */
+[data-at=tune] #big,[data-at=done] #big{place-items:start center}
+[data-at=tune] #big .num{font-size:clamp(40px,11vmin,84px)}
+[data-at=done] #big .num{font-size:clamp(48px,14vmin,104px)}
+#dock{display:grid;gap:var(--s-4);justify-items:center;align-content:start;text-align:center;min-height:196px}
+#dock h1{font-size:clamp(26px,5vmin,36px)}
+#dock p{max-width:44ch;font-size:17px}
+#tune{display:grid;gap:var(--s-4);width:100%;justify-items:center}
+.slide{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:0 var(--s-3);align-items:center;width:100%}
+.slide button{width:56px;height:56px;border-radius:50%;background:#ffffff24;font:800 28px/1 var(--font-display);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.slide button:hover{background:#ffffff3d}.slide button:active{background:var(--accent);color:var(--on-accent)}
+#pitch{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;background:none;cursor:pointer;touch-action:none;border-radius:var(--r-full)}
+#pitch::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:var(--field-deep)}
+#pitch::-moz-range-track{height:12px;border-radius:9px;background:var(--field-deep)}
+#pitch::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-14px;border:0;border-radius:50%;background:var(--accent);box-shadow:0 2px 8px #0006}
+#pitch::-moz-range-thumb{width:40px;height:40px;border:0;border-radius:50%;background:var(--accent);box-shadow:0 2px 8px #0006}
+.ends{grid-area:2/2;display:flex;justify-content:space-between;margin-top:-6px;font-size:14px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:var(--s-3);justify-content:center}
+.pair{display:flex;flex-wrap:wrap;gap:4px var(--s-5);justify-content:center;font-size:17px}
+.pair span{display:flex;align-items:center;gap:var(--s-2)}
+.pair i{width:22px;height:6px;border-radius:9px;background:#fff}.pair .you i{background:var(--accent)}
+
+/* a narrow screen: the slider gets the whole width, so a finger moves it more finely */
+@media(max-width:559px){
+  .slide{grid-template-columns:1fr 1fr}
+  #pitch{grid-area:1/1/2/3}.ends{grid-area:2/1/3/3}
+  .slide button{grid-row:3;width:100%;height:52px;margin-top:var(--s-3);border-radius:var(--r-full)}
+}
+
+dialog{border:0;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:var(--r-l);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0009;--bar:var(--surface-2);--bar-ink:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:28px}dialog h2:focus{outline:0}
+dialog h3{font-size:18px;margin-bottom:var(--s-3)}
+dialog .btn:not(.go){background:var(--surface-2)}
+dialog ul{margin:0;padding-left:20px;display:grid;gap:6px}
+dialog .bars{--lab:52px}
+.in{padding:var(--s-5);display:grid;gap:var(--s-5)}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px var(--s-4);margin:0}
+.keys dd{margin:0;color:var(--muted)}
+kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;background:var(--surface-2);font:700 14px/1.2 var(--font-body);text-align:center}
+@media(hover:none){dialog .kb{display:none}}
+/* a phone on its side */
+@media(max-height:520px) and (min-width:560px){
+  main{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:auto minmax(0,1fr);gap:var(--s-2) var(--s-4);padding-block:var(--s-2)}
+  #what{grid-column:1/-1}#dock{align-content:center;min-height:0;gap:var(--s-3)}
+}
+</style>
+</head>
+<body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="3" opacity=".35"></circle><path d="M4 32c5-22 9-22 14 0s9 22 14 0 9-22 14 0 9 22 14 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"></path><path d="M41 8v48" stroke="var(--on-accent)" stroke-width="8" stroke-linecap="round"></path><path d="M41 8v48" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"></path><circle cx="41" cy="44" r="8" fill="var(--accent)" stroke="var(--on-accent)" stroke-width="2.5"></circle></svg></template>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l5 5M22 9.500l-5 5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <a href="/" aria-label="All games" title="All games"><svg class="ico"><use href="#i-back"/></svg></a>
+  <div class="brand">It Hertz</div>
+  <button id="stats" aria-label="Your stats" title="Your stats"><svg class="ico"><use href="#i-stats"/></svg></button><button id="snd"></button><button id="look"></button><button id="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
+</header>
+
+<main id="game" data-at="ready">
+  <p id="what"></p>
+  <div id="stage"><canvas id="wave" aria-hidden="true"></canvas><div id="big"></div></div>
+  <div id="dock">
+    <h1 id="head"></h1><p id="text"></p>
+    <div id="tune" hidden>
+      <div class="slide"><button id="less" aria-label="1 Hz lower">−</button><input id="pitch" type="range" step="1" aria-label="Your pitch"><button id="more" aria-label="1 Hz higher">+</button>
+        <div class="ends" aria-hidden="true"><span id="low"></span><span id="high"></span></div></div>
+    </div>
+    <div class="pair" id="pair" hidden></div>
+    <div class="row" id="row"></div>
+  </div>
+</main>
+<div class="sr" id="say" role="status"></div>
+<dialog id="dHelp" aria-labelledby="hT"><div class="in">
+  <h2 id="hT" tabindex="-1" autofocus>How to play</h2>
+  <ul><li>You hear one pitch, once. Remember it.</li>
+    <li>After a short wait, slide until yours matches, then lock it in.</li>
+    <li>Your score is how many Hz you are off. Lower is better, and 0 is perfect.</li>
+    <li>− and + move 1 Hz at a time. Hold one down to keep going.</li></ul>
+  <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys">
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>1 Hz lower or higher</dd>
+    <dt><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt><dd>10 Hz lower or higher</dd>
+    <dt><kbd>Enter</kbd></dt><dd>play the pitch, or lock yours in</dd>
+    <dt><kbd>M</kbd></dt><dd>sound</dd><dt><kbd>L</kbd></dt><dd>light or dark</dd><dt><kbd>?</kbd></dt><dd>this help</dd></dl></div>
+  <button class="btn go" data-close>Close</button>
+</div></dialog>
+<dialog id="dStats" aria-labelledby="sT"><div class="in"><h2 id="sT" tabindex="-1" autofocus>Your stats</h2><div id="sB" class="in" style="padding:0"></div><button class="btn go" data-close>Close</button></div></dialog>
+<script>
+'use strict';
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('games_it_hertz_' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('games_it_hertz_' + k, JSON.stringify(v)); } catch {} },
+};
+const { RANGES, BANDS, WAITS, DAILY } = Hertz;
+const SHARE_URL = location.origin + location.pathname;
+const LISTEN_MS = 2000;
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+
+/* ---- what is kept ---- */
+let range = store.get('range', DAILY.range); if (!RANGES[range]) range = DAILY.range;
+let wait = store.get('wait', DAILY.wait); if (!WAITS.includes(wait)) wait = DAILY.wait;
+const days = store.get('days', {}), late = store.get('late', {}); // each daily by date, as [pitch, guess]; late is for those played after their day
+const heard = store.get('heard', {});                             // dailies heard but not locked in, by date, as the guess so far
+const solo = store.get('solo', {});                               // by range and wait: { n, total, best, bands }
+const scoreOf = ([pitch, guess]) => Hertz.off(pitch, guess);
+const soloKey = () => `${range}/${wait}`;
+const dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+function streak() { let d = Menu.today(), n = 0; if (!(d in days)) d = dayBefore(d); while (d in days) { n++; d = dayBefore(d); } return n; }
+const longDay = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const seconds = n => `${n} second${n === 1 ? '' : 's'}`;
+
+/* ---- sound ---- */
+const Snd = {
+  on: store.get('sound', true), ctx: null, voice: null,
+  // Browsers only start sound after a tap, and starting can take a moment.
+  async wake() {
+    try {
+      if (!this.ctx) {
+        if (navigator.audioSession) navigator.audioSession.type = 'playback'; // or an iPhone's silent switch mutes the game
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.timbre = this.ctx.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, .45, .2, .1])); // phone speakers barely play a low pure tone
+      }
+      if (this.ctx.state !== 'running') await Promise.race([this.ctx.resume(), new Promise(r => setTimeout(r, 1000))]);
+      return this.ctx.state === 'running';
+    } catch { return false; }
+  },
+  level: hz => .2 * Math.min(1.5, Math.max(.6, Math.sqrt(440 / hz))), // high pitches sound louder
+  play(hz) {
+    this.stop();
+    if (!this.on || this.ctx?.state !== 'running') return;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
+    o.setPeriodicWave(this.timbre); o.frequency.value = hz;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.level(hz), t + .04);
+    o.connect(g).connect(this.ctx.destination); o.start();
+    this.voice = { o, g };
+  },
+  move(hz) {
+    if (!this.voice) return;
+    const t = this.ctx.currentTime;
+    this.voice.o.frequency.setTargetAtTime(hz, t, .012); this.voice.g.gain.setTargetAtTime(this.level(hz), t + .04, .03);
+  },
+  stop() {
+    if (!this.voice) return;
+    const { o, g } = this.voice, t = this.ctx.currentTime; this.voice = null;
+    g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .015); o.stop(t + .12);
+  },
+};
+
+/* ---- a round ---- */
+// at: ready, listen, wait, tune, done. heard: the pitch has been played in full, so it isn't played again.
+let g = null, at = 'ready', turn = 0;   // turn goes up when a round moves on or stops, so timers from before do nothing
+const later = (ms, f) => { const mine = turn; setTimeout(() => { if (mine === turn) f(); }, ms); };
+const waitOf = () => g.day ? DAILY.wait : g.wait;
+const rangeOf = () => RANGES[g.day ? DAILY.range : g.range];
+const isPast = () => g.day !== Menu.today();
+const save = () => { if (g?.day && g.heard && at !== 'done') { heard[g.day] = g.guess; store.set('heard', heard); } };
+
+function openDaily(day) {
+  const { target, start } = Hertz.daily(day, Menu.random), old = days[day] || late[day];
+  g = { day, target, guess: start, heard: false };
+  if (old) { [g.target, g.guess] = old; return go('done'); }
+  if (day in heard) { g.heard = true; g.guess = heard[day]; }
+  go('ready');
+}
+function openSolo() {
+  const { target, start } = Hertz.round(range, Math.random);
+  g = { range, wait, target, guess: start, heard: false };
+  go('ready');
+}
+async function begin() {
+  if (at !== 'ready') return;
+  if (!Snd.on) flipSound();
+  const mine = turn;
+  if (!await Snd.wake()) { if (mine === turn) $('text').textContent = 'Your browser is holding the sound back. Tap again to start it.'; return; }
+  if (mine !== turn || at !== 'ready') return;
+  if (g.heard) return go('tune');
+  go('listen');
+}
+function lock() {
+  if (at !== 'tune') return;
+  const off = Hertz.off(g.target, g.guess);
+  if (g.day) {
+    const kept = isPast() ? late : days;
+    kept[g.day] = [g.target, g.guess]; store.set(isPast() ? 'late' : 'days', kept);
+    delete heard[g.day]; store.set('heard', heard);
+  } else {
+    const s = solo[soloKey()] ??= { n: 0, total: 0, best: null, bands: BANDS.map(() => 0) };
+    g.best = s.best !== null && off < s.best;
+    s.n++; s.total += off; s.best = Math.min(s.best ?? off, off); s.bands[Hertz.band(off)]++; store.set('solo', solo);
+  }
+  go('done');
+}
+function go(next) {
+  turn++; Snd.stop(); clearInterval(holding); at = next; $('game').dataset.at = at; sounding = '';
+  paint();
+  if (at === 'listen') { Snd.play(g.target); later(LISTEN_MS, () => { g.heard = true; save(); go('wait'); }); }
+  if (at === 'wait') count(waitOf());
+  if (at === 'tune' && !document.hidden) Snd.play(g.guess);
+}
+function count(left) {
+  if (!left) return go('tune');
+  $('big').innerHTML = `<span class="num">${left}</span>`;
+  later(1000, () => count(left - 1));
+}
+function set(hz) {
+  if (at !== 'tune') return;
+  const [, low, high] = rangeOf();
+  g.guess = Math.min(high, Math.max(low, hz)); Snd.move(g.guess); showGuess();
+  if (Snd.on && (!Snd.voice || Snd.ctx.state !== 'running')) Snd.wake().then(ok => { if (ok && at === 'tune' && !Snd.voice) Snd.play(g.guess); }); // a phone call or a lock screen stopped it
+}
+function showGuess() {
+  $('pitch').value = g.guess; $('pitch').setAttribute('aria-valuetext', `${g.guess} Hz`);
+  $('big').innerHTML = `<span class="num">${g.guess} Hz</span>`;
+}
+
+/* ---- the screen ---- */
+const button = (what, label, main) => `<button class="btn ${main ? 'go' : ''}" data-do="${what}">${label}</button>`;
+const offText = off => off ? `${off} Hz off` : 'Spot on';
+function paint() {
+  const [name, low, high] = rangeOf(), secs = waitOf();
+  $('what').textContent = g.day ? `Daily, ${longDay(g.day)}` : `Solo, ${name.toLowerCase()} range, ${secs} second wait`;
+  $('tune').hidden = at !== 'tune'; $('pair').hidden = at !== 'done'; $('big').innerHTML = '';
+  let head = '', text = '', row = '';
+  if (at === 'ready') {
+    head = g.heard ? 'Carry on tuning' : 'Ready to listen?';
+    text = (g.heard ? 'You have already heard this pitch, so go from memory.' : `You hear one pitch, once. ${seconds(secs)} later, slide until yours matches.`) + (Snd.on ? '' : ' This turns the sound on.');
+    row = button('begin', g.heard ? 'Start tuning' : 'Play the pitch', true);
+  } else if (at === 'listen') { head = 'Listen'; text = 'Remember this pitch.'; }
+  else if (at === 'wait') { head = 'Hold it in your head'; text = 'You can hum it.'; }
+  else if (at === 'tune') {
+    $('pitch').min = low; $('pitch').max = high; $('low').textContent = `${low} Hz`; $('high').textContent = `${high} Hz`;
+    showGuess(); row = button('lock', 'Lock it in', true);
+  } else {
+    const off = Hertz.off(g.target, g.guess), s = solo[`${g.range}/${g.wait}`];
+    $('big').innerHTML = `<span class="num">${offText(off)}</span>`;
+    head = off ? BANDS[Hertz.band(off)][2] : 'Perfect pitch';
+    text = off ? `You were a little too ${g.guess > g.target ? 'high' : 'low'}.` : 'Not a single hertz between them.';
+    if (off > 25) text = text.replace('a little ', '');
+    if (!g.day && s) text += g.best ? ' That is your new best.' : ` Your best here is ${s.best} Hz off.`;
+    $('pair').innerHTML = `<span><i></i>The pitch: ${g.target} Hz</span><span class="you"><i></i>Yours: ${g.guess} Hz</span>`;
+    row = (g.day ? button('solo', 'Play solo', true) : button('next', 'Next pitch', true)) + button('both', 'Hear both') + button('share', Results.label());
+  }
+  $('head').textContent = head; $('head').hidden = !head; $('text').textContent = text; $('text').hidden = !text; $('row').innerHTML = row;
+  $('say').textContent = at === 'done' ? `${offText(Hertz.off(g.target, g.guess))}. ${text}` : at === 'tune' ? 'Now slide until yours matches.' : at === 'ready' ? '' : head;
+  if (!Menu.open() && !document.querySelector('dialog[open]')) (at === 'tune' ? $('pitch') : $('row').querySelector('button'))?.focus({ preventScroll: true });
+}
+let sounding = '';   // which of the two is playing after 'Hear both'
+async function both() {
+  if (!Snd.on) flipSound();
+  const mine = ++turn; Snd.stop();
+  if (!await Snd.wake() || mine !== turn) return;
+  sounding = 'pitch'; Snd.play(g.target);
+  later(1200, () => { Snd.stop(); sounding = ''; });
+  later(1500, () => { sounding = 'you'; Snd.play(g.guess); });
+  later(2700, () => { Snd.stop(); sounding = ''; });
+}
+async function share(b) {
+  const off = Hertz.off(g.target, g.guess);
+  const how = await Results.send(Results.text([`It Hertz, ${g.day ? longDay(g.day) : `solo (${rangeOf()[0].toLowerCase()} range, ${g.wait} second wait)`}`, off ? `I was ${off} Hz off` : 'Spot on: 0 Hz off'], SHARE_URL));
+  if (how === 'copied' && b.isConnected) { b.textContent = 'Copied'; $('say').textContent = 'Copied'; setTimeout(() => { b.textContent = Results.label(); }, 1600); }
+}
+const ACTS = { begin, lock, both, share, next: openSolo, solo: () => { location.hash = '#solo'; } };
+$('row').onclick = e => { const b = e.target.closest('button'); if (b) ACTS[b.dataset.do](b); };
+
+/* ---- the waves ---- */
+const cv = $('wave'), cx = cv.getContext('2d');
+let phase = 0, drawn = 0;
+// 20 ms of sound across the stage, so two pitches that differ drift apart from left to right.
+function line(hz, colour, width, y, tall, shift = 0) {
+  const w = cv.width, turns = hz * .02 * Math.PI * 2;
+  cx.beginPath(); cx.strokeStyle = colour; cx.lineWidth = width; cx.lineJoin = 'round';
+  for (let x = 0; x <= w; x += 2) cx.lineTo(x, y + Math.sin(x / w * turns - shift) * tall);
+  cx.stroke();
+}
+function draw(now) {
+  requestAnimationFrame(draw);
+  if (!g || Menu.open()) return;
+  const dpr = devicePixelRatio || 1, w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  if (!calm.matches) phase += Math.min(50, now - drawn) * .004;
+  drawn = now; cx.clearRect(0, 0, w, h);
+  if (at === 'listen' || at === 'ready') {                 // rings that say nothing about the pitch
+    const most = Math.hypot(w, h) / 2, live = at === 'listen';
+    cx.strokeStyle = '#fff'; cx.lineWidth = 4 * dpr;
+    for (let i = 0; i < 5; i++) {
+      const k = ((live ? phase * .25 : 0) + i / 5) % 1;
+      cx.globalAlpha = (1 - k) * (live ? .8 : .25); cx.beginPath(); cx.arc(w / 2, h / 2, k * most, 0, 7); cx.stroke();
+    }
+    cx.globalAlpha = 1;
+  } else if (at === 'tune') line(g.guess, '#ffb3dc', 4 * dpr, h * .66, h * .2, Snd.voice ? phase : 0);
+  else if (at === 'done') {
+    cx.globalAlpha = sounding === 'you' ? .3 : 1; line(g.target, '#fff', 4 * dpr, h * .68, h * .2);
+    cx.globalAlpha = sounding === 'pitch' ? .3 : 1; line(g.guess, '#ffb3dc', 4 * dpr, h * .68, h * .2);
+    cx.globalAlpha = 1;
+  }
+}
+
+/* ---- the slider ---- */
+let holding = 0;
+$('pitch').oninput = () => set(+$('pitch').value);
+for (const [id, by] of [['less', -1], ['more', 1]]) {
+  const b = $(id);
+  b.onpointerdown = e => {
+    if (e.button) return;
+    b.setPointerCapture(e.pointerId); set(g.guess + by); clearInterval(holding);
+    let n = 0; holding = setInterval(() => { if (++n > 5) set(g.guess + by); }, 70);
+  };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => clearInterval(holding);
+  b.onclick = e => { if (!e.detail) set(g.guess + by); }; // from a keyboard or a screen reader
+  b.oncontextmenu = e => e.preventDefault();
+}
+
+/* ---- header, help and stats ---- */
+const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
+function chrome() {
+  const label = (id, text, key) => { $(id).setAttribute('aria-label', text); $(id).title = `${text} (${key})`; }, dark = siteTheme.get() === 'dark';
+  $('snd').innerHTML = icon(Snd.on ? 'i-on' : 'i-off'); label('snd', Snd.on ? 'Turn sound off' : 'Turn sound on', 'M');
+  $('look').innerHTML = icon(dark ? 'i-sun' : 'i-moon'); label('look', dark ? 'Use light mode' : 'Use dark mode', 'L');
+}
+function flipSound() {
+  Snd.on = !Snd.on; store.set('sound', Snd.on); chrome();
+  if (!Snd.on) Snd.stop();
+  if (at === 'listen') return go('ready');                 // it can't be heard, so it doesn't count
+  if (at === 'ready' && g && !Menu.open()) paint();
+  if (at === 'tune') set(g.guess);
+}
+function showStats() {
+  const list = Object.values(days).map(scoreOf), s = solo[soloKey()], n = x => Math.round(x * 10) / 10;
+  const part = (title, nums, bands, on, what) => `<div><h3>${title}</h3>${Results.nums(nums)}</div>${!nums[0][0] ? '' : `<div><h3>Hz off</h3>${Results.bars(BANDS.map(([, label], i) => [label, bands[i]]), on, what)}</div>`}`;
+  const today = days[Menu.today()];
+  $('sB').innerHTML = part('Daily', [[list.length, 'played'], [list.length ? n(list.reduce((a, b) => a + b, 0) / list.length) : '–', 'average Hz off'], [list.length ? Math.min(...list) : '–', 'best'], [streak(), 'streak']],
+    BANDS.map((_, i) => list.filter(off => Hertz.band(off) === i).length), today ? Hertz.band(scoreOf(today)) : -1, 'Dailies by Hz off')
+    + part(`Solo: ${RANGES[range][0].toLowerCase()} range, ${wait} second wait`, [[s?.n || 0, 'played'], [s ? n(s.total / s.n) : '–', 'average Hz off'], [s?.best ?? '–', 'best']],
+      s?.bands || BANDS.map(() => 0), at === 'done' && g && !g.day && !Menu.open() ? Hertz.band(Hertz.off(g.target, g.guess)) : -1, 'Solo rounds by Hz off');
+  $('dStats').showModal();
+}
+$('snd').onclick = flipSound; $('look').onclick = siteTheme.toggle; $('help').onclick = () => $('dHelp').showModal(); $('stats').onclick = showStats;
+siteTheme.subscribe(chrome); chrome();
+for (const d of [$('dHelp'), $('dStats')]) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
+
+addEventListener('keydown', e => {
+  if (e.key === '?' && $('dHelp').open) { e.preventDefault(); return $('dHelp').close(); }
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  const tool = { m: flipSound, l: siteTheme.toggle, '?': () => $('dHelp').showModal() }[e.key.toLowerCase()];
+  if (tool) { e.preventDefault(); if (!e.repeat) tool(); return; }
+  if (Menu.open()) return;
+  const way = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+  if (way && at === 'tune') { e.preventDefault(); return set(g.guess + way * (e.shiftKey ? 10 : 1)); }
+  if (e.key === 'Enter') {
+    if (e.repeat) return e.preventDefault();               // a held key must not run through the next screen
+    if (!e.target.closest?.('button,a')) { e.preventDefault(); $('row').querySelector('.go')?.click(); }
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { save(); if (at === 'listen') go('ready'); else Snd.stop(); } // half heard doesn't count
+  else if (at === 'tune' && !Menu.open()) set(g.guess);
+});
+addEventListener('pagehide', save);
+
+/* ---- the menu ---- */
+Menu.page({
+  calendar: { first: '2026-12-01', key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: d => d in days ? 'won' : d in late ? 'late' : '', at: () => g?.day },
+  view() {
+    const today = days[Menu.today()], s = solo[soloKey()];
+    return {
+      title: 'Hear it, hold\u00a0it, match\u00a0it', text: 'Listen to a pitch, then find it again from memory. Your score is how many Hz you are off.',
+      done: !!today,
+      daily: today ? `You were ${scoreOf(today)} Hz off today.${streak() > 1 ? ` ${streak()} days in a row.` : ''}` : 'The same pitch for everyone. One go each.',
+      solo: `A new pitch every time.${s ? ` Your best here is ${s.best} Hz off.` : ''}`,
+      sets: [
+        { name: 'range', title: 'Pitch range', value: range, choices: Object.entries(RANGES).map(([key, [label]]) => [key, label]) },
+        { name: 'wait', title: 'Wait before you slide', value: wait, choices: WAITS.map(n => [n, `${n} s`]) },
+      ],
+    };
+  },
+  choose(name, value) {
+    if (name === 'range') range = value; else wait = +value;
+    store.set(name, name === 'range' ? range : wait);
+  },
+  play(kind, _, day = Menu.today()) { if (kind === 'daily') openDaily(day); else openSolo(); },
+  leave() { save(); turn++; Snd.stop(); clearInterval(holding); at = 'ready'; },
+});
+requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
