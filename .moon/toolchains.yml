@@ -1,14 +1,9 @@
 $schema: './cache/schemas/toolchains.json'
-# moon 2.6.10 looks for its plugins under ghcr.io/moonrepo, which moved to titon (https://github.com/titon/moon/issues/2903).
-# Drop every `plugin` once a moon that looks there is pinned.
 javascript:
-  plugin: 'https://github.com/titon/plugins/releases/download/javascript_toolchain-v1.3.2/javascript_toolchain.wasm'
   packageManager: 'npm'
   inferTasksFromScripts: false
   installDependencies: false
   syncPackageManagerField: false
   syncProjectWorkspaceDependencies: false
-node:
-  plugin: 'https://github.com/titon/plugins/releases/download/node_toolchain-v1.0.5/node_toolchain.wasm'
-npm:
-  plugin: 'https://github.com/titon/plugins/releases/download/node_depman_toolchain-v1.1.1/node_depman_toolchain.wasm'
+node: {}
+npm: {}
