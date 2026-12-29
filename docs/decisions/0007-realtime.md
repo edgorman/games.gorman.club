@@ -25,6 +25,7 @@ Some games need several devices to agree: a phone that hosts a quiz on a TV, or 
 - **Friends' games share their room screens**, `public/party.js`: starting a room, joining with a code, who is here, the big screen and playing again. The host's phone runs the game and also plays.
   - In a show with one host, as in Slightly Richer-aire, players are the audience. A vote goes to the host alone, and the others learn only that it arrived until voting closes.
   - Devices' clocks differ, so the host sends the time left, never a time of day.
+- **In Word Tiles the host's phone holds the bag and every hand.** A player's turn goes to the host alone, which checks and plays it. Everyone sees what the host shows, so each hand goes out scrambled with a key that only its player and the host know. That keeps it off other screens, but it isn't strong encryption, and the host's browser holds every hand.
 - **A room sleeps between messages** (the WebSocket Hibernation API), because the free plan charges for the time a room is awake. So it sets no timers, keeps what must last in storage, and answers a device's check that the line is alive without waking.
 - **A refusal is a last message, `bye`, with the reason**, not a close code. Browsers can't read why a WebSocket was refused, and the runtime can hold a close back for about ten seconds.
 - **Everything is limited** (ROOMS-5, [6](0006-behaviour-contract.md); the numbers are in `worker/limits.js`). One object, the lobby, hands out every code, which makes the cap on open rooms exact.

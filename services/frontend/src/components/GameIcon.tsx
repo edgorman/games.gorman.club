@@ -108,6 +108,21 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="36" cy="21" r="5" fill="#fff" />
     </>
   ),
+  'word-tiles': (
+    <>
+      <g stroke="var(--on-accent)" strokeWidth="2.500" strokeLinejoin="round">
+        <rect x="22.500" y="2.500" width="19" height="19" rx="4" fill="#fff" />
+        <rect x="3" y="22" width="19" height="19" rx="4" fill="#fff" />
+        <rect x="42" y="22" width="19" height="19" rx="4" fill="#fff" />
+        <rect x="22.500" y="41.500" width="19" height="19" rx="4" fill="#fff" />
+        <rect x="22.500" y="22" width="19" height="19" rx="4" fill="var(--accent)" />
+      </g>
+      <g fill="none" stroke="var(--on-accent)" strokeWidth="2.800" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M7.500 27l2.500 9 2.500-7 2.500 7 2.500-9M46.500 27l2.500 9 2.500-7 2.500 7 2.500-9M28 7.500h8M32 7.500v9.500M28.500 46.500l3.500 4.700 3.500-4.700M32 51.200v4.800" />
+        <circle cx="32" cy="31.500" r="4.800" />
+      </g>
+    </>
+  ),
   'room-demo': (
     <>
       <rect x="4" y="6" width="44" height="31" rx="5" fill="#fff" />

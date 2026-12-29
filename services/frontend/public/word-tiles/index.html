@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Word Tiles · Gorman Club Games</title>
+<meta name="description" content="Build words from your tiles on a shared board, against friends or the computer.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/menu.css">
+<link rel="stylesheet" href="/party.css">
+<script src="/menu.js" data-page></script>
+<script src="/results.js"></script>
+<script src="/room.js"></script>
+<script src="/party.js"></script>
+<script src="engine.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/results.css">
+<style>
+/* Shared design tokens for the games suite. Each game inlines this block and
+   overrides only --field*, --accent* (its own colour). Fonts: Google Fonts
+   "Red Hat Display" (700,800) + "Red Hat Text" (400,500,700). */
+:root{
+  color-scheme:light dark;
+  --font-display:"Red Hat Display","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Red Hat Text","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --bg:light-dark(#ffffff,#0d1214);
+  --surface:light-dark(#f3f5f4,#161d20);
+  --surface-2:light-dark(#e5eae8,#222b2f);
+  --ink:light-dark(#10181a,#f5f8f7);
+  --muted:light-dark(#4f5d60,#a9b7b9);
+  --line:light-dark(#d3dbd9,#303c40);
+  --good:light-dark(#12784a,#4fd08d);
+  --bad:light-dark(#bd2b2b,#ff8078);
+  /* per-game: field = the big colour area, accent = primary buttons */
+  --field:light-dark(#14545c,#0e3a40);
+  --on-field:#ffffff;
+  --accent:#ff6b4a;
+  --on-accent:#1d0a05;
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-full:999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:40px;
+  --shadow-1:0 1px 2px #0002,0 2px 8px #0001;
+  --shadow-2:0 6px 24px #0003;
+  --ease:cubic-bezier(.2,.8,.3,1.2);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* the in-page toggle wins over the viewer's theme */
+:root[data-look=light]{color-scheme:light}
+:root[data-look=dark]{color-scheme:dark}
+
+
+/* ---- Word Tiles ---- */
+:root{--field:light-dark(#0f6f74,#0a3b40);--on-field:#ffffff;--field-soft:light-dark(#d5f1ef,#a9d3d2);--field-deep:light-dark(#0a565a,#072c30);
+ --cell:light-dark(#d9eceb,#124a50);--cell-ink:light-dark(#0b4a4e,#a9d3d2);
+ --tile:light-dark(#ffe9ae,#f6dd9b);--tile-ink:#2a1d00;--tile-edge:light-dark(#d9b75e,#b8953f);
+ --accent:#ffd978;--on-accent:#2a1d00;--accent-edge:#c79a2c;
+ --d:light-dark(#9fd0f7,#2c6a9c);--t:light-dark(#2d6fb3,#5aa5e6);--dd:light-dark(#ffb9ae,#9c4a4c);--tt:light-dark(#c63d3a,#f0706a)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--field);color:var(--on-field);font:400 16px/1.45 var(--font-body);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.num{font-family:var(--font-display);font-weight:800;line-height:1.08}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--on-field);outline-offset:2px}
+.btn{min-height:46px;padding:0 14px;border:0;border-radius:var(--r-m);font-weight:700;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,currentColor 14%,transparent);transition:transform .1s}
+.btn:active:enabled{transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.go{background:var(--accent);color:var(--on-accent);box-shadow:0 3px 0 var(--accent-edge)}
+.btn.go:disabled{box-shadow:none}
+header.bar{display:flex;align-items:center;gap:2px;min-height:54px;padding:4px 8px}
+header.bar h1{font-size:24px;flex:1}
+@media(max-width:380px){header.bar h1{font-size:20px}}
+header.bar button,#hub{min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-m);background:none;color:inherit;display:grid;place-items:center;text-decoration:none;font-weight:700}
+header.bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){header.bar button:hover,#hub:hover{background:#ffffff22}}
+
+main{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);min-height:0}
+#room{min-height:0}
+#play{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px;min-height:0;width:100%;max-width:680px;margin:0 auto;padding:0 4px max(8px,env(safe-area-inset-bottom))}
+#who{display:flex;gap:6px;padding:0 4px}
+.seat{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 10px;border-radius:var(--r-m);background:var(--field-deep);border:2px solid transparent}
+.seat b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.3}
+.seat .num{font-size:24px}
+.seat small{grid-column:1/-1;font-size:13px;line-height:1.25;color:var(--field-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat.on{border-color:var(--accent)}
+.seat.away{opacity:.7}
+#who.many .seat{grid-template-columns:minmax(0,1fr);padding:4px 7px}
+#who.many .num{font-size:20px}
+
+#well{container-type:size;display:grid;place-items:center}
+#board{--s:min(calc((100cqw - 6px)/15),calc((100cqh - 6px)/15),var(--most,46px));display:grid;grid-template-columns:repeat(15,var(--s));grid-auto-rows:var(--s);padding:3px;border-radius:8px;background:var(--field-deep);touch-action:none;outline-offset:2px}
+.c{position:relative;display:grid;place-items:center;margin:.5px;border-radius:calc(var(--s)*.12);background:var(--cell);color:var(--cell-ink);font:700 calc(var(--s)*.38)/1 var(--font-body)}
+.c.d{background:var(--d);color:light-dark(#0b3358,#fff)}.c.t{background:var(--t);color:light-dark(#fff,#04192c)}
+.c.D{background:var(--dd);color:light-dark(#5a1410,#fff)}.c.T{background:var(--tt);color:light-dark(#fff,#2b0402)}
+.c.mid::before{content:"";width:46%;height:46%;border-radius:50%;border:calc(var(--s)*.1) solid currentColor}
+.c.over{box-shadow:0 0 0 3px var(--accent);z-index:2}
+.c.cur{box-shadow:inset 0 0 0 calc(var(--s)*.1) var(--ink);z-index:1}
+.c.cur::after{content:"";position:absolute;inset:0;margin:auto;width:34%;height:34%;background:var(--ink);clip-path:polygon(10% 0,100% 50%,10% 100%)}
+.c.cur{color:transparent}.c.cur::before{opacity:0}
+.c.cur.down::after{transform:rotate(90deg)}
+.tile{position:relative;display:grid;place-items:center;border-radius:14%;background:var(--tile);color:var(--tile-ink);box-shadow:0 calc(var(--s)*.06) 0 var(--tile-edge);font:800 calc(var(--s)*.62)/1 var(--font-display)}
+.tile sub{position:absolute;right:8%;bottom:7%;font:700 calc(var(--s)*.25)/1 var(--font-body)}
+.tile.blank{color:#8a5a00}
+.c .tile{position:absolute;inset:0;z-index:1}
+.c .tile.mine{background:#fff;box-shadow:0 0 0 2px var(--accent-edge);cursor:grab;z-index:2}
+.c .tile.new{box-shadow:0 0 0 2px var(--accent-edge)}
+@container (max-width:460px){#board .tile sub{display:none}#board .tile{font-size:calc(var(--s)*.74)}}
+@container (max-height:460px){#board .tile sub{display:none}#board .tile{font-size:calc(var(--s)*.74)}}
+
+#line{min-height:44px;display:grid;align-content:center;padding:0 8px;text-align:center;font-weight:700;font-size:16px;line-height:1.3}
+#line.bad{color:light-dark(#ffe0da,#ffb5ac)}
+#dock{display:grid;gap:10px;padding:0 4px}
+#hand{--s:min(56px,calc((100vw - 60px)/7));display:flex;justify-content:center;gap:6px;min-height:calc(var(--s) + 4px);touch-action:none}
+#hand .tile,#ghost{width:var(--s);height:var(--s);padding:0;border:0;touch-action:none;cursor:grab}
+#hand .tile.sel{outline:3px solid var(--on-field);outline-offset:1px;transform:translateY(-6px)}
+#hand .hole{width:var(--s);height:var(--s);border-radius:14%;background:var(--field-deep)}
+#hand.wait .tile{opacity:.75}
+#ghost{--s:56px;position:fixed;left:0;top:0;z-index:20;pointer-events:none;opacity:.95}
+.row{display:flex;gap:8px;justify-content:center}
+#keys .btn{flex:1 1 0;padding:0 6px}
+#keys .btn.go{flex-grow:1.5}
+#end{display:grid;gap:10px;justify-items:center;text-align:center;padding-bottom:4px}
+#end h2{font-size:clamp(24px,6vw,32px)}
+#end p{color:var(--field-soft)}
+#end .row{flex-wrap:wrap}
+#roomline{display:flex;align-items:center;justify-content:center;gap:12px;font-size:15px;color:var(--field-soft)}
+#roomline button{min-height:44px;padding:0 10px;border:0;background:none;text-decoration:underline;font-weight:700}
+#roomline:empty{display:none}
+#play.watch{max-width:none;--most:72px}#play.watch .seat .num{font-size:34px}#play.watch .seat b{font-size:20px}#play.watch #line{font-size:22px}
+@media(min-width:860px) and (min-height:480px),(max-height:520px) and (min-width:560px){
+ #play{max-width:1120px;grid-template:auto minmax(0,1fr) auto/minmax(0,1.7fr) minmax(280px,1fr);column-gap:28px;padding:0 20px 16px}
+ #well{grid-area:1/1/4/2}#who{grid-area:1/2;flex-direction:column}#who.many .seat{grid-template-columns:minmax(0,1fr) auto}#line{grid-area:2/2;align-self:end}#dock{grid-area:3/2}
+ #hand{--s:min(48px,calc((38vw - 60px)/7))}
+}
+@media(max-height:520px) and (min-width:560px){#dock{gap:6px}.seat{padding:2px 10px}.seat small{display:none}#line{min-height:0;font-size:15px}#play{padding-bottom:6px}#hand{--s:36px}}
+
+dialog{border:0;border-radius:var(--r-l);padding:0;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0008;overscroll-behavior:contain}
+dialog::backdrop{background:#021a1cb0}
+dialog :focus-visible{outline-color:var(--ink)}
+dialog h2:focus{outline:0}
+.in{padding:22px;display:grid;gap:16px}
+.in h2{font-size:28px}.in h3{font-size:19px;margin-bottom:8px}
+.in ul{margin:0;padding-left:20px;display:grid;gap:8px}
+.key{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:8px 10px;align-items:center;font-size:15px}
+.key .c{--s:34px;width:34px;height:34px;margin:0}
+.kbd{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px}
+@media(hover:none){.kb{display:none}}
+kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface);white-space:nowrap}
+.in small,.in small a{color:var(--muted);font-size:14px}
+.alpha{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.alpha button{--s:46px;height:48px;border:0}
+.pick{--s:min(48px,calc((100vw - 110px)/7));display:flex;gap:6px;justify-content:center}
+.pick .tile{width:var(--s);height:var(--s);padding:0;border:0}
+.pick .tile[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px;transform:translateY(-5px)}
+.seg{display:flex;padding:3px;border-radius:var(--r-m);background:var(--surface-2)}
+.seg button{flex:1;min-height:44px;padding:0 4px;border:0;border-radius:11px;background:none;font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes drop{from{transform:scale(1.35);opacity:.3}}
+.tile.new{animation:drop .25s ease-out}
+@media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<template id="menu-art"><svg viewBox="0 0 64 64"><g stroke="var(--on-accent)" stroke-width="2.500" stroke-linejoin="round"><rect x="3" y="22" width="19" height="19" rx="4" fill="#fff"></rect><rect x="22.500" y="22" width="19" height="19" rx="4" fill="var(--accent)"></rect><rect x="42" y="22" width="19" height="19" rx="4" fill="#fff"></rect><rect x="22.500" y="2.500" width="19" height="19" rx="4" fill="#fff"></rect><rect x="22.500" y="41.500" width="19" height="19" rx="4" fill="#fff"></rect></g><g fill="none" stroke="var(--on-accent)" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M7.500 27l2.500 9 2.500-7 2.500 7 2.500-9"></path><circle cx="32" cy="31.500" r="4.800"></circle><path d="M46.500 27l2.500 9 2.500-7 2.500 7 2.500-9M28 7.500h8M32 7.500v9.500M28.500 46.500l3.500 4.700 3.500-4.700M32 51.200v4.800"></path></g></svg></template>
+<header class="bar">
+  <a id="hub" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>Word Tiles</h1>
+  <button id="bStats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button>
+  <button id="bSound"></button>
+  <button id="bLook"></button>
+  <button id="bHelp" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.3 2.5c-1 .6-1.5 1.1-1.5 2.2M12 17.2v.1"/></svg></button>
+</header>
+<main>
+  <section id="play" aria-label="Word Tiles">
+    <div id="who"></div>
+    <div id="well"><div id="board" tabindex="0" role="group" aria-label="Board. Move with the arrow keys, and type to place your tiles"></div></div>
+    <p id="line" role="status"></p>
+    <div id="dock">
+      <div id="hand" role="group" aria-label="Your tiles"></div>
+      <div id="keys" class="row"><button class="btn" id="bMix">Shuffle</button><button class="btn" id="bSwap">Swap</button><button class="btn" id="bPass">Pass</button><button class="btn go" id="bPlay">Play</button></div>
+      <div id="end" hidden></div>
+      <div id="roomline"></div>
+    </div>
+  </section>
+  <div id="room" hidden></div>
+</main>
+<p id="say" class="sr" role="status"></p>
+<div id="ghost" class="tile" hidden aria-hidden="true"></div>
+
+<dialog id="dHelp" aria-labelledby="hH"><div class="in">
+  <h2 id="hH" tabindex="-1" autofocus>How to play</h2>
+  <ul>
+    <li>Make a word in one line that joins the tiles on the board. Every word it touches has to be a word too.</li>
+    <li>Drag a tile, or tap a square and then your tiles. Tap the square again to go down instead of across.</li>
+    <li>A blank tile can be any letter, and scores nothing.</li>
+    <li>Use all seven tiles in one go for 50 more points.</li>
+    <li>The game ends when the bag is empty and somebody has no tiles left. Tiles still in a hand are taken off its score.</li>
+  </ul>
+  <div><h3>Squares</h3><div class="key"><span class="c d">2L</span><span>Letter twice</span><span class="c D">2W</span><span>Word twice</span><span class="c t">3L</span><span>Letter 3 times</span><span class="c T">3W</span><span>Word 3 times</span></div></div>
+  <div class="kb"><h3>Keyboard shortcuts</h3><div class="kbd">
+    <span><kbd>A</kbd> to <kbd>Z</kbd></span><span>Place a tile</span>
+    <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></span><span>Move around the board</span>
+    <span><kbd>Space</kbd></span><span>Across or down</span>
+    <span><kbd>Backspace</kbd></span><span>Take the last tile back</span>
+    <span><kbd>Esc</kbd></span><span>Take them all back</span>
+    <span><kbd>Enter</kbd></span><span>Play the word</span>
+    <span><kbd>Alt</kbd> + <kbd>M</kbd></span><span>Sound on or off</span>
+    <span><kbd>Alt</kbd> + <kbd>L</kbd></span><span>Light or dark</span>
+    <span><kbd>?</kbd></span><span>This help</span></div></div>
+  <small>Words: word-list by Sindre Sorhus, and SCOWL by Kevin Atkinson. <a href="words-licence.txt">Licences</a></small>
+  <button class="btn go" data-close>Play</button>
+</div></dialog>
+<dialog id="dStats" aria-labelledby="hS"><div class="in"><h2 id="hS">Your stats</h2><div class="seg" id="statSeg" role="group" aria-label="Which games"></div><div id="stats"></div><button class="btn go" data-close>Close</button></div></dialog>
+<dialog id="dBlank" aria-labelledby="hB"><div class="in"><h2 id="hB">Which letter is it?</h2><div class="alpha" id="alpha"></div><button class="btn" data-close>Cancel</button></div></dialog>
+<dialog id="dSwap" aria-labelledby="hW"><div class="in"><h2 id="hW">Swap tiles</h2><p>Pick the tiles to put back in the bag. It uses your turn.</p><div class="pick" id="pick"></div><div class="row"><button class="btn" data-close>Cancel</button><button class="btn go" id="bSwapGo">Swap</button></div></div></dialog>
+<dialog id="dPass" aria-labelledby="hP"><div class="in"><h2 id="hP">Pass this turn?</h2><p>You score nothing. The game ends once everyone has passed or swapped twice in a row.</p><div class="row"><button class="btn" data-close>Cancel</button><button class="btn go" id="bPassGo">Pass</button></div></div></dialog>
+<script>
+'use strict';
+{
+const SHARE_URL = location.origin + '/word-tiles/'; // added under a copied result
+const FIRST = '2026-12-29', LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['expert', 'Expert']];
+const { SIZE, MIDDLE, VALUE, BONUS, EMPTY } = Tiles, SQUARES = SIZE * SIZE;
+
+const $ = id => document.getElementById(id);
+const text = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('games_word-tiles_' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { if (v === null) localStorage.removeItem('games_word-tiles_' + k); else localStorage.setItem('games_word-tiles_' + k, JSON.stringify(v)); } catch { /* not remembered */ } },
+};
+const points = n => `${n} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
+const list = names => names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0];
+const random = () => Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+
+/* ---- sound ---- */
+let sound = store.get('sound', true), ac;
+function tone(f, { at = 0, len = .12, vol = .16, type = 'triangle', to } = {}) {
+  const C = window.AudioContext || window.webkitAudioContext; if (!sound || !C) return;
+  ac ||= new C(); if (ac.state !== 'running') ac.resume().catch(() => {});
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02);
+}
+const sfx = {
+  put: () => tone(720, { len: .05, to: 420 }), back: () => tone(380, { len: .06, to: 260, vol: .1 }), bad: () => tone(150, { len: .16, type: 'square', vol: .07, to: 110 }),
+  mine: () => [523, 659, 784].forEach((f, i) => tone(f, { at: i * .07, len: .25 })), theirs: () => [440, 554].forEach((f, i) => tone(f, { at: i * .08, len: .18, vol: .1 })),
+  won: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: i * .09, len: .45 })), lost: () => [392, 349, 311].forEach((f, i) => tone(f, { at: i * .18, len: .35 })),
+};
+
+/* ---- the words ---- */
+let words = null, fetching = null, noWords = false;
+function getWords() {
+  if (words || fetching) return fetching;
+  noWords = false;
+  return fetching = fetch('words.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(t => { words = Tiles.words(t); }, () => { noWords = true; })
+    .then(() => { fetching = null; if (mode !== 'menu') { draw(); computer(); } });
+}
+
+/* ---- the game ----
+   mode   'menu', 'daily', 'late' for the daily of an earlier day, 'solo' or 'room'
+   run    { game, level, day, last, id }. In a room only the host has one: the others see party.game. last is the latest turn
+   v      what is on the screen: { id, n, turn, board, bag, over, last, seat, hand, who: [{ name, score, left, best, away }] }
+   slots  my tiles in the order I keep them: { tile, at, as }. at is the square one is on, and as is what a blank stands for */
+let mode = 'menu', run = null, v = null, slots = [], sel = -1, cur = null, note = '', refused = '', seen = '', thinking = 0;
+let level = store.get('level', 'medium'); if (!LEVELS.some(([l]) => l === level)) level = 'medium';
+const days = store.get('days', {}); // each daily finished: { '2026-12-29': { on, me, them } }
+const save = () => { if (run && mode !== 'room') store.set('run_' + mode, run); };
+const saved = (kind, day) => { const r = store.get('run_' + kind, null); return r?.game?.players?.length === 2 && r.game.board?.length === SQUARES && (!day || r.day === day) ? r : null; };
+const fresh = (kind, day) => ({ game: Tiles.start(kind === 'solo' ? random() : 'word-tiles ' + day, 2), level: kind === 'solo' ? level : 'medium', day, last: null, id: random() });
+
+/** What happened in a turn, for everyone to see. */
+const told = (who, done, squares) => ({ who, words: done.words || [], score: done.score || 0, squares: squares || [], swapped: done.swapped || 0 });
+
+function look() {
+  if (mode === 'room') return fromRoom(party.game);
+  const { game, last, id } = run;
+  return { id, n: game.n, turn: game.turn, board: game.board, bag: game.bag.length, over: game.over, last, seat: 0, hand: game.players[0].hand,
+    who: game.players.map((p, i) => ({ name: i ? 'Computer' : 'You', score: p.score, best: p.best, left: p.hand.length })) };
+}
+const myTurn = () => !!v && !v.over && v.turn === v.seat && !waiting;
+const move = () => slots.filter(s => s.at !== null).map(s => ({ at: s.at, letter: s.as || s.tile, blank: s.tile === '?' }));
+
+/** My tiles after a turn, each where I left it if it is still mine. */
+function deal() {
+  const left = [...v.hand], keep = slots.filter(s => { const i = left.indexOf(s.tile); if (i < 0) return false; left.splice(i, 1); return true; });
+  slots = [...keep, ...left.map(tile => ({ tile, at: null, as: '' }))];
+  if (slots.some(s => s.at !== null && v.board[s.at] !== '.')) recall();
+  sel = -1; if (cur && v.board[cur.at] !== '.') cur = null;
+}
+function recall() { for (const s of slots) { s.at = null; s.as = ''; } }
+
+/* ---- taking a turn ---- */
+let waiting = null; // in a room: the turn sent to the host, until it answers
+function take(turn) {
+  if (!myTurn()) return;
+  if (turn.move) {
+    if (!words) return;
+    const { error } = Tiles.check(v.board, turn.move, words);
+    if (error) { refused = error; sfx.bad(); return draw(); }
+  }
+  note = refused = ''; cur = null;
+  if (mode === 'room' && party.role !== 'host') { waiting = { n: v.n, id: v.id, ...turn }; party.say({ turn: waiting }); return draw(); }
+  done(turn);
+}
+/** Plays the turn of whoever is next, on the device that runs the game. */
+function done(turn) {
+  const { game } = run, who = game.turn;
+  const result = turn.move ? Tiles.play(game, turn.move, words) : turn.swap ? Tiles.swap(game, turn.swap) : Tiles.pass(game);
+  if (result.error) return result.error;
+  run.last = told(who, result, result.squares);
+  if (mode === 'room') return host.show();
+  save(); if (game.over) record();
+  draw(); computer();
+}
+function computer() {
+  clearTimeout(thinking);
+  if (!words || !run || mode === 'room' || run.game.over || run.game.turn !== 1) return;
+  const mine = run;
+  thinking = setTimeout(() => { if (run === mine) done(Tiles.think(run.game, words, run.level)); }, run.game.n ? 900 : 300);
+}
+
+/* ---- results ---- */
+const KINDS = [['daily', 'Daily'], ...LEVELS], blankStats = { played: 0, won: 0, high: 0, best: 0 };
+function record() {
+  const [me, them] = run.game.players, kind = mode === 'solo' ? run.level : 'daily';
+  if (mode !== 'solo') { days[run.day] ??= { on: Menu.today(), me: me.score, them: them.score }; store.set('days', days); }
+  if (mode === 'late') return;
+  const all = store.get('stats', {}), s = { ...blankStats, ...all[kind] };
+  s.played++; if (me.score > them.score) s.won++;
+  s.high = Math.max(s.high, me.score); s.best = Math.max(s.best, me.best);
+  store.set('stats', { ...all, [kind]: s });
+}
+const won = day => !!days[day] && days[day].me > days[day].them;
+const onDay = day => won(day) && days[day].on === day;
+const dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+function streak() { let d = Menu.today(), n = 0; if (!days[d]) d = dayBefore(d); while (onDay(d)) { n++; d = dayBefore(d); } return n; }
+function drawStats(kind) {
+  const s = { ...blankStats, ...store.get('stats', {})[kind] };
+  $('statSeg').innerHTML = KINDS.map(([k, name]) => `<button data-stat="${k}" aria-pressed="${k === kind}">${name}</button>`).join('');
+  $('stats').innerHTML = Results.nums([[s.played, 'played'], [Results.percent(s.won, s.played), 'won'], [s.high, 'best game'], [s.best, 'best turn']]) + (kind === 'daily' ? `<p style="margin-top:14px;text-align:center">Daily streak: ${streak()}</p>` : '');
+}
+const dateOf = day => new Date(day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+const summary = () => {
+  const [me, them] = v.who, name = mode === 'solo' ? LEVELS.find(([l]) => l === run.level)[1] : dateOf(run.day);
+  return Results.text([`Word Tiles, ${name}`, `${me.score > them.score ? 'Won' : me.score < them.score ? 'Lost' : 'Drew'} ${me.score} to ${them.score}`, `Best turn: ${points(me.best)}`], SHARE_URL);
+};
+
+/* ---- drawing ---- */
+$('board').innerHTML = Array.from(BONUS, (b, at) => `<div class="c${b === '.' ? '' : ' ' + b}${at === MIDDLE ? ' mid' : ''}" data-at="${at}"></div>`).join('');
+const cells = [...$('board').children], LABEL = { d: '2L', t: '3L', D: '2W', T: '3W', '.': '' }, SPOKEN = { d: 'double letter', t: 'treble letter', D: 'double word', T: 'treble word', '.': '' };
+const face = (tile, as = '') => `${tile === '?' ? as : tile}<sub>${VALUE[tile] || ''}</sub>`;
+const named = tile => tile === '?' ? 'Blank' : `${tile}, ${points(VALUE[tile])}`;
+
+function draw() {
+  if (mode === 'menu') return;
+  v = look(); if (!v) return;
+  const key = v.id + ' ' + v.n, turned = key !== seen;
+  if (turned) {
+    const other = !seen.startsWith(v.id + ' '); seen = key;
+    if (other) { slots = []; cur = null; waiting = null; }
+    if (waiting && (waiting.n !== v.n || waiting.id !== v.id)) waiting = null;
+    note = refused = ''; deal();
+    if (!other) news();
+  } else if ([...v.hand].sort().join('') !== slots.map(s => s.tile).sort().join('')) deal(); // the host has only now learnt how to send them
+  const at = new Map(slots.filter(s => s.at !== null).map((s, i) => [s.at, s])), last = new Set(v.last?.squares);
+  cells.forEach((cell, i) => {
+    const s = at.get(i), c = v.board[i];
+    const html = s ? `<div class="tile mine${s.tile === '?' ? ' blank' : ''}">${face(s.tile, s.as)}</div>` : c !== '.' ? `<div class="tile${c > 'Z' ? ' blank' : ''}${last.has(i) ? ' new' : ''}">${c > 'Z' ? c.toUpperCase() : face(c)}</div>` : i === MIDDLE ? '' : LABEL[BONUS[i]];
+    if (cell.dataset.html !== html) { cell.innerHTML = html; cell.dataset.html = html; }
+    cell.classList.toggle('cur', cur?.at === i && !s); cell.classList.toggle('down', cur?.by === SIZE);
+  });
+  const best = Math.max(...v.who.map(w => w.score));
+  $('who').className = v.who.length > 2 ? 'many' : '';
+  $('who').innerHTML = v.who.map((w, i) => `<div class="seat${!v.over && v.turn === i || v.over && w.score === best ? ' on' : ''}${w.away ? ' away' : ''}"><b>${text(w.name)}</b><span class="num">${w.score}</span><small>${w.away ? 'Away' : `${w.left} ${w.left === 1 ? 'tile' : 'tiles'}`}</small></div>`).join('');
+  $('play').classList.toggle('watch', v.seat < 0);
+  $('line').hidden = v.over; $('hand').hidden = $('keys').hidden = v.seat < 0 || v.over; $('end').hidden = !v.over;
+  $('hand').classList.toggle('wait', !myTurn());
+  $('hand').innerHTML = slots.map((s, i) => s.at === null ? `<button class="tile${sel === i ? ' sel' : ''}" data-slot="${i}" aria-label="${named(s.tile)}">${face(s.tile)}</button>` : '<span class="hole"></span>').join('');
+  const out = move();
+  $('bMix').textContent = out.length ? 'Clear' : 'Shuffle';
+  $('bSwap').disabled = !myTurn() || v.bag < Tiles.SWAP_NEEDS; $('bPass').disabled = !myTurn(); $('bPlay').disabled = !myTurn() || !out.length || !words;
+  const [line, bad] = status(out);
+  if ($('line').textContent !== line) $('line').textContent = line;
+  $('line').classList.toggle('bad', bad);
+  if (v.over) drawEnd();
+  drawRoomLine();
+}
+function status(out) {
+  if (noWords) return ['The word list didn’t load. Check your connection, then tap here.', true];
+  if (!words) return ['Getting the words…', false];
+  if (v.over) return ['', false];
+  const mine = v.turn === v.seat, whose = v.who[v.turn];
+  if (waiting) return ['Sending your turn…', false];
+  if (refused) return [refused, true];
+  if (out.length) {
+    const { error, score, words: made } = Tiles.check(v.board, out, words);
+    return error ? [error, false] : [`${list(made)}: ${points(score)}`, false];
+  }
+  const { last } = v, by = last && (last.who === v.seat ? 'You' : v.who[last.who]?.name);
+  const said = !last ? '' : last.words.length ? `${by} played ${last.words[0]} for ${last.score}. ` : last.swapped ? `${by} swapped ${last.swapped} ${last.swapped === 1 ? 'tile' : 'tiles'}. ` : `${by} passed. `;
+  const next = v.seat < 0 ? `${whose.name} is next.` : !mine ? `${whose.name}${mode === 'room' ? ' is next.' : ' is thinking…'}` : v.board === EMPTY ? 'You start, through the middle.' : `Your turn. ${v.bag} left in the bag.`;
+  return [said + next, false];
+}
+/** A turn has just been taken: say so, with a sound. */
+function news() {
+  const mine = v.last?.who === v.seat;
+  if (v.over) { const best = Math.max(...v.who.map(w => w.score)); return v.seat >= 0 && v.who[v.seat].score < best ? sfx.lost() : sfx.won(); }
+  if (mine) sfx.mine(); else sfx.theirs();
+  if (document.hidden && v.turn === v.seat) document.title = 'Your turn · Word Tiles';
+}
+const TITLE = document.title;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = TITLE; });
+
+function drawEnd() {
+  const order = [...v.who].sort((a, b) => b.score - a.score), best = order[0].score, first = order.filter(w => w.score === best), mine = v.who[v.seat];
+  const head = first.length > 1 ? 'A draw' : first[0] === mine ? 'You win' : `${text(first[0].name)} wins`;
+  const room = mode === 'room';
+  const foot = room ? (party.role === 'host' ? '<button class="btn go" data-do="again">Play again</button>' : `<p>${party.role === 'stage' ? '' : `${text(party.hostName)} can start another game.`}</p>`)
+    : `<button class="btn go" data-do="share">${Results.label()}</button><button class="btn" data-do="solo">New solo game</button>`;
+  const html = `<h2>${head}</h2><p>${order.map(w => `${text(w.name)} ${w.score}`).join(', ')}.${mine ? ` Your best turn: ${mine.best}.` : ''}</p>${mode === 'daily' ? '<p>A new daily starts at midnight.</p>' : ''}<div class="row">${foot}</div>`;
+  if ($('end').dataset.html !== html) { $('end').innerHTML = html; $('end').dataset.html = html; }
+}
+
+/* ---- placing tiles ---- */
+const free = at => v.board[at] === '.' && !slots.some(s => s.at === at);
+const tileAt = at => v.board[at] !== undefined && !free(at);
+/** The next empty square along the line, or none. */
+function after(at, by) {
+  do { if (by === 1 ? at % SIZE === SIZE - 1 : at + by >= SQUARES) return null; at += by; } while (!free(at));
+  return at;
+}
+function facing(at) {
+  const row = Math.floor(at / SIZE), column = at % SIZE;
+  const beside = column > 0 && tileAt(at - 1) || column < SIZE - 1 && tileAt(at + 1), above = row > 0 && tileAt(at - SIZE) || row < SIZE - 1 && tileAt(at + SIZE);
+  return above && !beside ? SIZE : 1;
+}
+let asking = null;
+function put(i, at, as = '') {
+  const s = slots[i]; if (!s || v.over || !free(at)) return;
+  if (s.tile === '?' && !as) { asking = { i, at }; return $('dBlank').showModal(); }
+  s.at = at; s.as = s.tile === '?' ? as : ''; sel = -1; refused = '';
+  if (cur) { const next = after(at, cur.by); cur = next === null ? null : { at: next, by: cur.by }; } // the next tile follows on
+  sfx.put(); draw();
+}
+function takeBack(s) { s.at = null; s.as = ''; refused = ''; sfx.back(); draw(); }
+function tapSquare(at) {
+  const s = slots.find(x => x.at === at);
+  if (s) { cur = { at, by: cur?.by || 1 }; return takeBack(s); }
+  if (v.board[at] !== '.' || v.over || v.seat < 0) return;
+  if (sel >= 0) { cur = null; return put(sel, at); }
+  cur = cur?.at === at ? { at, by: cur.by === 1 ? SIZE : 1 } : { at, by: facing(at) };
+  draw();
+}
+function tapTile(i) {
+  if (cur && free(cur.at)) return put(i, cur.at);
+  sel = sel === i ? -1 : i; draw();
+}
+
+// A drag starts once the finger has moved. Until then it may be a tap.
+let drag = null;
+function grab(e) {
+  if (e.button || drag || !v || v.over) return;
+  const tile = e.target.closest('#hand [data-slot]'), cell = e.target.closest('#board .c'); if (!tile && !cell) return;
+  const i = tile ? +tile.dataset.slot : slots.findIndex(s => s.at === +cell.dataset.at);
+  drag = { id: e.pointerId, i, at: cell ? +cell.dataset.at : null, x: e.clientX, y: e.clientY, on: false, lift: e.pointerType === 'touch' ? 44 : 0 };
+  if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+}
+function under(e) {
+  const cell = document.elementFromPoint(e.clientX, e.clientY - drag.lift)?.closest('#board .c');
+  return cell && (free(+cell.dataset.at) || +cell.dataset.at === drag.at) ? cell : null;
+}
+function pull(e) {
+  if (!drag || e.pointerId !== drag.id || drag.i < 0) return;
+  const g = $('ghost');
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+    drag.on = true; const s = slots[drag.i]; g.innerHTML = face(s.tile, s.as); g.hidden = false;
+  }
+  g.style.transform = `translate(${e.clientX - 28}px,${e.clientY - 28 - drag.lift}px)`;
+  const to = under(e); if (to !== drag.to) { drag.to?.classList.remove('over'); to?.classList.add('over'); drag.to = to; }
+}
+function letGo(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag, to = d.on && e.type === 'pointerup' ? under(e) : null; drag = null; $('ghost').hidden = true; d.to?.classList.remove('over');
+  if (e.type !== 'pointerup') return;
+  if (!d.on) return d.at === null ? tapTile(d.i) : tapSquare(d.at);
+  const s = slots[d.i]; if (!s) return;
+  if (to) { const as = s.as; s.at = null; s.as = ''; cur = null; return put(d.i, +to.dataset.at, as); }
+  if (d.at !== null) return takeBack(s);
+  const spot = document.elementFromPoint(e.clientX, e.clientY)?.closest('#hand [data-slot]'); // dropped among my tiles: reorder them
+  if (spot) { const j = +spot.dataset.slot; slots.splice(j, 0, ...slots.splice(d.i, 1)); sel = -1; draw(); }
+}
+$('play').addEventListener('pointerdown', grab);
+addEventListener('pointermove', pull); addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+// A tap can open the blank's letters, and the click that a touch screen sends after it would land on them.
+$('play').addEventListener('touchend', e => { if (e.target.closest('#hand, #board')) e.preventDefault(); }, { passive: false });
+$('hand').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b && !e.detail) tapTile(+b.dataset.slot); }); // from the keyboard: pointers are heard above
+
+/* ---- buttons ---- */
+$('bMix').onclick = () => {
+  if (move().length) { recall(); cur = null; refused = ''; sfx.back(); return draw(); }
+  for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+  sel = -1; draw();
+};
+$('bPlay').onclick = () => take({ move: move() });
+$('bPass').onclick = () => $('dPass').showModal();
+$('bPassGo').onclick = () => { $('dPass').close(); recall(); take({ pass: true }); };
+$('bSwap').onclick = () => {
+  recall(); cur = null; draw();
+  $('pick').innerHTML = slots.map(s => `<button class="tile" aria-pressed="false" aria-label="${named(s.tile)}">${face(s.tile)}</button>`).join('');
+  $('bSwapGo').disabled = true; $('dSwap').showModal();
+};
+$('pick').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); $('bSwapGo').disabled = !$('pick').querySelector('[aria-pressed=true]'); };
+$('bSwapGo').onclick = () => {
+  const swap = [...$('pick').children].flatMap((b, i) => b.getAttribute('aria-pressed') === 'true' ? slots[i].tile : []).join('');
+  $('dSwap').close(); take({ swap });
+};
+$('alpha').innerHTML = Array.from({ length: 26 }, (_, i) => `<button class="tile" data-as="${String.fromCharCode(65 + i)}">${String.fromCharCode(65 + i)}</button>`).join('');
+function chooseBlank(letter) { const a = asking; $('dBlank').close(); if (a) put(a.i, a.at, letter); }
+$('alpha').onclick = e => { const b = e.target.closest('[data-as]'); if (b) chooseBlank(b.dataset.as); };
+$('dBlank').onclose = () => { asking = null; };
+$('line').onclick = () => { if (noWords) { getWords(); draw(); } };
+$('end').onclick = async e => {
+  const b = e.target.closest('[data-do]'); if (!b) return;
+  if (b.dataset.do === 'again') party.show(null, null);
+  if (b.dataset.do === 'solo') { Menu.at('solo'); begin('solo', true); }
+  if (b.dataset.do === 'share' && await Results.send(summary()) === 'copied') { b.textContent = 'Copied'; setTimeout(() => { b.textContent = Results.label(); }, 1600); }
+};
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+$('bStats').onclick = () => { drawStats(mode === 'solo' ? run.level : 'daily'); $('dStats').showModal(); };
+$('statSeg').onclick = e => { const b = e.target.closest('[data-stat]'); if (b) { drawStats(b.dataset.stat); $('statSeg').querySelector('[aria-pressed=true]').focus(); } };
+const openHelp = () => $('dHelp').showModal();
+$('bHelp').onclick = openHelp;
+const icon = paths => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`, label = (id, name, key) => { $(id).setAttribute('aria-label', name); $(id).title = `${name} (${key})`; };
+function chrome() {
+  const light = siteTheme.get() === 'light';
+  $('bSound').innerHTML = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>' + (sound ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'));
+  label('bSound', sound ? 'Turn sound off' : 'Turn sound on', 'Alt+M');
+  $('bLook').innerHTML = icon(light ? '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>' : '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>');
+  label('bLook', light ? 'Use dark mode' : 'Use light mode', 'Alt+L');
+}
+const flipSound = () => { sound = !sound; store.set('sound', sound); chrome(); if (sound) sfx.put(); };
+$('bSound').onclick = flipSound; $('bLook').onclick = () => siteTheme.toggle(); siteTheme.subscribe(chrome);
+
+const ARROWS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+addEventListener('keydown', e => {
+  if (e.altKey && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyM') flipSound(); else if (e.code === 'KeyL') siteTheme.toggle(); else return; return e.preventDefault(); }
+  if (e.ctrlKey || e.metaKey) return;
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  if (e.key === '?' && !typing) { e.preventDefault(); if ($('dHelp').open) return $('dHelp').close(); if (!document.querySelector('dialog[open]')) openHelp(); return; }
+  const letter = /^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : '';
+  if ($('dBlank').open && letter) { e.preventDefault(); return chooseBlank(letter); }
+  if (typing || document.querySelector('dialog[open]') || mode === 'menu' || !v || v.over || v.seat < 0 || $('play').hidden) return;
+  const button = document.activeElement?.closest('button, a'), pressed = button?.matches(':focus-visible');
+  if (letter) {
+    let i = slots.findIndex(s => s.at === null && s.tile === letter), as = '';
+    if (i < 0) { i = slots.findIndex(s => s.at === null && s.tile === '?'); as = letter; }
+    if (!cur && v.board === EMPTY && free(MIDDLE)) cur = { at: MIDDLE, by: 1 };
+    if (!cur) { refused = 'Choose a square first, with a tap or the arrow keys.'; return draw(); }
+    if (i < 0) { sfx.bad(); refused = `You have no ${letter}.`; return draw(); }
+    return put(i, cur.at, as);
+  }
+  if (ARROWS[e.key]) {
+    e.preventDefault(); const [r, c] = ARROWS[e.key], from = cur ? cur.at : MIDDLE, by = cur?.by || 1;
+    let row = Math.floor(from / SIZE), column = from % SIZE, at = from;
+    if (cur || !free(from)) do { row += r; column += c; at = row * SIZE + column; } while (row >= 0 && row < SIZE && column >= 0 && column < SIZE && !free(at)); // tiles are jumped over
+    if (row < 0 || row >= SIZE || column < 0 || column >= SIZE) return;
+    cur = { at, by }; draw(); $('say').textContent = `Row ${row + 1}, column ${column + 1}${SPOKEN[BONUS[at]] ? ', ' + SPOKEN[BONUS[at]] : ''}, ${by === 1 ? 'across' : 'down'}`;
+  } else if (e.key === ' ' && !pressed) { e.preventDefault(); if (cur) { cur.by = cur.by === 1 ? SIZE : 1; draw(); } }
+  else if (e.key === 'Backspace') {
+    e.preventDefault(); const mine = slots.filter(s => s.at !== null); if (!mine.length) return;
+    const by = cur?.by || 1, s = mine.sort((a, b) => by === 1 ? b.at - a.at : Math.floor(b.at / SIZE) - Math.floor(a.at / SIZE) || b.at - a.at)[0];
+    cur = { at: s.at, by }; takeBack(s);
+  } else if (e.key === 'Escape') { recall(); cur = null; sel = -1; refused = ''; draw(); }
+  else if (e.key === 'Enter' && !pressed) { e.preventDefault(); if (!$('bPlay').disabled) take({ move: move() }); }
+});
+
+/* ---- a room of friends ----
+   The host's phone holds the bag and every hand, and plays each turn. What it shows is seen by the whole room, so each hand goes
+   out scrambled with a key that only that player and the host know. It keeps a hand off the other phones' screens; it isn't a vault.
+
+   party.game  { id, n, turn, board, bag, over, last, who: [{ id, name, score, best, left, hand }] }
+   said to the host: { key } until my hand arrives, and { turn: { id, n, move | swap | pass } } until n moves on */
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ?';
+const scramble = (hand, key, n, way) => { const next = Menu.random(`${key} ${n}`); return [...hand].map(c => LETTERS[(LETTERS.indexOf(c) + way * Math.floor(next() * 27) + 27) % 27]).join(''); };
+const myKey = (() => { let key = store.get('key', ''); if (!/^\w{10,40}$/.test(key)) { key = random() + random(); store.set('key', key); } return key; })();
+const SEATS = 4;
+let inRoom = false, sure = false, alone = false;
+
+const figure = (n, most = 9999) => Number.isInteger(n) ? Math.max(-most, Math.min(most, n)) : 0;
+/** party.game came from another device, so only what fits is let in. */
+function fromRoom(g) {
+  if (!g || !/^[A-Za-z.]{225}$/.test(g.board) || !Array.isArray(g.who) || g.who.length < 2 || g.who.length > SEATS) return null;
+  const n = figure(g.n), seat = party.role === 'stage' ? -1 : g.who.findIndex(w => w?.id === party.me), l = g.last;
+  const hand = seat >= 0 && /^[A-Z?]{0,7}$/.test(g.who[seat].hand) ? scramble(g.who[seat].hand, myKey, `${g.id} ${n}`, -1) : '';
+  return { id: String(g.id), n, turn: Math.min(g.who.length - 1, Math.abs(figure(g.turn))), board: g.board, bag: figure(g.bag), over: g.over === true, seat, hand,
+    last: l && { who: figure(l.who), words: Array.isArray(l.words) ? l.words.filter(w => /^[A-Z]{2,15}$/.test(w)).slice(0, 8) : [], score: figure(l.score), squares: Array.isArray(l.squares) ? l.squares.slice(0, 7) : [], swapped: figure(l.swapped, 7) },
+    who: g.who.map((w, i) => ({ id: w?.id, name: Party.clean(w?.name) || 'Player', score: figure(w?.score), best: figure(w?.best), left: figure(w?.left, 7), away: i !== seat && !party.players.find(p => p.id === w?.id)?.here })) };
+}
+const host = {
+  /** Shows the room the game as it now is, and keeps it, because a reload must not lose the bag. */
+  show() {
+    const { game, last, id, ids, keys } = run; store.set('hosting', run);
+    party.show({ id, n: game.n, turn: game.turn, board: game.board, bag: game.bag.length, over: game.over, last,
+      who: game.players.map((p, i) => ({ ...ids[i], score: p.score, best: p.best, left: p.hand.length, hand: keys[ids[i].id] ? scramble(p.hand, keys[ids[i].id], `${id} ${game.n}`, 1) : '' })) }, null);
+  },
+  start(p) {
+    const ids = p.players.filter(x => x.here).slice(0, SEATS).map(({ id, name }) => ({ id, name })); alone = ids.length < 2;
+    if (alone) return p.draw();
+    const from = Math.floor(Math.random() * ids.length);
+    // The game's seed would give away the bag, so the room gets an id that has nothing to do with it.
+    run = { game: Tiles.start(random(), ids.length), last: null, id: random().slice(0, 6), ids: [...ids.slice(from), ...ids.slice(0, from)], keys: { ...run?.keys, [p.me]: myKey } };
+    host.show();
+  },
+  heard(p, from, data) {
+    if (/^\w{10,40}$/.test(data?.key) && run?.ids?.some(x => x.id === from) && run.keys[from] !== data.key) { run.keys[from] = data.key; host.show(); }
+    const t = data?.turn; if (!t || !words || !run?.ids || run.game.over || t.id !== run.id || t.n !== run.game.n || run.ids[run.game.turn].id !== from) return;
+    if (Array.isArray(t.move)) { if (t.move.length <= 7 && t.move.every(x => Number.isInteger(x?.at) && x.at >= 0 && x.at < SQUARES && /^[A-Z]$/.test(x.letter))) done({ move: t.move.map(({ at, letter, blank }) => ({ at, letter, blank: blank === true })) }); }
+    else if (typeof t.swap === 'string') { if (/^[A-Z?]{1,7}$/.test(t.swap)) done({ swap: t.swap }); }
+    else if (t.pass === true) done({ pass: true });
+  },
+  /** Nobody waits for a player who has left for good. One who is only away can be skipped by hand. */
+  steer() {
+    if (!run?.ids || run.game.over || !party.game || !party.up) return;
+    const gone = run.ids.map(x => !party.players.some(p => p.id === x.id));
+    if (gone.filter(g => !g).length < 2) { Tiles.finish(run.game, false); return host.show(); }
+    if (gone[run.game.turn]) done({ pass: true });
+  },
+};
+const showPlay = on => { $('play').hidden = !on; $('room').hidden = on; };
+function drawRoomLine() {
+  if (mode !== 'room' || !v || !party.role) return void ($('roomline').innerHTML = '');
+  const isHost = party.role === 'host', stuck = isHost && !v.over && v.who[v.turn]?.away;
+  const html = `<span>Room ${text(party.code)}</span>${stuck ? `<button data-room="skip">Skip ${text(v.who[v.turn].name)}</button>` : ''}${party.role === 'stage' ? '' : `<button data-room="leave">${sure ? 'Tap again to be sure' : isHost ? 'Close the room' : 'Leave'}</button>`}`;
+  if ($('roomline').dataset.html !== html || !$('roomline').innerHTML) { $('roomline').innerHTML = html; $('roomline').dataset.html = html; }
+}
+$('roomline').onclick = e => {
+  const what = e.target.closest('[data-room]')?.dataset.room;
+  if (what === 'skip' && v.who[v.turn]?.away) done({ pass: true });
+  if (what !== 'leave') return;
+  if (sure) { sure = false; return party.leave(); }
+  sure = true; drawRoomLine(); setTimeout(() => { sure = false; drawRoomLine(); }, 4000);
+};
+const party = Party($('room'), {
+  slug: 'word-tiles', title: 'Word Tiles',
+  show() { run = null; v = null; showPlay(false); party.open(location.hash); }, // the room has closed
+  lobby: p => `<p>Two to four play, and anyone else can watch.</p>${alone && p.role === 'host' ? '<p role="status"><b>Wait for a friend to join first.</b></p>' : ''}`,
+  start: p => host.start(p),
+  heard: (p, from, data) => host.heard(p, from, data),
+  sync(p) {
+    if (p.players.length > 1) alone = false;
+    if (p.role === 'host' && p.game && run?.id !== p.game.id) { const kept = store.get('hosting', null); if (kept?.id === p.game.id && kept.ids) run = kept; else return p.show(null, null); }
+    showPlay(!!p.game);
+  },
+  draw() { draw(); },
+  screen(p) {
+    showPlay(!!p.game); if (p.game) return draw();
+    if (!p.ready) return p.put(`<div class="pt-in"><h1>Word Tiles</h1><p role="status">${text(p.status)}</p></div>`, 'wait');
+    p.put(`<div class="pt-in"><p>Room code</p><h1 class="pt-code">${text(p.code)}</h1><p>Open ${text(location.host + location.pathname)} on your phone, press Multiplayer and type this code.</p><h2>${p.players.map(x => text(x.name)).join(', ') || 'Waiting for the first player'}</h2></div>`, 'code');
+  },
+});
+setInterval(() => {
+  if (!inRoom || !party.ready) return;
+  if (party.role === 'host') return host.steer();
+  if (party.role !== 'player' || !v || !party.game) return;
+  if (v.seat >= 0 && !v.hand && v.who[v.seat].left) party.say({ key: myKey });
+  if (waiting) party.say({ turn: waiting });
+}, 1200);
+function enterRoom() { mode = 'room'; run = v = null; seen = ''; inRoom = true; showPlay(false); party.open(location.hash); }
+function leaveRoom() { if (!inRoom) return; inRoom = false; waiting = null; party.close(); }
+
+/* ---- the page ---- */
+function begin(kind, isFresh, day) {
+  clearTimeout(thinking); leaveRoom(); showPlay(true); mode = kind; seen = ''; waiting = null;
+  run = !isFresh && saved(kind, day) || fresh(kind, day); save(); draw(); computer();
+}
+chrome();
+Menu.page({
+  letters: false,
+  calendar: { first: FIRST, key: [['won', 'Won on the day'], ['late', 'Won later'], ['lost', 'Lost']], streak, mark: d => !days[d] ? '' : onDay(d) ? 'won' : won(d) ? 'late' : 'lost', at: () => mode === 'solo' || mode === 'room' ? '' : run?.day },
+  view() {
+    const today = Menu.today(), over = days[today], old = saved('solo'), half = saved('daily', today), waits = old && !old.game.over && old.game.n > 0;
+    return {
+      title: 'Spell it, place it, score it', text: 'Build words from your tiles on a shared board. Long words and coloured squares score the most.',
+      sets: [{ name: 'level', title: 'Computer', value: level, choices: LEVELS }],
+      done: !!over,
+      daily: (over ? `You ${over.me > over.them ? 'won' : over.me < over.them ? 'lost' : 'drew'} ${over.me} to ${over.them} today.` : half?.game.n ? `Carry on at ${half.game.players[0].score} to ${half.game.players[1].score}.` : 'The same bag of tiles for everyone, against the computer.') + (streak() > 1 ? ` ${streak()} wins in a row.` : ''),
+      solo: 'You against the computer, with a random bag.',
+      resume: waits && `Your last solo game, at ${old.game.players[0].score} to ${old.game.players[1].score}.`,
+      multiplayer: 'Two to four friends, each on their own phone, with a room code.',
+    };
+  },
+  choose(_, value) { level = value; store.set('level', level); },
+  play(kind, isFresh, day = Menu.today()) {
+    getWords();
+    if (kind === 'multiplayer') return enterRoom();
+    if (kind === 'solo') return begin('solo', isFresh || !!saved('solo')?.game.over);
+    begin(day === Menu.today() ? 'daily' : 'late', false, day);
+  },
+  leave() { clearTimeout(thinking); leaveRoom(); showPlay(true); recall(); mode = 'menu'; run = v = null; },
+});
+addEventListener('hashchange', () => { if (inRoom) { v = null; showPlay(false); party.open(location.hash); } });
+}
+</script>
+</body>
+</html>

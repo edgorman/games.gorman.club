@@ -21,6 +21,9 @@ The site is a hub and a set of games. The games are finished, self-contained pag
   - `globe.js` draws the maps on a globe, which turns to each place as it is named. The globe has no names on it, because they crowd the small places. A name shows for a moment when it is typed or when its place is pressed.
   - The outlines come from sources that allow this: Natural Earth, in the public domain, and Peter Bird's plate model as converted by Hugo Ahlenius, under ODC-By, which needs the credit in the game's help.
   - Countries follow Natural Earth's British view, with Kosovo shown separately. Ground that view gives to no country, such as the Golan Heights, is plain land.
+- **Word Tiles (`public/word-tiles`) has a board, a mix of tiles and tile values of its own**, and doesn't use the name of any board game that is sold. Its rules and computer player are in `engine.js`.
+  - `words.txt` is made by `scripts/word-tiles-words.mjs` from two lists whose licences allow it: word-list (MIT, from a CC0 list) for what counts, and SCOWL for what is common. Their notices are in `words-licence.txt`, which has to stay with it.
+  - The computer uses only common words, except on Expert.
 - **Light or dark is one choice for the whole site.** `public/theme.js` stores it, and the hub and every game load that file and use its `siteTheme`. A game never stores a theme of its own. In Slightly Richer-aire the TV window is the exception: its look is set from the host remote.
 - **Runtime configuration.** The bundle holds nothing environment-specific. `config.json`, written next to it at deploy time, carries `siteUrl` (always production's), `siteName`, `version`, `environment` and `githubRepo`, and `src/lib/config.ts` reads it before the first render.
 - **Security headers.** `public/_headers` sets a Content-Security-Policy with no inline scripts for the hub. That is why the pre-paint theme script is its own file (`public/theme.js`).
