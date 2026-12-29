@@ -83,14 +83,14 @@ describe('Block and Roll', () => {
     expect(kept('daily_done').day).toBe('2026-12-29')
   })
 
-  it('counts a solo game once when two tabs had it', () => {
+  it('keeps the result of a solo game that another tab still had open', () => {
     const first = open('#solo')
     first.act('pause')
     const second = open('#solo')
     second.play()
     second.lose(100)
     first.act('start')
-    expect(kept('stats').games).toBe(1)
+    expect(kept('stats')).toMatchObject({ games: 1, total: 100 })
   })
 
   it('runs a race on in a hidden tab, so hiding is not a pause', () => {
