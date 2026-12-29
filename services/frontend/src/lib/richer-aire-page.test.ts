@@ -12,7 +12,7 @@ let closing: AbortController
 function open(hash: string) {
   history.replaceState(null, '', '/millionaire/' + hash)
   document.body.innerHTML = /<body>([\s\S]*)<\/body>/.exec(html)![1].replace(/<script>[\s\S]*?<\/script>/g, '')
-  document.querySelector('dialog')!.close = () => {}
+  Object.assign(HTMLDialogElement.prototype, { showModal() {}, close() {} })
   const scripts = ['menu.js', 'results.js'].map((file) => readFileSync('public/' + file, 'utf8'))
   const own = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code)
   window.eval(`(() => {
@@ -79,5 +79,18 @@ describe('a Slightly Richer-aire game on the page', () => {
       return saved('daily').panel.votes
     })
     expect(votes[1]).toEqual(votes[0])
+  })
+
+  it('returns to the same day when a game from the archive is reloaded', () => {
+    vi.setSystemTime(new Date(2026, 11, 29, 12))
+    open('')
+    click('[data-menu-mode=days]')
+    click('[data-day="2026-12-05"]')
+    window.dispatchEvent(new Event('hashchange'))
+    press(' ')
+    const { text } = saved('late_game').q
+    window.dispatchEvent(new Event('hashchange'))
+    expect(saved('late_game').q.text).toBe(text)
+    expect(saved('daily')).toBeNull()
   })
 })
