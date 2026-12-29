@@ -110,13 +110,23 @@ const ICONS: Record<string, ReactNode> = {
   ),
   'booster-catch': (
     <>
-      <path d="M2 50c10-9 18-9 27-3s20 5 33-4v19H2z" fill="#fff" opacity=".22" />
-      <ellipse cx="32" cy="58" rx="22" ry="4" fill="var(--on-accent)" />
-      <ellipse cx="32" cy="58" rx="13" ry="2.300" fill="#fff" />
-      <path d="M28.500 41h7l1.500 5-5 11-5-11z" fill="var(--accent)" />
-      <path d="M27.500 41V16c0-7 2-11 4.500-14 2.500 3 4.500 7 4.500 14v25z" fill="#fff" />
-      <path d="M27.600 14c.4-5 2.100-9.300 4.400-12 2.300 2.700 4 7 4.400 12z" fill="var(--on-accent)" />
-      <path d="M27.500 16v5L20 17v-3zM36.500 16v5l7.500-4v-3zM27.500 32v5L18 45l3-9zM36.500 32v5l9.500 8-3-9z" fill="var(--accent)" />
+      <path d="M9 9l1.200 3.300L13.500 13.500l-3.300 1.200L9 18l-1.200-3.300L4.500 13.500l3.300-1.200zM54 20l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z" fill="#ffd86b" />
+      <path d="M26 40h12c4 7 1 13-6 20-7-7-10-13-6-20z" fill="var(--accent)" />
+      <path d="M29 41h6c2 5 1 9-3 13-4-4-5-8-3-13z" fill="#fff3b0" />
+      <g fill="#fff">
+        <circle cx="9" cy="57" r="5.500" />
+        <circle cx="18" cy="53.500" r="7" />
+        <circle cx="46" cy="53.500" r="7" />
+        <circle cx="55" cy="57" r="5.500" />
+        <path d="M4 56h56v4a2.500 2.500 0 0 1-2.500 2.500h-51A2.500 2.500 0 0 1 4 60z" />
+      </g>
+      <path d="M26 56c1-5 1-9 0-13h12c-1 4-1 8 0 13z" fill="var(--accent)" />
+      <path d="M29.500 56c.8-5 .8-9 0-13h5c-.8 4-.8 8 0 13z" fill="#fff3b0" />
+      <path d="M25 27v11L14 48l3-13zM39 27v11l11 10-3-13zM25 14v6l-8-3v-5zM39 14v6l8-3v-5z" fill="var(--accent)" />
+      <path d="M25 42V17C25 9 28 4 32 1c4 3 7 8 7 16v25z" fill="#fff" />
+      <path d="M34 42V2.700C37 6 39 11 39 17v25z" fill="#b9c6da" />
+      <path d="M25.300 14C26 8 28.500 4 32 1c3.500 3 6 7 6.700 13z" fill="var(--on-accent)" />
+      <path d="M25 27h14v3.500H25z" fill="var(--accent)" />
     </>
   ),
   'room-demo': (
