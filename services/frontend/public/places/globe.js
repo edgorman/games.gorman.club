@@ -27,12 +27,13 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
 
   /* ---- places as arrows from the middle of the globe ---- */
   const arrow = (lon, lat) => { const p = lat * RAD, l = lon * RAD; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)]; };
-  function ring(steps, q) {
+  function ring(steps, q, open) { // open: a line, whose end doesn't join its start
     const flat = [], round = []; let x = 0, y = 0;
     for (let i = 0; i < steps.length; i += 2) { x += steps[i]; y += steps[i + 1]; flat.push([x * q, y * q]); }
     const cut = (a, b) => a[0] === b[0] && Math.abs(a[0] / CELL - Math.round(a[0] / CELL)) < 1e-6 || a[1] === b[1] && Math.abs(a[1] / CELL - Math.round(a[1] / CELL)) < 1e-6;
     // x, y, z and whether a line is drawn to here. Long sides follow the parallels, so they get points on the way.
     flat.forEach((b, i) => {
+      if (open && !i) return round.push(...arrow(...b), 0);
       const a = flat[(i || flat.length) - 1], n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / 2), line = cut(a, b) ? 0 : 1;
       for (let k = 1; k <= n; k++) round.push(...arrow(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n), line);
     });
@@ -41,7 +42,7 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
     let far = 1; for (let i = 0; i < round.length; i += 4) far = Math.min(far, mid[0] * round[i] + mid[1] * round[i + 1] + mid[2] * round[i + 2]);
     return { flat, at: new Float64Array(round), mid, reach: Math.acos(clamp(far, -1, 1)) };
   }
-  const shapes = (map, all) => Object.entries(all || {}).map(([id, rings]) => ({ id, rings: rings.map(r => ring(r, map.q)) }));
+  const shapes = (map, all) => Object.entries(all || {}).map(([id, rings]) => ({ id, rings: rings.map(r => ring(r, map.q, map.lines)) }));
 
   /* ---- the camera ---- */
   const free = () => ({ x: (room.left + w - room.right) / 2, y: (room.top + h - room.bottom) / 2, w: Math.max(60, w - room.left - room.right), h: Math.max(60, h - room.top - room.bottom) });
@@ -126,7 +127,7 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
       paint(world.filter(s => !hidden.has(s.id)), p.land);
       if (group) {
         if (age < 1) paint([...group.near, ...group.places], p.land);
-        c.globalAlpha = age; paint([...world.filter(s => !hidden.has(s.id)), ...group.near], null, p.border, line * .7); paint(group.near, p.land, p.border, line * .7); c.globalAlpha = 1;
+        c.globalAlpha = age; for (const s of [...world.filter(s => !hidden.has(s.id)), ...group.near]) paint([s], null, p.border, line * .7); /* one at a time, because one long line is slow */ paint(group.near, p.land, p.border, line * .7); c.globalAlpha = 1;
         for (const s of group.places) if (!state(s.id)) shape(s, now, p, line, age);
         for (const s of group.places) if (state(s.id)) shape(s, now, p, line, age);
       }
@@ -149,6 +150,10 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
       c.shadowColor = p.shade; c.shadowBlur = 24 * dpr * (1 - t); c.shadowOffsetY = 10 * dpr * (1 - t);
     }
     const flash = l && now < l.at ? (on === 'got' ? p.got : p.open) : on === 'got' ? mix('#ffffff', p.got, clamp(t * 2, 0, 1)) : mix(p.open, tint(s.id, p), clamp(t * 2.5, 0, 1));
+    if (group.lines) {
+      const wide = Math.max(1, line); c.lineCap = 'round'; c.lineWidth = wide * (on ? 5.2 : 4.2); c.strokeStyle = on === 'got' || on === 'missed' ? p.seam : p.edge; c.stroke(edge); c.shadowColor = 'transparent';
+      c.lineWidth = wide * (on ? 3.4 : 2.4); c.strokeStyle = flash; c.stroke(edge); c.restore(); return;
+    }
     c.fillStyle = group.over && !on ? p.open + 'b0' : flash; c.fill(body, 'evenodd'); c.shadowColor = 'transparent';
     c.strokeStyle = on === 'got' || on === 'missed' ? p.seam : p.edge; c.lineWidth = line; c.stroke(edge); c.restore();
   }
@@ -158,7 +163,7 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
     const f = free(), left = f.x - f.w / 2, top = f.y - f.h / 2; arrows = []; c.globalAlpha = age;
     for (const [id, [lon, lat, r]] of Object.entries(group.points)) {
       const [x, y, z] = put(arrow(lon, lat)), on = state(id), off = z < .05 || x < left + 2 || x > left + f.w - 2 || y < top + 2 || y > top + f.h - 2;
-      if (z > 0 && r * RAD * k < dot() && on !== 'about') {
+      if (z > 0 && r * RAD * k < dot() && on !== 'about' && !group.lines) {
         const l = lit.get(id), t = l ? clamp((now - l.at) / 900, 0, 1) : 1; c.beginPath(); c.arc(x, y, dot() * (1 + .8 * Math.sin(Math.PI * t) * (t < 1)), 0, 7);
         c.fillStyle = on ? tint(id, p) : p.open; c.fill(); c.strokeStyle = on ? p.seam : p.edge; c.lineWidth = 1.500; c.stroke();
       }
@@ -190,6 +195,15 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
   function find(x, y) {
     if (!group) return null;
     const spots = Object.entries(group.points).map(([id, [lon, lat, r]]) => { const [a, b, z] = put(arrow(lon, lat)); return { id, d: z > 0 ? Math.hypot(a - x, b - y) : 1e9, small: r * RAD * k < dot() }; });
+    if (group.lines) { // the nearest river within a finger's reach
+      let id = null, best = 16;
+      for (const s of group.places) for (const { at } of s.rings) for (let i = 4; i < at.length; i += 4) {
+        const [a, b, z] = put([at[i - 4], at[i - 3], at[i - 2]]), [m, n] = put([at[i], at[i + 1], at[i + 2]]); if (z < 0) continue;
+        const t = clamp(((x - a) * (m - a) + (y - b) * (n - b)) / ((m - a) ** 2 + (n - b) ** 2 || 1), 0, 1), d = Math.hypot(a + t * (m - a) - x, b + t * (n - b) - y);
+        if (d < best) { best = d; id = s.id; }
+      }
+      return id;
+    }
     const near = spots.filter(s => s.small && s.d < 18).sort((a, b) => a.d - b.d)[0]?.id;
     const at = under(x, y); if (!at) return near || null; at[0] = ((at[0] + 540) % 360 + 360) % 360 - 180;
     const inside = ({ flat }) => { let is = false; for (let i = 0, j = flat.length - 1; i < flat.length; j = i++) { const [a, b] = flat[i], [m, n] = flat[j]; if (b > at[1] !== n > at[1] && at[0] < (m - a) * (at[1] - b) / (n - b) + a) is = !is; } return is; };
@@ -226,7 +240,7 @@ window.Globe = (canvas, { colours, tap = () => {}, drawn = () => {}, still = fal
     show(map, how = () => '') {
       state = how; lit.clear(); waves.length = 0; base = null; backAt = 0; dirty = true;
       hidden = new Set(map ? [...Object.keys(map.shapes), ...Object.keys(map.land || {}), ...(map.hide || [])] : []); born = performance.now();
-      group = map && { points: map.points, view: map.view, over: !map.land, places: shapes(map, map.shapes), near: shapes(map, map.land) };
+      group = map && { points: map.points, view: map.view, over: !map.land, lines: map.lines, places: shapes(map, map.shapes), near: shapes(map, map.land) };
     },
     room(box) { if (Object.keys(box).every(side => Math.abs(box[side] - room[side]) < 1)) return; room = box; dirty = true; lean(); if (flight && home && !base && !backAt) flight.to = { ...flight.to, ...overview() }; },
     space() { base = null; backAt = 0; home = false; spin = true; resting = 0; fly({ ...cam, lat: 18, r: 100 }, 1200); },

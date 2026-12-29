@@ -1,5 +1,5 @@
 /* The rules of naming places, with no page in sight. It reads the groups in sets.js. A round is { key, set, about, title, what, map, answers, others, seconds }:
-   answers are [{ id, name, keys }], and others are real places that are not answers, so that a slip is never taken for one of them. */
+   answers are [{ id, name, keys, where }], where being the country of a capital, and others are real places that are not answers, so that a slip is never taken for one of them. */
 window.Places = (() => {
   const { COUNTRIES, TERRITORIES, SETS } = window.PlaceSets;
   const PACES = { Relaxed: 2, Normal: 1, Quick: .5 };
@@ -14,11 +14,13 @@ window.Places = (() => {
     const [id, code] = String(key).split('/'), set = find(id);
     if (!set || !!set.around !== !!code || code && !Object.hasOwn(set.around, code)) return null;
     const codes = (code ? set.around[code] : set.codes)?.split(' '), about = code ? country(code).name : '';
-    const answers = codes ? codes.map(country) : set.names.split(';').map(entry => {
+    const answers = codes ? codes.map(country) : set.capitals ? Object.entries(set.capitals).map(([c, names]) => ({ ...place(c, names.split('|')), where: country(c).name })) : set.names.split(';').map(entry => {
       const [name, more] = entry.trim().split('=');
-      return place(name.toLowerCase().replaceAll(' ', '-'), [name, ...(more ? more.split('|') : [])]);
+      const names = [name, ...(more ? more.split('|') : [])];
+      return place(name.toLowerCase().replaceAll(' ', '-'), set.river ? names.flatMap(n => [n, `${n} River`, `River ${n}`]) : names);
     });
-    const others = codes ? Object.keys(COUNTRIES).filter(c => !codes.includes(c)).map(country) : [];
+    const taken = new Set(set.capitals && answers.flatMap(p => p.keys)); // Singapore is a country and a capital, and there it is the capital
+    const others = codes || set.capitals ? Object.keys(COUNTRIES).filter(c => !codes?.includes(c)).map(country).filter(p => !p.keys.some(k => taken.has(k))) : [];
     const title = about ? `Countries that border ${/^(Central|DR|Republic) /.test(about) ? 'the ' : ''}${about}` : set.title;
     return { key, set: id, about, title, what: set.what, note: set.note || '', map: `maps/${key}.json`, answers, others, seconds: Math.max(45, Math.ceil(answers.length * set.each / 15) * 15) };
   }
@@ -61,12 +63,11 @@ window.Places = (() => {
     return d[a.length][b.length];
   }
 
-  /** The day's round, from a date such as 2026-12-28: the whole groups take turns, with a country and its neighbours on the days between. */
+  /** The day's round, from a date such as 2026-12-28: a country with five or more neighbours to name. */
   function daily(date) {
-    const day = Math.round(Date.parse(date + 'T00:00Z') / 864e5), turn = Math.floor(day / 2), whole = SETS.filter(set => !set.around);
-    if (day % 2 === 0) return whole[turn % whole.length].id;
+    const day = Math.round(Date.parse(date + 'T00:00Z') / 864e5);
     const { id, around } = SETS.find(set => set.around), codes = Object.keys(around).filter(code => around[code].split(' ').length > 4);
-    return `${id}/${codes[turn * 37 % codes.length]}`; // 37 shares no factor with the number of them, so each comes up before any repeats
+    return `${id}/${codes[day * 37 % codes.length]}`; // 37 shares no factor with the number of them, so each comes up before any repeats
   }
   /** A random round of a group. `not` is the key of one to pass over. */
   function pick(id, not, random = Math.random) {

@@ -506,10 +506,6 @@ Then('no day has the same round as the day before', (world) => {
   world.dailies.slice(1).forEach((key: string, i: number) => expect(key).not.toBe(world.dailies[i]))
 })
 
-Then('every whole group comes up', (world) => {
-  for (const { id, around } of world.places.SETS) if (!around) expect(world.dailies).toContain(id)
-})
-
 Then('{int} of them are about one country', (world, count: number) => {
   expect(world.dailies.filter((key: string) => key.includes('/'))).toHaveLength(count)
 })

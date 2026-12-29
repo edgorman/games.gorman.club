@@ -41,10 +41,9 @@ Feature: Naming places in State the Obvious
 
   Rule: PLACES-3 The daily is the same for everyone, and changes every day
 
-    Whole groups take turns, with one country and its neighbours on the days between.
+    It is always one country and its neighbours, never a whole group.
 
     Scenario: A fortnight of dailies
       Given the dailies of 14 days from 2026-12-28
       Then no day has the same round as the day before
-      And every whole group comes up
-      And 7 of them are about one country
+      And 14 of them are about one country
