@@ -25,7 +25,10 @@ Some games need several devices to agree: a phone that hosts a quiz on a TV, or 
 - **Friends' games share their room screens**, `public/party.js`: starting a room, joining with a code, who is here, the big screen and playing again. The host's phone runs the game and also plays.
   - In a show with one host, as in Slightly Richer-aire, players are the audience. A vote goes to the host alone, and the others learn only that it arrived until voting closes.
   - Devices' clocks differ, so the host sends the time left, never a time of day.
-- **In Word Tiles the host's phone holds the bag and every hand.** A player's turn goes to the host alone, which checks and plays it. Everyone sees what the host shows, so each hand goes out scrambled with a key that only its player and the host know. That keeps it off other screens, but it isn't strong encryption, and the host's browser holds every hand.
+- **A game can last for days** (Word Tiles). It asks for a room that closes after three days without use, or a week in all, instead of an hour and six hours (ROOMS-5).
+  - Such rooms have a cap of their own, so they never take the other games' places. A room nobody else has joined keeps the short limits.
+  - Phones are locked most of that time, so no phone runs the game. The room has the seed, every device keeps the list of turns and works out the rest, and the longest list wins.
+  - So a player who reads what their browser was sent could work out the others' tiles. The page never shows them. Hiding them properly would need a server that knows the game's rules.
 - **A room sleeps between messages** (the WebSocket Hibernation API), because the free plan charges for the time a room is awake. So it sets no timers, keeps what must last in storage, and answers a device's check that the line is alive without waking.
 - **A refusal is a last message, `bye`, with the reason**, not a close code. Browsers can't read why a WebSocket was refused, and the runtime can hold a close back for about ten seconds.
 - **Everything is limited** (ROOMS-5, [6](0006-behaviour-contract.md); the numbers are in `worker/limits.js`). One object, the lobby, hands out every code, which makes the cap on open rooms exact.

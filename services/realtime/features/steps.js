@@ -28,8 +28,8 @@ class Device {
 
 const relay = (world) => (world.relay ??= start({ bindings: { LIMITS: world.limits ?? {}, ENVIRONMENT: world.environment ?? 'prod' } }))
 
-async function openRoom(world, address = '192.0.2.1', headers = {}) {
-  const init = { method: 'POST', body: JSON.stringify({ game: 'demo' }), headers: { 'CF-Connecting-IP': address, ...headers } }
+async function openRoom(world, address = '192.0.2.1', headers = {}, days = false) {
+  const init = { method: 'POST', body: JSON.stringify({ game: 'demo', days }), headers: { 'CF-Connecting-IP': address, ...headers } }
   const response = await relay(world).dispatchFetch(`${SITE}/api/rooms`, init)
   return { status: response.status, ...(await response.json()) }
 }
@@ -73,6 +73,26 @@ Given('production has as many rooms open as it can', async (world) => {
 Given('rooms close after 1 second without use', (world) => {
   world.limits = { unusedFor: 1000 }
 })
+
+Given('rooms close after 1 second without use, or 60 seconds for a game that lasts for days', (world) => {
+  world.limits = { unusedFor: 1000, daysUnusedFor: 60_000 }
+})
+
+Given(/^a room (\w+) for a game that lasts for days, with (only a host|a host and a friend)$/, async (world, name, players) => {
+  const { code, key } = await openRoom(world, undefined, undefined, true)
+  const host = await join(world, code, 'host', { key })
+  const friend = players === 'only a host' ? [] : [await join(world, code, 'player')]
+  world[name] = { code, host, devices: [host, ...friend] }
+})
+
+Given('production has as many rooms for games that last for days as it can', async (world) => {
+  for (let i = 0; i < limits({}).daysRooms; i++) expect((await openRoom(world, `192.0.2.${i}`, {}, true)).code).toBeTruthy()
+  expect((await openRoom(world, '198.51.100.1', {}, true)).error).toBe('busy')
+})
+
+Then(/^the room is (open|closed)$/, (world, state) => (state === 'closed'
+  ? until(() => expect(world.A.host.closed).toBe('ended'))
+  : expect(world.A.devices.map((device) => device.closed)).toEqual([null, null])))
 
 Given('rooms close 2 seconds after opening', (world) => {
   world.limits = { openFor: 2000, unusedFor: 1000 }

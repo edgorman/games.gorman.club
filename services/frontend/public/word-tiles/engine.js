@@ -11,7 +11,13 @@
    Tiles.swap(game, letters)
    Tiles.pass(game)
    Tiles.finish(game, settle)         ends it early. With settle false, the tiles left in the hands don't change the scores
-   Tiles.think(game, words, level)    the computer's turn: { move }, { swap } or { pass: true } */
+   Tiles.think(game, words, level)    the computer's turn: { move }, { swap } or { pass: true }
+
+   Friends' games are kept as a seed and the turns taken, and can last a week. A change to the tiles, the bonus squares or the
+   order of the bag changes the games being played when it is deployed.
+   Tiles.write(turn)                  a turn as text: 'm112C,113a' (a is a blank), 'sQX' or 'p'
+   Tiles.replay(seed, players, turns) { game, turns, last }. turns are the ones that fit, up to the first that doesn't, and last is
+                                      what happened in the latest: { who, ...what play, swap or pass answered } */
 window.Tiles = (() => {
   const SIZE = 15, HAND = 7, MIDDLE = 112, ALL_SEVEN = 50, SWAP_NEEDS = 7
   const TILES = { A: [8, 1], B: [2, 3], C: [3, 3], D: [4, 2], E: [12, 1], F: [2, 4], G: [3, 2], H: [3, 3], I: [8, 1], J: [1, 8], K: [2, 4], L: [5, 1], M: [3, 3], N: [6, 1], O: [7, 1], P: [3, 3], Q: [1, 10], R: [6, 1], S: [5, 1], T: [6, 1], U: [4, 2], V: [1, 5], W: [2, 4], X: [1, 8], Y: [2, 4], Z: [1, 9], '?': [2, 0] } // how many, and what each scores
@@ -154,6 +160,28 @@ window.Tiles = (() => {
   }
   function pass(game) { next(game, true); return { passed: true } }
 
+  /* ---- a game as the turns taken ---- */
+  const write = ({ move, swap: letters }) => move ? 'm' + move.map(({ at, letter, blank }) => at + (blank ? letter.toLowerCase() : letter)).join() : letters ? 's' + letters : 'p'
+  function read(text) {
+    if (text === 'p') return { pass: true }
+    if (/^s[A-Z?]{1,7}$/.test(text)) return { swap: text.slice(1) }
+    if (!/^m\d{1,3}[A-Za-z](,\d{1,3}[A-Za-z]){0,6}$/.test(text)) return null
+    return { move: text.slice(1).split(',').map((tile) => ({ at: parseInt(tile, 10), letter: tile.slice(-1).toUpperCase(), blank: tile.slice(-1) > 'Z' })) }
+  }
+  const ANY = { has: () => true } // the words were checked when the turn was taken, perhaps with an older list
+  function replay(seed, players, turns) {
+    const game = start(seed, players), fit = []
+    let last = null
+    for (const text of turns) {
+      const turn = !game.over && typeof text === 'string' && read(text), who = game.turn
+      if (!turn) break
+      const result = turn.move ? play(game, turn.move, ANY) : turn.swap ? swap(game, turn.swap) : pass(game)
+      if (result.error) break
+      fit.push(text); last = { who, ...result }
+    }
+    return { game, turns: fit, last }
+  }
+
   /* ---- the computer ---- */
   /** Every move the hand allows, as { move, score }. At most one blank is used, because two take seconds on a phone. */
   function moves(board, hand, list, common) {
@@ -223,5 +251,5 @@ window.Tiles = (() => {
     return { move: same[Math.floor(Menu.random(`${game.seed} computer ${game.n}`)() * same.length)].move }
   }
 
-  return { SIZE, HAND, MIDDLE, ALL_SEVEN, SWAP_NEEDS, VALUE, COUNT: Object.values(TILES).reduce((sum, [n]) => sum + n, 0), BONUS, EMPTY, words, check, start, play, swap, pass, finish, moves, think, without }
+  return { SIZE, HAND, MIDDLE, ALL_SEVEN, SWAP_NEEDS, VALUE, COUNT: Object.values(TILES).reduce((sum, [n]) => sum + n, 0), BONUS, EMPTY, words, check, start, play, swap, pass, finish, moves, think, without, write, replay }
 })()

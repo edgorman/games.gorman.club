@@ -155,6 +155,29 @@ Then("it isn't one of the players", (world) => {
   expect(world.party.players.map((player: { name: string }) => player.name)).toEqual(['Ann', 'Bob'])
 })
 
+When(/^a room where friends are playing (a game that lasts for days|any other game)$/, (world, kind: string) => {
+  window.eval(readFileSync('public/party.js', 'utf8'))
+  document.body.innerHTML = '<main></main>'
+  const nothing = () => {}
+  Object.assign(window, {
+    Room: {
+      has: (_game: string, as: string) => as === 'player',
+      join: (options: { on: (message: object) => void }) => { world.hear = options.on; return { mine: nothing, say: nothing, leave: nothing, close: nothing } },
+    },
+  })
+  window.eval('Party')(document.querySelector('main'), { slug: 'example', title: 'Example', days: kind !== 'any other game', draw: nothing, show: nothing }).open('#multiplayer/BCDF')
+  world.hear({ t: 'welcome', id: 'p1', state: { host: { name: 'Ann', data: null }, game: {} }, players: { p1: { name: 'Bob', data: null } }, here: { host: true, stages: 0, players: ['p1'] } })
+  expect(document.querySelector<HTMLElement>('.pt-bar')!.hidden).toBe(true)
+})
+
+When("the host's phone is locked", (world) => {
+  world.hear({ t: 'here', here: { host: false, stages: 0, players: ['p1'] } })
+})
+
+Then(/^the friend is (not told to wait|told to wait for the host)$/, (_, told: string) => {
+  expect(document.querySelector<HTMLElement>('.pt-bar')!.hidden).toBe(told === 'not told to wait')
+})
+
 const loadBots = () => {
   window.eval(readFileSync('public/golf/bots.js', 'utf8'))
   return window.eval('Bots')

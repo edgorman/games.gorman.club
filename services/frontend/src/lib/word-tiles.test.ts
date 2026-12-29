@@ -63,4 +63,18 @@ describe('word tiles', () => {
     })
     expect(totals).toEqual([...totals].sort((a, b) => a - b))
   })
+
+  it('gives every device the same game from the same turns, and stops at one that does not fit', () => {
+    const game = Tiles.start('replay', 3), turns: string[] = []
+    while (!game.over) {
+      const turn = game.n === 4 ? { swap: game.players[game.turn].hand.slice(0, 2) } : Tiles.think(game, words, 'hard')
+      turns.push(Tiles.write(turn))
+      if (turn.move) Tiles.play(game, turn.move, words)
+      else if (turn.swap) Tiles.swap(game, turn.swap)
+      else Tiles.pass(game)
+    }
+    expect(Tiles.replay('replay', 3, turns).game).toEqual(game)
+    expect(Tiles.replay('replay', 3, turns).turns).toEqual(turns)
+    for (const wrong of ['m0A', 'm112?', 'x', 's', 'm', null, 7, {}]) expect(Tiles.replay('replay', 3, [...turns.slice(0, 5), wrong, 'p']).turns).toEqual(turns.slice(0, 5))
+  })
 })
