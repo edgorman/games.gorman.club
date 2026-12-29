@@ -121,7 +121,8 @@ main{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);min-height:0}
 #hand.wait .tile{opacity:.75}
 #ghost{--s:56px;position:fixed;left:0;top:0;z-index:20;pointer-events:none;opacity:.95}
 .row{display:flex;gap:8px;justify-content:center}
-#keys .btn{flex:1 1 0;padding:0 6px}
+#keys .btn{flex:1 1 0;padding:0 4px}
+#keys #bMix{flex-grow:1.25}
 #keys .btn.go{flex-grow:1.5}
 #end{display:grid;gap:10px;justify-items:center;text-align:center;padding-bottom:4px}
 #end h2{font-size:clamp(24px,6vw,32px)}
@@ -136,7 +137,7 @@ main{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);min-height:0}
  #well{grid-area:1/1/4/2}#who{grid-area:1/2;flex-direction:column}#who.many .seat{grid-template-columns:minmax(0,1fr) auto}#line{grid-area:2/2;align-self:end}#dock{grid-area:3/2}
  #hand{--s:min(48px,calc((38vw - 60px)/7))}
 }
-@media(max-height:520px) and (min-width:560px){#dock{gap:6px}.seat{padding:2px 10px}.seat small{display:none}#line{min-height:0;font-size:15px}#play{padding-bottom:6px}#hand{--s:36px}}
+@media(max-height:520px) and (min-width:560px){#dock{gap:6px}.seat{padding:2px 10px}.seat small{display:none}#who.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#line{min-height:0;font-size:15px}#play{padding-bottom:6px}#hand{--s:36px}}
 
 dialog{border:0;border-radius:var(--r-l);padding:0;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0008;overscroll-behavior:contain}
 dialog::backdrop{background:#021a1cb0}
@@ -269,9 +270,20 @@ function getWords() {
    slots  my tiles in the order I keep them: { tile, at, as }. at is the square one is on, and as is what a blank stands for */
 let mode = 'menu', run = null, v = null, slots = [], sel = -1, cur = null, note = '', refused = '', seen = '', thinking = 0;
 let level = store.get('level', 'medium'); if (!LEVELS.some(([l]) => l === level)) level = 'medium';
-const days = store.get('days', {}); // each daily finished: { '2026-12-29': { on, me, them } }
-const save = () => { if (run && mode !== 'room') store.set('run_' + mode, run); };
-const saved = (kind, day) => { const r = store.get('run_' + kind, null); return r?.game?.players?.length === 2 && r.game.board?.length === SQUARES && (!day || r.day === day) ? r : null; };
+let days = store.get('days', {}); // each daily finished: { '2026-12-29': { on, me, them } }
+const reread = () => { days = store.get('days', days); }; // another tab may have finished one
+// Each daily is kept under its own date, so that opening another never starts one again.
+const save = () => { if (run && mode !== 'room') store.set('run_' + (run.day || 'solo'), run); };
+function saved(day) {
+  const fits = r => r?.game?.players?.length === 2 && r.game.board?.length === SQUARES && (!day || r.day === day);
+  return (day ? [day, 'daily', 'late'] : ['solo']).map(k => store.get('run_' + k, null)).find(fits) || null; // 'daily' and 'late' held one each in older saves
+}
+/** Takes up what another tab did with this game, if it did anything. */
+function catchUp() {
+  if (!run || mode === 'menu' || mode === 'room') return false;
+  const kept = saved(run.day); if (!kept || kept.id === run.id && kept.game.n <= run.game.n) return false;
+  run = kept; draw(); computer(); return true;
+}
 const fresh = (kind, day) => ({ game: Tiles.start(kind === 'solo' ? random() : 'word-tiles ' + day, 2), level: kind === 'solo' ? level : 'medium', day, last: null, id: random() });
 
 /** What happened in a turn, for everyone to see. */
@@ -288,10 +300,11 @@ const move = () => slots.filter(s => s.at !== null).map(s => ({ at: s.at, letter
 
 /** My tiles after a turn, each where I left it if it is still mine. */
 function deal() {
-  const left = [...v.hand], keep = slots.filter(s => { const i = left.indexOf(s.tile); if (i < 0) return false; left.splice(i, 1); return true; });
+  const picked = slots[sel], held = drag && slots[drag.i], left = [...v.hand], keep = slots.filter(s => { const i = left.indexOf(s.tile); if (i < 0) return false; left.splice(i, 1); return true; });
   slots = [...keep, ...left.map(tile => ({ tile, at: null, as: '' }))];
   if (slots.some(s => s.at !== null && v.board[s.at] !== '.')) recall();
-  sel = -1; if (cur && v.board[cur.at] !== '.') cur = null;
+  sel = slots.indexOf(picked); if (cur && v.board[cur.at] !== '.') cur = null;
+  if (held && (drag.i = slots.indexOf(held)) < 0) drop(); // played while it was being dragged
 }
 function recall() { for (const s of slots) { s.at = null; s.as = ''; } }
 
@@ -308,6 +321,7 @@ function take(turn) {
 }
 /** Plays the turn of whoever is next, me or the computer. */
 function done(turn) {
+  if (catchUp()) return;
   const { game } = run, who = game.turn;
   const result = turn.move ? Tiles.play(game, turn.move, words) : turn.swap ? Tiles.swap(game, turn.swap) : Tiles.pass(game);
   if (result.error) return result.error;
@@ -326,6 +340,7 @@ function computer() {
 const KINDS = [['daily', 'Daily'], ...LEVELS], blankStats = { played: 0, won: 0, high: 0, best: 0 };
 function record() {
   const [me, them] = run.game.players, kind = mode === 'solo' ? run.level : 'daily';
+  reread(); if (mode === 'daily' && days[run.day]) return;
   if (mode !== 'solo') { days[run.day] ??= { on: Menu.today(), me: me.score, them: them.score }; store.set('days', days); }
   if (mode === 'late') return;
   const all = store.get('stats', {}), s = { ...blankStats, ...all[kind] };
@@ -338,6 +353,7 @@ const onDay = day => won(day) && days[day].on === day;
 const dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
 function streak() { let d = Menu.today(), n = 0; if (!days[d]) d = dayBefore(d); while (onDay(d)) { n++; d = dayBefore(d); } return n; }
 function drawStats(kind) {
+  reread();
   const s = { ...blankStats, ...store.get('stats', {})[kind] };
   $('statSeg').innerHTML = KINDS.map(([k, name]) => `<button data-stat="${k}" aria-pressed="${k === kind}">${name}</button>`).join('');
   $('stats').innerHTML = Results.nums([[s.played, 'played'], [Results.percent(s.won, s.played), 'won'], [s.high, 'best game'], [s.best, 'best turn']]) + (kind === 'daily' ? `<p style="margin-top:14px;text-align:center">Daily streak: ${streak()}</p>` : '');
@@ -360,8 +376,9 @@ function draw() {
   const key = `${v.id} ${v.n} ${v.told || ''}`, turned = key !== seen;
   if (turned) {
     const other = !seen.startsWith(v.id + ' '); seen = key;
-    if (other) { slots = []; cur = null; }
-    note = refused = ''; deal();
+    if (other) { slots = []; cur = null; sel = -1; drop(); }
+    for (const d of ['dSwap', 'dPass', ...other ? ['dBlank'] : []]) if ($(d).open) $(d).close(); // they were about the turn before
+    note = refused = sure = ''; deal();
     if (!other) news();
   }
   const at = new Map(slots.filter(s => s.at !== null).map((s, i) => [s.at, s])), last = new Set(v.last?.squares);
@@ -398,7 +415,9 @@ function status(out) {
     return error ? [error, false] : [`${list(made)}: ${points(score)}`, false];
   }
   const { last } = v, by = last && (last.who === v.seat ? 'You' : v.who[last.who]?.name);
-  const said = !last ? '' : last.words.length ? `${by} played ${last.words[0]} for ${last.score}. ` : last.swapped ? `${by} swapped ${last.swapped} ${last.swapped === 1 ? 'tile' : 'tiles'}. ` : `${by} passed. `;
+  // Rooms take a turn as its player's device sent it, so say when that device let through what this one wouldn't.
+  const odd = mode === 'room' && last ? last.words.filter(w => !words.has(w)) : [];
+  const said = !last ? '' : odd.length ? `${by} scored ${last.score} with ${list(odd)}, not in the word list. ` : last.words.length ? `${by} played ${last.words[0]} for ${last.score}. ` : last.swapped ? `${by} swapped ${last.swapped} ${last.swapped === 1 ? 'tile' : 'tiles'}. ` : `${by} passed. `;
   const next = v.seat < 0 ? `${whose.name} is next.` : !mine ? `${whose.name}${mode === 'room' ? ' is next.' : ' is thinking…'}` : v.board === EMPTY ? 'You start, through the middle.' : `Your turn. ${v.bag} left in the bag.`;
   return [said + next, false];
 }
@@ -445,7 +464,7 @@ function put(i, at, as = '') {
 }
 function takeBack(s) { s.at = null; s.as = ''; refused = ''; sfx.back(); draw(); }
 function tapSquare(at) {
-  const s = slots.find(x => x.at === at);
+  const s = slots.find(x => x.at === at); refused = '';
   if (s) { cur = { at, by: cur?.by || 1 }; return takeBack(s); }
   if (v.board[at] !== '.' || v.over || v.seat < 0) return;
   if (sel >= 0) { cur = null; return put(sel, at); }
@@ -454,11 +473,12 @@ function tapSquare(at) {
 }
 function tapTile(i) {
   if (cur && free(cur.at)) return put(i, cur.at);
-  sel = sel === i ? -1 : i; draw();
+  sel = sel === i ? -1 : i; refused = ''; draw();
 }
 
 // A drag starts once the finger has moved. Until then it may be a tap.
 let drag = null;
+function drop() { drag?.to?.classList.remove('over'); drag = null; $('ghost').hidden = true; }
 function grab(e) {
   if (e.button || drag || !v || v.over) return;
   const tile = e.target.closest('#hand [data-slot]'), cell = e.target.closest('#board .c'); if (!tile && !cell) return;
@@ -482,7 +502,7 @@ function pull(e) {
 }
 function letGo(e) {
   if (!drag || e.pointerId !== drag.id) return;
-  const d = drag, to = d.on && e.type === 'pointerup' ? under(e) : null; drag = null; $('ghost').hidden = true; d.to?.classList.remove('over');
+  const d = drag, to = d.on && e.type === 'pointerup' ? under(e) : null; drop();
   if (e.type !== 'pointerup') return;
   if (!d.on) return d.at === null ? tapTile(d.i) : tapSquare(d.at);
   const s = slots[d.i]; if (!s) return;
@@ -501,7 +521,7 @@ $('hand').addEventListener('click', e => { const b = e.target.closest('[data-slo
 $('bMix').onclick = () => {
   if (move().length) { recall(); cur = null; refused = ''; sfx.back(); return draw(); }
   for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
-  sel = -1; draw();
+  sel = -1; refused = ''; draw();
 };
 $('bPlay').onclick = () => take({ move: move() });
 $('bPass').onclick = () => $('dPass').showModal();
@@ -566,7 +586,7 @@ addEventListener('keydown', e => {
     let row = Math.floor(from / SIZE), column = from % SIZE, at = from;
     if (cur || !free(from)) do { row += r; column += c; at = row * SIZE + column; } while (row >= 0 && row < SIZE && column >= 0 && column < SIZE && !free(at)); // tiles are jumped over
     if (row < 0 || row >= SIZE || column < 0 || column >= SIZE) return;
-    cur = { at, by }; draw(); $('say').textContent = `Row ${row + 1}, column ${column + 1}${SPOKEN[BONUS[at]] ? ', ' + SPOKEN[BONUS[at]] : ''}, ${by === 1 ? 'across' : 'down'}`;
+    cur = { at, by }; refused = ''; draw(); $('say').textContent = `Row ${row + 1}, column ${column + 1}${SPOKEN[BONUS[at]] ? ', ' + SPOKEN[BONUS[at]] : ''}, ${by === 1 ? 'across' : 'down'}`;
   } else if (e.key === ' ' && !pressed) { e.preventDefault(); if (cur) { cur.by = cur.by === 1 ? SIZE : 1; draw(); } }
   else if (e.key === 'Backspace') {
     e.preventDefault(); const mine = slots.filter(s => s.at !== null); if (!mine.length) return;
@@ -579,7 +599,7 @@ addEventListener('keydown', e => {
 /* ---- a room of friends ----
    Nobody's phone runs the game, because it can last for days and any of them may be locked. The room has the seed, which the host
    makes, and each device keeps the list of turns and works out the rest: the board, the bag and every hand. It sends that list to
-   the others, and the longest one is the game. So anyone who reads what the room is sent could work out the hands. The page never
+   the others, and Tiles.follow says which one is the game. So anyone who reads what the room is sent could work out the hands. The page never
    shows them.
 
    party.game   { id, seed, ids: [{ id, name }] }, in the order they play
@@ -594,29 +614,27 @@ function roomGame() {
   return g;
 }
 const present = x => party.players.find(p => p.id === x.id); // still in the room, even if their phone is locked
-/** The longer list of turns, or the same one on every device if two are as long. */
-const longer = (a, b) => b.length > a.length || b.length === a.length && b.join() < a.join() ? b : a;
 /** Brings run up to the newest turns that anyone here knows of, and tells the others. */
 function follow() {
   const g = roomGame(); if (!g) { run = null; return; }
-  if (run?.id !== g.id) { const kept = store.get('room_turns', null); run = { id: g.id, turns: [], tried: '' }; learn(kept); }
-  for (const p of party.players) learn(p.data);
-  function learn(data) {
-    if (data?.id !== g.id || !Array.isArray(data.turns) || data.turns.length > MOST) return;
-    const all = data.turns.join(); if (all === run.tried || longer(run.turns, data.turns) === run.turns && run.game) return;
-    run.tried = all;
-    const next = Tiles.replay(g.seed, g.ids.length, data.turns);
-    if (!run.game || longer(run.turns, next.turns) !== run.turns) Object.assign(run, next);
-  }
-  if (!run.game) Object.assign(run, Tiles.replay(g.seed, g.ids.length, []));
-  run.ids = g.ids; run.seed = g.seed;
+  if (run?.id !== g.id) { run = { id: g.id, ids: g.ids, seed: g.seed, ...Tiles.replay(g.seed, g.ids.length, []) }; learn(store.get('room_turns', null), () => null); }
+  const said = i => { const p = present(g.ids[i % g.ids.length]); return p && (p.data?.id === g.id && Array.isArray(p.data.turns) ? p.data.turns : []); };
+  for (const p of party.players) learn(p.data, said);
   if (!g.ids.some(x => x.id === party.me)) return;
   store.set('room_turns', { id: run.id, turns: run.turns });
   party.mine({ id: run.id, turns: run.turns });
 }
+/** Goes on with the turns another device sent, or another tab kept, if they are the ones to follow. */
+function learn(data, said) {
+  if (data?.id !== run.id || !Array.isArray(data.turns) || data.turns.length > MOST || data.turns.join() === run.turns.join()) return false;
+  const replay = turns => Tiles.replay(run.seed, run.ids.length, turns), turns = Tiles.follow(run.turns, replay(data.turns).turns, said);
+  if (turns === run.turns) return false;
+  Object.assign(run, replay(turns)); return true;
+}
 /** Takes a turn: mine, or that of someone who isn't going to. */
 function add(turn) {
   if (!run?.game || run.game.over || run.turns.length >= MOST) return;
+  if (learn(store.get('room_turns', null), () => null)) return party.draw(); // taken in another tab
   Object.assign(run, Tiles.replay(run.seed, run.ids.length, [...run.turns, turn]));
   store.set('room_turns', { id: run.id, turns: run.turns }); party.mine({ id: run.id, turns: run.turns });
   steer(); draw();
@@ -633,10 +651,12 @@ function lookRoom() {
     last: last && told(last.who, last, last.squares),
     who: game.players.map((p, i) => ({ name: Party.clean(ids[i].name) || 'Player', score: p.score, best: p.best, left: p.hand.length, away: i !== seat && !present(ids[i])?.here })) };
 }
+// Without a connection, whoever looks away may be taking their turn.
+const canSkip = () => party.up && navigator.onLine && !v.over && v.who[v.turn].away;
 const showPlay = on => { $('play').hidden = !on; $('room').hidden = on; };
 function drawRoomLine() {
   if (mode !== 'room' || !v || !party.role) return void ($('roomline').innerHTML = '');
-  const isHost = party.role === 'host', stuck = isHost && !v.over && v.who[v.turn].away;
+  const isHost = party.role === 'host', stuck = isHost && canSkip();
   const html = `<span>Room ${text(party.code)}</span>${stuck ? `<button data-room="skip">${sure === 'skip' ? 'Tap again to skip them' : `Skip ${text(v.who[v.turn].name)}`}</button>` : ''}${party.role === 'stage' ? '' : `<button data-room="leave">${sure === 'leave' ? 'Tap again to be sure' : isHost ? 'Close the room' : 'Leave'}</button>`}`;
   if ($('roomline').dataset.html !== html || !$('roomline').innerHTML) { $('roomline').innerHTML = html; $('roomline').dataset.html = html; }
 }
@@ -645,7 +665,7 @@ $('roomline').onclick = e => {
   if (sure !== what) { sure = what; drawRoomLine(); clearTimeout(sureT); sureT = setTimeout(() => { sure = ''; drawRoomLine(); }, 4000); return; }
   sure = '';
   if (what === 'leave') return party.leave();
-  if (v.who[v.turn].away) add('p');
+  if (canSkip()) add('p'); else drawRoomLine();
 };
 const party = Party($('room'), {
   slug: 'word-tiles', title: 'Word Tiles', days: true,
@@ -670,14 +690,17 @@ function leaveRoom() { if (!inRoom) return; inRoom = false; party.close(); }
 /* ---- the page ---- */
 function begin(kind, isFresh, day) {
   clearTimeout(thinking); leaveRoom(); showPlay(true); mode = kind; seen = '';
-  run = !isFresh && saved(kind, day) || fresh(kind, day); save(); draw(); computer();
+  run = !isFresh && saved(day) || fresh(kind, day); save();
+  try { for (const k of Object.keys(localStorage)) if (/^games_word-tiles_run_\d/.test(k) && k.slice(-10) < Menu.today() && k.slice(-10) !== day && saved(k.slice(-10))?.game.over) localStorage.removeItem(k); } catch { /* nothing is kept */ }
+  draw(); computer();
 }
 chrome();
 Menu.page({
   letters: false,
   calendar: { first: FIRST, key: [['won', 'Won on the day'], ['late', 'Won later'], ['lost', 'Lost']], streak, mark: d => !days[d] ? '' : onDay(d) ? 'won' : won(d) ? 'late' : 'lost', at: () => mode === 'solo' || mode === 'room' ? '' : run?.day },
   view() {
-    const today = Menu.today(), over = days[today], old = saved('solo'), half = saved('daily', today), waits = old && !old.game.over && old.game.n > 0;
+    reread();
+    const today = Menu.today(), over = days[today], old = saved(), half = saved(today), waits = old && !old.game.over && old.game.n > 0;
     const last = store.get('last', ''), room = /^[A-Z]{4}$/.test(last) && ['host', 'player'].some(role => Room.has('word-tiles', role, last)) ? last : '';
     return {
       title: 'Spell it, place it, score it', text: 'Build words from your tiles on a shared board. Long words and coloured squares score the most.',
@@ -693,11 +716,13 @@ Menu.page({
   play(kind, isFresh, day = Menu.today()) {
     getWords();
     if (kind === 'multiplayer') return enterRoom();
-    if (kind === 'solo') return begin('solo', isFresh || !!saved('solo')?.game.over);
+    if (kind === 'solo') return begin('solo', isFresh || !!saved()?.game.over);
     begin(day === Menu.today() ? 'daily' : 'late', false, day);
   },
   leave() { clearTimeout(thinking); leaveRoom(); showPlay(true); recall(); mode = 'menu'; run = v = null; },
 });
+addEventListener('storage', e => { if (run && e.key === 'games_word-tiles_run_' + (run.day || 'solo')) catchUp(); });
+addEventListener('offline', drawRoomLine); addEventListener('online', drawRoomLine);
 addEventListener('hashchange', () => { if (inRoom) { v = null; showPlay(false); party.open(location.hash); } });
 }
 </script>

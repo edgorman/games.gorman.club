@@ -17,7 +17,9 @@
    order of the bag changes the games being played when it is deployed.
    Tiles.write(turn)                  a turn as text: 'm112C,113a' (a is a blank), 'sQX' or 'p'
    Tiles.replay(seed, players, turns) { game, turns, last }. turns are the ones that fit, up to the first that doesn't, and last is
-                                      what happened in the latest: { who, ...what play, swap or pass answered } */
+                                      what happened in the latest: { who, ...what play, swap or pass answered }
+   Tiles.follow(held, next, said)     which of two lists of turns a device goes on with. said(i) is the list sent by whoever takes
+                                      turn i, or nothing if they have left */
 window.Tiles = (() => {
   const SIZE = 15, HAND = 7, MIDDLE = 112, ALL_SEVEN = 50, SWAP_NEEDS = 7
   const TILES = { A: [8, 1], B: [2, 3], C: [3, 3], D: [4, 2], E: [12, 1], F: [2, 4], G: [3, 2], H: [3, 3], I: [8, 1], J: [1, 8], K: [2, 4], L: [5, 1], M: [3, 3], N: [6, 1], O: [7, 1], P: [3, 3], Q: [1, 10], R: [6, 1], S: [5, 1], T: [6, 1], U: [4, 2], V: [1, 5], W: [2, 4], X: [1, 8], Y: [2, 4], Z: [1, 9], '?': [2, 0] } // how many, and what each scores
@@ -182,6 +184,21 @@ window.Tiles = (() => {
     return { game, turns: fit, last }
   }
 
+  /** The longer list, except that a turn somebody has played on from stays as it was taken, and nobody plays for anybody else. */
+  function follow(held, next, said) {
+    let at = 0
+    while (at < held.length && held[at] === next[at]) at++
+    const made = next.findIndex((turn, i) => { const theirs = i >= at && turn !== 'p' && said(i); return theirs && theirs[i] !== turn })
+    if (made >= 0) next = next.slice(0, made)
+    if (at < held.length && at < next.length) {
+      const [mine, theirs] = [held, next].map((turns) => turns[at] !== 'p' && turns[at + 1] && turns[at + 1] !== 'p') // played on from
+      if (held[at] !== 'p' && next[at] !== 'p' || mine) return held
+      if (theirs || next[at] === 'p' && said(at)?.[at] === 'p') return next // or its player let the skip stand
+    }
+    // Two as long are a turn and a pass for whoever took it, and every device has to pick the same one.
+    return next.length > held.length || next.length === held.length && next.join() < held.join() ? next : held
+  }
+
   /* ---- the computer ---- */
   /** Every move the hand allows, as { move, score }. At most one blank is used, because two take seconds on a phone. */
   function moves(board, hand, list, common) {
@@ -251,5 +268,5 @@ window.Tiles = (() => {
     return { move: same[Math.floor(Menu.random(`${game.seed} computer ${game.n}`)() * same.length)].move }
   }
 
-  return { SIZE, HAND, MIDDLE, ALL_SEVEN, SWAP_NEEDS, VALUE, COUNT: Object.values(TILES).reduce((sum, [n]) => sum + n, 0), BONUS, EMPTY, words, check, start, play, swap, pass, finish, moves, think, without, write, replay }
+  return { SIZE, HAND, MIDDLE, ALL_SEVEN, SWAP_NEEDS, VALUE, COUNT: Object.values(TILES).reduce((sum, [n]) => sum + n, 0), BONUS, EMPTY, words, check, start, play, swap, pass, finish, moves, think, without, write, replay, follow }
 })()
