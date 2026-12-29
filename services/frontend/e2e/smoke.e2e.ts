@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
-const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'places', 'tetris']
-const NEVER_MULTIPLAYER = ['crossword', 'solitaire']
+const MULTIPLAYER = ['fairway-finder', 'mastermind-quiz', 'millionaire', 'places', 'tetris']
+const NEVER_MULTIPLAYER = ['crossy-mccrossword', 'solitaire']
 
 test('the hub lists every game', async ({ page }) => {
   await page.goto('/')
@@ -71,7 +71,7 @@ test('the theme chosen on the hub carries over to every game and back', async ({
 })
 
 test('a finished daily golf round reopens at its scorecard, and leaving that goes to the menu', async ({ page }) => {
-  await page.goto('/golf/')
+  await page.goto('/fairway-finder/')
   const day = Number(/Course (\d+)/.exec(await page.locator('#gm-daily').innerText())![1])
   await page.evaluate((round) => localStorage.setItem('games_golf_round', round), JSON.stringify({ day, scores: Array(9).fill(4), strokes: 0 }))
   await page.reload()
@@ -129,7 +129,7 @@ test('two golfers who press Multiplayer play the same round, and leave nobody in
   const names = async (golfer: Page) => (await golfer.locator('#cBoard tbody th').allInnerTexts()).map((name) => name.replace(/\s*\(you\)/, '')).sort()
   try {
     for (const golfer of [page, other]) {
-      await golfer.goto('/golf/')
+      await golfer.goto('/fairway-finder/')
       await golfer.getByRole('button', { name: 'Multiplayer', exact: true }).click()
       await golfer.getByRole('button', { name: 'Open the scorecard' }).click()
       await expect(golfer.locator('#cBoard')).toContainText('Hole')

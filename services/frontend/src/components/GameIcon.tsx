@@ -67,7 +67,7 @@ const ICONS: Record<string, ReactNode> = {
       ))}
     </>
   ),
-  crossword: (
+  'crossy-mccrossword': (
     <>
       <rect x="4" y="4" width="56" height="56" rx="8" fill="var(--on-accent)" />
       <path d="M8 8h15v15H8zM41 8h15v15H41zM8 41h15v15H8zM41 41h15v15H41z" fill="#fff" />
@@ -90,7 +90,7 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M8 29h13v13H8zM43 29h13v13H43zM8 45h13v13H8zM25.500 45h13v13h-13zM43 45h13v13H43z" fill="#fff" />
     </>
   ),
-  golf: (
+  'fairway-finder': (
     <>
       <ellipse cx="32" cy="50" rx="29" ry="11" fill="var(--accent)" />
       <ellipse cx="37" cy="48" rx="8" ry="3" fill="var(--on-accent)" />

@@ -33,14 +33,16 @@
     "daily": true
   },
   {
-    "slug": "crossword",
-    "title": "Daily Crossword",
+    "slug": "crossy-mccrossword",
+    "was": "crossword",
+    "title": "Crossy McCrossword",
     "description": "A new crossword every day, plus random small, medium and large ones.",
     "live": true,
     "daily": true
   },
   {
     "slug": "number-nook",
+    "was": "sudoku",
     "title": "Number Nook",
     "description": "A new puzzle every day, plus random ones from easy to expert.",
     "live": true,
@@ -54,9 +56,10 @@
     "daily": true
   },
   {
-    "slug": "golf",
-    "title": "Daily Golf",
-    "description": "Nine new 3D holes every day: read the wind, swing, putt.",
+    "slug": "fairway-finder",
+    "was": "golf",
+    "title": "Fairway Finder",
+    "description": "Nine new 3D golf holes every day: read the wind, swing, putt.",
     "live": true,
     "daily": true
   },

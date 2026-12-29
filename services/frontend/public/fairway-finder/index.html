@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Daily Golf · Gorman Club Games</title>
+<title>Fairway Finder · Gorman Club Games</title>
 <meta name="description" content="Nine new 3D holes every day: read the wind, swing, putt.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
@@ -10,8 +10,8 @@
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
 <script src="/room.js"></script>
-<script src="/golf/bots.js"></script>
-<script src="/golf/weather.js"></script>
+<script src="/fairway-finder/bots.js"></script>
+<script src="/fairway-finder/weather.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
@@ -46,7 +46,7 @@
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 
-/* ---- Daily golf: its own two colours, then the page. Course colours are in scene.js (LOOKS) ---- */
+/* ---- Fairway Finder: its own two colours, then the page. Course colours are in scene.js (LOOKS) ---- */
 :root{--field:light-dark(#8fd0f5,#3b2b63);--accent:#c8f04a;--on-accent:#1a2400;--field-deep:light-dark(#2f6d94,#594390)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -195,7 +195,7 @@ tr.sc td{height:38px;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){#banner,.burst,.face,.cell,#card.over tr.sc .cell{animation:none!important}}
 </style></head><body>
 <template id="menu-art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="50" rx="29" ry="11" fill="var(--accent)"></ellipse><ellipse cx="37" cy="48" rx="8" ry="3" fill="var(--on-accent)"></ellipse><path d="M37 48V5" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"></path><path d="M37 5 12 14l25 10z" fill="#e0322b" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"></path><circle cx="17" cy="48" r="6" fill="#fff" stroke="var(--on-accent)" stroke-width="1.500"></circle></svg></template>
-<header><a class="btn" href="/" aria-label="All games" title="All games"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Daily Golf</h1><span class="sp"></span>
+<header><a class="btn" href="/" aria-label="All games" title="All games"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Fairway Finder</h1><span class="sp"></span>
   <button id="bSound"></button><button id="bLook"></button><button id="bHelp" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.200 9.200a2.900 2.900 0 1 1 4 2.700c-.8.4-1.200 1-1.200 2M12 17.200v.1"/></svg></button></header>
 <main id="stage" tabindex="0" role="application" aria-label="Golf hole. Left and right arrows aim, up and down set the power, Q and E change club, S changes the shot, Space swings.">
   <canvas id="gl"></canvas><canvas id="over"></canvas>
@@ -654,11 +654,12 @@ const Scene = canvas => {
 </script><script>
 /* THE GAME. Camera, swing, sound and score. The rules of flight are in Golf (engine.js), the picture in Scene (scene.js). */
 {
-const SHARE_URL = location.origin + '/golf/';
+const SHARE_URL = location.origin + '/fairway-finder/';
 const FIRST_DAY = [2026, 11, 28];     // course number 1: 28 December 2026 (months count from 0)
 const OVER_MAX = 5;                   // five over par is the most a hole can cost
 const { DT, CLUBS, SHOTS, clamp, YARD } = Golf, PUTTER = CLUBS[7];
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)');
+// The saves and the relay know this game as golf, whatever its address (docs/decisions/0002-frontend.md).
 const pref = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('games_golf_' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('games_golf_' + k, JSON.stringify(v)); } catch { /* not remembered, still works */ } } };
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), sum = a => a.reduce((x, y) => x + y, 0), TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t;
 const vsPar = d => d === 0 ? 'level' : d > 0 ? '+' + d : '−' + -d, vsWords = d => d === 0 ? 'level par' : Math.abs(d) + (d > 0 ? ' over par' : ' under par');
@@ -994,7 +995,7 @@ function look() { if (mode !== 'aim' || club === PUTTER || pulling) return; look
 
 /* ---- scorecard ---- */
 const mark = (n, p) => n === 1 ? 'ace' : n < p - 1 ? 'under two' : n < p ? 'under' : n === p ? '' : n === p + 1 ? 'over' : 'worse';
-function shareText() { const E = { ace: '⭐', under: '🟩', 'under two': '🟩', '': '⬜', over: '🟧', worse: '🟥' }, s = G.scores, t = sum(s), row = s.map((n, i) => E[mark(n, G.pars[i])]), lines = [row.slice(0, 9).join('')], whole = clocked(s.length); if (s.length > 9) lines.push(row.slice(9).join('')); return Results.text([`Daily Golf ${G.day}`, `${plural(t, 'stroke')} over ${s.length} holes, ${vsWords(t - sum(G.pars.slice(0, s.length)))}`, ...lines, ...(whole ? [`⏱️ ${tenths(sum(G.ts))} ${G.cs.every(q => q) ? 'with cart' : 'no cart'}`] : [])], SHARE_URL); }
+function shareText() { const E = { ace: '⭐', under: '🟩', 'under two': '🟩', '': '⬜', over: '🟧', worse: '🟥' }, s = G.scores, t = sum(s), row = s.map((n, i) => E[mark(n, G.pars[i])]), lines = [row.slice(0, 9).join('')], whole = clocked(s.length); if (s.length > 9) lines.push(row.slice(9).join('')); return Results.text([`Fairway Finder ${G.day}`, `${plural(t, 'stroke')} over ${s.length} holes, ${vsWords(t - sum(G.pars.slice(0, s.length)))}`, ...lines, ...(whole ? [`⏱️ ${tenths(sum(G.ts))} ${G.cs.every(q => q) ? 'with cart' : 'no cart'}`] : [])], SHARE_URL); }
 const cell = (n, p, now, i = 0) => n ? `<span class="cell ${mark(n, p)}${now ? ' now' : ''}" style="--i:${i}">${n}</span>` : '<span class="cell none"></span>'; // like a real card: rings for under par, squares for over
 function openCard() {
   const s = G.scores, k = s.length, nine = k === 9 || k === 18, over = nine && mode === 'done', d = sum(s) - sum(G.pars.slice(0, k)); $('cTitle').textContent = G.live ? 'Multiplayer round' : G.practice ? 'Practice: ' + G.title : `${G.title}, ${dayName(G.day)}`; $('cScore').textContent = k ? sum(s) : 0; $('cVs').textContent = !k ? 'No holes finished yet' : over ? vsWords(d).replace(/^l/, 'L') : `${vsWords(d).replace(/^l/, 'L')} after ${plural(k, 'hole')}`;

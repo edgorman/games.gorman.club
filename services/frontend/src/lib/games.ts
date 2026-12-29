@@ -2,6 +2,8 @@ import list from '../games.json'
 
 export interface Game {
   slug: string
+  /** Its slug before it was renamed. Old links and saved favourites still use it. */
+  was?: string
   title: string
   description: string
   live: boolean

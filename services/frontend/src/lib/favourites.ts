@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { games } from './games'
 
 const STORAGE_KEY = 'games_hub_favourites'
-const RENAMED: Record<string, string> = { sudoku: 'number-nook' } // browsers may still hold the old slug
 
 function read(): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
-    return Array.isArray(saved) ? saved.filter((slug) => typeof slug === 'string').map((slug) => RENAMED[slug] ?? slug) : []
+    return Array.isArray(saved) ? saved.filter((slug) => typeof slug === 'string').map((slug) => games.find((game) => game.was === slug)?.slug ?? slug) : []
   } catch {
     return []
   }

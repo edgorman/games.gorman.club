@@ -29,7 +29,7 @@ describe('worker', () => {
   })
 
   it('sends the old address of a renamed game to the new one, puzzle links included', async () => {
-    for (const [from, to] of [['/sudoku', '/number-nook/'], ['/sudoku/', '/number-nook/'], ['/sudoku/?p=a1b&t=90', '/number-nook/?p=a1b&t=90']]) {
+    for (const [from, to] of [['/crossword/', '/crossy-mccrossword/'], ['/golf', '/fairway-finder/'], ['/sudoku', '/number-nook/'], ['/sudoku/', '/number-nook/'], ['/sudoku/?p=a1b&t=90', '/number-nook/?p=a1b&t=90']]) {
       const response = await get(`https://example.com${from}`)
       expect(response.status).toBe(301)
       expect(response.headers.get('Location')).toBe(`https://example.com${to}`)

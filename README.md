@@ -49,10 +49,10 @@ Every merge to `main` deploys to [staging.games.gorman.club](https://staging.gam
 | `/mastermind-quiz/` | UK Mastermind Quiz | Live |
 | `/jigsaw/` | Jigsaw Piece Finder | Live |
 | `/letter-rip/` | Letter Rip | Live |
-| `/crossword/` | Daily Crossword | Live |
+| `/crossy-mccrossword/` | Crossy McCrossword | Live |
 | `/number-nook/` | Number Nook | Live |
 | `/tetris/` | Block and Roll | Live |
-| `/golf/` | Daily Golf | Live |
+| `/fairway-finder/` | Fairway Finder | Live |
 | `/places/` | State the Obvious | Live |
 | `/room-demo/` | Room Demo | Staging only |
 
