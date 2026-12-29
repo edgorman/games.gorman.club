@@ -18,7 +18,7 @@ window.Booster = (() => {
   const MIN = 0.4, MAX = 3;                   // an engine can't burn at less than this share of its thrust, and there are three
   const PAD = 32;                             // from the middle of the pad to its edge
   const FAST = 60, HIGH = 650;                // above this speed and this height it stays in line with its path
-  const MARGIN = Math.PI / 6;                 // a drag within this angle of straight down, either side, means straight down
+  const MARGIN = Math.PI / 12;                // a drag within this angle of straight down, either side, means straight down
   const GIMBAL = Math.PI / 6;                 // how far the engines swivel to keep the thrust upright while the booster still leans
   const TIP = 0.14;                           // leaning more than this, it falls over
   // down and side are the fastest it can touch down, in m/s

@@ -59,9 +59,9 @@ describe('booster flights', () => {
 
   it('takes a drag within the margin as straight down, and steers smoothly from its edge', () => {
     const rad = (deg: number) => (deg * Math.PI) / 180
-    for (const angle of [0, 15, -29]) expect(Math.abs(Booster.steer(rad(angle)))).toBe(0)
-    expect(Booster.steer(rad(31))).toBeCloseTo(rad(1.5))
-    expect(Booster.steer(rad(-60))).toBeCloseTo(rad(-45))
+    for (const angle of [0, 10, -14]) expect(Math.abs(Booster.steer(rad(angle)))).toBe(0)
+    expect(Booster.steer(rad(20))).toBeCloseTo(rad(6))
+    expect(Booster.steer(rad(-60))).toBeCloseTo(rad(-54))
     expect(Booster.steer(rad(170))).toBeCloseTo(rad(90))
   })
 
