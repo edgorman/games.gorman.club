@@ -290,6 +290,11 @@ a.game-card:hover {
   --accent: #f2602b;
   --on-accent: #1f0a02;
 }
+.game-booster-catch {
+  --field: light-dark(#1f4a80, #0f1d3a);
+  --accent: #ff9040;
+  --on-accent: #260e00;
+}
 .game-room-demo {
   --field: light-dark(#d9dde3, #29313c);
   --on-field: light-dark(#141a22, #ffffff);

@@ -490,3 +490,52 @@ Then('every whole group comes up', (world) => {
 Then('{int} of them are about one country', (world, count: number) => {
   expect(world.dailies.filter((key: string) => key.includes('/'))).toHaveLength(count)
 })
+
+const loadBooster = () => {
+  window.eval(readFileSync('public/menu.js', 'utf8'))
+  window.eval(readFileSync('public/booster-catch/engine.js', 'utf8'))
+  return window.eval('Booster')
+}
+// Just above its target, falling straight. The step after this one says how it comes down.
+const above = (target: string, off = 0, fuel = 50) => {
+  const Booster = loadBooster()
+  const s = Booster.start({ ...Booster.plan(() => 0.5, 'normal', target), wind: 0 })
+  const base = target === 'tower' ? Booster.ARMS - Booster.PINS : 0
+  return { Booster, s: Object.assign(s, { x: off, y: base + Booster.TALL / 2 + 0.01, vx: 0, a: 0, fuel: (s.fuel * fuel) / 100 }) }
+}
+
+When('two players who open the daily landing of 29 December', (world) => {
+  const Booster = loadBooster()
+  world.plans = [1, 2].map(() => Booster.plan(window.eval('Menu').random('booster 2026-12-29')))
+})
+
+Then('they get the same target, start and wind', (world) => {
+  expect(world.plans[0]).toEqual(world.plans[1])
+})
+
+Then('the difficulty is normal', (world) => {
+  expect(world.plans[0].level).toBe('normal')
+})
+
+When(/^a booster over the middle of the (pad|tower)$/, (world, target: string) => {
+  world.flight = above(target)
+})
+
+When('a booster {int} metres from the middle of the pad with {int}% of its fuel', (world, off: number, fuel: number) => {
+  world.flight = above('pad', off, fuel)
+})
+
+When(/^it comes down at (\d+) m\/s, moving sideways at (\d+) m\/s and leaning (\d+) degrees$/, (world, ...how: string[]) => {
+  const [down, side, lean] = how.map(Number)
+  const { Booster, s } = world.flight
+  Object.assign(s, { vy: -down, vx: side, a: (lean * Math.PI) / 180 })
+  for (let i = 0; i < 5 && !s.end; i++) Booster.step(s, { turn: 0, burn: 0 })
+})
+
+Then(/^it has (landed|crashed)$/, (world, result: string) => {
+  expect(world.flight.s.end.points > 0).toBe(result === 'landed')
+})
+
+Then('it scores {int} points', (world, points: number) => {
+  expect(Math.abs(world.flight.s.end.points - points)).toBeLessThanOrEqual(8) // it speeds up a little on the way
+})

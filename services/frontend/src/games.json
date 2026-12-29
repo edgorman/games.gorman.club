@@ -68,6 +68,13 @@
     "daily": true
   },
   {
+    "slug": "booster-catch",
+    "title": "Booster Catch",
+    "description": "Flip a falling rocket booster, burn late and land it.",
+    "live": true,
+    "daily": true
+  },
+  {
     "slug": "room-demo",
     "title": "Room Demo",
     "description": "Try a TV, a host and players on different devices. Staging only.",

@@ -108,6 +108,17 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="36" cy="21" r="5" fill="#fff" />
     </>
   ),
+  'booster-catch': (
+    <>
+      <path d="M50 4h10v58H50z" fill="#fff" opacity=".35" />
+      <path d="m50 8 10 9-10 9 10 9-10 9 10 9-10 9" fill="none" stroke="#fff" strokeWidth="2" opacity=".6" />
+      <path d="M26 45h12l-2 6 1 4-5 8-5-8 1-4z" fill="var(--accent)" />
+      <path d="M27 10a5 5 0 0 1 10 0v35H27z" fill="#fff" />
+      <path d="M27 10h10v6H27z" fill="var(--on-accent)" />
+      <path d="M20 17h7v4h-7zM37 17h7v4h-7z" fill="var(--accent)" />
+      <path d="M12 23h40v5H12z" fill="var(--accent)" stroke="var(--on-accent)" strokeWidth="1.500" />
+    </>
+  ),
   'room-demo': (
     <>
       <rect x="4" y="6" width="44" height="31" rx="5" fill="#fff" />
