@@ -597,7 +597,7 @@ addEventListener('keydown', e => {
 
 /* ---------- result, settings, dialogs ---------- */
 const EMO = { exact: '🟩', near: '🟣', miss: '⬛' };
-const resultText = () => Results.text([`Letter Rip ${g.mode !== 'practice' ? 'no. ' + (g.id + 1) : 'practice'} ${won() ? g.rows.length : 'X'}/${ROWS}${g.hard ? '*' : ''}`, '', ...g.rows.map(w => mark(w, g.answer).map(m => EMO[m]).join(''))], SHARE_URL);
+const resultText = () => Results.text([`Letter Rip ${g.mode !== 'practice' ? 'no. ' + (g.id + 1) + (g.mode === 'late' ? ' (archive)' : '') : 'practice'} ${won() ? g.rows.length : 'X'}/${ROWS}${g.hard ? '*' : ''}`, '', ...g.rows.map(w => mark(w, g.answer).map(m => EMO[m]).join(''))], SHARE_URL);
 $('eCopy').textContent = Results.label();
 $('eCopy').onclick = async () => {
   if (await Results.send(resultText()) !== 'copied') return;

@@ -76,6 +76,27 @@ describe('Letter Rip', () => {
     expect(Object.keys(saved('days')).sort()).toEqual(['2026-12-28', '2026-12-29'])
   })
 
+  it('labels a shared result from the archive', async () => {
+    open('2026-12-29T10:00:00')
+    const send = vi.fn<(text: string) => Promise<string>>().mockResolvedValue('shared')
+    window.eval('Results').send = send
+    const share = async (word: string) => {
+      guess(word)
+      await vi.advanceTimersByTimeAsync(2000)
+      document.getElementById('eCopy')!.click()
+      return send.mock.lastCall![0].split('\n')[0]
+    }
+    expect(await share(DAILY[1])).toBe('Letter Rip no. 2 1/6')
+    location.hash = ''
+    await vi.advanceTimersByTimeAsync(50)
+    const button = (label: string) => [...document.querySelectorAll('button')].find((b) => (b.ariaLabel ?? b.textContent)!.startsWith(label))!
+    HTMLDialogElement.prototype.showModal ??= () => {}
+    HTMLDialogElement.prototype.close ??= () => {}
+    button('Archive').click()
+    button('28 December').click()
+    expect(await share(DAILY[0])).toBe('Letter Rip no. 1 (archive) 1/6')
+  })
+
   it('types a letter once when taps follow each other quickly', () => {
     open('2026-12-29T10:00:00')
     const key = (letter: string) => document.querySelector(`[data-k=${letter}]`)!
