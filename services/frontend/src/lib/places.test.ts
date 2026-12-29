@@ -52,7 +52,7 @@ describe('places', () => {
   })
 
   it('goes through every country before a daily repeats one', () => {
-    const seen = Array.from({ length: 118 }, (_, i) => Places.daily(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10))).filter((key: string) => key.includes('/'))
+    const seen = Array.from({ length: 59 }, (_, i) => Places.daily(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)))
     expect(new Set(seen).size).toBe(59)
   })
 })

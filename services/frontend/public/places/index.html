@@ -562,7 +562,7 @@ function frame(now) {
   small.room({ top: 16, right: 16, bottom: Math.abs(low - smallLow) < 1 ? low : smallLow, left: 16 }); small.draw(now);
 }
 // The menu's globe shows today's round until a press on a group turns it to that. The neighbours of a random country are nowhere yet, so
-// they get the whole globe. Before a daily with neighbours, only the country itself stands out, because the outlines are part of the game.
+// they get the whole globe. Before the daily, only the country itself stands out, because the outlines are part of the game.
 let closeUp = false, aimed = ''; // a group, or the day whose round it is
 async function aim(what) {
   aimed = what;

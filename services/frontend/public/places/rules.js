@@ -61,12 +61,11 @@ window.Places = (() => {
     return d[a.length][b.length];
   }
 
-  /** The day's round, from a date such as 2026-12-28: the whole groups take turns, with a country and its neighbours on the days between. */
+  /** The day's round, from a date such as 2026-12-28: a country with five or more neighbours to name. */
   function daily(date) {
-    const day = Math.round(Date.parse(date + 'T00:00Z') / 864e5), turn = Math.floor(day / 2), whole = SETS.filter(set => !set.around);
-    if (day % 2 === 0) return whole[turn % whole.length].id;
+    const day = Math.round(Date.parse(date + 'T00:00Z') / 864e5);
     const { id, around } = SETS.find(set => set.around), codes = Object.keys(around).filter(code => around[code].split(' ').length > 4);
-    return `${id}/${codes[turn * 37 % codes.length]}`; // 37 shares no factor with the number of them, so each comes up before any repeats
+    return `${id}/${codes[day * 37 % codes.length]}`; // 37 shares no factor with the number of them, so each comes up before any repeats
   }
   /** A random round of a group. `not` is the key of one to pass over. */
   function pick(id, not, random = Math.random) {
