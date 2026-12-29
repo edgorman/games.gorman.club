@@ -741,6 +741,7 @@ Menu.page({
     return {
       title: 'Every number has one home', text: 'Fill the grid so that each row, column and box holds 1 to 9. There are hints that explain themselves if you get stuck.',
       sets: [{ name: 'level', title: 'Difficulty', value: want, choices: LEVELS.map(l => [l, Cap(l)]) }],
+      done: !!won,
       daily: won ? `Today's puzzle, solved in ${mmss(won.ms)}.` : `Today's ${DAILY} puzzle, the same for everyone.`,
       solo: `${/^[ae]/.test(want) ? 'An' : 'A'} ${want} puzzle at random, as many as you like.`, resume: !!left && !left.done
     };

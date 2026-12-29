@@ -3,19 +3,22 @@
     "slug": "mastermind",
     "title": "Mind Over Matter-mind",
     "description": "Crack the hidden colour code.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "millionaire",
     "title": "Who Wants to Be a Slightly Richer-aire?",
     "description": "Climb the quiz ladder, with a host and a TV view.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "solitaire",
     "title": "Ace in the Browser",
     "description": "Klondike solitaire, with winnable deals and hints.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "mastermind-quiz",
@@ -33,49 +36,57 @@
     "slug": "letter-rip",
     "title": "Letter Rip",
     "description": "Find the daily five-letter word in six guesses.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "crossword",
     "title": "Daily Crossword",
     "description": "A new crossword every day, plus random small, medium and large ones.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "sudoku",
     "title": "Sudoku",
     "description": "A new puzzle every day, plus random ones from easy to expert.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "tetris",
     "title": "Block and Roll",
     "description": "Stack the falling blocks, clear the lines, keep up.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "snake",
     "title": "Snake It Off",
     "description": "Eat, grow, and keep out of your own way.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "connections",
     "title": "Sort It Out",
     "description": "Sort sixteen words into four groups of four, with a new puzzle every day.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "golf",
     "title": "Daily Golf",
     "description": "Nine new 3D holes every day: read the wind, swing, putt.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "places",
     "title": "State the Obvious",
     "description": "Name every state, country, county or plate on the map before time runs out.",
-    "live": true
+    "live": true,
+    "daily": true
   },
   {
     "slug": "room-demo",
