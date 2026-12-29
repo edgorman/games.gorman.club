@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test'
 import games from '../src/games.json' with { type: 'json' }
 
 const NO_MENU = ['jigsaw', 'room-demo']
-const NO_DAILY = ['mastermind-quiz']
 const MULTIPLAYER = ['golf', 'mastermind-quiz', 'millionaire', 'places', 'tetris']
 const NEVER_MULTIPLAYER = ['crossword', 'mastermind', 'solitaire']
 
@@ -25,7 +24,7 @@ for (const game of games.filter((g) => g.live)) {
     if (!NO_MENU.includes(game.slug)) {
       if (NEVER_MULTIPLAYER.includes(game.slug)) await expect(page.getByRole('button', { name: 'Multiplayer' })).toHaveCount(0)
       else await expect(page.getByRole('button', { name: 'Multiplayer' })).toBeEnabled({ enabled: MULTIPLAYER.includes(game.slug) })
-      const daily = page.getByRole('button', { name: 'Daily', exact: true }), hasDaily = !NO_DAILY.includes(game.slug)
+      const daily = page.getByRole('button', { name: 'Daily', exact: true }), hasDaily = 'daily' in game
       await expect(daily).toBeVisible({ visible: hasDaily })
       await (hasDaily ? daily : page.getByRole('button', { name: 'Solo', exact: true })).click()
       await expect(page).toHaveURL(hasDaily ? /#daily$/ : /#solo$/)
@@ -38,7 +37,7 @@ for (const game of games.filter((g) => g.live)) {
   })
 }
 
-for (const game of games.filter((g) => g.live && !NO_MENU.includes(g.slug) && !NO_DAILY.includes(g.slug))) {
+for (const game of games.filter((g) => g.live && g.daily)) {
   test(`${game.title} opens an earlier daily from the archive`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))

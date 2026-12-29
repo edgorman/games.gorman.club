@@ -1130,6 +1130,7 @@ Menu.page({
   calendar: { first: new Date(Date.UTC(...FIRST_DAY)).toISOString().slice(0, 10), key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: day => log()[numberOf(day)] ? 'won' : pref.get('late', {})[numberOf(day)] ? 'late' : '' },
   view() { const l = log()[dayNow()], n = l ? l.length : 0;
     return { title: 'Tee off', text: 'A new course every day, nine holes out and nine back. Read the wind, pick a shot and swing.', resume: halfway(),
+      done: n >= 9,
       daily: n ? `Today's course: ${n} holes in ${sum(l)}, ${vsWords(sum(l) - sum(Golf.parsFor(dayNow()).slice(0, n)))}.` : `Course ${dayNow()}, the same for everyone today. The weather: ${skyFor(dayNow()).words}.`,
       solo: 'A random course, for as many rounds as you like.',
       multiplayer: unfinished() ? `Go back to your round, on hole ${kept().scores.length + 1}.` : 'Nine random holes with whoever is playing now.', another: unfinished() ? 'Find another round' : '' }; },

@@ -51,6 +51,12 @@ describe('games', () => {
     }
   })
 
+  it('has every game with a daily, and no other, tell the menu when it is done', () => {
+    for (const { slug, daily } of games) {
+      expect(/^ +done: .+,$/m.test(readFileSync(`public/${slug}/index.html`, 'utf8')), slug).toBe(daily ?? false)
+    }
+  })
+
   it('gives every game its own Content-Security-Policy', () => {
     const headers = readFileSync('public/_headers', 'utf8')
     for (const { slug } of games) expect(headers).toMatch(new RegExp(`^/${slug}/\\*\\n  ! Content-Security-Policy\\n  Content-Security-Policy: `, 'm'))

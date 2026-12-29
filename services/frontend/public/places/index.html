@@ -583,6 +583,7 @@ Menu.page({
     return {
       title: 'Name them all', text: 'Type every place you can think of and watch the globe light up, before the time runs out.',
       sets: [{ name: 'set', title: 'Places', value: setId, choices: SETS.map(s => [s.id, s.title]) }, { name: 'pace', title: 'Time', value: pace, choices: PACES.map(p => [p, p]) }],
+      done: !!done,
       daily: (done ? `You named ${done.n} of ${done.of} today.` : half ? `You are at ${half.done.length} of ${day.answers.length}, with ${clockOf(half.left)} left.` : `Today: ${day.about ? day.title[0].toLowerCase() + day.title.slice(1) : day.what}. The same for everyone, and one go each.`) + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
       solo: (set.around ? 'Name the neighbours of a random country.' : `${one.answers.length} to name in ${clockOf(Places.seconds(one, pace) * 1000)}.${best ? ` Your best is ${best.n}.` : ''}`), resume: old && `Your last solo round: ${Places.round(old.key).title}, at ${old.done.length} of ${Places.round(old.key).answers.length}.`,
       multiplayer: 'Race friends with a room code. The most names wins.',

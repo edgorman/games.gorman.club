@@ -108,6 +108,14 @@ describe('menu', () => {
     expect(Menu.open()).toBe(true)
   })
 
+  it('notes a finished daily for the hub, and keeps the other games\' dates', () => {
+    localStorage.setItem('games_dailies_done', '{"chess":"2020-01-01"}')
+    open()
+    expect(localStorage.getItem('games_dailies_done')).toBe('{"chess":"2020-01-01"}')
+    const { Menu } = open('', false, { done: true })
+    expect(JSON.parse(localStorage.getItem('games_dailies_done')!)).toEqual({ chess: '2020-01-01', [location.pathname.split('/')[1]]: Menu.today() })
+  })
+
   it('starts a new solo game, or goes on with the last one', () => {
     const { Menu, seen } = open('', true)
     button('New solo').click()

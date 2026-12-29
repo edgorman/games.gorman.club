@@ -1,5 +1,5 @@
 /* MENU. The screen every game opens to: Daily (if the game has one) first, then Solo with the game's own choices, then Multiplayer.
-   Each game loads this file and menu.css. Nothing here saves anything by itself.
+   Each game loads this file and menu.css. All it saves is which games' dailies are finished, for the hub's Daily sort.
 
    Menu(el, game).draw()   draws the menu inside el, for a page that has routes of its own
    Menu.page(game)         does the rest too, for a page with one <header> and one <main>. It swaps <main> for the menu,
@@ -10,7 +10,8 @@
 
    game.view()             { title, text, sets, daily, solo, resume, multiplayer, another, more }. daily, solo and multiplayer are
                            a line about each. Without daily that mode is left out. Without multiplayer it is shown as coming soon,
-                           and with multiplayer: false, for a game that will never have it, it is left out. resume is a line about a
+                           and with multiplayer: false, for a game that will never have it, it is left out. done is true once today's
+                           daily is finished. resume is a line about a
                            solo game that is waiting, or just true, and another is the label of a second multiplayer button. more is HTML that goes last.
                            leaderboard: true shows it under Daily as coming soon.
                            sets: [{ name, title, value, choices: [[value, label], ...], common }]. They are for solo games and go with
@@ -32,18 +33,23 @@
 window.Menu = (() => {
   const root = document.documentElement, ROUTE = /^#(daily|solo|multiplayer)$/, ROOM = /^#(multiplayer|screen)\/[a-z]{4}$/i; // party.js's own addresses
   const modeIn = hash => ROOM.test(hash) ? 'multiplayer' : ROUTE.exec(hash)?.[1] || '';
-  let letters = true, dated = null; // the game with the calendar
+  let letters = true, current = null;
+  const note = view => { if (!view.done) return; try {
+    const KEY = 'games_dailies_done', slug = location.pathname.split('/')[1];
+    localStorage.setItem(KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEY)), [slug]: Menu.today() }));
+  } catch { /* not remembered */ } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && current) note(current.view()); }); // left from the result, not the menu
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isOpen = () => root.classList.contains('at-menu');
   if (document.currentScript?.hasAttribute('data-page') && !modeIn(location.hash)) root.classList.add('at-menu');
 
   function Menu(el, game) {
     const art = document.getElementById('menu-art');
-    if (game.calendar) dated = game;
-    el.classList.add('gm');
+    el.classList.add('gm'); current = game;
     function draw() {
       const v = game.view(), held = el.contains(document.activeElement) && document.activeElement.dataset;
       const sets = v.sets || [], part = html => html ? `<div class="gm-part">${html}</div>` : '';
+      note(v);
       const set = s => `<div class="gm-set"><span>${esc(s.title)}</span><div class="gm-picks" role="group" aria-label="${esc(s.title)}">${s.choices.map(([value, label]) =>
         `<button type="button" data-menu-set="${esc(s.name)}" data-menu-value="${esc(value)}" aria-pressed="${value === s.value}">${esc(label)}</button>`).join('')}</div></div>`;
       const mode = (name, label, note, extra = '', off = '') => `<div class="gm-mode"><button type="button" data-menu-mode="${name}" aria-describedby="gm-${name}" ${off}>${label}</button><div><p id="gm-${name}">${esc(note)}</p>${extra}</div></div>`;
@@ -92,7 +98,7 @@ window.Menu = (() => {
   let dates = null, month = null; // the calendar's dialog, and its [year, month]
   const keyOf = (y, m, d) => [y, m + 1, d].map(n => String(n).padStart(2, '0')).join('-');
   function drawDays() {
-    const { first, mark, streak, key, at, more } = dated.calendar, today = Menu.today(), on = !isOpen() && at?.() || today, run = streak(), [y, m] = month;
+    const { first, mark, streak, key, at, more } = current.calendar, today = Menu.today(), on = !isOpen() && at?.() || today, run = streak(), [y, m] = month;
     const size = new Date(y, m + 1, 0).getDate(), start = new Date(y, m, 1), name = start.toLocaleDateString('en-GB', { month: 'long' }), words = Object.fromEntries(key);
     const cell = d => {
       const day = keyOf(y, m, d), is = mark(day) || '';
@@ -112,13 +118,13 @@ window.Menu = (() => {
         if (b?.closest('.gm-extra')) return dates.close(); // the game hears this click too
         e.stopPropagation();
         if (e.target === dates || b && 'shut' in b.dataset) return dates.close();
-        if (day) { dates.close(); return dated.play('daily', false, day); }
+        if (day) { dates.close(); return current.play('daily', false, day); }
         if (!step) return;
         const to = new Date(month[0], month[1] + +step, 1); month = [to.getFullYear(), to.getMonth()]; drawDays();
         (dates.querySelector(`[data-step="${step}"]:enabled`) || dates.querySelector('[data-shut]')).focus();
       });
     }
-    const [y, m] = (!isOpen() && dated.calendar.at?.() || Menu.today()).split('-'); month = [+y, m - 1];
+    const [y, m] = (!isOpen() && current.calendar.at?.() || Menu.today()).split('-'); month = [+y, m - 1];
     drawDays(); dates.showModal();
   };
   Menu.open = isOpen;

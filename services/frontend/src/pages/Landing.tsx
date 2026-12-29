@@ -3,6 +3,7 @@ import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useApp } from '../context/AppContext'
+import { useDoneToday } from '../lib/dailies'
 import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
 import { useView } from '../lib/view'
@@ -11,15 +12,16 @@ const VIEWS: { view: View; label: string }[] = [
   { view: 'alphabetical', label: 'A–Z' },
   { view: 'latest', label: 'Latest' },
   { view: 'favourites', label: 'Favourites' },
+  { view: 'daily', label: 'Daily' },
 ]
 
-function GameCard({ game }: { game: Game }) {
+function GameCard({ game, done }: { game: Game; done: boolean }) {
   const content = (
     <>
       <h2>{game.title}</h2>
       <p>{game.description}</p>
       <span className="game-foot">
-        <span className="game-status">{game.live ? 'Play' : 'Coming soon'}</span>
+        <span className={done ? 'game-status done' : 'game-status'}>{done ? 'Daily done' : game.live ? 'Play' : 'Coming soon'}</span>
         <GameIcon slug={game.slug} />
       </span>
     </>
@@ -51,7 +53,8 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
   const [view, setView] = useView()
   const [query, setQuery] = useState('')
   const { favourites, toggleFavourite } = useFavourites()
-  const shown = selectGames(games, { view, query, favourites })
+  const done = useDoneToday()
+  const shown = selectGames(games, { view, query, favourites, done })
   const noFavourites = view === 'favourites' && !games.some((game) => favourites.includes(game.slug))
 
   return (
@@ -72,7 +75,7 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <div className="views" role="group" aria-label="Sort and filter">
+        <div className="views" role="group" aria-label="Sort">
           {VIEWS.map((option) => (
             <button key={option.view} type="button" aria-pressed={view === option.view} onClick={() => setView(option.view)}>
               {option.label}
@@ -83,13 +86,13 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
       <ul className="games">
         {shown.map((game) => (
           <li key={game.slug} className={`game-${game.slug}`}>
-            <GameCard game={game} />
+            <GameCard game={game} done={done.includes(game.slug)} />
             <FavouriteButton game={game} pressed={favourites.includes(game.slug)} onClick={() => toggleFavourite(game.slug)} />
           </li>
         ))}
       </ul>
       <p role="status" className="text-muted">
-        {shown.length > 0 ? '' : noFavourites ? 'No favourites yet. Tap the star on a game to add it here.' : 'No games match your search.'}
+        {shown.length === 0 ? 'No games match your search.' : noFavourites ? 'No favourites yet. Tap the star on a game to move it to the top.' : ''}
       </p>
     </main>
   )

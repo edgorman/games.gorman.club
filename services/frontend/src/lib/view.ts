@@ -6,13 +6,13 @@ const STORAGE_KEY = 'games_hub_view'
 function read(): View {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return saved === 'latest' || saved === 'favourites' ? saved : 'alphabetical'
+    return saved === 'latest' || saved === 'favourites' || saved === 'daily' ? saved : 'alphabetical'
   } catch {
     return 'alphabetical'
   }
 }
 
-/** The hub's chosen sort or filter, remembered in this browser. */
+/** The hub's chosen sort, remembered in this browser. */
 export function useView(): [View, (view: View) => void] {
   const [view, setView] = useState(read)
   const choose = (next: View) => {

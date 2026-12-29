@@ -3866,6 +3866,7 @@ Menu.page({
     return {
       title: 'A clue for every word', text: 'A new crossword every day, and as many more as you like. Check or reveal a letter whenever you need a hand.',
       sets: [{ name: 'size', title: 'Size', value: want, choices: SIZES.map(s => [s, Cap(s)]) }],
+      done: !!(won || up),
       daily: won ? `Today's crossword, solved in ${mmss(won.ms)}.` : up ? 'You revealed the answers today.' : `Today's ${DAILY} crossword, the same for everyone.`,
       solo: `A ${want} crossword at random, as many as you like.`, resume: !!lastExtra(), leaderboard: true, multiplayer: false
     };
