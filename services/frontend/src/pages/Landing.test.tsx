@@ -83,10 +83,11 @@ describe('Landing', () => {
       expect(turn('Daily')).toBe('360deg')
     })
 
-    it('puts favourites first, and remembers them', async () => {
+    it('shows only the favourites, and remembers them', async () => {
       const { unmount } = renderWithApp(<Landing games={several} />)
       await press('Favourites')
       expect(screen.getByRole('status')).toHaveTextContent('No favourites yet')
+      expect(titles()).toEqual([])
       await press('A–Z')
       await press('Favourite Draughts')
       await press('Favourite Chess')
@@ -94,11 +95,13 @@ describe('Landing', () => {
 
       renderWithApp(<Landing games={several} />)
       await press('Favourites')
-      expect(titles()).toEqual(['Chess', 'Draughts', 'Backgammon'])
+      expect(titles()).toEqual(['Chess', 'Draughts'])
       await press('Favourite Chess')
-      expect(titles()).toEqual(['Draughts', 'Backgammon', 'Chess'])
+      expect(titles()).toEqual(['Draughts'])
       await press('Favourites')
-      expect(titles()).toEqual(['Draughts', 'Backgammon', 'Chess'])
+      expect(titles()).toEqual(['Draughts'])
+      await userEvent.type(screen.getByRole('searchbox'), 'chess')
+      expect(screen.getByRole('status')).toHaveTextContent('No favourites match')
     })
 
     it('puts the dailies left to finish first, then the finished ones, then the rest', async () => {
@@ -108,7 +111,7 @@ describe('Landing', () => {
       localStorage.setItem('games_dailies_done', JSON.stringify({ chess: today, go: '2020-01-01' }))
       renderWithApp(<Landing games={list} />)
       const calendars = () => screen.getAllByRole('img', { name: /^Daily/ }).map((mark) => `${mark.getAttribute('aria-label')} ${mark.textContent}`)
-      for (const sort of ['Favourites', 'A–Z', 'Daily']) {
+      for (const sort of ['A–Z', 'Daily']) {
         await press(sort)
         expect(calendars().sort()).toEqual(['Daily done', 'Daily left to play', 'Daily left to play'].map((name) => `${name} ${now.getDate()}`))
         expect(screen.getAllByRole('button', { name: /^Favourite / })).toHaveLength(4)

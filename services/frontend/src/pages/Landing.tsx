@@ -115,7 +115,7 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
         ))}
       </ul>
       <p role="status" className="text-muted">
-        {shown.length === 0 ? 'No games match your search.' : noFavourites ? 'No favourites yet. Tap the star on a game to move it to the top.' : ''}
+        {noFavourites ? 'No favourites yet. Tap the star on a game to add it here.' : shown.length > 0 ? '' : view === 'favourites' ? 'No favourites match your search.' : 'No games match your search.'}
       </p>
     </main>
   )
