@@ -98,6 +98,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;j
 .cover h1{font-size:clamp(26px,calc(var(--cell)*1.5),50px)}
 .cover p{text-wrap:balance;color:var(--muted);line-height:1.35}
 .cover .big{font:800 clamp(34px,calc(var(--cell)*1.7),58px)/1 var(--font-display);color:var(--ink);font-variant-numeric:tabular-nums}
+.cover .big.fit{font-size:min(clamp(34px,calc(var(--cell)*1.7),58px),calc((var(--cell)*10 - 24px)/var(--chars)*1.7))}
 .cover .best{padding:6px 14px;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);font-weight:700}
 .stack{display:grid;gap:var(--s-2);width:min(100%,230px)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 var(--s-4);border-radius:var(--r-full);background:var(--surface-2);white-space:nowrap;transition:transform .12s}
@@ -169,6 +170,8 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 .keyset:hover{background:var(--surface)}.keyset.on{background:var(--accent);color:var(--on-accent);font-weight:700}
 dialog .kb>:not(h3){margin-bottom:var(--s-2)}
 dialog .note:empty{display:none}
+
+@media(max-width:360px) and (orientation:portrait){.touch.no-pad .nums2{column-gap:4px}.touch.no-pad .nums2 dd.long{font-size:11px}}
 
 /* ---- a race ---- */
 #room{flex:1;min-height:0}
@@ -266,6 +269,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('games_tetris_' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('games_tetris_' + k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem('games_tetris_' + k); } catch {} },
+  works: (() => { try { localStorage.setItem('games_tetris_try', 1); localStorage.removeItem('games_tetris_try'); return true; } catch { return false; } })(),
 };
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const fmt = n => n.toLocaleString('en-GB');
@@ -293,9 +297,11 @@ const keysOk = k => k && Object.keys(ACTIONS).every(a => Array.isArray(k[a]) && 
 let keys = store.get('keys', null); if (!keysOk(keys)) keys = structuredClone(KEYS);
 let stats = { games: 0, best: 0, level: 0, lines: 0, total: 0, clears: [0, 0, 0, 0], ...store.get('stats', {}) };   // solo games only
 // Points grow with the level, so each start level has a best of its own. stats.best is from before they were kept apart.
-const bests = store.get('bests', {}), lastDaily = store.get('daily_done', null);
-const days = store.get('days', null) ?? (lastDaily?.day ? { [lastDaily.day]: lastDaily.score } : {});   // each daily's score, by date
-const late = store.get('late', {});             // old dailies played after their day
+let bests = store.get('bests', {}); const lastDaily = store.get('daily_done', null);
+let days = store.get('days', null) ?? (lastDaily?.day ? { [lastDaily.day]: lastDaily.score } : {});   // each daily's score, by date
+let late = store.get('late', {});               // old dailies played after their day
+// Another tab may have saved since.
+function reread() { stats = { ...stats, ...store.get('stats', {}) }; bests = store.get('bests', bests); days = store.get('days', days); late = store.get('late', late); }
 const dailyBest = () => Math.max(0, ...Object.values(days));
 const dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
 function streak() { let d = Menu.today(), n = 0; if (!(d in days)) d = dayBefore(d); while (d in days) { n++; d = dayBefore(d); } return n; }
@@ -493,7 +499,7 @@ function hud(force) {
   $('meter').style.width = (!s ? 0 : s.junk ? s.t % RACE_LEVEL_MS / RACE_LEVEL_MS : s.lines % 10 / 10) * 100 + '%';
   $('hold').classList.toggle('used', !!s?.held);
   $('hold').setAttribute('aria-label', s?.hold ? `Hold piece, ${s.hold} held` : 'Hold piece');
-  if (upright()) { const small = 9.2 / cell; drawMini($('holdC'), [s?.hold], small, 4.2, 3.6); return drawMini($('nextC'), s ? s.queue.slice(0, 3) : Array(3).fill(null), small, 4.2, 3.6, true); }
+  if (upright()) { const small = (innerWidth > 360 ? 9.2 : 7) / cell; drawMini($('holdC'), [s?.hold], small, 4.2, 3.6); return drawMini($('nextC'), s ? s.queue.slice(0, 3) : Array(3).fill(null), small, 4.2, 3.6, true); }
   const inner = $('hold').clientWidth - 12, fit = Math.min(.8, inner / 4.2 / cell);
   drawMini($('holdC'), [s?.hold], fit, 4.2, 2.6);
   const room = (ROWS - HIDDEN) * cell - 110;
@@ -555,7 +561,7 @@ const on = {
   junk({ rows }) { Snd.junk(); buzz(40); shake(3 + rows); say(rows === 1 ? 'A junk row came up' : `${rows} junk rows came up`); },
   over() { finish(); },
 };
-function flush() { const list = game.events; game.events = []; for (const e of list) if (!quiet || e.type === 'send' || e.type === 'over') on[e.type](e); if (race && list.some(e => e.type === 'lock')) report(); }
+function flush() { const list = game.events; game.events = []; for (const e of list) if (!quiet || e.type === 'send' || e.type === 'over') on[e.type](e); if (list.some(e => e.type === 'lock')) { if (race) report(); else save(); } }
 
 /* ---- the clock ---- */
 let quiet = false, lastAt = 0;                   // quiet: going through what a sleeping phone missed
@@ -580,9 +586,7 @@ function advance(ms) {
   if (game.s.count !== piece) drag = null;
   flush();
 }
-function frame(now) {
-  requestAnimationFrame(frame);
-  let ms = Math.min(100, now - last); last = now;
+function pass(ms) {
   // A race doesn't wait. A phone that was locked, or a page that was reloaded, catches up without its player.
   if (race) ms = Math.max(0, Math.min(CATCH_UP, Date.now() - lastAt));
   lastAt = Date.now();
@@ -594,10 +598,15 @@ function frame(now) {
     else if (n !== countN) { countN = n; $('count').textContent = n; Snd.tick(); }
   }
   if (mode === 'play') {
-    quiet = ms > 1000;
+    quiet = ms > 500;
     for (let left = ms; left > 0 && mode === 'play'; left -= 100) advance(Math.min(100, left));
     quiet = false;
   }
+  return ms;
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const ms = pass(Math.min(100, now - last)); last = now;
   if (mode === 'pause' || mode === 'menu') return;
   ageFx(ms); hud(); draw();
 }
@@ -645,6 +654,7 @@ function saved(name) {
   return Game.load(s, s.day || s.seed ? bits(s) : Math.random);
 }
 function start() {
+  if (store.works) game = saved(slot());        // another tab may have ended the one this tab had
   if (game && !game.s.over) record();
   letGo(); clearFx();
   if (daily) {
@@ -652,8 +662,7 @@ function start() {
     game = new Game({ random: bits(s) }); Object.assign(game.s, s);
   } else game = new Game({ startLevel });
   game.s.tally = { clears: [0, 0, 0, 0], combo: 0 };
-  store.del(slot());
-  mode = 'play'; $('count').hidden = true; cover('');
+  mode = 'play'; $('count').hidden = true; cover(''); save();
   hud(true); Snd.wake(); say('Game started');
 }
 function pause() {
@@ -664,17 +673,32 @@ function pause() {
   say('Paused');
 }
 const playSolo = () => { daily = false; Menu.at('solo'); game = saved('run'); clearFx(); resume(); };
+// pause() saved this game, so what is stored is as new, or newer if another tab went on with it.
 function resume() {
+  reread();
+  if (daily && !past && day in days) {           // finished in another tab
+    const done = store.get('daily_done', null);
+    if (done?.day !== day) { location.hash = ''; return; }   // its board has gone, but the menu has the score
+    game = Game.load(done); return ended(false);
+  }
+  if (store.works) game = saved(slot()) || (daily ? game : null);
   if (!game || game.s.over) return start();
   letGo(); mode = 'count'; countT = countN = 0;
   cover(''); $('pause').disabled = false; $('count').textContent = ''; $('count').hidden = false; hud(true);
 }
-function save() { if (game && !game.s.over && mode !== 'over' && mode !== 'menu') { if (race) game.s.savedAt = Date.now(); store.set(slot(), game.s); } }
+const outdated = () => daily && !past && store.get(slot(), null)?.day > day;   // yesterday's daily, still open after today's was begun
+function save() { if (game && !game.s.over && mode !== 'over' && mode !== 'menu' && !outdated()) { if (race) game.s.savedAt = Date.now(); store.set(slot(), game.s); } }
 function record() {
+  reread();
   const s = game.s, best = s.score > bestOf(s);
-  store.del(slot());
+  if (!outdated()) store.del(slot());
   if (s.late) { late[s.day] = Math.max(late[s.day] || 0, s.score); store.set('late', late); return false; }
-  if (s.day) { days[s.day] = s.score; store.set('days', days); store.set('daily_done', s); return best; }
+  if (s.day) {
+    if (s.day in days) return false;             // one go each
+    days[s.day] = s.score; store.set('days', days);
+    if (!(store.get('daily_done', null)?.day > s.day)) store.set('daily_done', s);
+    return best;
+  }
   if (best) { bests[s.startLevel] = s.score; store.set('bests', bests); }
   stats.games++; stats.total += s.score; stats.lines += s.lines; stats.level = Math.max(stats.level, game.level);
   stats.clears = stats.clears.map((n, i) => n + s.tally.clears[i]);
@@ -689,7 +713,7 @@ function finish() {
 }
 function ended(best) {
   mode = 'over'; overAt = performance.now();
-  cover(`<h1>Game over</h1>${best ? '<div class="best">New best</div>' : ''}<div class="big">${fmt(game.s.score)}</div><p>Level ${game.level}, ${game.s.lines} ${game.s.lines === 1 ? 'line' : 'lines'}${best ? '' : `<br>${game.s.day ? 'Daily best' : `Best from level ${game.s.startLevel}`} ${fmt(bestOf(game.s))}`}${game.s.day && !game.s.late && streak() > 1 ? `<br>${streak()} days in a row` : ''}</p>
+  cover(`<h1>Game over</h1>${best ? '<div class="best">New best</div>' : ''}<div class="big fit" style="--chars:${fmt(game.s.score).length}">${fmt(game.s.score)}</div><p>Level ${game.level}, ${game.s.lines} ${game.s.lines === 1 ? 'line' : 'lines'}${best ? '' : `<br>${game.s.day ? 'Daily best' : `Best from level ${game.s.startLevel}`} ${fmt(bestOf(game.s))}`}${game.s.day && !game.s.late && streak() > 1 ? `<br>${streak()} days in a row` : ''}</p>
     <div class="stack">${daily ? '<button class="btn go" data-do="solo">Play solo</button>' : '<button class="btn go" data-do="new">Play again</button>'}<button class="btn" data-do="share">${Results.label()}</button></div>${picker()}`);
   // Nobody means to press a button that appears under a thumb mid-game.
   $('cover').style.pointerEvents = 'none'; setTimeout(() => { $('cover').style.pointerEvents = ''; }, 500);
@@ -740,6 +764,7 @@ function setKey(key) {
   drawKeys(from ? `${keyName(key)} was for ${ACTIONS[from]}, which is now ${keys[from].map(keyName).join(' or ')}.` : '');
 }
 function help() {
+  reread();
   const played = Object.keys(days).sort(), recent = played.slice(-7).reverse(), short = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   asking = '';
   pause();
@@ -821,7 +846,7 @@ addEventListener('keydown', e => {
   if (e.repeat || byCode.has(e.code)) return;
   byCode.set(e.code, act); begin(act);
 });
-addEventListener('keyup', e => { const act = byCode.get(e.code); if (act) { byCode.delete(e.code); finishPress(act); } });
+addEventListener('keyup', e => { const act = byCode.get(e.code); if (act) { byCode.delete(e.code); if (![...byCode.values()].includes(act)) finishPress(act); } });
 // A clicked button gives focus back, so Space goes on dropping pieces.
 addEventListener('click', e => { if (e.detail && !$('room').contains(e.target) && !document.querySelector('dialog[open]')) document.activeElement?.blur(); });
 
@@ -1030,7 +1055,8 @@ const party = Party($('room'), {
 });
 $('room').onclick = e => { if (e.target.closest('[data-do=again]')) party.show(null, null); };
 $('room').onchange = e => { if (e.target.id === 'raceLevel') { startLevel = +e.target.value; store.set('start', startLevel); party.draw(); } };
-setInterval(() => { if (!race && party.role !== 'host') return; if (race && !game.s.over && mode === 'play' && Date.now() - sentAt >= BEAT) report(true); steer(); }, 1000);
+// A hidden tab draws no frames, so the race goes on from here instead.
+setInterval(() => { if (!race && party.role !== 'host') return; if (race && Date.now() - lastAt > 500) pass(0); if (race && !game.s.over && mode === 'play' && Date.now() - sentAt >= BEAT) report(true); steer(); }, 1000);
 function enterRoom() { pause(); game = null; mode = 'menu'; inRoom = true; showPlay(false); party.open(location.hash); }
 function leaveRoom() {
   if (!inRoom) return;
@@ -1042,25 +1068,27 @@ function leaveRoom() {
 addEventListener('resize', layout);
 addEventListener('blur', () => { byCode.clear(); pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { byCode.clear(); pause(); } });
-addEventListener('pagehide', () => { pause(); save(); });
+addEventListener('pagehide', () => { pause(); if (race) save(); });   // a paused game is saved, perhaps further on by another tab
 
 if (matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('touch');
 chrome(); layout();
 Menu.page({
   calendar: { first: '2026-12-01', key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: d => d in days ? 'won' : d in late ? 'late' : '' },
   view() {
-    const old = saved('run'), done = doneToday();
+    reread();
+    const old = saved('run'), done = days[Menu.today()];
     return {
       title: 'Drop, turn, clear', text: 'Fill a row right across and it clears. Four at once score the most.',
       sets: [{ name: 'level', title: 'Start level', value: startLevel, choices: START_LEVELS.map(n => [n, n]) }],
-      done: !!done,
-      daily: (done ? `You scored ${fmt(done.score)} today.` : 'The same pieces in the same order for everyone, from level 1. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
+      done: done !== undefined,
+      daily: (done !== undefined ? `You scored ${fmt(done)} today.` : 'The same pieces in the same order for everyone, from level 1. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
       multiplayer: 'Race friends with a room code. The last one standing wins.',
       solo: `Random pieces, for as long as you last.${bestOf() ? ` Your best from level ${startLevel} is ${fmt(bestOf())}.` : ''}`, resume: old && `Your last solo game, at ${fmt(old.s.score)} points.`
     };
   },
   choose(_, n) { startLevel = +n; store.set('start', startLevel); },
   play(kind, fresh, picked = Menu.today()) {
+    pause();                                     // a new address can come straight from a game
     day = picked; past = day !== Menu.today();
     if (kind === 'multiplayer') return enterRoom();
     leaveRoom();

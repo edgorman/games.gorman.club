@@ -89,13 +89,14 @@ main{flex:1;min-height:0;overflow:auto;display:grid;grid-template-rows:auto minm
 .slide{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:0 var(--s-3);align-items:center;width:100%}
 .slide button{width:56px;height:56px;border-radius:50%;background:#ffffff24;font:800 28px/1 var(--font-display);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .slide button:hover{background:#ffffff3d}.slide button:active{background:var(--accent);color:var(--on-accent)}
-#pitch{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;background:none;cursor:pointer;touch-action:none;border-radius:var(--r-full)}
+#pitch{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;background:none;cursor:pointer;touch-action:none;border-radius:var(--r-full);outline-offset:0}
 #pitch::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:var(--field-deep)}
 #pitch::-moz-range-track{height:12px;border-radius:9px;background:var(--field-deep)}
 #pitch::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-14px;border:0;border-radius:50%;background:var(--accent);box-shadow:0 2px 8px #0006}
 #pitch::-moz-range-thumb{width:40px;height:40px;border:0;border-radius:50%;background:var(--accent);box-shadow:0 2px 8px #0006}
-.ends{grid-area:2/2;display:flex;justify-content:space-between;margin-top:-6px;font-size:14px;color:var(--soft)}
+.ends{grid-area:2/2;display:flex;justify-content:space-between;margin-top:4px;font-size:14px;color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:var(--s-3);justify-content:center}
+@media(min-height:521px){[data-at=end]{grid-template-rows:auto minmax(max(150px,20vmin + 76px),1fr) auto}}
 [data-at=end] #wave{visibility:hidden}[data-at=end] #big div{font-size:20px}
 #list{list-style:none;margin:0;padding:0;width:100%;max-width:440px;font-size:17px}
 #list li{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:var(--s-3);align-items:baseline;padding:6px 0;text-align:left}
@@ -126,6 +127,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 /* a phone on its side */
 @media(max-height:520px) and (min-width:560px){
   main{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:auto minmax(0,1fr);gap:var(--s-2) var(--s-4);padding-block:var(--s-2)}
+  [data-at=done] #big .num{font-size:36px}
   #what{grid-column:1/-1}#dock{align-content:safe center;min-height:0;gap:var(--s-3)}
 }
 </style>
@@ -187,16 +189,19 @@ const store = {
 };
 const { RANGES, BANDS, WAITS, COUNTS, DAILY } = Hertz;
 const SHARE_URL = location.origin + location.pathname;
-const LISTEN_MS = 2000;
+const LISTEN_MS = 2000, HEARD_MS = 500; // how long a pitch plays, and how much of it is enough to remember
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---- what is kept ---- */
 let range = store.get('range', DAILY.range); if (!RANGES[range]) range = DAILY.range;
 let wait = store.get('wait', DAILY.wait); if (!WAITS.includes(wait)) wait = DAILY.wait;
 let size = store.get('count', DAILY.count); if (!COUNTS.includes(size)) size = DAILY.count;
-const days = store.get('days', {}), late = store.get('late', {}); // each finished daily by date, as [pitch, guess] pairs; late is for those played after their day
-const rounds = store.get('rounds', {});                           // rounds begun and not finished: 'solo', and dailies by date
-const solo = store.get('solo', {});                               // by range, wait and pitches: { n, total, best, bands }
+let days = {}, late = {}; // each finished daily by date, as [pitch, guess] pairs; late is for those played after their day
+let rounds = {};          // rounds begun and not finished: 'solo', and dailies by date
+let solo = {};            // by range, wait and pitches: { n, total, best, bands }
+// Read again before each change, because another tab may have saved since.
+function load() { days = store.get('days', days); late = store.get('late', late); rounds = store.get('rounds', rounds); solo = store.get('solo', solo); }
+load();
 const soloKey = (r = { range, wait, count: size }) => `${r.range}/${r.wait}/${r.count}`;
 const soloName = r => `${RANGES[r.range][0].toLowerCase()} range, ${r.wait} second wait`;
 const dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
@@ -243,8 +248,8 @@ const Snd = {
 
 /* ---- a round ---- */
 // at: ready, listen, wait, tune, done (a pitch's result), end (the round's).
-// g: { day, range, wait, count, pitches, got, heard, guess }. got is the guesses locked in, and heard means that the next pitch has been
-// played in full, so it isn't played again.
+// g: { day, range, wait, count, pitches, got, cut, heard, waited, guess }. got is the guesses locked in. The rest is about the next pitch:
+// cut means that it has started to play once, heard that it won't play again, and waited that the wait after it is over.
 let g = null, at = 'ready', turn = 0;   // turn goes up when a round moves on or stops, so timers from before do nothing
 const later = (ms, f) => { const mine = turn; setTimeout(() => { if (mine === turn) f(); }, ms); };
 const isPast = () => g.day !== Menu.today();
@@ -252,33 +257,55 @@ const slot = () => g.day || 'solo';
 const over = () => g.got.length === g.count;
 const pitch = () => g.pitches[g.got.length];                          // the one being played
 const pairs = () => g.got.map((guess, i) => [g.pitches[i].target, guess]);
-const save = () => { if (g && !over() && (g.heard || g.got.length)) { rounds[slot()] = g; store.set('rounds', rounds); } };
+const steps = r => r.got.length * 4 + !!r.cut + !!r.heard + !!r.waited;
+const same = r => !!r && JSON.stringify(r.pitches) === JSON.stringify(g.pitches);
+// What another tab has made of this round: 'done', the round if it is further on there, or null.
+function ahead() {
+  load();
+  if (!g || over()) return null;
+  if (g.day ? days[g.day] || late[g.day] : same({ pitches: store.get('last', null) })) return 'done';
+  const r = rounds[slot()];
+  return same(r) && steps(r) > steps(g) ? r : null;
+}
+function save() { if (g && !ahead() && !over() && steps(g)) { rounds[slot()] = g; store.set('rounds', rounds); } }
+// Moves to where another tab got to, or from a daily left open overnight and not begun to the new day's. True if it moved.
+function catchUp() {
+  const r = ahead();
+  if (!g || Menu.open()) return false;
+  if (r) { if (r !== 'done') open(r); else if (g.day) openDaily(g.day); else newSolo(); return true; }
+  if (!current || at !== 'ready' || !isPast() || steps(g)) return false;
+  openDaily(Menu.today()); return true;
+}
+let current = false; // was the daily opened as today's, not from the archive?
 
 function open(round) { g = round; go(over() ? 'end' : 'ready'); }
-const fresh = (set, pitches) => ({ ...set, pitches, got: [], heard: false, guess: pitches[0].start });
+const fresh = (set, pitches) => ({ ...set, pitches, got: [], cut: false, heard: false, waited: false, guess: pitches[0].start });
 function openDaily(day) {
+  load();
   const old = days[day] || late[day], set = { day, ...DAILY };
   open(old ? { ...set, pitches: old.map(([target]) => ({ target })), got: old.map(p => p[1]) } : rounds[day] || fresh(set, Hertz.daily(day, Menu.random)));
 }
 const newSolo = () => open(fresh({ range, wait, count: size }, Hertz.round(range, size, Math.random)));
 async function begin() {
   if (at === 'done' && !over()) go('ready');           // the tap for the next pitch also plays it
-  if (at !== 'ready') return;
+  if (at !== 'ready' || catchUp()) return;
   if (!Snd.on) flipSound();
   const mine = turn;
   if (!await Snd.wake()) { if (mine === turn) $('text').textContent = 'Your browser is holding the sound back. Tap again to start it.'; return; }
-  if (mine !== turn || at !== 'ready') return;
-  if (g.heard) return go('tune');
-  go('listen');
+  if (mine !== turn || at !== 'ready' || !Snd.on || document.hidden) return;
+  if (g.heard) return go(g.waited ? 'tune' : 'wait');
+  if (g.cut) g.heard = true; else g.cut = true;        // a pitch cut off at its very start plays once more, and no more than that
+  save(); go('listen');
 }
 function lock() {
-  if (at !== 'tune') return;
-  g.got.push(g.guess); g.heard = false;
+  if (at !== 'tune' || catchUp()) return;
+  g.got.push(g.guess); g.cut = g.heard = g.waited = false;
   if (over()) finish(); else { g.guess = pitch().start; save(); }
   go('done');
 }
 function finish() {
-  delete rounds[slot()]; store.set('rounds', rounds);
+  load();
+  if (same(rounds[slot()])) { delete rounds[slot()]; store.set('rounds', rounds); }
   if (g.day) {
     const kept = isPast() ? late : days;
     kept[g.day] = pairs(); store.set(isPast() ? 'late' : 'days', kept);
@@ -287,16 +314,17 @@ function finish() {
     g.record = s.best !== null && score > s.best;
     s.n++; s.total += score; s.best = Math.max(s.best ?? 0, score);
     for (const p of pairs()) s.bands[Hertz.band(Hertz.off(...p))]++;
-    store.set('solo', solo);
+    store.set('solo', solo); store.set('last', g.pitches);
   }
 }
 function go(next) {
-  turn++; Snd.stop(); clearInterval(holding); at = next; $('game').dataset.at = at; sounding = '';
+  turn++; Snd.stop(); clearInterval(holding); at = next; since = performance.now(); $('game').dataset.at = at; sounding = '';
   paint();
-  if (at === 'listen') { Snd.play(pitch().target); later(LISTEN_MS, () => { g.heard = true; save(); go('wait'); }); }
+  if (at === 'listen') { Snd.play(pitch().target); later(HEARD_MS, () => { g.heard = true; save(); }); later(LISTEN_MS, () => go('wait')); }
   if (at === 'wait') count(g.wait);
-  if (at === 'tune' && !document.hidden) Snd.play(g.guess);
+  if (at === 'tune') { g.waited = true; save(); if (!document.hidden) Snd.play(g.guess); }
 }
+let since = 0; // when this screen came up
 function count(left) {
   if (!left) return go('tune');
   $('big').innerHTML = `<span class="num">${left}</span>`;
@@ -324,8 +352,8 @@ function paint() {
   let head = '', text = '', row = '';
   if (at === 'ready') {
     head = g.heard ? 'Carry on tuning' : 'Ready to listen?';
-    text = (g.heard ? 'You have already heard this pitch, so go from memory.' : `You hear one pitch, once. ${seconds(g.wait)} later, slide until yours matches.`) + (Snd.on ? '' : ' This turns the sound on.');
-    row = button('begin', g.heard ? 'Start tuning' : 'Play the pitch', true);
+    text = (g.heard ? `You have already heard this pitch, so go from memory.${g.waited ? '' : ' The wait starts again.'}` : `You hear one pitch, once. ${seconds(g.wait)} later, slide until yours matches.`) + (Snd.on ? '' : ' This turns the sound on.');
+    row = button('begin', !g.heard ? 'Play the pitch' : g.waited ? 'Start tuning' : 'Start the wait', true);
   } else if (at === 'listen') { head = 'Listen'; text = 'Remember this pitch.'; }
   else if (at === 'wait') { head = 'Hold it in your head'; text = 'You can hum it.'; }
   else if (at === 'tune') {
@@ -361,13 +389,15 @@ async function both() {
   later(1500, () => { sounding = 'you'; Snd.play(guess); });
   later(2700, () => { Snd.stop(); sounding = ''; });
 }
+function hush() { if (at === 'done') { turn++; sounding = ''; } Snd.stop(); } // and the second of the two doesn't follow
 async function share(b) {
   const offs = pairs().map(p => Hertz.off(...p));
   const how = await Results.send(Results.text([`It Hertz, ${g.day ? longDay(g.day) : `solo (${soloName(g)})`}`, `${Hertz.score(pairs())} out of 100`, `Hz off: ${offs.join(', ')}`], SHARE_URL));
   if (how === 'copied' && b.isConnected) { b.textContent = 'Copied'; $('say').textContent = 'Copied'; setTimeout(() => { b.textContent = Results.label(); }, 1600); }
 }
 const ACTS = { begin, lock, both, share, next: newSolo, end: () => go('end'), solo: () => { location.hash = '#solo'; } };
-$('row').onclick = e => { const b = e.target.closest('button'); if (b) ACTS[b.dataset.do](b); };
+// The second tap of a double tap on 'See your score' would leave the score before it was seen.
+$('row').onclick = e => { const b = e.target.closest('button'); if (b && !(at === 'end' && performance.now() - since < 400)) ACTS[b.dataset.do](b); };
 
 /* ---- the waves ---- */
 const cv = $('wave'), cx = cv.getContext('2d');
@@ -427,12 +457,13 @@ function chrome() {
 }
 function flipSound() {
   Snd.on = !Snd.on; store.set('sound', Snd.on); chrome();
-  if (!Snd.on) Snd.stop();
-  if (at === 'listen') return go('ready');                 // it can't be heard, so it doesn't count
+  if (!Snd.on) hush();
+  if (at === 'listen') return go('ready');
   if (at === 'ready' && g && !Menu.open()) paint();
   if (at === 'tune') set(g.guess);
 }
 function showStats() {
+  load();
   const list = Object.values(days), scores = list.map(Hertz.score), s = solo[soloKey()];
   const part = (title, nums, bands, what) => `<div><h3>${title}</h3>${Results.nums(nums)}</div>${!nums[0][0] ? '' : `<div><h3>Hz off, by pitch</h3>${Results.bars(BANDS.map(([, label], i) => [label, bands[i]]), -1, what)}</div>`}`;
   $('sB').innerHTML = part('Daily', [[list.length, 'played'], [list.length ? Math.round(scores.reduce((a, b) => a + b) / list.length) : '–', 'average'], [list.length ? Math.max(...scores) : '–', 'best'], [streak(), 'streak']],
@@ -458,15 +489,18 @@ addEventListener('keydown', e => {
   }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { save(); if (at === 'listen') go('ready'); else Snd.stop(); } // half heard doesn't count
-  else if (at === 'tune' && !Menu.open()) set(g.guess);
+  if (document.hidden) { save(); if (at === 'listen') go('ready'); else hush(); }
+  else if (!catchUp() && at === 'tune' && !Menu.open()) set(g.guess);
 });
 addEventListener('pagehide', save);
+addEventListener('pageshow', e => { if (e.persisted) catchUp(); });
+addEventListener('storage', e => { if (!e.key || e.key.startsWith('games_it_hertz_')) catchUp(); });
 
 /* ---- the menu ---- */
 Menu.page({
   calendar: { first: '2026-12-01', key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: d => d in days ? 'won' : d in late ? 'late' : '', at: () => g?.day },
   view() {
+    load();
     const today = days[Menu.today()], begun = rounds[Menu.today()], s = solo[soloKey()], old = rounds.solo;
     return {
       title: 'Hear it, hold\u00a0it, match\u00a0it', text: 'Listen to a pitch, then find it again from memory. The fewer Hz you are off, the higher you score.',
@@ -485,7 +519,7 @@ Menu.page({
     if (name === 'range') range = value; else if (name === 'wait') wait = +value; else size = +value;
     store.set(name, { range, wait, count: size }[name]);
   },
-  play(kind, anew, day = Menu.today()) { if (kind === 'daily') openDaily(day); else if (rounds.solo && !anew) open(rounds.solo); else newSolo(); },
+  play(kind, anew, day = Menu.today()) { load(); current = kind === 'daily' && day === Menu.today(); if (kind === 'daily') openDaily(day); else if (rounds.solo && !anew) open(rounds.solo); else newSolo(); },
   leave() { save(); turn++; Snd.stop(); clearInterval(holding); at = 'ready'; },
 });
 requestAnimationFrame(draw);

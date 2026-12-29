@@ -80,6 +80,18 @@ test('a finished daily golf round reopens at its scorecard, and leaving that goe
   await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeVisible()
 })
 
+test('leaving a golf shot while it flies does not take it back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // no fly-over before the first shot
+  await page.goto('/fairway-finder/#daily')
+  await expect(page.locator('#cNextC')).toBeEnabled()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Space')
+  await expect(page.locator('#toast')).toBeVisible() // it has been struck
+  await page.getByRole('link', { name: 'Back to the menu' }).click()
+  const { strokes, x, z } = await page.evaluate(() => JSON.parse(localStorage.getItem('games_golf_round')!))
+  expect(strokes === 2 || Math.hypot(x, z) > 5).toBe(true) // a lost ball costs a second stroke and goes back to the tee
+})
+
 test('a daily round of five pitches can be played once', async ({ page }) => {
   await page.clock.install()
   await page.goto('/it-hertz/#daily')
@@ -256,6 +268,35 @@ test('the audience of a hosted show votes on their phones', async ({ page, brows
     const host = Room.join({ game: 'millionaire', code: room, role: 'host', on: (m: { t: string }) => { if (m.t === 'welcome') host.leave() } })
   }, code)
   await expect(phone.getByText('The game has ended.')).toBeVisible()
+})
+
+test('a placed jigsaw piece stays on its spot when the box photo is rotated', async ({ page }) => {
+  const game = (seed: boolean) => page.evaluate(async (fill) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 800 })
+    canvas.getContext('2d')!.fillRect(0, 0, 600, 800)
+    const buf = await (await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!)))).arrayBuffer()
+    return new Promise<{ done: { px: number; py: number }[] }>((resolve) => {
+      const open = indexedDB.open('games_jigsaw_puzzle')
+      open.onsuccess = () => {
+        const change = open.result.transaction('v', 'readwrite'), saved = change.objectStore('v')
+        if (fill) {
+          saved.put({ id: 1, buf, type: 'image/png', turn: 0, pieces: 96, corners: [[0, 0], [1, 0], [1, 1], [0, 1]] }, 'box')
+          saved.put({ anchors: [], no: [], done: [{ px: 99.5, py: 49.5, at: [] }] }, 'game')
+        }
+        const read = saved.get('game')
+        change.oncomplete = () => { open.result.close(); resolve(read.result) }
+      }
+    })
+  }, seed)
+  await page.goto('/jigsaw/')
+  await expect(page.locator('#start')).not.toHaveAttribute('inert')
+  await game(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Adjust' }).click()
+  await page.getByRole('button', { name: 'Rotate' }).click()
+  await page.getByRole('button', { name: 'Use this picture' }).click()
+  await expect(page.getByRole('heading', { name: 'Your loose pieces' })).toBeVisible()
+  await expect.poll(async () => (await game(false)).done.map(({ px, py }) => [Math.round(px * 10) / 10, Math.round(py * 10) / 10])).toEqual([[397.5, 99.5]]) // the picture is 672 by 448, turned to 448 by 672
 })
 
 test('/robots.txt and /sitemap.xml answer', async ({ request }) => {
