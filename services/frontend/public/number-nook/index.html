@@ -106,7 +106,7 @@ header button,header a.btn{background:none;border-color:transparent;padding:0 11
 .hinting .c.area{background:var(--same)}.hinting .c.spot{background:var(--cell);z-index:2;box-shadow:0 0 0 3px var(--ring)}
 .c.ghost b{color:var(--ring)!important}
 .win .c{background:var(--field)}.win .c b{color:#fff}.win .c.mine b{color:var(--accent)}
-.paused #cells{visibility:hidden}
+.paused #cells,body:has(dialog[open]) .play:not(.solved) #cells{visibility:hidden} /* the clock is stopped */
 #resume{position:absolute;inset:0;margin:auto;width:max-content;height:56px;font-size:18px}
 @keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.25)}100%{transform:none}}
 @keyframes ripple{40%{transform:scale(1.1);background:var(--accent)}}
@@ -201,7 +201,7 @@ dialog h2:focus{outline:0}
     <li>Marks pencils in every number that still fits.</li>
     <li>Solve a daily puzzle on its own day to keep your streak.</li></ul>
   <h3>Settings</h3>
-  <div><label class="check"><input type="checkbox" id="optAuto">Strike out mistakes as I play</label>
+  <div><label class="check"><input type="checkbox" id="optAuto">Strike out mistakes as I play (each counts as a check)</label>
     <label class="check"><input type="checkbox" id="optFirst">Pick a number, then tap squares</label></div>
   <h3 class="kb">Keyboard shortcuts</h3>
   <div class="sheet kb">
@@ -410,7 +410,7 @@ const sfx = {
 };
 
 /* ---- state ----
-   G: { grid, solution, vals, marks (bit masks), cuts (numbers hints ruled out), undo, redo, ms, hints, checks, done } */
+   G: { grid, solution, vals, marks (bit masks), cuts (numbers hints ruled out), undo, redo, ms, hints, checks, done, told (mistakes struck out so far, as square * 10 + number) } */
 const DAILY = 'medium'; // the only difficulty a day's puzzle comes in
 let want = store.get('level', DAILY); if (!LEVELS.includes(want)) want = DAILY; // the difficulty chosen for solo
 let day = today(), level = DAILY, extra = false, G, sel = 40, pencil = false, paused = false, hint = null, struck = new Set(), auto = store.get('auto', false), first = store.get('first', false), held = 0, wasToday = today(), lastTick = performance.now();
@@ -424,7 +424,8 @@ const linkTo = () => `${location.origin}/number-nook/?p=${G.grid.join('').replac
 function linked() {
   const q = new URLSearchParams(location.search), code = q.get('p') || '', beat = Math.floor(+q.get('t'));
   const grid = [...code.replace(/[a-z]/g, c => '0'.repeat(c.charCodeAt(0) - 96))].map(Number);
-  if (!/^[1-9a-z]{17,81}$/.test(code) || grid.length !== 81 || grid.filter(Boolean).length < 17) return null;
+  const clues = grid.filter(Boolean).length;
+  if (!/^[1-9a-z]{17,81}$/.test(code) || grid.length !== 81 || clues < 17 || clues > 40) return null; // no puzzle made here has more than 40
   const rank = Sudoku.grade(grid), found = rank ? Sudoku.solve(grid) : []; // graded first, because solving a damaged grid can take minutes
   return found.length === 1 ? { grid, solution: found[0], level: ['easy', 'medium', 'medium', 'hard', 'expert'][rank - 1], beat: beat > 0 && beat < 360000 ? beat : 0 } : null;
 }
@@ -443,6 +444,10 @@ function load(fresh) {
 }
 const possible = () => Sudoku.candidates(G.vals).map((m, i) => m & ~G.cuts[i]);
 const wrongs = () => G.vals.flatMap((v, i) => v && v !== G.solution[i] ? [i] : []);
+function tell(squares) { // mistakes about to be struck out without Check: that is a check too, unless they have all been struck out before
+  const fresh = squares.map(i => i * 10 + G.vals[i]).filter(m => !G.told?.includes(m)); if (!fresh.length) return;
+  (G.told ||= []).push(...fresh); G.checks++; save();
+}
 
 /* ---- changes: every one is a list of [square, value, marks], kept so it can be undone ---- */
 function change(edits) {
@@ -486,18 +491,20 @@ function put(i, d) {
   sfx.put(d);
   const full = UNITS.filter(u => u.includes(i) && u.every(j => G.vals[j]) && new Set(u.map(j => G.vals[j])).size === 9);
   if (full.length) { sfx.unit(); for (const j of new Set(full.flat())) if (j !== i) anim(j, `ripple .4s ${Math.hypot(row(j) - row(i), col(j) - col(i)) * 40}ms`); }
-  if (G.vals.every(Boolean)) check(true);
+  if (G.vals.every(Boolean)) check(false);
 }
 function erase() { if (G.done || paused || G.grid[sel]) return; hint = null; if (change([[sel, 0, 0]])) sfx.clear(); draw(); }
 function fillMarks() {
   if (G.done || paused) return; hint = null; const c = possible();
   if (change(c.map((m, i) => [i, G.vals[i], m]))) sfx.mark(5); else toast('Every mark is already there'); draw();
 }
-function check(auto) {
-  if (G.done || paused) return; hint = null; const w = wrongs(); if (!auto) G.checks++;
+function check(asked) {
+  if (G.done || paused) return; hint = null; const w = wrongs();
+  if (G.vals.every((v, i) => !v || G.grid[i])) { draw(); return toast('Nothing to check yet'); }
+  if (asked) G.checks++; else tell(w);
   struck = new Set(w); save(); draw();
   if (w.length) { sfx.bad(); w.forEach(shake); toast(`${plural(w.length, 'number')} ${w.length > 1 ? 'are' : 'is'} wrong`); }
-  else { sfx.hint(); toast(G.vals.some((v, i) => v && !G.grid[i]) ? 'No mistakes so far' : 'Nothing to check yet'); }
+  else { sfx.hint(); toast('No mistakes so far'); }
 }
 
 /* ---- hints: where to look first, then what to see there, then do it ---- */
@@ -575,6 +582,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function anim(i, a) { if (calm.matches) return; const e = cells[i]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = a; }
 const shake = i => anim(i, 'shake .28s');
 function draw() {
+  // a number that clashes with a printed one is plainly wrong already
+  if (auto && !G.done && !Menu.open()) tell(wrongs().filter(i => !PEERS[i].some(p => G.grid[p] === G.vals[i])));
   const lit = hint ? 0 : held || G.vals[sel], showHint = hint?.more && hint.cand;
   const area = new Set(hint ? hint.units.concat(hint.more && hint.cross || []).flatMap(u => UNITS[u]) : []), spot = new Set(hint?.more ? hint.cells : []);
   const cut = new Set(showHint && hint.cut ? hint.cut.map(([i, d]) => i * 10 + d) : []), noted = new Set(hint?.cut && hint.more ? [...hint.cells, ...hint.cut.map(x => x[0])] : []);
@@ -649,8 +658,16 @@ setInterval(() => {
   if (running()) { G.ms += dt; drawClock(); }
   if (wasToday !== today()) { wasToday = today(); drawTools(); toast('A new puzzle is ready'); }
 }, 250);
-const keep = () => { if (starts[slot()] || extra) save(); };
+const keep = () => { if (G.ms || extra) save(); };
 addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+/* Another tab may have moved this puzzle on, or finished one. Without this, this tab would save its older copy over that. */
+function sync() {
+  for (const [k, mine] of Object.entries({ wins, starts, solo })) Object.assign(mine, store.get(k, {}));
+  const g = store.get('g_' + slot(), null); if (!g || g.grid.join('') !== G.grid.join('')) return;
+  G = g; hint = null; struck = new Set(); draw();
+}
+addEventListener('storage', e => { if (['wins', 'starts', 'solo', 'g_' + slot()].some(k => e.key === 'games_sudoku_' + k)) sync(); });
+addEventListener('pageshow', e => { if (e.persisted) sync(); });
 function pause(on = !paused) { if (G.done) return; paused = on; hint = null; draw(); if (on) $('resume').focus(); else focusCell(); }
 
 const solved = k => LEVELS.some(l => wins[k + '-' + l]);
@@ -659,7 +676,7 @@ const solved = k => LEVELS.some(l => wins[k + '-' + l]);
 const focusCell = () => cells[sel].focus({ preventScroll: true });
 const flipSound = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHeader(); if (soundOn) sfx.put(5); };
 const go = (d, l, x, fresh) => { keep(); friend = null; if (location.search) history.replaceState(null, '', location.pathname + location.hash); day = d; level = x ? l : DAILY; extra = x; if (x) store.set('level', want = l); Menu.at(x ? 'solo' : 'daily'); load(fresh); focusCell(); };
-const ACTS = { undo: () => back('undo', 'redo'), redo: () => back('redo', 'undo'), erase, fill: fillMarks, check: () => check(), hint: openHint, more: moreHint, take: takeHint, nohint() { hint = null; draw(); focusCell(); }, pencil() { if (G.done || paused) return; pencil = !pencil; sfx.mark(5); draw(); say(pencil ? 'Pencil on' : 'Pencil off'); } };
+const ACTS = { undo: () => back('undo', 'redo'), redo: () => back('redo', 'undo'), erase, fill: fillMarks, check: () => check(true), hint: openHint, more: moreHint, take: takeHint, nohint() { hint = null; draw(); focusCell(); }, pencil() { if (G.done || paused) return; pencil = !pencil; sfx.mark(5); draw(); say(pencil ? 'Pencil on' : 'Pencil off'); } };
 $('cells').addEventListener('click', e => { const c = e.target.closest('.c'); if (c && held && !G.done && !paused) { sel = +c.dataset.i; tapWith(sel); } }); // a click, so that scrolling fills nothing in
 $('cells').addEventListener('pointerdown', e => { const c = e.target.closest('.c'); if (!c || G.done || paused || e.button) return; hint = null; sel = +c.dataset.i; draw(); focusCell(); e.preventDefault(); });
 document.addEventListener('click', e => {
@@ -689,12 +706,13 @@ const MOVE = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDo
 document.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (document.querySelector('dialog[open]')) { if (k === '?' && $('help').open) $('help').close(); return; }
+  if (e.repeat && !MOVE[k] && !'uyz'.includes(k)) return; // a key held down acts once, apart from moving and undoing
   if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); ACTS[e.shiftKey ? 'redo' : 'undo'](); } if (k === 'y') { e.preventDefault(); ACTS.redo(); } return; }
   if (e.altKey) return;
   const digit = /^(Digit|Numpad)[1-9]$/.test(e.code) && (e.shiftKey || /[1-9]/.test(k)) ? +e.code.at(-1) : /^[1-9]$/.test(k) ? +k : 0;
   if (digit) { e.preventDefault(); return press(digit, e.shiftKey ? !pencil : pencil); }
   if (MOVE[k]) { if (G.done || paused) return; e.preventDefault(); hint = null; sel = (row(sel) + MOVE[k][0] + 9) % 9 * 9 + (col(sel) + MOVE[k][1] + 9) % 9; draw(); return focusCell(); }
-  if (KEYS[k]) { e.preventDefault(); if (e.repeat && k !== 'u') return; return ACTS[KEYS[k]](); }
+  if (KEYS[k]) { e.preventDefault(); return ACTS[KEYS[k]](); }
   if (k === 'Escape' && hint) return ACTS.nohint(); if (k === 'Escape' && held) return hold(held);
   if (k === 'p') return pause(); if (k === 'm') return flipSound(); if (k === 'l') return siteTheme.toggle(); if (k === '?') $('help').showModal();
 });
