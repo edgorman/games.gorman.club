@@ -57,6 +57,24 @@ describe('booster flights', () => {
     }
   })
 
+  it('takes a drag within the margin as straight down, and steers smoothly from its edge', () => {
+    const rad = (deg: number) => (deg * Math.PI) / 180
+    for (const angle of [0, 15, -29]) expect(Math.abs(Booster.steer(rad(angle)))).toBe(0)
+    expect(Booster.steer(rad(31))).toBeCloseTo(rad(1.5))
+    expect(Booster.steer(rad(-60))).toBeCloseTo(rad(-45))
+    expect(Booster.steer(rad(170))).toBeCloseTo(rad(90))
+  })
+
+  it('adds no sideways speed when burning straight down, even while it still leans', () => {
+    const burn = (aim: number) => {
+      const s = Object.assign(Booster.start({ ...Booster.plan(Menu.random('upright')), wind: 0 }), { x: 0, y: 300, vx: 0, vy: -40, a: 0.4 })
+      for (let i = 0; i < 60; i++) Booster.step(s, { aim, burn: 2 })
+      return Math.abs(s.vx)
+    }
+    expect(burn(0)).toBeLessThan(1)
+    expect(burn(0.4)).toBeGreaterThan(5)
+  })
+
   it('carries on the same after being saved', () => {
     const plan = Booster.plan(Menu.random('saved'))
     let s = Booster.start(plan)

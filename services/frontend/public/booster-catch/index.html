@@ -453,15 +453,19 @@ function drawPlasma(front) { // a bright bow ahead of the booster and a long tai
 }
 // Gas jets near the nose turn it: the gas leaves on the side it turns away from.
 const jet = () => mode !== 'play' || Math.abs(turning) < .1 ? 0 : -Math.sign(turning) * clamp(Math.abs(turning) * 1.6, .45, 1) * (calm.matches || waves * 11 % 1 < .7 ? 1 : .25);
+let swivel = 0; // how far the flames are drawn from the body's line, catching up with the engines
 function drawBooster() {
   const z = zoom, [bx, by] = Booster.along(s, 0);
   g.save(); g.translate(X(bx), Y(by)); g.rotate(s.a); g.scale(z, -z); // now in metres, up the booster
+  const swing = (s.tilt ?? s.a) - s.a; swivel += (swing - swivel) * (calm.matches ? 1 : .3);
   if (s.one > .05) {
+    g.save(); g.rotate(-swivel); // the engines swivel, so the flames don't always follow the body
     const flick = 1 + (Math.random() - .5) * .22, room = Math.abs(s.x) > 40 ? 99 : Math.max(2, by - Booster.deck(s)), long = Math.min((9 + s.one * 10) * flick, room), wide = mix(1, 2.3, clamp((s.one - .9) / 1.6, 0, 1));
     for (const [l, w, c0, c1] of [[1, 1.25, '#ff7a1ee0', '#ff5a0000'], [.72, .85, '#ffc04dff', '#ff8a2000'], [.4, .5, '#ffffff', '#ffe9b000']]) {
       const f = g.createLinearGradient(0, 0, 0, -long * l); f.addColorStop(0, c0); f.addColorStop(1, c1); g.fillStyle = f;
       g.beginPath(); g.moveTo(-wide * w * .7, 0); g.quadraticCurveTo(-wide * w * 1.5, -long * l * .4, 0, -long * l); g.quadraticCurveTo(wide * w * 1.5, -long * l * .4, wide * w * .7, 0); g.fill();
     }
+    g.restore();
   }
   const gas = jet(); if (gas) {
     const side = Math.sign(gas), big = clamp(3.4 / z, 1, 2.2), long = 15 * big * Math.abs(gas) * (calm.matches ? 1 : .85 + Math.random() * .3);
@@ -552,7 +556,7 @@ function age(dt) {
   if (s && s.one > .3 && mode === 'play') {
     const [x, y] = Booster.along(s, 0), low = y - Booster.deck(s), r = () => Math.random() - .5;
     if (low < 32 && Math.abs(s.x) < 200) for (let i = 0; i < s.one; i++) { const side = Math.random() < .5 ? -1 : 1; puff(x + r() * 4, Booster.deck(s) + 1 + Math.random() * 2, side * (18 + Math.random() * 34) * (1 - low / 45), 2 + Math.random() * 6, 1.2, .9 + Math.random() * .7, { sea: '#e4eef5', snow: '#ffffff', desert: '#e3c493', canyon: '#d69a78', volcano: '#7a7276' }[s.plan.biome] || '#cbbfb0'); }
-    else if (Math.random() < .6) puff(x - Math.sin(s.a) * (10 + s.one * 8), y - Math.cos(s.a) * (10 + s.one * 8), s.vx * .2 + r() * 6, s.vy * .2 - 6, 1, 1.4, '#d9d4d0');
+    else if (Math.random() < .6) puff(x - Math.sin(s.tilt) * (10 + s.one * 8), y - Math.cos(s.tilt) * (10 + s.one * 8), s.vx * .2 + r() * 6, s.vy * .2 - 6, 1, 1.4, '#d9d4d0');
   }
 }
 function explode() {
@@ -742,7 +746,7 @@ function controls() {
   if (drag) {
     const far = Math.hypot(drag.dx, drag.dy);
     if (far < STILL) return { aim: null, burn: 0 };
-    return { aim: clamp(Math.atan2(-drag.dx, drag.dy), -Math.PI / 2, Math.PI / 2), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
+    return { aim: Booster.steer(Math.atan2(-drag.dx, drag.dy)), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
   }
   const turn = held.has('right') - held.has('left');
   return { aim: turn ? turn * KEY_LEAN : null, burn: held.has('three') ? MAX : held.has('one') ? 1 : 0 };
@@ -755,6 +759,8 @@ function drawDrag() {
   const ring = (r, colour, width, from = 0, to = 7) => { g.beginPath(); g.arc(x, y, r, from, to); g.strokeStyle = colour; g.lineWidth = width; g.stroke(); };
   g.save(); g.lineCap = 'round';
   g.fillStyle = '#0b16301f'; g.beginPath(); g.arc(x, y, top, 0, 7); g.fill();
+  const m = Booster.MARGIN; // the wedge that means straight down
+  g.fillStyle = aim === 0 ? '#ffffff38' : '#ffffff18'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, top, Math.PI / 2 - m, Math.PI / 2 + m); g.fill();
   ring(top, '#ffffff66', 2); ring(QUIET, '#ffffffb0', 2);
   if (aim !== null) {
     const a = aim + Math.PI / 2, long = burn ? mix(QUIET, top, part) : QUIET - 8, tx = x + Math.cos(a) * long, ty = y + Math.sin(a) * long;
@@ -804,7 +810,8 @@ function help() {
   pause(); reread();
   const played = Object.keys(days).sort(), recent = played.slice(-7).reverse(), short = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }), n = played.filter(d => days[d]).length;
   $('dlgB').innerHTML = `<header><h2 id="dlgT" tabindex="-1" autofocus>How to play</h2><button class="btn" data-close>Close</button></header>
-    <ul><li>Press anywhere and drag the way the flames should go. Down pushes it up, and down and left pushes it right. Drag further for more thrust.</li>
+    <ul><li>Press anywhere and drag the way the flames should go. Drag further for more thrust.</li>
+    <li>Anywhere in the pale wedge burns straight down and stands it upright. Left of the wedge pushes it right, and right pushes it left.</li>
     <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
     <li>Follow the dotted path to the pad. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
     <li>Touch down nearly upright and slowly. The limit is ${LEVELS[s?.plan.level || level].down} m/s down and ${LEVELS[s?.plan.level || level].side} sideways on ${LEVEL_NAMES[s?.plan.level || level].toLowerCase()}. ↕️ and ↔️ turn green when they are slow enough.</li>

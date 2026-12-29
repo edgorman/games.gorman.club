@@ -4,8 +4,10 @@
 
    Booster.plan(random, level, biome)   a flight's conditions, from repeatable random numbers
    Booster.start(plan)                  the state at the start, plain data that can be saved
+   Booster.steer(angle)                 the lean to hold for a drag at this angle from straight down
    Booster.step(state, input)           moves one STEP on. input is { aim, burn }: aim is the lean to hold, or null for none, and
-                                        burn is how many engines' thrust, 0 or MIN to MAX
+                                        burn is how many engines' thrust, 0 or MIN to MAX. Aiming at 0 also swivels the engines
+   state.tilt                           which way the thrust pushes, as a lean
    state.end                            once it is over: { how, points, gentle, centre, spare, speed, off, lean } */
 window.Booster = (() => {
   const STEP = 1 / 60, G = 9.81;
@@ -16,6 +18,8 @@ window.Booster = (() => {
   const MIN = 0.4, MAX = 3;                   // an engine can't burn at less than this share of its thrust, and there are three
   const PAD = 32;                             // from the middle of the pad to its edge
   const FAST = 60, HIGH = 650;                // above this speed and this height it stays in line with its path
+  const MARGIN = Math.PI / 6;                 // a drag within this angle of straight down, either side, means straight down
+  const GIMBAL = Math.PI / 6;                 // how far the engines swivel to keep the thrust upright while the booster still leans
   const TIP = 0.14;                           // leaning more than this, it falls over
   // down and side are the fastest it can touch down, in m/s
   const LEVELS = {
@@ -41,7 +45,7 @@ window.Booster = (() => {
     p.x = miss - coast.x;
     return p;
   }
-  const start = p => ({ plan: p, t: 0, x: p.x, y: p.y, vx: p.vx, vy: p.vy, a: p.lean, w: 0, one: 0, fuel: LEVELS[p.level].fuel, end: null });
+  const start = p => ({ plan: p, t: 0, x: p.x, y: p.y, vx: p.vx, vy: p.vy, a: p.lean, w: 0, tilt: p.lean, one: 0, fuel: LEVELS[p.level].fuel, end: null });
 
   // The deck of a ship rides the swell. Everything else stands still.
   const deck = s => s.plan.biome === 'sea' ? s.plan.swell * Math.sin(s.t * .9 + s.plan.roll) : 0;
@@ -74,6 +78,9 @@ window.Booster = (() => {
     else if (Math.abs(s.x) > 3500 || s.y > 3600) finish(s, 'lost');
   }
 
+  // Nothing inside MARGIN, then smoothly up to a quarter turn, so leaving the margin never jerks.
+  const steer = angle => Math.sign(angle) * clamp((Math.abs(angle) - MARGIN) / (Math.PI / 2 - MARGIN), 0, 1) * Math.PI / 2;
+
   function step(s, input) {
     if (s.end) return s;
     const L = LEVELS[s.plan.level], burn = s.fuel > 0 && input.burn > 0 ? clamp(input.burn, MIN, MAX) : 0;
@@ -84,15 +91,17 @@ window.Booster = (() => {
     const path = Math.atan2(-s.vx, -s.vy), hold = clamp((speed - FAST) / 20, 0, 1) * clamp((height(s) - HIGH) / 60, 0, 1);
     // held in line with its path, the air slows it sideways less than its lean alone would, so it keeps coming in at an angle
     const fins = FINS * s.vy * s.vy * Math.sin(clamp(s.a - path * hold * .5, -.6, .6)) * (s.vy < 0 ? 1 : 0);
-    s.vx += (push * Math.sin(s.a) - DRAG * speed * rx + fins) * STEP;
-    s.vy += (push * Math.cos(s.a) - DRAG * speed * s.vy - G) * STEP;
-    const grip = .9 + .35 * Math.min(1, s.one) + .5 * Math.min(1, speed / 130);
     const rest = L.rights ? path * hold : path; // where it turns to with nobody steering
+    const upright = input.aim === 0 || input.aim === null && L.rights && hold === 0;
+    s.tilt = upright ? s.a - clamp(s.a, -GIMBAL, GIMBAL) : s.a;
+    s.vx += (push * Math.sin(s.tilt) - DRAG * speed * rx + fins) * STEP;
+    s.vy += (push * Math.cos(s.tilt) - DRAG * speed * s.vy - G) * STEP;
+    const grip = .9 + .35 * Math.min(1, s.one) + .5 * Math.min(1, speed / 130);
     if (L.rights || input.aim !== null || hold > .5) s.w += clamp(((input.aim ?? rest) - s.a) * 5 - s.w * 3.6, -grip, grip) * STEP;
     else s.w -= s.w * .5 * STEP;
     s.a += s.w * STEP; s.x += s.vx * STEP; s.y += s.vy * STEP;
     check(s);
     return s;
   }
-  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, TIP, LEVELS, BIOMES, plan, start, step, deck, deckSpeed, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, GIMBAL, TIP, LEVELS, BIOMES, plan, start, steer, step, deck, deckSpeed, height, along, windAt, stopping };
 })();
