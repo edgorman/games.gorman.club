@@ -32,8 +32,8 @@ window.Booster = (() => {
   // wedge: drags near the guide's lean follow it. line: the page draws brake()'s thrust.
   const LEVELS = {
     easy: { fuel: 56, wind: 2, away: 100, rights: true, down: 20, side: 10, tip: .26, wedge: true, line: true },
-    normal: { fuel: 32, wind: 12, away: 280, rights: true, down: 10, side: 5, tip: .14, wedge: true },
-    hard: { fuel: 30, wind: 18, away: 300, rights: false, down: 5, side: 3, tip: .14 },
+    normal: { fuel: 32, wind: 12, away: 280, rights: true, down: 15, side: 10, tip: .14, wedge: true },
+    hard: { fuel: 30, wind: 18, away: 300, rights: false, down: 10, side: 10, tip: .14 },
   };
   const BIOMES = ['sea', 'coast', 'desert', 'forest', 'snow', 'canyon', 'volcano']; // the pad at sea is a ship's deck
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
