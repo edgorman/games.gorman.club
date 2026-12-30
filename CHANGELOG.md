@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/edgorman/games.gorman.club/compare/v1.7.0...v1.8.0) (2026-12-30)
+
+
+### Features
+
+* **frontend:** add pokes, turn alerts and a host menu to Word Tiles, and drop tiles under the finger ([#95](https://github.com/edgorman/games.gorman.club/issues/95)) ([ea77240](https://github.com/edgorman/games.gorman.club/commit/ea77240031aa3ffa2cd1ffd9630701f59ea26bee))
+
 ## [1.7.0](https://github.com/edgorman/games.gorman.club/compare/v1.6.0...v1.7.0) (2026-12-29)
 
 
