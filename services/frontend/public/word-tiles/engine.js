@@ -268,5 +268,8 @@ window.Tiles = (() => {
     return { move: same[Math.floor(Menu.random(`${game.seed} computer ${game.n}`)() * same.length)].move }
   }
 
-  return { SIZE, HAND, MIDDLE, ALL_SEVEN, SWAP_NEEDS, VALUE, COUNT: Object.values(TILES).reduce((sum, [n]) => sum + n, 0), BONUS, EMPTY, words, check, start, play, swap, pass, finish, moves, think, without, write, replay, follow }
+  /** A player may poke whoever's turn it is, once a turn. turn counts the turns taken, and poked is when this player last did. */
+  const mayPoke = (game, turn, seat, poked) => !game.over && seat >= 0 && game.turn !== seat && poked !== turn
+
+  return { SIZE, HAND, MIDDLE, ALL_SEVEN, SWAP_NEEDS, VALUE, COUNT: Object.values(TILES).reduce((sum, [n]) => sum + n, 0), BONUS, EMPTY, words, check, start, play, swap, pass, finish, moves, think, without, write, replay, follow, mayPoke }
 })()
