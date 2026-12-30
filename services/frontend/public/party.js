@@ -18,7 +18,8 @@
    game.crowd(p)           optional: draw a player's device inside el during a hosted show, whose view is p.cast. Without it
                            that device can only become the big screen
    game.heard(p, id, data) optional, host only: what a player said with p.say
-   game.show()             go to where location.hash says, as the page does by itself on a hashchange
+   game.show()             go to where location.hash says, as the page does by itself on a hashchange. p.ended is why the
+                           relay ended the room: a key of Room.WHY
 
    p.role                  'host', 'player' or 'stage'. p.me is this player's id
    p.up                    is the game's host connected, and this device too? A shared clock means little while not
@@ -119,7 +120,7 @@ window.Party = (() => {
       if (m.t === 'here') here = m.here;
       if (m.t === 'lost') online = false;
       if (m.t === 'say' && p.role === 'host') game.heard?.(p, m.id, plain(m.data));
-      if (m.t === 'bye') { const why = Room.WHY[m.reason] || Room.WHY.offline; room = null; close(); note = why; history.replaceState(null, '', '#multiplayer'); return game.show(); }
+      if (m.t === 'bye') { const why = Room.WHY[m.reason] || Room.WHY.offline; p.ended = m.reason; room = null; close(); note = why; history.replaceState(null, '', '#multiplayer'); return game.show(); }
       if (p.role === 'host' && (m.t === 'here' || m.t === 'welcome')) push(); // so that a newcomer's clock is right
       draw();
     }
@@ -130,10 +131,10 @@ window.Party = (() => {
     /* ---- the screens ---- */
     function draw(prefill = '') {
       const waiting = !p.me ? '' : !online ? 'Connection lost. Trying again…' : !here.host && !(game.days && p.game) ? `Waiting for ${p.hostName} to come back.` : '';
-      bar.textContent = waiting; bar.hidden = !waiting;
+      bar.textContent = waiting; bar.hidden = !waiting; bar.classList.toggle('pt-spin', !online);
       if (p.role === 'stage') return game.screen(p);
       if (!p.role) return home(prefill);
-      if (!p.me) return p.put(`<div class="pt-in"><h1>Room ${code}</h1><p role="status">${esc(p.status)}</p><div class="pt-row"><button type="button" data-party="away">Back</button></div></div>`, 'wait');
+      if (!p.me) return p.put(`<div class="pt-in"><h1>Room ${code}</h1><p role="status" class="pt-spin">${esc(p.status)}</p><div class="pt-row"><button type="button" data-party="away">Back</button></div></div>`, 'wait');
       if (p.cast) return game.crowd && p.role === 'player' ? game.crowd(p) : p.put(`<div class="pt-in"><h1>Room ${code}</h1><p>This room is a show with one host, who asks the questions. This device can be its TV.</p><div class="pt-row"><button type="button" class="go" data-party="watch">Use as the big screen</button><button type="button" data-party="leave">Leave</button></div></div>`, 'cast');
       game.sync?.(p);
       if (p.game) game.draw(p); else lobby();
@@ -141,7 +142,7 @@ window.Party = (() => {
     function home(prefill) {
       const last = store.get(LAST), back = last && (Room.has(game.slug, 'host', last) || Room.has(game.slug, 'player', last));
       p.put(`<div class="pt-in"><h1>Play with friends</h1><p>One of you starts a room, and the others join with its code. Everyone plays on their own phone.</p>
-        <p class="pt-note" role="status">${esc(note)}</p>
+        <p class="pt-note${busy ? ' pt-spin' : ''}" role="status">${esc(note)}</p>
         <div class="pt-row">${back ? `<button type="button" class="go" data-party="back">Go back to room ${esc(last)}</button>` : ''}</div>
         <label for="pt-name">Your name<input id="pt-name" type="text" maxlength="20" autocomplete="nickname" value="${esc(store.get(NAME) || '')}"></label>
         <div class="pt-two"><section><h2>Start a room</h2><p>You get a code to share, and you play too.</p><button type="button" class="go" id="pt-start" data-party="start">Start a room</button></section>

@@ -624,6 +624,16 @@ Then('both start with the same hands and the same bag', (world) => {
   expect(world.pair[0]).toEqual(world.pair[1])
 })
 
+When(/^the player who is (next|waiting) pokes, having (not poked yet|poked in this turn|poked in an earlier turn)$/, (world, who: string, before: string) => {
+  const seat = who === 'next' ? world.match.turn : 1 - world.match.turn
+  const poked = { 'not poked yet': undefined, 'poked in this turn': 3, 'poked in an earlier turn': 1 }[before]
+  world.poke = world.tiles.mayPoke(world.match, 3, seat, poked)
+})
+
+Then(/^the poke is (sent|refused)$/, (world, result: string) => {
+  expect(world.poke ? 'sent' : 'refused').toBe(result)
+})
+
 const loadHertz = () => {
   for (const file of ['menu', 'it-hertz/rules']) window.eval(readFileSync(`public/${file}.js`, 'utf8'))
   return window.eval('Hertz')
