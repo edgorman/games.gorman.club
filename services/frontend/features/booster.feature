@@ -19,12 +19,12 @@ Feature: Landing in Booster Catch
         | easy   | 19   | 9    | 0    | landed  |
         | easy   | 21   | 0    | 0    | crashed |
         | easy   | 3    | 11   | 0    | crashed |
-        | normal | 9    | 4    | 0    | landed  |
-        | normal | 11   | 0    | 0    | crashed |
-        | normal | 3    | 6    | 0    | crashed |
-        | hard   | 4    | 2    | 0    | landed  |
-        | hard   | 6    | 0    | 0    | crashed |
-        | hard   | 3    | 4    | 0    | crashed |
+        | normal | 14   | 9    | 0    | landed  |
+        | normal | 16   | 0    | 0    | crashed |
+        | normal | 3    | 11   | 0    | crashed |
+        | hard   | 9    | 9    | 0    | landed  |
+        | hard   | 11   | 0    | 0    | crashed |
+        | hard   | 3    | 11   | 0    | crashed |
         | normal | 3    | 0    | 15   | crashed |
 
   Rule: BOOSTER-3 A landing scores up to 400 for being gentle, 400 for being central and 200 for spare fuel, and a crash scores nothing
@@ -38,6 +38,6 @@ Feature: Landing in Booster Catch
         | off | fuel | down | points |
         | 0   | 50   | 1    | 1000   |
         | 0   | 20   | 1    | 900    |
-        | 0   | 50   | 5    | 880    |
+        | 0   | 50   | 5    | 920    |
         | 16  | 50   | 1    | 806    |
-        | 0   | 50   | 12   | 0      |
+        | 0   | 50   | 17   | 0      |

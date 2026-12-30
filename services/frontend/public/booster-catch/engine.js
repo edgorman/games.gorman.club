@@ -5,7 +5,8 @@
    Booster.plan(random, level, biome)   a flight's conditions, from repeatable random numbers
    Booster.start(plan)                  the state at the start, plain data that can be saved
    Booster.guide(state)                 the lean whose burn takes off the sideways speed over the pad: 0 once above it and falling straight
-   Booster.wedge(state)                 { best, lo, hi }: the guide's lean, and the drags either side of it that follow it
+   Booster.wedge(state)                 { best, lo, hi }: the guide's lean, and the drags either side of it that follow it.
+                                        On a level with no wedge all three are 0, so a drag is the lean
    Booster.steer(angle, wedge)          the lean to hold for a drag at this angle from straight down
    Booster.brake(state)                 how many engines' thrust, held from here, touches down within the level's limit, or 0 while it is too soon to burn
    Booster.step(state, input)           moves one STEP on. input is { aim, burn }: aim is the lean to hold, or null for none, and
@@ -27,12 +28,12 @@ window.Booster = (() => {
   const GUIDE = .44;                          // the most the guide leans, in radians
   const LIGHT = 1.3;                          // how many engines' thrust brake() has to need before it says to light them, high up
   const SAFE = .6;                            // brake() aims to touch down at this share of the level's limit
-  const TIP = 0.14;                           // leaning more than this, it falls over
-  // down and side are the fastest it can touch down, in m/s
+  // down and side are the fastest it can touch down, in m/s, and leaning more than tip it falls over.
+  // wedge: drags near the guide's lean follow it. line: the page draws brake()'s thrust.
   const LEVELS = {
-    easy: { fuel: 44, wind: 5, away: 160, rights: true, down: 20, side: 10 },
-    normal: { fuel: 32, wind: 12, away: 280, rights: true, down: 10, side: 5 },
-    hard: { fuel: 30, wind: 18, away: 300, rights: false, down: 5, side: 3 },
+    easy: { fuel: 56, wind: 2, away: 100, rights: true, down: 20, side: 10, tip: .26, wedge: true, line: true },
+    normal: { fuel: 32, wind: 12, away: 280, rights: true, down: 15, side: 10, tip: .14, wedge: true },
+    hard: { fuel: 30, wind: 18, away: 300, rights: false, down: 10, side: 10, tip: .14 },
   };
   const BIOMES = ['sea', 'coast', 'desert', 'forest', 'snow', 'canyon', 'volcano']; // the pad at sea is a ship's deck
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -68,7 +69,7 @@ window.Booster = (() => {
   function finish(s, how) {
     const ok = how === 'landed', off = Math.abs(s.x), lean = Math.abs(s.a);
     const down = Math.abs(s.vy - deckSpeed(s)), speed = Math.hypot(s.vx, down);
-    const gentle = ok ? Math.round(300 * (1 - clamp((speed - 1) / LEVELS[s.plan.level].down, 0, 1)) + 100 * (1 - clamp(lean / TIP, 0, 1))) : 0;
+    const gentle = ok ? Math.round(300 * (1 - clamp((speed - 1) / LEVELS[s.plan.level].down, 0, 1)) + 100 * (1 - clamp(lean / LEVELS[s.plan.level].tip, 0, 1))) : 0;
     const centre = ok ? Math.round(400 * (1 - clamp((off - 1) / (PAD - 1), 0, 1))) : 0;
     const left = s.fuel / LEVELS[s.plan.level].fuel, spare = ok ? Math.round(200 * clamp(left / .4, 0, 1)) : 0;
     s.end = { how, points: ok ? Math.max(1, gentle + centre + spare) : 0, // 0 always means a crash
@@ -80,7 +81,7 @@ window.Booster = (() => {
   function check(s) {
     const low = height(s), sea = s.plan.biome === 'sea';
     if (Math.abs(s.x) <= PAD && low <= 0) finish(s, low < -9 ? 'missed' : !soft(s) ? 'fast' : low < -1 ? 'missed' : // drifted in under the deck of the ship
-      Math.abs(s.a) > TIP ? 'leaning' : 'landed');
+      Math.abs(s.a) > LEVELS[s.plan.level].tip ? 'leaning' : 'landed');
     else if (low <= (sea ? -9 : 0)) finish(s, 'missed');
     else if (Math.abs(s.x) > 3500 || s.y > 3600) finish(s, 'lost');
   }
@@ -92,6 +93,7 @@ window.Booster = (() => {
     return clamp((near + (high - near) * low - s.vx) * .045, -most, most);
   }
   function wedge(s) {
+    if (!LEVELS[s.plan.level].wedge) return { best: 0, lo: 0, hi: 0 };
     const best = guide(s), h = Math.max(.1, height(s)), over = clamp((PAD - Math.abs(s.x)) / 8, 0, 1); // opens over the first 8 m of pad
     const edge = way => Math.min(WIDEST, Math.atan2(PAD + way * s.x, h)); // flames that reach the right edge need a lean to the left
     const lo = best - MARGIN, hi = best + MARGIN;
@@ -131,5 +133,5 @@ window.Booster = (() => {
     check(s);
     return s;
   }
-  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, WIDEST, GIMBAL, TIP, LEVELS, BIOMES, plan, start, guide, wedge, steer, brake, step, deck, deckSpeed, height, along, windAt, stopping };
+  return { STEP, G, MIN, MAX, TALL, PAD, FAST, HIGH, MARGIN, WIDEST, GIMBAL, LEVELS, BIOMES, plan, start, guide, wedge, steer, brake, step, deck, deckSpeed, height, along, windAt, stopping };
 })();
