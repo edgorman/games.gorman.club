@@ -15,6 +15,17 @@ resource "google_artifact_registry_repository" "backend" {
     }
   }
 
+  # So that a rollback finds its image.
+  cleanup_policies {
+    id     = "keep-releases"
+    action = "KEEP"
+
+    condition {
+      tag_state    = "TAGGED"
+      tag_prefixes = ["release-"]
+    }
+  }
+
   cleanup_policies {
     id     = "delete-the-rest"
     action = "DELETE"

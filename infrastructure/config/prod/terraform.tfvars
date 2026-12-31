@@ -7,3 +7,5 @@ frontend_hostname     = "games.gorman.club"
 
 gcp_project_id = "games-gorman-club"
 gcp_region     = "europe-west1"
+
+backend_enabled = true

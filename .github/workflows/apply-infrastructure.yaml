@@ -96,6 +96,7 @@ jobs:
           terraform_directory: 'infrastructure/env'
           config_directory: 'infrastructure/config/${{ needs.gate.outputs.target }}'
         env:
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
           TF_VAR_cloudflare_api_token: ${{ steps.secrets.outputs.cloudflare_api_token }}
 
   result:

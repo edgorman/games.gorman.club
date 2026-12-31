@@ -18,16 +18,15 @@
 - **Infrastructure is applied on the pull request** ([3](0003-ci.md)), except on a repository's first deploy. When no `push-commit.yaml` run has succeeded yet, the run applies root and staging first.
 - **release-please cuts releases** from Conventional Commit subjects (types in `AGENTS.md`). It runs with the GitHub PAT, so its pull request triggers the checks.
   - The release pull request plans prod, and `infrastructure / applied` stays pending until an admin comments `/apply` to apply prod's changes ([3](0003-ci.md)). Infrastructure errors surface before the release is tagged.
-- **Merging the release pull request releases it**, through `push-release.yaml` alone, without touching staging. The release commit changes only the changelog and the version manifest, so the bundle the commit before it built, staged and smoke-tested is filed under its SHA. release-please then tags it and `promote-release.yaml` is called.
+- **Merging the release pull request releases it**, through `push-release.yaml` alone, without touching staging. The release commit changes only the changelog and the version manifest, so the image and the bundle the commit before it built, staged and smoke-tested are filed under its SHA. release-please then tags it and `promote-release.yaml` is called.
   - The two workflows split on path filters: `push-release.yaml` runs when the manifest changes, and `push-commit.yaml` ignores a push that changes only the manifest and `CHANGELOG.md`. So don't merge a hand edit of the changelog on its own: the next release would find no staging run for it and stop.
   - They share a concurrency group, so runs queue (`queue: max`) in merge order and none is replaced.
   - A release stops with an error if the commit before it didn't pass `push-commit.yaml`. Re-run that run's failed jobs, then the release run. If it needs a code fix instead, remove the `autorelease: pending` label from the merged release pull request, so that release-please opens the next one after the fix is staged.
   - Only the release commit's own run can tag, so if it fails, re-run its failed jobs; release-please opens no new release until it is tagged.
   - The bundle is deleted 90 days after it was built, so a release after a longer gap fails until the earlier commit's run is re-run.
-- **Promotion** (`promote-release.yaml`) fetches the tagged commit's bundle and deploys it to `<app_name>-prod` with prod's `config.json`.
-- **Rollback** is running Promote Release by hand with an earlier tag, which redeploys that release's bundle.
-- **Retention.** The frontend bucket deletes a SHA folder after 90 days (`frontend_retention_days`), so a rollback reaches only that far back.
-- **The backend isn't promoted**, because only staging has one ([9](0009-backend.md)). Production's deploy finds `backend_enabled` unset and leaves it out of `config.json`.
+- **Promotion** (`promote-release.yaml`) deploys the tagged commit's backend image, then fetches its bundle and deploys that to `<app_name>-prod` with prod's `config.json`.
+- **Rollback** is running Promote Release by hand with an earlier tag, which redeploys that release's image and bundle. A release from before production had the backend redeploys only the bundle.
+- **Retention.** The frontend bucket deletes a SHA folder after 90 days (`frontend_retention_days`), so a rollback reaches only that far back. Images tagged `release-*` are kept.
 - **The relay deploys with the site**, just before it, from the same commit and in the same action ([7](0007-realtime.md)). It has nothing to build and no packages at run time, so there is no artifact to promote.
 
 ## Consequences
