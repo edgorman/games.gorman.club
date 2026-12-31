@@ -12,6 +12,7 @@ Leaderboards need accounts and saved results that a browser can't change at will
   - The backend checks Google's token and keeps only its account number (`sub`). The email and the real name are never saved or logged, and no answer holds any of the three (ACCOUNTS-3).
 - **A session is a random key** in an `HttpOnly`, `SameSite=Strict` cookie. Firestore holds the key's hash, so reading the database signs nobody in.
   - Google's own token lasts an hour, which is why it isn't the session.
+  - Every environment shares one Google client, so there is one to look after. A token Google issues on staging would therefore pass in production, but it only ever signs in the person it was issued to, and sessions and data stay separate.
   - A visit moves the expiry to 90 days ahead (ACCOUNTS-4), at most once an hour to save writes. Firestore deletes expired sessions by itself.
   - `SameSite=Strict` keeps other sites from acting as a player, and `POST /session` accepts only JSON, which another site's form can't send.
   - Scripts can't see the cookie, so the hub remembers in `localStorage` that someone signed in (`games_hub_signed_in`), and asks the backend nothing for anyone else.

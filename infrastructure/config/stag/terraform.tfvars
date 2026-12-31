@@ -9,5 +9,3 @@ gcp_project_id = "games-gorman-club"
 gcp_region     = "europe-west1"
 
 backend_enabled = true
-# Not a secret.
-google_client_id = ""

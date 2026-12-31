@@ -62,9 +62,12 @@ runs:
         settings="infrastructure/config/$ENVIRONMENT/terraform.tfvars"
         backend_url='' client_id=''
         if grep -qE '^backend_enabled *= *true' "$settings"; then
-          backend_url=$(gcloud run services describe "backend-$ENVIRONMENT" --region="$REGION" --project="$PROJECT" --format='value(status.url)')
+          service=$(gcloud run services describe "backend-$ENVIRONMENT" --region="$REGION" --project="$PROJECT" --format=json)
+          backend_url=$(jq -r '.status.url // empty' <<< "$service")
           test -n "$backend_url" || { echo "::error::backend-$ENVIRONMENT has no URL."; exit 1; }
-          client_id=$(sed -n 's/^google_client_id *= *"\(.*\)"/\1/p' "$settings")
+          # The client the backend checks tokens against, so the two can't differ.
+          client_id=$(jq -r '.spec.template.spec.containers[0].env[]? | select(.name == "GOOGLE_CLIENT_ID") | .value // empty' <<< "$service")
+          test -n "$client_id" || { echo "::error::backend-$ENVIRONMENT has no GOOGLE_CLIENT_ID."; exit 1; }
           gcloud secrets versions access latest --secret="worker-invoker-key-$ENVIRONMENT" --project="$PROJECT" \
             | jq -Rs '{GCP_INVOKER_KEY: .}' > "$RUNNER_TEMP/worker-secrets.json"
           echo "secrets=--secrets-file $RUNNER_TEMP/worker-secrets.json" >> "$GITHUB_OUTPUT"

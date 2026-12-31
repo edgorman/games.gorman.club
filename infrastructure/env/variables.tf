@@ -46,7 +46,7 @@ variable "backend_enabled" {
 }
 
 variable "google_client_id" {
-  description = "Google OAuth client players sign in with. Without one the site shows no sign-in."
+  description = "Google OAuth client players sign in with, shared by every environment. Not a secret."
   type        = string
-  default     = ""
+  default     = "812991002452-go34bngk8e3t8916sdgdq0tcp57lenvc.apps.googleusercontent.com"
 }

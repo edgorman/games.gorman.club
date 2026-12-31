@@ -329,8 +329,6 @@ test('the deployment is marked noindex outside production', async ({ request }) 
 test('the backend answers, and the player page offers to sign in with Google', async ({ page, request }) => {
   expect((await request.get('/api/health')).ok()).toBe(true)
   expect((await request.get('/api/users/me')).status()).toBe(401)
-  const { googleClientId } = await (await request.get('/config.json')).json()
-  test.skip(!googleClientId, 'infrastructure/config/stag has no google_client_id yet')
   await page.goto('/')
   await page.getByRole('link', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/players\/me$/)
