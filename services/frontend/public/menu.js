@@ -13,7 +13,8 @@
                            and with multiplayer: false, for a game that will never have it, it is left out. done is true once today's
                            daily is finished. resume is a line about a
                            solo game that is waiting, or just true, and another is the label of a second multiplayer button. more is HTML that goes last.
-                           leaderboard: true shows it under Daily as coming soon.
+                           Where the site has leaderboards (leaderboard.js), a game with a daily has a Leaderboard button
+                           under it. leaderboard: true shows that button as coming soon where the site has none.
                            sets: [{ name, title, value, choices: [[value, label], ...], common }]. They are for solo games and go with
                            Solo, apart from a common one, which is for every mode and goes after them
    game.choose(name, value)
@@ -41,11 +42,14 @@ window.Menu = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden && current) note(current.view()); }); // left from the result, not the menu
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isOpen = () => root.classList.contains('at-menu');
+  const slugHere = () => location.pathname.split('/')[1];
+  const begun = day => { if (!day || day === Menu.today()) window.Leaderboard?.start?.(slugHere(), Menu.today()); };
   if (document.currentScript?.hasAttribute('data-page') && !modeIn(location.hash)) root.classList.add('at-menu');
 
   function Menu(el, game) {
     const art = document.getElementById('menu-art');
     el.classList.add('gm'); current = game;
+    addEventListener('leaderboard', () => { if (el.isConnected && !el.hidden) draw(); }, { once: true });
     function draw() {
       const v = game.view(), held = el.contains(document.activeElement) && document.activeElement.dataset;
       const sets = v.sets || [], part = html => html ? `<div class="gm-part">${html}</div>` : '';
@@ -54,7 +58,7 @@ window.Menu = (() => {
         `<button type="button" data-menu-set="${esc(s.name)}" data-menu-value="${esc(value)}" aria-pressed="${value === s.value}">${esc(label)}</button>`).join('')}</div></div>`;
       const mode = (name, label, note, extra = '', off = '') => `<div class="gm-mode"><button type="button" data-menu-mode="${name}" aria-describedby="gm-${name}" ${off}>${label}</button><div><p id="gm-${name}">${esc(note)}</p>${extra}</div></div>`;
       el.innerHTML = `<div class="gm-in"><h1 tabindex="-1">${esc(v.title)}</h1><p>${esc(v.text)}</p>
-        ${part(v.daily && mode('daily', 'Daily', v.daily) + (v.leaderboard ? mode('leaderboard', 'Leaderboard', 'Coming soon.', '', 'disabled') : '') + (game.calendar ? mode('days', 'Archive', 'Play a day you missed.') : ''))}${part((v.resume ? mode('resume', 'Carry on', v.resume === true ? 'Your last solo game is waiting.' : v.resume) : '') + mode('solo', v.resume ? 'New solo' : 'Solo', v.solo) + sets.filter(s => !s.common).map(set).join(''))}${part(v.multiplayer !== false && mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled'))}${part(sets.filter(s => s.common).map(set).join(''))}${v.more || ''}</div>
+        ${part(v.daily && mode('daily', 'Daily', v.daily) + (window.Leaderboard?.on?.() ? mode('leaderboard', 'Leaderboard', 'See how your friends did.') : v.leaderboard ? mode('leaderboard', 'Leaderboard', 'Coming soon.', '', 'disabled') : '') + (game.calendar ? mode('days', 'Archive', 'Play a day you missed.') : ''))}${part((v.resume ? mode('resume', 'Carry on', v.resume === true ? 'Your last solo game is waiting.' : v.resume) : '') + mode('solo', v.resume ? 'New solo' : 'Solo', v.solo) + sets.filter(s => !s.common).map(set).join(''))}${part(v.multiplayer !== false && mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled'))}${part(sets.filter(s => s.common).map(set).join(''))}${v.more || ''}</div>
         <div class="gm-art" aria-hidden="true">${art ? art.innerHTML : ''}</div>`;
       if (held?.menuValue) [...el.querySelectorAll('[data-menu-value]')].find(b => b.dataset.menuSet === held.menuSet && b.dataset.menuValue === held.menuValue)?.focus({ preventScroll: true });
     }
@@ -63,6 +67,7 @@ window.Menu = (() => {
       e.stopPropagation(); // the games listen for every click on the page
       const { menuSet, menuValue, menuMode } = b.dataset;
       if (menuMode === 'days') return Menu.days();
+      if (menuMode === 'leaderboard') return location.assign('/leaderboards/' + slugHere());
       if (menuSet) { game.choose(menuSet, menuValue); return draw(); }
       game.play({ resume: 'solo', another: 'multiplayer' }[menuMode] || menuMode, menuMode === 'solo' || menuMode === 'another');
     });
@@ -84,13 +89,14 @@ window.Menu = (() => {
       mode = next; document.querySelectorAll('dialog[open]').forEach(d => d.close());
       root.classList.toggle('at-menu', !next); el.hidden = !!next;
       link.href = next ? '#' : '/'; link.title = next ? 'Back to the menu' : 'All games'; link.setAttribute('aria-label', link.title);
+      if (next === 'daily') begun(day);
       if (next) return game.play(next, fresh, day);
       if (was) game.leave?.();
       menu.draw(); if (was) { el.scrollTop = 0; scrollTo(0, 0); el.querySelector('h1').focus({ preventScroll: true }); }
     }
     addEventListener('hashchange', () => show());
     document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen()) menu.draw(); }); // it may be a new day
-    Menu.at = next => { if (!mode || mode === next) return; mode = next; history.replaceState(null, '', '#' + next); };
+    Menu.at = next => { if (!mode || mode === next) return; mode = next; if (next === 'daily') begun(); history.replaceState(null, '', '#' + next); };
     show();
   };
   Menu.at = () => {};

@@ -23,9 +23,13 @@ export function Privacy() {
           <li>your username, which starts as three random words</li>
           <li>your results for each daily you finish, and the figures worked out from them</li>
           <li>the games you have starred</li>
+          <li>the friends&rsquo; groups you are in, their names, and which dailies you have started</li>
           <li>a cookie that keeps you signed in until 90 days after your last visit</li>
         </ul>
         <h2>Who sees it</h2>
+        <p>
+          If you join or start a friends&rsquo; group, its members see your username and your daily results from the day you join until you leave. Leaving takes them off the group&rsquo;s boards.
+        </p>
         <p>Your page is hidden until you turn it on. Then anyone with its address can see your username, favourites and daily results. Turn it off and it is hidden again at once.</p>
         <h2>How long</h2>
         <p>

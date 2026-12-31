@@ -375,6 +375,7 @@ a.game-card:hover {
   display: grid;
   gap: var(--s-4);
   max-width: 480px;
+  margin-bottom: var(--s-5);
 }
 .account [role='alert']:empty {
   display: none;
@@ -424,12 +425,116 @@ a.game-card:hover {
   flex: none;
   accent-color: var(--accent);
 }
+.player-stats {
+  margin: var(--s-6) 0;
+}
 .player-stats ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--s-4);
   padding: 0;
   list-style: none;
+}
+.board-games {
+  margin-bottom: var(--s-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.board-games a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+}
+.board-games a[aria-current] {
+  background: var(--surface-2);
+  border-color: var(--ink);
+}
+.board-games svg {
+  width: 28px;
+  height: 28px;
+}
+.board-link {
+  margin-bottom: var(--s-5);
+}
+.board-game {
+  font-weight: 700;
+}
+.board,
+.board-pick {
+  display: grid;
+  gap: var(--s-3);
+  max-width: 480px;
+  margin-bottom: var(--s-5);
+}
+.board-pick {
+  font-weight: 700;
+}
+.board-pick select {
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  font: inherit;
+}
+.board-ranges,
+.board-days {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.board-ranges button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--ink);
+}
+.board-days h2 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 1.1rem;
+}
+.board-rows,
+.board-members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.board-rows li,
+.board-members li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 48px;
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+.board-me {
+  background: var(--surface-2);
+  font-weight: 700;
+}
+.board-place {
+  min-width: 1.5rem;
+}
+.board-name,
+.board-members li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.board-code {
+  font-family: ui-monospace, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.1em;
+  user-select: all;
+}
+.account h2,
+.account form {
+  margin: 0;
 }
 .stat-card {
   padding: var(--s-4);

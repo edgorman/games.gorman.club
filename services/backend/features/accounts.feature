@@ -65,6 +65,16 @@ Feature: Accounts
       When a visitor opens the page of "otter"
       Then the answer is "no such player"
 
+    Scenario: Deleting erases the account from other people's groups
+      Given it is "12:00" UTC on 5 January
+      And ben starts the group "Sundays" on 5 January
+      And ann joins "Sundays" on 5 January
+      And ann begins the "it-hertz" daily of 5 January
+      And ann sends 3 guesses for the Letter Rip of 5 January
+      When ann deletes the account
+      Then nothing of ann's is stored
+      And ben sees that "Sundays" holds ben
+
     Scenario: Coming back is a new start
       Given ann has the username "otter"
       When ann deletes the account

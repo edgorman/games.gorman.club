@@ -24,6 +24,7 @@ type Player struct {
 	Public     bool
 	Favourites []string
 	Games      map[string]GameStats
+	Guard      Guard
 }
 
 // shift moves a date by whole days. A date that doesn't parse, as of no streak, stays unmatched.

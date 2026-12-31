@@ -20,10 +20,11 @@ type PlayerRepository struct {
 	client  *fs.Client
 	players *fs.CollectionRef
 	results *fs.CollectionRef
+	starts  *fs.CollectionRef
 }
 
 func NewPlayerRepository(client *fs.Client) *PlayerRepository {
-	return &PlayerRepository{client: client, players: client.Collection("players"), results: client.Collection("results")}
+	return &PlayerRepository{client: client, players: client.Collection("players"), results: client.Collection("results"), starts: client.Collection("starts")}
 }
 
 // resultDocument holds the rank beside the result, so that a day's results can be read in order.
@@ -46,7 +47,7 @@ func (r *PlayerRepository) Get(ctx context.Context, userID string) (entity.Playe
 
 func (r *PlayerRepository) AddResult(ctx context.Context, result entity.Result) (entity.Result, error) {
 	result.CreatedAt = time.Now().UTC().Truncate(time.Microsecond)
-	ref := r.results.Doc(result.UserID + "_" + result.Game + "_" + result.Date)
+	ref := r.results.Doc(dailyID(result.UserID, result.Game, result.Date))
 	var saved entity.Result
 	err := r.client.RunTransaction(ctx, func(_ context.Context, tx *fs.Transaction) error {
 		doc, err := tx.Get(ref)
@@ -90,8 +91,83 @@ func (r *PlayerRepository) SetFavourites(ctx context.Context, userID string, fav
 	return err
 }
 
+func dailyID(userID, game, date string) string { return userID + "_" + game + "_" + date }
+
+type startDocument struct {
+	UserID string
+}
+
+func (r *PlayerRepository) Start(ctx context.Context, userID, game, date string) (bool, error) {
+	id := dailyID(userID, game, date)
+	_, err := r.results.Doc(id).Get(ctx)
+	if err == nil {
+		return true, nil
+	}
+	if status.Code(err) != codes.NotFound {
+		return false, err
+	}
+	_, err = r.starts.Doc(id).Set(ctx, startDocument{UserID: userID})
+	return false, err
+}
+
+func (r *PlayerRepository) Dailies(ctx context.Context, userID string, games, dates []string) (map[string]map[string]entity.Entry, error) {
+	type key struct{ date, game string }
+	var keys []key
+	var refs []*fs.DocumentRef
+	for _, date := range dates {
+		for _, game := range games {
+			keys = append(keys, key{date, game})
+			refs = append(refs, r.results.Doc(dailyID(userID, game, date)), r.starts.Doc(dailyID(userID, game, date)))
+		}
+	}
+	docs, err := r.client.GetAll(ctx, refs)
+	if err != nil {
+		return nil, err
+	}
+	found := map[string]map[string]entity.Entry{}
+	put := func(k key, entry entity.Entry) {
+		if found[k.date] == nil {
+			found[k.date] = map[string]entity.Entry{}
+		}
+		found[k.date][k.game] = entry
+	}
+	for i, k := range keys {
+		if result := docs[2*i]; result.Exists() {
+			var stored resultDocument
+			if err := result.DataTo(&stored); err != nil {
+				return nil, err
+			}
+			put(k, entity.Entry{Score: &stored.Score})
+		} else if docs[2*i+1].Exists() {
+			put(k, entity.Entry{})
+		}
+	}
+	return found, nil
+}
+
+func (r *PlayerRepository) Guard(ctx context.Context, userID string, change func(*entity.Guard) error) error {
+	ref := r.players.Doc(userID)
+	return r.client.RunTransaction(ctx, func(_ context.Context, tx *fs.Transaction) error {
+		var player entity.Player
+		doc, err := tx.Get(ref)
+		if err == nil {
+			err = doc.DataTo(&player)
+		}
+		if err != nil && status.Code(err) != codes.NotFound {
+			return err
+		}
+		if err := change(&player.Guard); err != nil {
+			return err
+		}
+		return tx.Set(ref, player)
+	})
+}
+
 func (r *PlayerRepository) DeleteOwned(ctx context.Context, userID string) error {
 	if err := deleteWhere(ctx, r.client, r.results.Where("UserID", "==", userID)); err != nil {
+		return err
+	}
+	if err := deleteWhere(ctx, r.client, r.starts.Where("UserID", "==", userID)); err != nil {
 		return err
 	}
 	_, err := r.players.Doc(userID).Delete(ctx)

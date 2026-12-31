@@ -68,6 +68,29 @@ func (r *UserRepository) ByUsername(ctx context.Context, username string) (entit
 	return r.Get(ctx, held.UserID)
 }
 
+func (r *UserRepository) Usernames(ctx context.Context, ids []string) (map[string]string, error) {
+	refs := make([]*fs.DocumentRef, len(ids))
+	for i, id := range ids {
+		refs[i] = r.users.Doc(id)
+	}
+	docs, err := r.client.GetAll(ctx, refs)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, doc := range docs {
+		if !doc.Exists() {
+			continue
+		}
+		user, err := documentToUser(doc)
+		if err != nil {
+			return nil, err
+		}
+		names[user.ID] = user.Username
+	}
+	return names, nil
+}
+
 // Client lets the tests reach the same database.
 func (r *UserRepository) Client() *fs.Client { return r.client }
 

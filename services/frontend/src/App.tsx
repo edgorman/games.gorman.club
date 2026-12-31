@@ -5,6 +5,7 @@ import { AppProvider } from './context/AppProvider'
 import type { RuntimeConfig } from './lib/config'
 import { releaseUrl } from './lib/format'
 import { Landing } from './pages/Landing'
+import { Leaderboards } from './pages/Leaderboards'
 import { Me } from './pages/Me'
 import { Player } from './pages/Player'
 import { Privacy } from './pages/Privacy'
@@ -71,6 +72,7 @@ function App({ config }: { config: RuntimeConfig }) {
           <Route path="/" element={<Landing />} />
           {config.googleClientId && <Route path="/players/me" element={<Me clientId={config.googleClientId} />} />}
           {config.googleClientId && <Route path="/players/:username" element={<Player />} />}
+          {config.googleClientId && <Route path="/leaderboards/:game?" element={<Leaderboards clientId={config.googleClientId} />} />}
           {config.googleClientId && <Route path="/privacy" element={<Privacy />} />}
           <Route path="*" element={<NotFound />} />
         </Routes>

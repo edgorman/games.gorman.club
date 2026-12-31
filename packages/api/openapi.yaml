@@ -133,6 +133,99 @@ paths:
               schema: { $ref: '#/components/schemas/Result' }
         default: { $ref: '#/components/responses/Error' }
 
+  /starts/{game}/{date}:
+    put:
+      operationId: putStart
+      summary: Note that the signed-in player has begun a daily, for their groups' boards.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: game, in: path, required: true, schema: { type: string } }
+        - { name: date, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Noted. }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups:
+    get:
+      operationId: getGroups
+      summary: The signed-in player's groups.
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: The groups, by name.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Groups' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createGroup
+      summary: Start a group and own it.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewGroup' }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /memberships:
+    post:
+      operationId: joinGroup
+      summary: Join the group that has the code.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JoinRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/{group}/members/{username}:
+    delete:
+      operationId: deleteMember
+      summary: Leave a group, or as its owner remove and block someone. The owner leaving closes it.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: group, in: path, required: true, schema: { type: string } }
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: They are out. }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/{group}/blocked/{username}:
+    delete:
+      operationId: deleteBlocked
+      summary: Let someone the owner removed join again.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: group, in: path, required: true, schema: { type: string } }
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: They may join with the code. }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/{group}/boards/{game}:
+    get:
+      operationId: getBoard
+      summary: A group's board for a game.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: group, in: path, required: true, schema: { type: string } }
+        - { name: game, in: path, required: true, schema: { type: string } }
+        - { name: date, in: query, required: true, schema: { type: string }, description: 'The last day shown.' }
+        - { name: days, in: query, required: true, schema: { type: integer, enum: [1, 7, 30] } }
+      responses:
+        '200':
+          description: The board.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Board' }
+        default: { $ref: '#/components/responses/Error' }
+
 components:
   securitySchemes:
     cookieAuth:
@@ -152,6 +245,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/PlayerPage' }
+    Group:
+      description: One of the signed-in player's groups.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Group' }
     Error:
       description: Every non-2xx response has this body.
       content:
@@ -230,6 +328,63 @@ components:
       required: [favourites]
       properties:
         favourites: { type: array, items: { type: string } }
+
+    Group:
+      type: object
+      required: [id, name, code, owner, members, blocked]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        code: { type: string, description: Eight letters that let someone join. }
+        owner: { type: boolean, description: Whether the signed-in player owns it. }
+        members:
+          type: array
+          items:
+            type: object
+            required: [username, me, owner]
+            properties:
+              username: { type: string }
+              me: { type: boolean }
+              owner: { type: boolean }
+        blocked: { type: array, items: { type: string }, description: 'Usernames, for the owner only.' }
+
+    Groups:
+      type: object
+      required: [groups]
+      properties:
+        groups: { type: array, items: { $ref: '#/components/schemas/Group' } }
+
+    NewGroup:
+      type: object
+      required: [name, date]
+      properties:
+        name: { type: string }
+        date: { type: string, description: 'The player''s own date today.' }
+
+    JoinRequest:
+      type: object
+      required: [code, date]
+      properties:
+        code: { type: string }
+        date: { type: string, description: 'The player''s own date today.' }
+
+    Board:
+      type: object
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/BoardRow' } }
+
+    BoardRow:
+      type: object
+      required: [username, me]
+      properties:
+        username: { type: string }
+        me: { type: boolean }
+        place: { type: integer, description: Absent for a day not finished. }
+        result: { $ref: '#/components/schemas/Score' }
+        status: { type: string, enum: [playing, unfinished] }
+        won: { type: integer, description: 'Days won, on a board of several.' }
+        finished: { type: integer, description: 'Days finished, on a board of several.' }
 
     ErrorResponse:
       type: object

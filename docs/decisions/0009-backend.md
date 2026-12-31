@@ -21,6 +21,10 @@ Leaderboards need accounts and saved results that a browser can't change at will
 - **A game hands each finished daily to `public/leaderboard.js`**, which keeps it in `localStorage` and sends it for a signed-in player only, again and again until its day has closed everywhere (RESULTS-1). The hub loads the same file to send what is waiting.
   - `internal/entity/result.go` holds what each daily accepts and how it ranks. The server can refuse the impossible, not the faked, because the games run on the player's device.
   - The first result for a game and day stands. The player's figures are kept in one `players` document, updated in the same transaction, so that a page costs a few reads and not one for every result.
+- **A friends' group** has a `groups` document, a `codes` document that finds it, and a `days` document for each date with what its members did (GROUPS-1 to GROUPS-5, BOARD-1 to BOARD-3). A board is ranked when it is read, from one document for each day shown.
+  - A result is copied to each of the player's groups when it is accepted, and a `starts` document records a daily that was only begun. Copying costs a few writes, and reading every member's results instead would cost many reads each time a board is opened.
+  - Every read checks who is a member and when they joined, so a copy left behind is never shown. Leaving and deleting an account erase them.
+  - The boards are on the hub, at `/leaderboards/<game>`. A game's menu links there, and only on a site with sign-in.
 - **A player's page**, `/players/<username>`, is hidden until its owner turns it on, and search engines are told not to list it. It is also what a widget can read.
 - **Only the site's Worker can call the service.** `worker/backend.js` takes every path under `/api` but the relay's, limits each address to 120 requests a minute, and signs the request, because Cloud Run admits only the `worker-<env>` account.
   - Cloudflare can't federate with Google, so that account has a key. Terraform creates it and keeps it in Secret Manager, and each deploy gives it to the Worker.

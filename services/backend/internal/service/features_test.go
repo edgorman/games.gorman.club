@@ -40,6 +40,7 @@ func TestFeatures(t *testing.T) {
 				isUser = isUser || session.UserID == userID
 			}
 			isUser = isUser || users.players.holds(userID)
+			isUser = isUser || users.groups.holds(userID)
 			return isUser, nil
 		}}
 	})
@@ -99,6 +100,7 @@ func defineSteps(sc *godog.ScenarioContext, stores stores) {
 		Config{Logger: slog.New(slog.DiscardHandler), Now: func() time.Time { return now }},
 		stores.users, stores.sessions, devauth.TokenVerifier{},
 		playersOf(stores.users),
+		groupsOf(stores.users),
 	).Handler()
 
 	cookies := map[string]*http.Cookie{} // by player and device
@@ -142,6 +144,7 @@ func defineSteps(sc *godog.ScenarioContext, stores stores) {
 
 	sc.Step(`^(\w+) signs in on a (\w+)$`, signIn)
 	defineResultSteps(sc, &now, &answer, send, signIn, latest)
+	defineGroupSteps(sc, &answer, send, signIn, latest)
 	sc.Step(`^(\w+) has the username "([^"]*)"$`, func(player, name string) error {
 		if err := signIn(player, "phone"); err != nil {
 			return err

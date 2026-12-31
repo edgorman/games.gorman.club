@@ -1,9 +1,12 @@
-/* RESULTS. Sends a finished daily to the signed-in player's account, for their page. Nothing leaves the browser for
-   anyone else (docs/decisions/0009-backend.md). The hub loads this too, to send what is waiting.
+/* RESULTS. Sends a finished daily to the signed-in player's account, for their page and their friends' groups. Nothing
+   leaves the browser until a player signs in (docs/decisions/0009-backend.md). The hub loads this too, to send what
+   is waiting. menu.js asks it for the Leaderboard button.
 
    Leaderboard.daily(game, date, result)   today's daily of that date has ended. result holds the game's own fields of
                                            packages/api/openapi.yaml's Score. It is kept, and sent until its day closes
-   Leaderboard.flush()                     sends what is waiting */
+   Leaderboard.start(game, date)           today's daily of that date has begun, so a group can show it as playing
+   Leaderboard.flush()                     sends what is waiting
+   Leaderboard.on()                        does this site have leaderboards? A 'leaderboard' event says when it does */
 window.Leaderboard ||= (() => {
   const KEY = 'games_hub_results';
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -30,9 +33,22 @@ window.Leaderboard ||= (() => {
     if (!all[id]) { all[id] = { game, date, result, account: signedIn() }; write(all); } // the first result of a day stands
     return flush();
   }
+  const started = new Set();
+  function start(game, date) {
+    const id = `${game} ${date}`;
+    if (!signedIn() || started.has(id)) return;
+    started.add(id);
+    fetch(`/api/starts/${game}/${date}`, { method: 'PUT', keepalive: true }).then(answer => { if (!answer.ok) started.delete(id); }, () => started.delete(id));
+  }
+  // Only a site with sign-in has leaderboards, and only it writes a client ID here. Asked once, when a menu first wants to know.
+  let site = false, asked = false;
+  function on() {
+    if (!asked) { asked = true; fetch('/config.json').then(answer => answer.json()).then(config => { if (config.googleClientId) { site = true; dispatchEvent(new Event('leaderboard')); } }).catch(() => {}); }
+    return site;
+  }
   addEventListener('online', flush);
   addEventListener('pageshow', flush);
   document.addEventListener('visibilitychange', flush);
   flush();
-  return { daily, flush };
+  return { daily, start, flush, on };
 })();

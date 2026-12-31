@@ -1,74 +1,20 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { GoogleSignIn } from '../components/GoogleSignIn'
 import { PageMeta } from '../components/PageMeta'
 import { PlayerStats } from '../components/PlayerStats'
+import { SignIn } from '../components/SignIn'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useAccount } from '../lib/account'
-import { api, ApiError, type CurrentUser, type PlayerPage } from '../lib/api'
-import { readFavourites } from '../lib/favourites'
+import { api, type CurrentUser, type PlayerPage } from '../lib/api'
 import { forgetResults, sendResults } from '../lib/results'
+import { useRequest } from '../lib/useRequest'
 
-/** Runs one request at a time and keeps what went wrong, in words for the player. */
-function useRequest(onSignedOut: () => void) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const run = useCallback(
-    async (request: () => Promise<void>) => {
-      setBusy(true)
-      setError('')
-      try {
-        await request()
-      } catch (cause) {
-        if (cause instanceof ApiError && cause.status === 401) onSignedOut()
-        setError(cause instanceof ApiError ? cause.message : 'Something went wrong. Check your connection and try again.')
-      } finally {
-        setBusy(false)
-      }
-    },
-    [onSignedOut],
-  )
-  return { busy, error, run }
+interface AccountProps {
+  user: CurrentUser
+  onChange: (user: CurrentUser | null) => void
 }
 
-/** The stars already in this browser go to an account that has none. */
-async function saveFirstFavourites() {
-  const favourites = readFavourites()
-  if (favourites.length === 0) return
-  try {
-    if ((await api.myPage()).favourites.length === 0) await api.saveFavourites(favourites)
-  } catch {
-    // The next star saves them.
-  }
-}
-
-function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn: (user: CurrentUser) => void }) {
-  const [error, setError] = useState('')
-  const signIn = useCallback(
-    (idToken: string) => {
-      setError('')
-      api.signIn(idToken).then(
-        (user) => {
-          onSignedIn(user)
-          sendResults()
-          void saveFirstFavourites()
-        },
-        () => setError('We couldn’t sign you in. Try again.'),
-      )
-    },
-    [onSignedIn],
-  )
-  return (
-    <section className="account">
-      <p>Sign in to have a page of your own, with your daily results.</p>
-      <GoogleSignIn clientId={clientId} onToken={signIn} />
-      <p role="alert">{error}</p>
-      <p className="text-muted">You get a random username, which you can change. We don&rsquo;t save your email or your real name, and other players never see them.</p>
-    </section>
-  )
-}
-
-function Settings({ user, onChange }: { user: CurrentUser; onChange: (user: CurrentUser | null) => void }) {
+function Username({ user, onChange }: AccountProps) {
   const [username, setUsername] = useState(user.username)
   const signedOut = useCallback(() => onChange(null), [onChange])
   const { busy, error, run } = useRequest(signedOut)
@@ -81,21 +27,6 @@ function Settings({ user, onChange }: { user: CurrentUser; onChange: (user: Curr
       onChange(renamed)
     })
   }
-  const signOut = () =>
-    run(async () => {
-      await api.signOut()
-      forgetResults()
-      onChange(null)
-    })
-  const deleteAccount = () => {
-    if (!window.confirm('Delete your account and everything saved with it? This can’t be undone.')) return
-    void run(async () => {
-      await api.deleteAccount()
-      forgetResults()
-      onChange(null)
-    })
-  }
-
   return (
     <section className="account">
       <form onSubmit={rename}>
@@ -107,6 +38,31 @@ function Settings({ user, onChange }: { user: CurrentUser; onChange: (user: Curr
           </button>
         </div>
       </form>
+      <p role="alert">{error}</p>
+    </section>
+  )
+}
+
+function Leaving({ onChange }: AccountProps) {
+  const signedOut = useCallback(() => onChange(null), [onChange])
+  const { busy, error, run } = useRequest(signedOut)
+  const signOut = () =>
+    run(async () => {
+      await api.signOut()
+      forgetResults()
+      onChange(null)
+    })
+  const deleteAccount = () => {
+    if (!window.confirm('Delete your account and everything saved with it? Any group you own closes. This can’t be undone.')) return
+    void run(async () => {
+      await api.deleteAccount()
+      forgetResults()
+      onChange(null)
+    })
+  }
+
+  return (
+    <section className="account">
       <p role="alert">{error}</p>
       <div className="account-row">
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={signOut}>
@@ -188,11 +144,15 @@ export function Me({ clientId }: { clientId: string }) {
         <p className="text-muted">Loading…</p>
       ) : user ? (
         <>
+          <p className="board-link">
+            <Link to="/leaderboards">Friends&rsquo; leaderboards</Link>
+          </p>
+          <Username user={user} onChange={setUser} />
           <OwnPage username={user.username} />
-          <Settings user={user} onChange={setUser} />
+          <Leaving user={user} onChange={setUser} />
         </>
       ) : (
-        <SignIn clientId={clientId} onSignedIn={setUser} />
+        <SignIn clientId={clientId} reason="Sign in to have a page of your own, with your daily results." onSignedIn={setUser} />
       )}
       <p>
         <Link to="/privacy">Privacy</Link>

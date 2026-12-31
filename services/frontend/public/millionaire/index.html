@@ -1184,6 +1184,7 @@ const Sync = (() => {
     if (key === 'daily') { // it keeps the player's solo settings, but always climbs the classic ladder
       const again = !picked && history.state?.late;   // a reload, or the browser's Back, returns to the archive's day
       playing = picked || again || Menu.today(); picked = null; if (playing !== Menu.today()) { slot = 'late_game'; history.replaceState({ late: playing }, ''); }
+      else window.Leaderboard?.start('millionaire', playing);
       const old = slot === 'daily' ? todaysGame() : store.get('late_day') === playing && (again || store.get(slot)?.phase !== 'over') && store.get(slot);
       state = old || { v: 1, settings: { ...store.get('solo')?.settings, ladder: 'classic' } }; store.set(slot === 'daily' ? 'daily_day' : 'late_day', playing);
     }
