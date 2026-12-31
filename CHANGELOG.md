@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.10.0](https://github.com/edgorman/games.gorman.club/compare/v1.9.0...v1.10.0) (2026-12-31)
+
+
+### Features
+
+* add accounts with Google sign-in, on staging only ([#81](https://github.com/edgorman/games.gorman.club/issues/81)) ([6745c86](https://github.com/edgorman/games.gorman.club/commit/6745c86ad35b36253a4674ed201e81d1db6a9ae6))
+* friends' groups and leaderboards for the dailies ([#102](https://github.com/edgorman/games.gorman.club/issues/102)) ([5907c44](https://github.com/edgorman/games.gorman.club/commit/5907c446ce9cfc693a64656114255f4f36d6d33d))
+* **frontend:** redesign the player pages and leaderboards, with a shared game header ([#103](https://github.com/edgorman/games.gorman.club/issues/103)) ([e0b0639](https://github.com/edgorman/games.gorman.club/commit/e0b06393bc2439047776989b4a1b04126fc3574d))
+* save daily results and show them on player pages ([#101](https://github.com/edgorman/games.gorman.club/issues/101)) ([2116f6e](https://github.com/edgorman/games.gorman.club/commit/2116f6eb9a5d5226bd34228417c18a9e979a7f77))
+
 ## [1.9.0](https://github.com/edgorman/games.gorman.club/compare/v1.8.0...v1.9.0) (2026-12-31)
 
 
