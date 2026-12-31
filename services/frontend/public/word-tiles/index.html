@@ -132,7 +132,22 @@ main{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);min-height:0}
 #roomline button{min-height:44px;padding:0 6px;border:0;background:none;text-decoration:underline;font-weight:700}
 #roomline:empty{display:none}
 #roomline button:disabled{text-decoration:none;cursor:default}
+#roomline button.news{padding:0 12px;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);text-decoration:none}
+#dChat{margin-top:12px}
+#chat{display:flex;flex-direction:column;gap:8px;height:min(36dvh,320px);margin:0;padding:0;overflow-y:auto;list-style:none;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
+#chat li{max-width:85%;align-self:flex-start;padding:6px 12px;border-radius:var(--r-m);background:var(--surface-2);overflow-wrap:anywhere}
+#chat li.me{align-self:flex-end;background:var(--tile);color:var(--tile-ink)}
+#chat li.none{align-self:center;background:none;color:var(--muted)}
+#chat b{display:block;font-size:13px;line-height:1.3}
+#chatForm{display:flex;gap:8px}
+#chatAlerts{display:grid}
+#chatAlerts:empty{display:none}
+#chatAlerts button{min-height:44px;border:0;border-radius:var(--r-m);background:var(--surface-2);font-weight:700}
+#chatText{flex:1;min-height:46px;padding:8px 12px;border:1px solid var(--muted);border-radius:var(--r-s);background:var(--bg);color:var(--ink);font:500 16px/1.2 var(--font-body)}
 #poked{position:fixed;left:50%;top:64px;z-index:25;translate:-50%;width:max-content;max-width:calc(100vw - 24px);min-height:56px;padding:10px 22px;border:0;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-2);font:800 20px/1.25 var(--font-display);animation:jab .7s var(--ease)}
+#pinged{position:fixed;left:50%;top:64px;z-index:24;translate:-50%;width:max-content;max-width:min(440px,calc(100vw - 24px));min-height:52px;padding:8px 16px;border:0;border-radius:var(--r-m);background:var(--tile);color:var(--tile-ink);box-shadow:var(--shadow-2);text-align:left;overflow-wrap:anywhere;animation:drop .25s ease-out}
+#pinged b{display:block;font-size:13px}
+#pinged span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @keyframes jab{0%{transform:scale(.2) rotate(-12deg)}40%{transform:scale(1.15) rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
 #play.watch{max-width:none;--most:72px}#play.watch .seat .num{font-size:34px}#play.watch .seat b{font-size:20px}#play.watch #line{font-size:22px}
 @media(min-width:860px) and (min-height:480px),(max-height:520px) and (min-width:560px){
@@ -195,6 +210,7 @@ kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5p
 </main>
 <p id="say" class="sr" role="status"></p>
 <button id="poked" hidden></button>
+<button id="pinged" hidden></button>
 <div id="ghost" class="tile" hidden aria-hidden="true"></div>
 
 <dialog id="dHelp" aria-labelledby="hH"><div class="in">
@@ -223,6 +239,10 @@ kbd{font:700 13px var(--font-body);border:1px solid var(--line);border-radius:5p
 <dialog id="dStats" aria-labelledby="hS"><div class="in"><h2 id="hS">Your stats</h2><div class="seg" id="statSeg" role="group" aria-label="Which games"></div><div id="stats"></div><button class="btn go" data-close>Close</button></div></dialog>
 <dialog id="dHost" aria-labelledby="hO"><div class="in"><h2 id="hO">Host options</h2><button class="btn" id="bSkip"></button><p id="skipWhy"></p><button class="btn" id="bClose">Close the room</button><button class="btn go" data-close>Back to the game</button></div></dialog>
 <dialog id="dSure" aria-labelledby="hC"><div class="in"><h2 id="hC"></h2><p id="sureWhy"></p><div class="row"><button class="btn" data-close>Cancel</button><button class="btn go" id="bSure"></button></div></div></dialog>
+<dialog id="dChat" aria-labelledby="hT"><div class="in"><h2 id="hT">Chat</h2><ul id="chat" role="log" aria-label="Messages" tabindex="0"></ul>
+  <form id="chatForm"><input id="chatText" type="text" maxlength="140" autocomplete="off" enterkeyhint="send" aria-label="Message" placeholder="Message" autofocus><button class="btn go" id="bSay">Send</button></form>
+  <div id="chatAlerts"></div>
+  <button class="btn" data-close>Back to the game</button></div></dialog>
 <dialog id="dAlerts" aria-labelledby="hN"><div class="in"><h2 id="hN">Notifications are blocked</h2><p>Allow them for this site in your browser’s settings. Until then, only the tab’s title says when it’s your turn.</p><button class="btn go" data-close>OK</button></div></dialog>
 <dialog id="dBlank" aria-labelledby="hB"><div class="in"><h2 id="hB">Which letter is it?</h2><div class="alpha" id="alpha"></div><button class="btn" data-close>Cancel</button></div></dialog>
 <dialog id="dSwap" aria-labelledby="hW"><div class="in"><h2 id="hW">Swap tiles</h2><p>Pick the tiles to put back in the bag. It uses your turn.</p><div class="pick" id="pick"></div><div class="row"><button class="btn" data-close>Cancel</button><button class="btn go" id="bSwapGo">Swap</button></div></div></dialog>
@@ -258,6 +278,7 @@ const sfx = {
   put: () => tone(720, { len: .05, to: 420 }), back: () => tone(380, { len: .06, to: 260, vol: .1 }), bad: () => tone(150, { len: .16, type: 'square', vol: .07, to: 110 }),
   mine: () => [523, 659, 784].forEach((f, i) => tone(f, { at: i * .07, len: .25 })), theirs: () => [440, 554].forEach((f, i) => tone(f, { at: i * .08, len: .18, vol: .1 })),
   poke: () => [330, 660, 330].forEach((f, i) => tone(f, { at: i * .09, len: .14, to: f * 1.7 })),
+  chat: () => tone(880, { len: .08, vol: .08, to: 990 }),
   won: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: i * .09, len: .45 })), lost: () => [392, 349, 311].forEach((f, i) => tone(f, { at: i * .18, len: .35 })),
 };
 
@@ -445,11 +466,11 @@ let alerts = store.get('alerts', false), alerted = '', worker = null;
 const alertsOn = () => alerts && CAN && Notification.permission === 'granted';
 const alertsButton = () => CAN ? `<button type="button" data-alerts aria-pressed="${alertsOn()}">${alertsOn() ? 'Alerts on' : 'Turn on alerts'}</button>` : '';
 function register() { worker ||= navigator.serviceWorker?.register('/word-tiles/alerts-sw.js').catch(() => null); }
-async function tell(title, body) {
+async function tell(title, body, tag = 'word-tiles') { // a tag each, so that a message never replaces "your turn"
   if (!document.hidden && document.hasFocus()) return;
   document.title = `${title} · Word Tiles`;
   if (!alertsOn()) return;
-  const name = `Word Tiles: ${title.toLowerCase()}`, options = { body, tag: 'word-tiles', renotify: true, data: location.href };
+  const name = `Word Tiles: ${title.toLowerCase()}`, options = { body, tag, renotify: true, data: location.href };
   try { await (await worker).showNotification(name, options); }
   catch { try { new Notification(name, options); } catch { /* the title has said it */ } }
 }
@@ -465,7 +486,7 @@ function watch() {
 function looked() {
   if (document.hidden) return;
   document.title = TITLE;
-  worker?.then(r => r?.getNotifications({ tag: 'word-tiles' })).then(all => all?.forEach(n => n.close())).catch(() => {});
+  worker?.then(r => r?.getNotifications()).then(all => all?.forEach(n => n.close())).catch(() => {});
 }
 document.addEventListener('visibilitychange', looked); addEventListener('focus', looked);
 async function toggleAlerts() {
@@ -475,7 +496,7 @@ async function toggleAlerts() {
     alerts = answer === 'granted';
     if (alerts) register(); else if (answer === 'denied') $('dAlerts').showModal();
   }
-  store.set('alerts', alerts); party.draw();
+  store.set('alerts', alerts); party.draw(); drawChatAlerts();
 }
 if (alertsOn()) register();
 
@@ -660,12 +681,71 @@ addEventListener('keydown', e => {
    shows them.
 
    party.game   { id, seed, ids: [{ id, name }] }, in the order they play
-   party.mine   { id, turns: ['m112C,113A,114T', 'p', ...], poke: { id, turn, k } }, turns as Tiles.write writes them.
-                poke is this player's last one: the game, the turn it was made in, and a key that tells it from the others */
+   party.mine   { id, turns: ['m112C,113A,114T', 'p', ...], poke: { id, turn, k }, chat: [{ n, text }] }, turns as Tiles.write writes them.
+                poke is this player's last one: the game, the turn it was made in, and a key that tells it from the others.
+                chat is this player's own messages, as Tiles.say keeps them. It outlasts a game, and goes with the room */
 const SEATS = 4, MOST = 400; // turns
 let poke; // my last one: one for each turn
 const felt = new Set(); // the pokes I have had
 let inRoom = false, sure = null, alone = false; // sure is the action waiting to be confirmed, and the turn it was asked in
+
+/* ---- chat ----
+   Only the players at the game see it: not watchers, nor the big screen. */
+let heard = null, waiting = 0, pinging = 0; // heard holds the keys of the messages already announced
+const seated = () => !!run?.ids?.some(x => x.id === party.me);
+const messages = () => seated() ? Tiles.talk(party.players, run.ids.map(x => x.id)) : [];
+const keyOf = m => `${m.id}:${m.n}`;
+const sender = m => Party.clean(present(m)?.name) || 'Player';
+/** The keys of the messages this device has shown, kept for the one room. */
+function readKeys() { const was = store.get('chat_read', null); return new Set(was?.code === party.code && Array.isArray(was.keys) ? was.keys : []); }
+/** Draws the chat if it is open, says when something new arrives, and returns how many are unread. */
+function drawChat() {
+  if (!seated()) { if ($('dChat').open) $('dChat').close(); return 0; }
+  const all = messages(), read = readKeys(), others = all.filter(m => m.id !== party.me);
+  const fresh = heard ? others.filter(m => !heard.has(keyOf(m))) : [];
+  heard = new Set(others.map(keyOf));
+  const open = $('dChat').open;
+  if (open) {
+    const html = all.map(m => `<li${m.id === party.me ? ' class="me"' : ''}><b>${m.id === party.me ? 'You' : text(sender(m))}</b>${text(m.text)}</li>`).join('') || '<li class="none">No messages yet.</li>';
+    const box = $('chat');
+    if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; box.scrollTop = box.scrollHeight; }
+    if (others.some(m => !read.has(keyOf(m)))) store.set('chat_read', { code: party.code, keys: others.map(keyOf) });
+  }
+  if (fresh.length) {
+    const m = fresh.at(-1);
+    sfx.chat();
+    if (!open) ping(m);
+    tell('New message', `${sender(m)}: ${m.text}`, 'word-tiles-chat');
+  }
+  return open ? 0 : others.filter(m => !read.has(keyOf(m))).length;
+}
+/** A message that has just come in, over the game, for a few seconds. */
+function ping(m) {
+  $('pinged').innerHTML = `<b>${text(sender(m))}</b><span>${text(m.text)}</span>`; $('pinged').hidden = false;
+  $('say').textContent = `${sender(m)} says: ${m.text}`;
+  navigator.vibrate?.(60);
+  clearTimeout(pinging); pinging = setTimeout(() => { $('pinged').hidden = true; }, 6000);
+}
+/** The way to notifications, for a player who hasn't asked for them. */
+function drawChatAlerts() { $('chatAlerts').innerHTML = alertsOn() ? '' : alertsButton(); }
+$('chatAlerts').onclick = e => { if (e.target.closest('[data-alerts]')) toggleAlerts(); };
+$('pinged').onclick = () => openChat();
+function openChat() {
+  $('pinged').hidden = true;
+  if (!seated() || document.querySelector('dialog[open]')) return;
+  drawChatAlerts();
+  $('dChat').showModal(); $('chat').scrollTop = $('chat').scrollHeight; delete $('chat').dataset.html; drawRoomLine();
+}
+$('chatForm').onsubmit = e => {
+  e.preventDefault();
+  if (!seated() || waiting) return;
+  const own = Tiles.say(party.players, run.ids.map(x => x.id), party.me, $('chatText').value);
+  if (!own) return;
+  // One message every couple of seconds, so that nobody can run up the relay's use.
+  waiting = setTimeout(() => { waiting = 0; $('bSay').disabled = false; }, Tiles.CHAT.gap); $('bSay').disabled = true;
+  $('chatText').value = ''; share(own); drawChat();
+};
+$('dChat').onclose = () => drawRoomLine();
 
 /** party.game came from another device, so only what fits is let in. */
 function roomGame() {
@@ -685,7 +765,7 @@ function follow() {
   share();
   feel();
 }
-const share = () => party.mine({ id: run.id, turns: run.turns, poke });
+const share = (chat = Tiles.said(present({ id: party.me })?.data)) => party.mine({ id: run.id, turns: run.turns, poke, chat });
 const mayPoke = seat => Tiles.mayPoke(run.game, run.turns.length, seat, poke?.turn);
 /** Whoever's turn it is can be poked by any other player. */
 function sendPoke() {
@@ -737,7 +817,8 @@ function drawRoomLine() {
   if (mode !== 'room' || !v || !party.role) return void ($('roomline').innerHTML = '');
   const host = party.role === 'host', theirs = v.seat >= 0 && !v.over && v.turn !== v.seat, waits = theirs && !mayPoke(v.seat);
   const nudge = theirs ? `<button data-room="poke"${waits ? ' disabled' : ''}>${waits ? 'Poked!' : `👉 Poke ${text(v.who[v.turn].name)}`}</button>` : '';
-  const html = `<span>Room ${text(party.code)}</span>${nudge}${party.role === 'stage' ? '' : `${alertsButton()}<button data-room="${host ? 'host' : 'leave'}">${host ? 'Host' : 'Leave'}</button>`}`;
+  const unread = drawChat(), chat = seated() ? `<button data-room="chat"${unread ? ' class="news"' : ''}>${unread ? `Chat (${unread} new)` : 'Chat'}</button>` : '';
+  const html = `<span>Room ${text(party.code)}</span>${chat}${nudge}${party.role === 'stage' ? '' : `${alertsButton()}<button data-room="${host ? 'host' : 'leave'}">${host ? 'Host' : 'Leave'}</button>`}`;
   if ($('roomline').dataset.html !== html || !$('roomline').innerHTML) { $('roomline').innerHTML = html; $('roomline').dataset.html = html; }
   drawHost();
 }
@@ -763,6 +844,7 @@ function ask(what) {
 for (const id of ['room', 'roomline']) $(id).addEventListener('click', e => { if (e.target.closest('[data-alerts]')) toggleAlerts(); });
 $('roomline').onclick = e => {
   const what = e.target.closest('[data-room]')?.dataset.room;
+  if (what === 'chat') openChat();
   if (what === 'leave') ask('leave');
   if (what === 'poke') sendPoke();
   if (what === 'host') { $('dHost').showModal(); drawHost(); }
@@ -787,7 +869,7 @@ const party = Party($('room'), {
     alone = ids.length < 2; if (alone) return p.draw();
     p.show({ id: random(), seed: random(), ids: [...ids.slice(from), ...ids.slice(0, from)] }, null);
   },
-  sync(p) { if (p.players.length > 1) alone = false; follow(); steer(); showPlay(!!run); },
+  sync(p) { if (p.players.length > 1) alone = false; follow(); steer(); showPlay(!!run); if (!run && $('dChat').open) $('dChat').close(); },
   draw() { draw(); },
   screen(p) {
     follow(); showPlay(!!run); if (run) return draw();
@@ -795,8 +877,8 @@ const party = Party($('room'), {
     p.put(`<div class="pt-in"><p>Room code</p><h1 class="pt-code">${text(p.code)}</h1><p>Open ${text(location.host + location.pathname)} on your phone, press Multiplayer and type this code.</p><h2>${p.players.map(x => text(x.name)).join(', ') || 'Waiting for the first player'}</h2></div>`, 'code');
   },
 });
-function enterRoom() { mode = 'room'; run = v = null; seen = ''; inRoom = true; showPlay(false); party.open(location.hash); }
-function shutRoomDialogs() { for (const d of ['dHost', 'dSure', 'dAlerts']) if ($(d).open) $(d).close(); $('poked').hidden = true; }
+function enterRoom() { mode = 'room'; run = v = null; heard = null; $('chatText').value = ''; seen = ''; inRoom = true; showPlay(false); party.open(location.hash); }
+function shutRoomDialogs() { for (const d of ['dChat', 'dHost', 'dSure', 'dAlerts']) if ($(d).open) $(d).close(); $('poked').hidden = $('pinged').hidden = true; }
 function leaveRoom() { if (!inRoom) return; inRoom = false; shutRoomDialogs(); party.close(); }
 
 /* ---- the page ---- */

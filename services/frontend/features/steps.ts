@@ -634,6 +634,40 @@ Then(/^the poke is (sent|refused)$/, (world, result: string) => {
   expect(world.poke ? 'sent' : 'refused').toBe(result)
 })
 
+const AT_THE_TABLE = ['host', 'ann']
+type World = Parameters<Parameters<typeof When>[1]>[0]
+const send = (world: World, id: string, text: string) => {
+  const table = (world.players ??= [{ id: 'host' }, { id: 'ann' }, { id: 'watcher' }])
+  const chat = world.tiles.say(table, AT_THE_TABLE, id, text)
+  if (chat) table.find((p: { id: string }) => p.id === id).data = { chat }
+}
+const heardAtTheTable = (world: World): string[] => world.tiles.talk(world.players, AT_THE_TABLE).map((m: { text: string }) => m.text)
+
+When(/^(a player|a watcher) sends a message$/, (world, who: string) => {
+  send(world, who === 'a player' ? 'ann' : 'watcher', 'hello')
+})
+
+Then(/^the players (see|don't see) it$/, (world, result: string) => {
+  expect(heardAtTheTable(world)).toEqual(result === 'see' ? ['hello'] : [])
+})
+
+When('a player sends a message of {int} letters', (world, letters: number) => {
+  send(world, 'ann', 'a'.repeat(letters))
+})
+
+Then('the players see its first {int}', (world, letters: number) => {
+  expect(heardAtTheTable(world)).toEqual(['a'.repeat(letters)])
+})
+
+When('a player sends {int} messages', (world, count: number) => {
+  world.sent = count
+  for (let i = 1; i <= count; i++) send(world, 'ann', `message ${i}`)
+})
+
+Then('the players see the last {int} of them, oldest first', (world, kept: number) => {
+  expect(heardAtTheTable(world)).toEqual(Array.from({ length: kept }, (_, i) => `message ${world.sent - kept + i + 1}`))
+})
+
 const loadHertz = () => {
   for (const file of ['menu', 'it-hertz/rules']) window.eval(readFileSync(`public/${file}.js`, 'utf8'))
   return window.eval('Hertz')
