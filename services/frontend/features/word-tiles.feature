@@ -58,3 +58,25 @@ Feature: Word Tiles
         | the player who is waiting | not poked yet         | sent    |
         | the player who is waiting | poked in this turn    | refused |
         | the player who is waiting | poked in an earlier turn | sent |
+
+  Rule: TILES-5 The players at a game can send each other short messages
+
+    Scenario Outline: Who can read and write them
+      Given a new game of Word Tiles
+      When <who> sends a message
+      Then the players <result> it
+
+      Examples:
+        | who       | result    |
+        | a player  | see       |
+        | a watcher | don't see |
+
+    Scenario: A long message is cut short
+      Given a new game of Word Tiles
+      When a player sends a message of 200 letters
+      Then the players see its first 140
+
+    Scenario: Only a player's latest messages are kept
+      Given a new game of Word Tiles
+      When a player sends 25 messages
+      Then the players see the last 20 of them, oldest first

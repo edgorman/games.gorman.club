@@ -271,5 +271,23 @@ window.Tiles = (() => {
   /** A player may poke whoever's turn it is, once a turn. turn counts the turns taken, and poked is when this player last did. */
   const mayPoke = (game, turn, seat, poked) => !game.over && seat >= 0 && game.turn !== seat && poked !== turn
 
-  return { SIZE, HAND, MIDDLE, ALL_SEVEN, SWAP_NEEDS, VALUE, COUNT: Object.values(TILES).reduce((sum, [n]) => sum + n, 0), BONUS, EMPTY, words, check, start, play, swap, pass, finish, moves, think, without, write, replay, follow, mayPoke }
+  // Chat. Each player's device sends its own last messages with its turns, so the room holds them and they go when it closes.
+  // bytes keeps them well inside what the relay takes in one message. gap is the wait between two sends, in ms.
+  const CHAT = { longest: 140, kept: 20, bytes: 4000, gap: 2000 }
+  // party.js takes angle brackets out of what arrives, so send look-alikes.
+  const tidy = (text) => typeof text === 'string' ? text.replace(/\s+/g, ' ').replace(/</g, '‹').replace(/>/g, '›').trim().slice(0, CHAT.longest).toWellFormed() : ''
+  /** What one player's device sent, keeping only what fits. */
+  const said = (data) => (Array.isArray(data?.chat) ? data.chat.slice(-CHAT.kept) : []).flatMap((m) => Number.isSafeInteger(m?.n) && tidy(m.text) ? [{ n: m.n, text: tidy(m.text) }] : [])
+  /** Everything the players at this game have said, oldest first. n counts on from what its sender had seen, as clocks differ. */
+  const talk = (players, ids) => players.filter((p) => ids.includes(p.id)).flatMap((p) => said(p.data).map((m) => ({ id: p.id, ...m }))).sort((a, b) => a.n - b.n || (a.id < b.id ? -1 : 1))
+  /** The messages `me` sends from now on, with one more, or null if there is nothing to say or `me` isn't playing. */
+  function say(players, ids, me, text) {
+    const line = tidy(text)
+    if (!line || !ids.includes(me)) return null
+    const own = [...said(players.find((p) => p.id === me)?.data), { n: Math.max(0, ...talk(players, ids).map((m) => m.n)) + 1, text: line }].slice(-CHAT.kept)
+    while (own.length > 1 && new TextEncoder().encode(JSON.stringify(own)).length > CHAT.bytes) own.shift()
+    return own
+  }
+
+  return { CHAT, said, talk, say, SIZE, HAND, MIDDLE, ALL_SEVEN, SWAP_NEEDS, VALUE, COUNT: Object.values(TILES).reduce((sum, [n]) => sum + n, 0), BONUS, EMPTY, words, check, start, play, swap, pass, finish, moves, think, without, write, replay, follow, mayPoke }
 })()
