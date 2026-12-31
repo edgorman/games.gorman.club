@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0](https://github.com/edgorman/games.gorman.club/compare/v1.8.0...v1.9.0) (2026-12-31)
+
+
+### Features
+
+* **frontend:** add a chat to Word Tiles rooms ([#99](https://github.com/edgorman/games.gorman.club/issues/99)) ([6a9db2f](https://github.com/edgorman/games.gorman.club/commit/6a9db2f38eebc280459e03c2e2c90c2280f8e95d))
+* **frontend:** ease Booster Catch's easy level and take guides off the harder ones ([#97](https://github.com/edgorman/games.gorman.club/issues/97)) ([dc71af2](https://github.com/edgorman/games.gorman.club/commit/dc71af2bd8c155c465d51c05a0e203ea79990ed6))
+
 ## [1.8.0](https://github.com/edgorman/games.gorman.club/compare/v1.7.0...v1.8.0) (2026-12-30)
 
 
