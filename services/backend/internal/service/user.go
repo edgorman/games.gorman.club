@@ -52,6 +52,10 @@ func (s *Service) DeleteCurrentUser(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	if err := s.leaveEveryGroup(r.Context(), userID(r)); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 	if err := s.players.DeleteOwned(r.Context(), userID(r)); err != nil {
 		s.internalError(w, r, err)
 		return

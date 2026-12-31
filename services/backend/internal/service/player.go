@@ -65,6 +65,11 @@ func (s *Service) PutResult(w http.ResponseWriter, r *http.Request, game, date s
 		s.internalError(w, r, err)
 		return
 	}
+	// Done for the first result that stands, so sending it again repairs a failure here.
+	if err := s.note(r.Context(), saved.UserID, saved.Game, saved.Date, entity.Entry{Score: &saved.Score}); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, resultResponse(saved))
 }
 

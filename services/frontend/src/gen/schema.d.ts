@@ -131,6 +131,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/starts/{game}/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Note that the signed-in player has begun a daily, for their groups' boards. */
+        put: operations["putStart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in player's groups. */
+        get: operations["getGroups"];
+        put?: never;
+        /** Start a group and own it. */
+        post: operations["createGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join the group that has the code. */
+        post: operations["joinGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups/{group}/members/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Leave a group, or as its owner remove and block someone. The owner leaving closes it. */
+        delete: operations["deleteMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups/{group}/blocked/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Let someone the owner removed join again. */
+        delete: operations["deleteBlocked"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups/{group}/boards/{game}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A group's board for a game. */
+        get: operations["getBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -187,6 +290,50 @@ export interface components {
         Favourites: {
             favourites: string[];
         };
+        Group: {
+            id: string;
+            name: string;
+            /** @description Eight letters that let someone join. */
+            code: string;
+            /** @description Whether the signed-in player owns it. */
+            owner: boolean;
+            members: {
+                username: string;
+                me: boolean;
+                owner: boolean;
+            }[];
+            /** @description Usernames, for the owner only. */
+            blocked: string[];
+        };
+        Groups: {
+            groups: components["schemas"]["Group"][];
+        };
+        NewGroup: {
+            name: string;
+            /** @description The player's own date today. */
+            date: string;
+        };
+        JoinRequest: {
+            code: string;
+            /** @description The player's own date today. */
+            date: string;
+        };
+        Board: {
+            rows: components["schemas"]["BoardRow"][];
+        };
+        BoardRow: {
+            username: string;
+            me: boolean;
+            /** @description Absent for a day not finished. */
+            place?: number;
+            result?: components["schemas"]["Score"];
+            /** @enum {string} */
+            status?: "playing" | "unfinished";
+            /** @description Days won, on a board of several. */
+            won?: number;
+            /** @description Days finished, on a board of several. */
+            finished?: number;
+        };
         ErrorResponse: {
             error: string;
         };
@@ -215,6 +362,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["PlayerPage"];
+            };
+        };
+        /** @description One of the signed-in player's groups. */
+        Group: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Group"];
             };
         };
         /** @description Every non-2xx response has this body. */
@@ -431,6 +587,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Result"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Noted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The groups, by name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Groups"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGroup"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Group"];
+            default: components["responses"]["Error"];
+        };
+    };
+    joinGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Group"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description They are out. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteBlocked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description They may join with the code. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBoard: {
+        parameters: {
+            query: {
+                /** @description The last day shown. */
+                date: string;
+                days: 1 | 7 | 30;
+            };
+            header?: never;
+            path: {
+                group: string;
+                game: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The board. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
                 };
             };
             default: components["responses"]["Error"];

@@ -133,8 +133,7 @@ func (r Result) Validate(now time.Time) error {
 	if err != nil {
 		return ValidationError{Field: "date", Message: fmt.Sprintf("must look like %s", dateLayout)}
 	}
-	// A date is today somewhere from 14 hours before it starts in UTC until 36 hours after.
-	if now.Before(day.Add(-14*time.Hour)) || !now.Before(day.Add(36*time.Hour)) {
+	if !Open(day.Format(dateLayout), now) {
 		return ValidationError{Field: "date", Message: "is closed"}
 	}
 	if !game.check(r.Score) {

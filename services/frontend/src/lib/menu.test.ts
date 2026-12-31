@@ -52,6 +52,31 @@ describe('menu', () => {
     expect(button('Multiplayer')).toBeUndefined()
   })
 
+  describe('where the site has leaderboards', () => {
+    const started: string[] = []
+    beforeEach(() => {
+      started.length = 0
+      Object.assign(window, { Leaderboard: { on: () => true, start: (_: string, date: string) => started.push(date) } })
+    })
+    afterEach(() => { delete (window as { Leaderboard?: unknown }).Leaderboard })
+
+    it('gives every game with a daily a Leaderboard button', () => {
+      open()
+      expect(button('Leaderboard').disabled).toBe(false)
+      open('', false, { daily: undefined })
+      expect(button('Leaderboard')).toBeUndefined()
+    })
+
+    it("says when today's daily is begun, and not for solo", () => {
+      const { Menu } = open()
+      button('Solo').click()
+      expect(started).toEqual([])
+      open()
+      button('Daily').click()
+      expect(started).toEqual([Menu.today()])
+    })
+  })
+
   describe('calendar', () => {
     const calendar = { first: '2026-12-27', key: [['won', 'Won on the day'], ['late', 'Won later']], streak: () => 2, mark: (day: string) => ({ '2026-12-30': 'won', '2027-01-01': 'late' })[day] }
     const label = (text: string) => document.querySelector<HTMLButtonElement>(`dialog [aria-label="${text}"]`)!

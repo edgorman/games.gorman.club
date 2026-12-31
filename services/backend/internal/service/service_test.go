@@ -40,7 +40,7 @@ func (f *fixture) send(method, path, body, key string) *httptest.ResponseRecorde
 	}
 	rec := httptest.NewRecorder()
 	New(Config{Environment: f.env, Commit: "abc123", Logger: slog.New(slog.DiscardHandler), Now: func() time.Time { return f.now }},
-		f.users, f.sessions, f.verifier, f.users.players).Handler().ServeHTTP(rec, req)
+		f.users, f.sessions, f.verifier, f.users.players, f.users.groups).Handler().ServeHTTP(rec, req)
 	return rec
 }
 
@@ -100,7 +100,7 @@ func TestCreateSession_Refusals(t *testing.T) {
 	form := httptest.NewRequest(http.MethodPost, "/session", strings.NewReader(`{"idToken":"dev"}`))
 	form.Header.Set("Content-Type", "text/plain")
 	rec := httptest.NewRecorder()
-	New(Config{}, f.users, f.sessions, f.verifier, f.users.players).Handler().ServeHTTP(rec, form)
+	New(Config{}, f.users, f.sessions, f.verifier, f.users.players, f.users.groups).Handler().ServeHTTP(rec, form)
 	if rec.Code != http.StatusUnsupportedMediaType {
 		t.Errorf("another site's form = %d, want 415", rec.Code)
 	}

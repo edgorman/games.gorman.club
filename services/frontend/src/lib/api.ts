@@ -5,6 +5,9 @@ export type CurrentUser = components['schemas']['CurrentUser']
 export type PlayerPage = components['schemas']['PlayerPage']
 export type GameStats = components['schemas']['GameStats']
 export type Result = components['schemas']['Result']
+export type Score = components['schemas']['Score']
+export type Group = components['schemas']['Group']
+export type BoardRow = components['schemas']['BoardRow']
 
 export class ApiError extends Error {
   status: number
@@ -40,5 +43,11 @@ export const api = {
   myPage: () => ok(client.GET('/users/me/page')),
   showPage: (show: boolean) => ok(client.PUT('/users/me/page', { body: { public: show } })),
   saveFavourites: (favourites: string[]) => ok<void>(client.PUT('/users/me/favourites', { body: { favourites } })),
+  groups: () => ok(client.GET('/groups')),
+  createGroup: (name: string, date: string) => ok(client.POST('/groups', { body: { name, date } })),
+  joinGroup: (code: string, date: string) => ok(client.POST('/memberships', { body: { code, date } })),
+  removeMember: (group: string, username: string) => ok<void>(client.DELETE('/groups/{group}/members/{username}', { params: { path: { group, username } } })),
+  unblock: (group: string, username: string) => ok<void>(client.DELETE('/groups/{group}/blocked/{username}', { params: { path: { group, username } } })),
+  board: (group: string, game: string, date: string, days: 1 | 7 | 30) => ok(client.GET('/groups/{group}/boards/{game}', { params: { path: { group, game }, query: { date, days } } })),
   player: (username: string) => ok(client.GET('/players/{username}', { params: { path: { username } } })),
 }

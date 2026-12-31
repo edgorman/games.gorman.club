@@ -63,6 +63,7 @@ func run(ctx context.Context) error {
 		firestore.NewSessionRepository(client),
 		verifier,
 		firestore.NewPlayerRepository(client),
+		firestore.NewGroupRepository(client),
 	)
 
 	server := &http.Server{

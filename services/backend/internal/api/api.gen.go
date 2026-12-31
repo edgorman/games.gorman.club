@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"compress/flate"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -19,6 +20,71 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/oapi-codegen/runtime"
 )
+
+// Defines values for BoardRowStatus.
+const (
+	Playing    BoardRowStatus = "playing"
+	Unfinished BoardRowStatus = "unfinished"
+)
+
+// Valid indicates whether the value is a known member of the BoardRowStatus enum.
+func (e BoardRowStatus) Valid() bool {
+	switch e {
+	case Playing:
+		return true
+	case Unfinished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetBoardParamsDays.
+const (
+	N1  GetBoardParamsDays = 1
+	N30 GetBoardParamsDays = 30
+	N7  GetBoardParamsDays = 7
+)
+
+// Valid indicates whether the value is a known member of the GetBoardParamsDays enum.
+func (e GetBoardParamsDays) Valid() bool {
+	switch e {
+	case N1:
+		return true
+	case N30:
+		return true
+	case N7:
+		return true
+	default:
+		return false
+	}
+}
+
+// Board defines model for Board.
+type Board struct {
+	Rows []BoardRow `json:"rows"`
+}
+
+// BoardRow defines model for BoardRow.
+type BoardRow struct {
+	// Finished Days finished, on a board of several.
+	Finished *int `json:"finished,omitempty"`
+	Me       bool `json:"me"`
+
+	// Place Absent for a day not finished.
+	Place *int `json:"place,omitempty"`
+
+	// Result What a player did in one daily. Each game uses its own fields.
+	Result   *Score          `json:"result,omitempty"`
+	Status   *BoardRowStatus `json:"status,omitempty"`
+	Username string          `json:"username"`
+
+	// Won Days won, on a board of several.
+	Won *int `json:"won,omitempty"`
+}
+
+// BoardRowStatus defines model for BoardRow.Status.
+type BoardRowStatus string
 
 // CurrentUser Holds nothing from Google, so the email, the real name and the account's id have no field here.
 type CurrentUser struct {
@@ -49,12 +115,51 @@ type GameStats struct {
 	StreakEnd string `json:"streakEnd"`
 }
 
+// Group defines model for Group.
+type Group struct {
+	// Blocked Usernames, for the owner only.
+	Blocked []string `json:"blocked"`
+
+	// Code Eight letters that let someone join.
+	Code    string `json:"code"`
+	Id      string `json:"id"`
+	Members []struct {
+		Me       bool   `json:"me"`
+		Owner    bool   `json:"owner"`
+		Username string `json:"username"`
+	} `json:"members"`
+	Name string `json:"name"`
+
+	// Owner Whether the signed-in player owns it.
+	Owner bool `json:"owner"`
+}
+
+// Groups defines model for Groups.
+type Groups struct {
+	Groups []Group `json:"groups"`
+}
+
 // HealthResponse defines model for HealthResponse.
 type HealthResponse struct {
 	Commit      string    `json:"commit"`
 	Environment string    `json:"environment"`
 	Status      string    `json:"status"`
 	Timestamp   time.Time `json:"timestamp"`
+}
+
+// JoinRequest defines model for JoinRequest.
+type JoinRequest struct {
+	Code string `json:"code"`
+
+	// Date The player's own date today.
+	Date string `json:"date"`
+}
+
+// NewGroup defines model for NewGroup.
+type NewGroup struct {
+	// Date The player's own date today.
+	Date string `json:"date"`
+	Name string `json:"name"`
 }
 
 // PageSettings defines model for PageSettings.
@@ -126,6 +231,22 @@ type UpdateCurrentUserRequest struct {
 // Error defines model for Error.
 type Error = ErrorResponse
 
+// GetBoardParams defines parameters for GetBoard.
+type GetBoardParams struct {
+	// Date The last day shown.
+	Date string             `form:"date" json:"date"`
+	Days GetBoardParamsDays `form:"days" json:"days"`
+}
+
+// GetBoardParamsDays defines parameters for GetBoard.
+type GetBoardParamsDays int
+
+// CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
+type CreateGroupJSONRequestBody = NewGroup
+
+// JoinGroupJSONRequestBody defines body for JoinGroup for application/json ContentType.
+type JoinGroupJSONRequestBody = JoinRequest
+
 // PutResultJSONRequestBody defines body for PutResult for application/json ContentType.
 type PutResultJSONRequestBody = Score
 
@@ -143,9 +264,27 @@ type PutCurrentPageJSONRequestBody = PageSettings
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetGroups The signed-in player's groups.
+	// (GET /groups)
+	GetGroups(w http.ResponseWriter, r *http.Request)
+	// CreateGroup Start a group and own it.
+	// (POST /groups)
+	CreateGroup(w http.ResponseWriter, r *http.Request)
+	// DeleteBlocked Let someone the owner removed join again.
+	// (DELETE /groups/{group}/blocked/{username})
+	DeleteBlocked(w http.ResponseWriter, r *http.Request, group string, username string)
+	// GetBoard A group's board for a game.
+	// (GET /groups/{group}/boards/{game})
+	GetBoard(w http.ResponseWriter, r *http.Request, group string, game string, params GetBoardParams)
+	// DeleteMember Leave a group, or as its owner remove and block someone. The owner leaving closes it.
+	// (DELETE /groups/{group}/members/{username})
+	DeleteMember(w http.ResponseWriter, r *http.Request, group string, username string)
 	// GetHealth Liveness and build information.
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// JoinGroup Join the group that has the code.
+	// (POST /memberships)
+	JoinGroup(w http.ResponseWriter, r *http.Request)
 	// GetPlayer A player's page, if they have turned it on.
 	// (GET /players/{username})
 	GetPlayer(w http.ResponseWriter, r *http.Request, username string)
@@ -158,6 +297,9 @@ type ServerInterface interface {
 	// CreateSession Sign in, and make the account on the first visit.
 	// (POST /session)
 	CreateSession(w http.ResponseWriter, r *http.Request)
+	// PutStart Note that the signed-in player has begun a daily, for their groups' boards.
+	// (PUT /starts/{game}/{date})
+	PutStart(w http.ResponseWriter, r *http.Request, game string, date string)
 	// DeleteCurrentUser Erase the signed-in player's account and everything it owns.
 	// (DELETE /users/me)
 	DeleteCurrentUser(w http.ResponseWriter, r *http.Request)
@@ -187,11 +329,187 @@ type ServerInterfaceWrapper struct {
 
 type MiddlewareFunc func(http.Handler) http.Handler
 
+// GetGroups operation middleware
+func (siw *ServerInterfaceWrapper) GetGroups(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetGroups(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateGroup operation middleware
+func (siw *ServerInterfaceWrapper) CreateGroup(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateGroup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteBlocked operation middleware
+func (siw *ServerInterfaceWrapper) DeleteBlocked(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "group" -------------
+	var group string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "group", r.PathValue("group"), &group, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", r.PathValue("username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteBlocked(w, r, group, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBoard operation middleware
+func (siw *ServerInterfaceWrapper) GetBoard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "group" -------------
+	var group string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "group", r.PathValue("group"), &group, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "game" -------------
+	var game string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "game", r.PathValue("game"), &game, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "game", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBoardParams
+
+	// ------------- Required query parameter "date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "date", r.URL.Query(), &params.Date, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "date"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "date", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "days" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "days", r.URL.Query(), &params.Days, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "days"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "days", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBoard(w, r, group, game, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteMember operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "group" -------------
+	var group string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "group", r.PathValue("group"), &group, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", r.PathValue("username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMember(w, r, group, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// JoinGroup operation middleware
+func (siw *ServerInterfaceWrapper) JoinGroup(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.JoinGroup(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -281,6 +599,41 @@ func (siw *ServerInterfaceWrapper) CreateSession(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutStart operation middleware
+func (siw *ServerInterfaceWrapper) PutStart(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "game" -------------
+	var game string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "game", r.PathValue("game"), &game, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "game", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "date" -------------
+	var date string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "date", r.PathValue("date"), &date, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "date", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutStart(w, r, game, date)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -505,6 +858,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/me/favourites", wrapper.PutCurrentFavourites)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/players/{username}", wrapper.GetPlayer)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/results/{game}/{date}", wrapper.PutResult)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/starts/{game}/{date}", wrapper.PutStart)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/groups", wrapper.GetGroups)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/groups", wrapper.CreateGroup)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/memberships", wrapper.JoinGroup)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/groups/{group}/members/{username}", wrapper.DeleteMember)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/groups/{group}/blocked/{username}", wrapper.DeleteBlocked)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/groups/{group}/boards/{game}", wrapper.GetBoard)
 
 	return m
 }
@@ -514,35 +874,47 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"9U0uV2P5TcYGI4GJRgq0m6Wcp+jXQ+v1vwYA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

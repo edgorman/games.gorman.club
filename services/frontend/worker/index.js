@@ -13,8 +13,8 @@ export default {
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return backend(request, env, url, backendUrl)
     const prod = !!siteUrl && url.hostname === new URL(siteUrl).hostname
     const response = await route(request, env, url, siteUrl || url.origin, prod, environment)
-    // Player pages are for whoever is given the address, not for search engines.
-    if (prod && !url.pathname.startsWith('/players/')) return response
+    // Player pages and leaderboards are not for search engines.
+    if (prod && !url.pathname.startsWith('/players/') && !url.pathname.startsWith('/leaderboards')) return response
     const marked = new Response(response.body, response)
     marked.headers.set('X-Robots-Tag', 'noindex')
     return marked
