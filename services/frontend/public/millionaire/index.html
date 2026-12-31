@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js"></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <script src="/room.js"></script>
 <script src="/party.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1221,7 +1222,7 @@ const Sync = (() => {
   const soloStats = () => ({ played: 0, right: 0, top: 0, won: 0, dist: [0, 0, 0, 0], most: null, counted: false, ...store.get('solo_stats', {}) });
   const rightOf = s => s.result.type === 'won' ? 15 : s.level, band = n => Math.floor(n / 5);
   function countSolo(s) {
-    if (route === 'daily' && s.phase === 'over') { const [name, of] = eng.late ? ['late', lateDays] : ['days', days]; readDays(); if (!of[playing]) { of[playing] = 1; store.set(name, of); } }
+    if (route === 'daily' && s.phase === 'over') { const [name, of] = eng.late ? ['late', lateDays] : ['days', days]; readDays(); if (!of[playing]) { of[playing] = 1; store.set(name, of); if (!eng.late) window.Leaderboard?.daily('millionaire', playing, { points: s.result.amount }); } }
     if (eng.late || !eng.ours()) return;
     const t = soloStats(), over = s.phase === 'over', flag = route === 'daily' ? 'countedDaily' : 'counted'; if (!!t[flag] === over) return;
     t[flag] = over;

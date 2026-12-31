@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/party.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <script src="/room.js"></script>
 <script src="/party.js"></script>
 <script src="sets.js"></script>
@@ -394,6 +395,7 @@ function finish() {
   clearTimeout(waitT); unsure(); run.over = true; mode = 'over'; if (run.seed) store.set('run_race', run); else store.del(slot(run));
   const n = run.done.length, of = round.answers.length, all = n === of, best = keep(n, of, all);
   if (run.day) { (run.late ? late : days)[run.day] = { key: run.key, n, of, left: run.left, done: run.done }; store.set(run.late ? 'late' : 'days', run.late ? late : days); }
+  if (run.day && !run.late) window.Leaderboard?.daily('places', run.day, { points: n, of, time: Math.max(0, Math.round(run.left)) });
   if (all) Snd.win(); else Snd.end();
   ended(best); if (run.seed) report();
 }

@@ -41,6 +41,11 @@ describe('worker', () => {
     expect(listed).toEqual(['https://example.com/', ...live])
   })
 
+  it('keeps player pages out of search results', async () => {
+    expect((await get('https://example.com/players/otter')).headers.get('X-Robots-Tag')).toBe('noindex')
+    expect((await get('https://example.com/')).headers.get('X-Robots-Tag')).toBeNull()
+  })
+
   it('treats a deployment without a config as not production', async () => {
     const response = await get('https://example.com/', env(null))
     expect(response.status).toBe(200)

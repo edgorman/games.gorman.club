@@ -7,6 +7,7 @@ require (
 	github.com/TwiN/go-away v1.8.1
 	github.com/cucumber/godog v0.16.0
 	github.com/getkin/kin-openapi v0.154.0
+	github.com/oapi-codegen/runtime v1.11.0
 	google.golang.org/api v0.319.0
 	google.golang.org/grpc v1.86.0
 )
@@ -17,6 +18,7 @@ require (
 	cloud.google.com/go/auth/oauth2adapt v0.3.1 // indirect
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
 	cloud.google.com/go/longrunning v1.5.0 // indirect
+	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cucumber/gherkin/go/v42 v42.0.0 // indirect
 	github.com/cucumber/messages/go/v34 v34.2.0 // indirect

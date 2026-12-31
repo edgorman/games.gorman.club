@@ -55,6 +55,22 @@ func (r *UserRepository) Get(ctx context.Context, id string) (entity.User, error
 	return documentToUser(doc)
 }
 
+func (r *UserRepository) ByUsername(ctx context.Context, username string) (entity.User, error) {
+	key := entity.User{Username: username}.UsernameKey()
+	doc, err := r.usernames.Doc(key).Get(ctx)
+	if err != nil {
+		return entity.User{}, notFound(err)
+	}
+	var held usernameDocument
+	if err := doc.DataTo(&held); err != nil {
+		return entity.User{}, err
+	}
+	return r.Get(ctx, held.UserID)
+}
+
+// Client lets the tests reach the same database.
+func (r *UserRepository) Client() *fs.Client { return r.client }
+
 func (r *UserRepository) Create(ctx context.Context, user entity.User) (entity.User, error) {
 	user, err := user.Normalized()
 	if err != nil {

@@ -55,11 +55,16 @@ func (r *SessionRepository) Delete(ctx context.Context, id string) error {
 }
 
 func (r *SessionRepository) DeleteOwned(ctx context.Context, userID string) error {
-	docs, err := r.sessions.Where("userId", "==", userID).Select().Documents(ctx).GetAll()
+	return deleteWhere(ctx, r.client, r.sessions.Where("userId", "==", userID))
+}
+
+// deleteWhere deletes every document the query finds.
+func deleteWhere(ctx context.Context, client *fs.Client, query fs.Query) error {
+	docs, err := query.Select().Documents(ctx).GetAll()
 	if err != nil {
 		return err
 	}
-	writer := r.client.BulkWriter(ctx)
+	writer := client.BulkWriter(ctx)
 	defer writer.End()
 	jobs := make([]*fs.BulkWriterJob, 0, len(docs))
 	for _, doc := range docs {

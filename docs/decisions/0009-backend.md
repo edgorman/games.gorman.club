@@ -18,6 +18,10 @@ Leaderboards need accounts and saved results that a browser can't change at will
   - Scripts can't see the cookie, so the hub remembers in `localStorage` that someone signed in (`games_hub_signed_in`), and asks the backend nothing for anyone else.
 - **Usernames** are three random words until changed. A document named after the lower-case username, written in the same transaction as the account, keeps them unique (ACCOUNTS-1).
   - Offensive ones are refused with [go-away](https://github.com/TwiN/go-away)'s list, word by word.
+- **A game hands each finished daily to `public/leaderboard.js`**, which keeps it in `localStorage` and sends it for a signed-in player only, again and again until its day has closed everywhere (RESULTS-1). The hub loads the same file to send what is waiting.
+  - `internal/entity/result.go` holds what each daily accepts and how it ranks. The server can refuse the impossible, not the faked, because the games run on the player's device.
+  - The first result for a game and day stands. The player's figures are kept in one `players` document, updated in the same transaction, so that a page costs a few reads and not one for every result.
+- **A player's page**, `/players/<username>`, is hidden until its owner turns it on, and search engines are told not to list it. It is also what a widget can read.
 - **Only the site's Worker can call the service.** `worker/backend.js` takes every path under `/api` but the relay's, limits each address to 120 requests a minute, and signs the request, because Cloud Run admits only the `worker-<env>` account.
   - Cloudflare can't federate with Google, so that account has a key. Terraform creates it and keeps it in Secret Manager, and each deploy gives it to the Worker.
   - The key is also in the environment's Terraform state, which `github-plan` can read. It opens only this service, which still checks the player's session.

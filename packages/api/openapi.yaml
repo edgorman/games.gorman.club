@@ -67,6 +67,72 @@ paths:
         '204': { description: The account is gone. }
         default: { $ref: '#/components/responses/Error' }
 
+  /users/me/page:
+    get:
+      operationId: getCurrentPage
+      summary: The signed-in player's own page, hidden or not.
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/PlayerPage' }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      operationId: putCurrentPage
+      summary: Show the signed-in player's page to anyone, or hide it.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PageSettings' }
+      responses:
+        '200': { $ref: '#/components/responses/PlayerPage' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /users/me/favourites:
+    put:
+      operationId: putCurrentFavourites
+      summary: Save the games the signed-in player has starred.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Favourites' }
+      responses:
+        '204': { description: Saved. }
+        default: { $ref: '#/components/responses/Error' }
+
+  /players/{username}:
+    get:
+      operationId: getPlayer
+      summary: A player's page, if they have turned it on.
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/PlayerPage' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /results/{game}/{date}:
+    put:
+      operationId: putResult
+      summary: Save the signed-in player's result for a daily. The first one stands.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: game, in: path, required: true, schema: { type: string } }
+        - { name: date, in: path, required: true, schema: { type: string }, description: 'The player''s own date, as 2026-12-31.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Score' }
+      responses:
+        '200':
+          description: The result that stands.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        default: { $ref: '#/components/responses/Error' }
+
 components:
   securitySchemes:
     cookieAuth:
@@ -81,6 +147,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/CurrentUser' }
+    PlayerPage:
+      description: A player's page.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/PlayerPage' }
     Error:
       description: Every non-2xx response has this body.
       content:
@@ -106,6 +177,59 @@ components:
       required: [idToken]
       properties:
         idToken: { type: string, description: The ID token Google issued. }
+
+    Score:
+      type: object
+      description: What a player did in one daily. Each game uses its own fields.
+      properties:
+        points: { type: integer, description: 'Points, places named, prize won or rating out of 100.' }
+        lines: { type: integer }
+        guesses: { type: integer, description: 0 when the word wasn't found. }
+        strokes: { type: array, items: { type: integer } }
+        time: { type: integer, description: 'Milliseconds taken, or left in State the Obvious.' }
+        help: { type: integer, description: 'Hints, checks and reveals used.' }
+        of: { type: integer, description: How many places there were to name. }
+
+    Result:
+      allOf:
+        - $ref: '#/components/schemas/Score'
+        - type: object
+          required: [date]
+          properties:
+            date: { type: string }
+
+    GameStats:
+      type: object
+      required: [game, played, streak, streakEnd, last]
+      properties:
+        game: { type: string }
+        played: { type: integer }
+        best: { $ref: '#/components/schemas/Result' }
+        average: { type: number, description: 'Of the days won: points, guesses, strokes or milliseconds.' }
+        streak: { type: integer, description: 'Days in a row, ending on streakEnd.' }
+        streakEnd: { type: string }
+        last: { $ref: '#/components/schemas/Result' }
+
+    PlayerPage:
+      type: object
+      required: [username, public, favourites, games]
+      properties:
+        username: { type: string }
+        public: { type: boolean }
+        favourites: { type: array, items: { type: string } }
+        games: { type: array, items: { $ref: '#/components/schemas/GameStats' } }
+
+    PageSettings:
+      type: object
+      required: [public]
+      properties:
+        public: { type: boolean }
+
+    Favourites:
+      type: object
+      required: [favourites]
+      properties:
+        favourites: { type: array, items: { type: string } }
 
     ErrorResponse:
       type: object

@@ -22,6 +22,7 @@ type Service struct {
 	users    repository.UserRepository
 	sessions repository.SessionRepository
 	verifier repository.TokenVerifier
+	players  repository.PlayerRepository
 	// public holds the routes that need no session, as "METHOD /path".
 	public map[string]bool
 }
@@ -31,6 +32,7 @@ func New(
 	users repository.UserRepository,
 	sessions repository.SessionRepository,
 	verifier repository.TokenVerifier,
+	players repository.PlayerRepository,
 ) *Service {
 	public, err := publicRoutes()
 	if err != nil {
@@ -42,7 +44,7 @@ func New(
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	return &Service{cfg: cfg, users: users, sessions: sessions, verifier: verifier, public: public}
+	return &Service{cfg: cfg, users: users, sessions: sessions, verifier: verifier, players: players, public: public}
 }
 
 // publicRoutes are the operations the spec declares without `security`. Every other route needs a session.

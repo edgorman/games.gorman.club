@@ -62,6 +62,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in player's own page, hidden or not. */
+        get: operations["getCurrentPage"];
+        /** Show the signed-in player's page to anyone, or hide it. */
+        put: operations["putCurrentPage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/favourites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the games the signed-in player has starred. */
+        put: operations["putCurrentFavourites"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A player's page, if they have turned it on. */
+        get: operations["getPlayer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/results/{game}/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the signed-in player's result for a daily. The first one stands. */
+        put: operations["putResult"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -76,6 +145,47 @@ export interface components {
         SessionRequest: {
             /** @description The ID token Google issued. */
             idToken: string;
+        };
+        /** @description What a player did in one daily. Each game uses its own fields. */
+        Score: {
+            /** @description Points, places named, prize won or rating out of 100. */
+            points?: number;
+            lines?: number;
+            /** @description 0 when the word wasn't found. */
+            guesses?: number;
+            strokes?: number[];
+            /** @description Milliseconds taken, or left in State the Obvious. */
+            time?: number;
+            /** @description Hints, checks and reveals used. */
+            help?: number;
+            /** @description How many places there were to name. */
+            of?: number;
+        };
+        Result: components["schemas"]["Score"] & {
+            date: string;
+        };
+        GameStats: {
+            game: string;
+            played: number;
+            best?: components["schemas"]["Result"];
+            /** @description Of the days won: points, guesses, strokes or milliseconds. */
+            average?: number;
+            /** @description Days in a row, ending on streakEnd. */
+            streak: number;
+            streakEnd: string;
+            last: components["schemas"]["Result"];
+        };
+        PlayerPage: {
+            username: string;
+            public: boolean;
+            favourites: string[];
+            games: components["schemas"]["GameStats"][];
+        };
+        PageSettings: {
+            public: boolean;
+        };
+        Favourites: {
+            favourites: string[];
         };
         ErrorResponse: {
             error: string;
@@ -96,6 +206,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["CurrentUser"];
+            };
+        };
+        /** @description A player's page. */
+        PlayerPage: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PlayerPage"];
             };
         };
         /** @description Every non-2xx response has this body. */
@@ -216,6 +335,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCurrentPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PlayerPage"];
+            default: components["responses"]["Error"];
+        };
+    };
+    putCurrentPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageSettings"];
+            };
+        };
+        responses: {
+            200: components["responses"]["PlayerPage"];
+            default: components["responses"]["Error"];
+        };
+    };
+    putCurrentFavourites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Favourites"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PlayerPage"];
+            default: components["responses"]["Error"];
+        };
+    };
+    putResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: string;
+                /** @description The player's own date, as 2026-12-31. */
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Score"];
+            };
+        };
+        responses: {
+            /** @description The result that stands. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
             };
             default: components["responses"]["Error"];
         };

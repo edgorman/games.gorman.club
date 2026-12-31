@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/party.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <script src="/room.js"></script>
 <script src="/party.js"></script>
 <script src="engine.js"></script>
@@ -372,6 +373,7 @@ function record() {
   reread(); if (mode === 'daily' && days[run.day]) return;
   if (mode !== 'solo') { days[run.day] ??= { on: Menu.today(), me: me.score, them: them.score }; store.set('days', days); }
   if (mode === 'late') return;
+  if (mode === 'daily') window.Leaderboard?.daily('word-tiles', run.day, { points: me.score });
   const all = store.get('stats', {}), s = { ...blankStats, ...all[kind] };
   s.played++; if (me.score > them.score) s.won++;
   s.high = Math.max(s.high, me.score); s.best = Math.max(s.best, me.best);

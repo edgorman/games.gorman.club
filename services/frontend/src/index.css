@@ -408,3 +408,65 @@ a.game-card:hover {
   min-height: 44px;
   color-scheme: light;
 }
+.account-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+}
+.account label.account-switch {
+  display: flex;
+  margin: 0;
+}
+.account-switch input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.player-stats ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--s-4);
+  padding: 0;
+  list-style: none;
+}
+.stat-card {
+  padding: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.stat-card h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0 0 var(--s-3);
+  font-size: 1rem;
+}
+.stat-card h3 svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.stat-today {
+  margin: 0 0 var(--s-3);
+  font-weight: 700;
+}
+.stat-card dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  margin: 0;
+}
+.stat-card dt {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+.stat-card dd {
+  margin: 0;
+  font-weight: 700;
+}
+.prose {
+  max-width: 640px;
+}

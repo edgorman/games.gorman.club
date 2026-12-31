@@ -73,6 +73,11 @@ func hasBlockedWord(username string) bool {
 	return blockedWords.IsProfane(word)
 }
 
+// PossibleUsername is whether anyone could hold the name, so that a store is only asked about one that could.
+func PossibleUsername(username string) bool {
+	return len(username) <= MaxUsernameLength && usernamePattern.MatchString(username)
+}
+
 // UsernameKey is what must be unique: the same name in another case is the same name.
 func (u User) UsernameKey() string {
 	return strings.ToLower(u.Username)

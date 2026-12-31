@@ -2,6 +2,9 @@ import createClient from 'openapi-fetch'
 import type { components, paths } from '../gen/schema'
 
 export type CurrentUser = components['schemas']['CurrentUser']
+export type PlayerPage = components['schemas']['PlayerPage']
+export type GameStats = components['schemas']['GameStats']
+export type Result = components['schemas']['Result']
 
 export class ApiError extends Error {
   status: number
@@ -34,4 +37,8 @@ export const api = {
   me: () => ok(client.GET('/users/me')),
   rename: (username: string) => ok(client.PUT('/users/me', { body: { username } })),
   deleteAccount: () => ok<void>(client.DELETE('/users/me')),
+  myPage: () => ok(client.GET('/users/me/page')),
+  showPage: (show: boolean) => ok(client.PUT('/users/me/page', { body: { public: show } })),
+  saveFavourites: (favourites: string[]) => ok<void>(client.PUT('/users/me/favourites', { body: { favourites } })),
+  player: (username: string) => ok(client.GET('/players/{username}', { params: { path: { username } } })),
 }

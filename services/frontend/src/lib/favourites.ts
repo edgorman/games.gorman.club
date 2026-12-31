@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
+import { wasSignedIn } from './account'
+import { api } from './api'
 
 const STORAGE_KEY = 'games_hub_favourites'
 
-function read(): string[] {
+export function readFavourites(): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
     return Array.isArray(saved) ? saved.filter((slug) => typeof slug === 'string') : []
@@ -13,11 +15,11 @@ function read(): string[] {
 
 /** The slugs of the games this browser has marked as favourites. */
 export function useFavourites(): { favourites: string[]; toggleFavourite: (slug: string) => void } {
-  const [favourites, setFavourites] = useState(read)
+  const [favourites, setFavourites] = useState(readFavourites)
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY) setFavourites(read())
+      if (event.key === STORAGE_KEY) setFavourites(readFavourites())
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -32,6 +34,8 @@ export function useFavourites(): { favourites: string[]; toggleFavourite: (slug:
       } catch {
         // Storage is full or blocked, so the choice lasts until the page closes.
       }
+      // A signed-in player's page shows them. A failure is put right by the next change.
+      if (wasSignedIn()) api.saveFavourites(next).catch(() => {})
     },
     [favourites],
   )

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
@@ -8,6 +8,7 @@ import { useAccount, wasSignedIn } from '../lib/account'
 import { useToday } from '../lib/dailies'
 import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
+import { sendResults } from '../lib/results'
 import { useView } from '../lib/view'
 
 const VIEWS: { view: View; label: string; reversedName?: string }[] = [
@@ -72,6 +73,10 @@ function DailyCalendar({ date, done }: { date: number; done: boolean }) {
 function AccountLink() {
   const [ask] = useState(wasSignedIn)
   const { user } = useAccount({ ask })
+  // Anything a game couldn't send goes now.
+  useEffect(() => {
+    if (ask) sendResults()
+  }, [ask])
   return (
     <Link className="account-link" to="/players/me">
       {user ? user.username : user === null ? 'Sign in' : 'Your page'}
