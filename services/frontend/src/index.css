@@ -72,13 +72,10 @@ a {
 }
 .page-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--s-4);
   padding: var(--s-5) 0;
-}
-.page-header p {
-  margin-top: var(--s-2);
 }
 .center-note {
   padding: var(--s-5) 0;
@@ -122,6 +119,15 @@ a {
   border-radius: var(--r-full);
   font: inherit;
   cursor: pointer;
+}
+.views span {
+  display: block;
+  transition: rotate 0.4s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .views span {
+    transition: none;
+  }
 }
 .views button[aria-pressed='true'] {
   color: var(--bg);

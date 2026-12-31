@@ -72,7 +72,8 @@ button{font:500 16px/1 var(--font-body);color:inherit;cursor:pointer;border:0;ba
 
 main{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
 main>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.marks{position:absolute;top:18px;left:max(var(--s-3),env(safe-area-inset-left));margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,34px);gap:18px 50px;pointer-events:none}
+.marks.aiming li:nth-child(-n+2){opacity:0} /* the two speeds show on the drag's semicircle instead */
+.marks{position:absolute;top:18px;left:max(var(--s-3),env(safe-area-inset-left));margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,34px);gap:18px 58px;pointer-events:none}
 .marks li{position:relative;width:34px;height:34px;border-radius:50%;background:var(--bg);box-shadow:var(--shadow-2)}
 .marks i{display:grid;place-items:center;height:100%;font-size:19px;font-style:normal;line-height:1}
 .marks b{position:absolute;left:21px;top:-8px;display:flex;align-items:center;height:18px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#10181a;font-size:12px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -143,7 +144,8 @@ dialog .bars{--lab:62px}
 kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;background:var(--surface-2);font:700 14px/1.2 var(--font-body);text-align:center}
 @media(hover:none){dialog .kb{display:none}}
 @media(max-height:480px){.map{height:120px}.card{padding:var(--s-4);gap:var(--s-2);width:min(100%,460px)}.card h1{font-size:22px}.hero{grid-template-columns:96px;justify-content:center;margin:0}.photo{display:none}.ring b{font-size:26px}.parts li{padding:6px 4px}.parts .ring{display:none}.parts b{font-size:18px}}
-@media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}.map{width:84px}.marks{grid-template-columns:repeat(2,34px)}}
+@media(max-width:480px){.top{gap:0;padding-inline:4px}.home{gap:0}.home a{flex:none}.brand{font-size:16px;padding-left:4px;white-space:normal}.map{width:84px}.marks{grid-template-columns:repeat(2,34px);column-gap:50px}}
+@media(max-width:340px){.row .btn{font-size:14px}.hero .ring b{font-size:36px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -211,7 +213,7 @@ const store = {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, k) => a + (b - a) * k;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const { TALL, MIN, MAX, PAD, TIP, LEVELS, BIOMES, STEP } = Booster;
+const { TALL, MIN, MAX, PAD, LEVELS, BIOMES, STEP } = Booster;
 const HOT = 125; // the air glows above this speed
 const SHARE_URL = location.origin + location.pathname;
 const PLACES = { sea: 'Open sea', coast: 'Coast', desert: 'Desert', forest: 'Forest', snow: 'Snowfield', canyon: 'Canyon', volcano: 'Volcano' };
@@ -219,8 +221,9 @@ const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 let level = store.get('level', 'normal');
 if (!LEVELS[level]) level = 'normal';
-let stats = { flights: 0, landed: 0, total: 0, bests: {}, places: {}, ...store.get('stats', {}) }; // solo flights only
-const days = store.get('days', {}), late = store.get('late', {}); // each daily's points by date, 0 for a crash
+let stats = { flights: 0, landed: 0, total: 0, bests: {}, places: {} }, days = {}, late = {}; // solo flights only, then each daily's points by date, 0 for a crash
+function reread() { stats = { ...stats, ...store.get('stats', {}) }; days = store.get('days', days); late = store.get('late', late); } // another tab may have added to them
+reread();
 let s = null, mode = 'menu', daily = false, day = Menu.today(), past = false, overAt = 0; // menu, ready, play, pause, over
 const dayBefore = d => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
 function streak() { let d = Menu.today(), n = 0; if (!(d in days)) d = dayBefore(d); while (days[d]) { n++; d = dayBefore(d); } return n; }
@@ -330,7 +333,27 @@ function openOn() {
 }
 function aim() {
   const now = follow(s.x, s.y), k = entry ? clamp((s.t - entry.until * .85) / 1.3, 0, 1) : 1, soft = k * k * (3 - 2 * k), old = entry || now;
-  zoom = mix(old.z, now.z, soft); camX = mix(old.x, now.x, soft); camY = mix(old.y, now.y, soft);
+  let view = { z: mix(old.z, now.z, soft), x: mix(old.x, now.x, soft), y: mix(old.y, now.y, soft) };
+  if (grip) view = between(view, above(now.z), ease(grip));
+  zoom = view.z; camX = view.x; camY = view.y;
+  const near = ease(clamp((330 - Booster.height(s)) / 170, 0, 1)); if (near) ({ z: zoom, x: camX, y: camY } = between(view, approach(), near));
+}
+const ease = k => k * k * (3 - 2 * k);
+// While a finger is down, the booster flies just above it.
+let grip = 0, thumb = null; // how far the view has gone over to that, and where the finger is taken to be
+function above(z) {
+  const foot0 = Math.max(thumb.y - 78, TALL * z + 20); // where its engines go on the screen, with its nose still in view
+  return { z, x: s.x - (thumb.x - W / 2) / z, y: s.y - (H - foot - foot0) / z - TALL / 2 };
+}
+// Near the ground the pad stays put, above most thumbs, and the view closes in a little on the way down.
+function approach() {
+  const line = H * .64, z = line / (150 + clamp(s.y - TALL / 2, 0, 330) * .46), side = Math.max(0, W / 2 / z - 14);
+  return { z, x: clamp(0, s.x - side, s.x + side), y: -(H - foot - line) / z };
+}
+// Part of the way from one view to another, moving the booster evenly across the screen.
+function between(a, b, k) {
+  const z = a.z * (b.z / a.z) ** k, at = v => [(s.x - v.x) * v.z, (s.y - v.y) * v.z], [ax, ay] = at(a), [bx, by] = at(b);
+  return { z, x: s.x - mix(ax, bx, k) / z, y: s.y - mix(ay, by, k) / z };
 }
 function shape(points, colour) { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = colour; g.fill(); }
 const box = (x, y, w, h, colour) => { g.fillStyle = colour; g.fillRect(X(x), Y(y + h), w * zoom, h * zoom); }; // x, y is its lower left corner, in metres
@@ -451,15 +474,19 @@ function drawPlasma(front) { // a bright bow ahead of the booster and a long tai
 }
 // Gas jets near the nose turn it: the gas leaves on the side it turns away from.
 const jet = () => mode !== 'play' || Math.abs(turning) < .1 ? 0 : -Math.sign(turning) * clamp(Math.abs(turning) * 1.6, .45, 1) * (calm.matches || waves * 11 % 1 < .7 ? 1 : .25);
+let swivel = 0; // how far the flames are drawn from the body's line, catching up with the engines
 function drawBooster() {
   const z = zoom, [bx, by] = Booster.along(s, 0);
   g.save(); g.translate(X(bx), Y(by)); g.rotate(s.a); g.scale(z, -z); // now in metres, up the booster
+  const swing = (s.tilt ?? s.a) - s.a; swivel += (swing - swivel) * (calm.matches ? 1 : .3);
   if (s.one > .05) {
+    g.save(); g.rotate(-swivel); // the engines swivel, so the flames don't always follow the body
     const flick = 1 + (Math.random() - .5) * .22, room = Math.abs(s.x) > 40 ? 99 : Math.max(2, by - Booster.deck(s)), long = Math.min((9 + s.one * 10) * flick, room), wide = mix(1, 2.3, clamp((s.one - .9) / 1.6, 0, 1));
     for (const [l, w, c0, c1] of [[1, 1.25, '#ff7a1ee0', '#ff5a0000'], [.72, .85, '#ffc04dff', '#ff8a2000'], [.4, .5, '#ffffff', '#ffe9b000']]) {
       const f = g.createLinearGradient(0, 0, 0, -long * l); f.addColorStop(0, c0); f.addColorStop(1, c1); g.fillStyle = f;
       g.beginPath(); g.moveTo(-wide * w * .7, 0); g.quadraticCurveTo(-wide * w * 1.5, -long * l * .4, 0, -long * l); g.quadraticCurveTo(wide * w * 1.5, -long * l * .4, wide * w * .7, 0); g.fill();
     }
+    g.restore();
   }
   const gas = jet(); if (gas) {
     const side = Math.sign(gas), big = clamp(3.4 / z, 1, 2.2), long = 15 * big * Math.abs(gas) * (calm.matches ? 1 : .85 + Math.random() * .3);
@@ -527,6 +554,8 @@ const puff = (x, y, vx, vy, r, life, colour, grow = 1) => { if (bits.length < 42
 function drawBits() { for (const b of bits) {
   if (b.spark) { g.globalAlpha = 1 - b.t / b.life; g.strokeStyle = b.colour; g.lineWidth = Math.max(1.3, zoom * .22); g.beginPath(); g.moveTo(X(b.x), Y(b.y)); g.lineTo(X(b.x) - (b.vx - s.vx) * .05 * Math.max(zoom, 2), Y(b.y) + (b.vy - s.vy) * .05 * Math.max(zoom, 2)); g.stroke(); continue; } const k = b.t / b.life; g.globalAlpha = (1 - k) * .75; g.fillStyle = b.colour; g.beginPath(); g.arc(X(b.x), Y(b.y), Math.max(.5, (b.r + b.grow * k * 6) * zoom), 0, 7); g.fill(); } g.globalAlpha = 1; }
 function age(dt) {
+  if (drag) { const soon = grip && thumb ? 1 - Math.exp(-dt * 7) : 1; thumb = { x: mix(thumb?.x ?? 0, drag.x, soon), y: mix(thumb?.y ?? 0, drag.y, soon) }; }
+  if (mode === 'play') grip = clamp(grip + (drag ? dt : -dt) / .5, 0, 1);
   waves = (waves + dt) % 1e4; shake = Math.max(0, shake - dt * 1.6);
   for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.2 * dt; b.vy *= 1 - 1.2 * dt; }
   bits = bits.filter(b => b.t < b.life);
@@ -550,7 +579,7 @@ function age(dt) {
   if (s && s.one > .3 && mode === 'play') {
     const [x, y] = Booster.along(s, 0), low = y - Booster.deck(s), r = () => Math.random() - .5;
     if (low < 32 && Math.abs(s.x) < 200) for (let i = 0; i < s.one; i++) { const side = Math.random() < .5 ? -1 : 1; puff(x + r() * 4, Booster.deck(s) + 1 + Math.random() * 2, side * (18 + Math.random() * 34) * (1 - low / 45), 2 + Math.random() * 6, 1.2, .9 + Math.random() * .7, { sea: '#e4eef5', snow: '#ffffff', desert: '#e3c493', canyon: '#d69a78', volcano: '#7a7276' }[s.plan.biome] || '#cbbfb0'); }
-    else if (Math.random() < .6) puff(x - Math.sin(s.a) * (10 + s.one * 8), y - Math.cos(s.a) * (10 + s.one * 8), s.vx * .2 + r() * 6, s.vy * .2 - 6, 1, 1.4, '#d9d4d0');
+    else if (Math.random() < .6) puff(x - Math.sin(s.tilt) * (10 + s.one * 8), y - Math.cos(s.tilt) * (10 + s.one * 8), s.vx * .2 + r() * 6, s.vy * .2 - 6, 1, 1.4, '#d9d4d0');
   }
 }
 function explode() {
@@ -601,8 +630,9 @@ function dial(id, text, say, ok) {
   e.className = ok === undefined ? '' : ok ? 'ok' : 'no';
 }
 function dials() {
-  const near = !s.end && toGo() < 250, part = Math.ceil(s.fuel / LEVELS[s.plan.level].fuel * 100), up = v => near ? Math.ceil(v - .05) : Math.round(v), down = Math.sign(-s.vy) * up(Math.abs(s.vy)), across = up(Math.abs(s.vx)); // rounded up near the ground, so a speed on the limit never reads as safe
-  const far = Math.round(Math.hypot(s.x, Math.max(0, toGo()))), slow = Math.abs(s.vy) <= LEVELS[s.plan.level].down, still = Math.abs(s.vx) <= LEVELS[s.plan.level].side;
+  const near = !s.end && toGo() < 250, part = Math.ceil(s.fuel / LEVELS[s.plan.level].fuel * 100), up = v => near ? Math.ceil(v - .05) : Math.round(v), fall = near ? Booster.deckSpeed(s) - s.vy : -s.vy, down = Math.sign(fall) * up(Math.abs(fall)), across = up(Math.abs(s.vx)); // rounded up near the ground, so a speed on the limit never reads as safe, and at sea next to the moving deck
+  const far = Math.round(Math.hypot(s.x, Math.max(0, toGo()))), slow = Math.abs(fall) <= LEVELS[s.plan.level].down, still = Math.abs(s.vx) <= LEVELS[s.plan.level].side;
+  document.querySelector('.marks').classList.toggle('aiming', !!drag && mode === 'play');
   dial('down', `${down < 0 ? '↑ ' : ''}${Math.abs(down)} m/s`, `${down < 0 ? 'Up' : 'Down'} at ${Math.abs(down)} metres a second${near && slow ? ', slow enough to land' : ''}`, near ? slow : undefined);
   dial('across', across ? s.vx < 0 ? `← ${across} m/s` : `${across} m/s →` : '0 m/s', `Sideways at ${across} metres a second${across ? s.vx < 0 ? ' to the left' : ' to the right' : ''}`, near ? still : undefined);
   dial('far', `${far} m`, `${far} metres to the pad`);
@@ -611,7 +641,7 @@ function dials() {
 
 /* ---- a flight ---- */
 const slot = () => daily ? past ? 'run_late' : 'run_daily' : 'run';
-const keep = () => { if (s && !s.end) store.set(slot(), { ...s, day: daily ? day : null }); };
+const keep = () => { if (s && !s.end) store.set(slot(), { ...s, day: daily ? day : null, at: Date.now() }); }; // the time makes every save a change, which other tabs hear
 const known = run => !!LEVELS[run?.plan?.level] && BIOMES.includes(run.plan.biome);
 const doneToday = () => { const d = store.get('daily_done', null); return known(d) && d.day === Menu.today() ? d : null; }; // the daily is one attempt, and this is how it ended
 function saved(name) {
@@ -621,7 +651,7 @@ function saved(name) {
 const held = new Set(); // keys
 let drag = null;       // { id, x, y, dx, dy }: where a press began, and how far it has moved
 let spare = 0, last = 0, keptAt = 0, cued = false;
-function set(next) { s = next; photo = null; turning = 0; bits = []; shake = 0; legs = Booster.height(s) < 170 ? 1 : 0; letGo(); cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
+function set(next) { s = next; photo = null; turning = 0; bits = []; shake = 0; legs = Booster.height(s) < 170 ? 1 : 0; letGo(); grip = 0; cued = false; spare = 0; $('cue').hidden = true; size(); dials(); }
 function fresh(plan) {
   set(Booster.start(plan || (daily ? Booster.plan(Menu.random('booster ' + day)) : Booster.plan(Math.random, level))));
   ready();
@@ -637,7 +667,15 @@ function ready() {
     <dl class="facts"><dt>Coming in from</dt><dd>${s.vx > 0 ? 'The left' : 'The right'}, at ${Math.round(Math.hypot(s.vx, s.vy))} m/s</dd><dt>Wind</dt><dd>${sideways(s.plan.wind)}</dd></dl><p>Press, then drag down to burn. Drag left or right to steer the other way.</p>
     ${act('start')}${daily && !past ? '<p>You get one go.</p>' : ''}`);
 }
-function go() { mode = 'play'; $('cover').hidden = true; $('pause').hidden = false; $('abort').hidden = daily && !past; document.activeElement?.blur(); last = 0; Snd.wake(); keep(); }
+// Today's daily is one attempt. Another tab may have ended it or flown further, and a card left open overnight is no longer today's.
+function moved() {
+  const done = store.get('daily_done', null), run = saved('run_daily');
+  if (known(done) && done.day === day) { set(done); result(); return true; }
+  if (!s.t && day !== Menu.today()) { play('daily'); return true; }
+  if (run?.t > s.t) set(run);
+  return false;
+}
+function go() { if (daily && !past && moved()) return; mode = 'play'; $('cover').hidden = true; $('pause').hidden = false; $('abort').hidden = daily && !past; document.activeElement?.blur(); last = 0; Snd.wake(); keep(); }
 function pause() {
   if (mode !== 'play') return;
   mode = 'pause'; letGo(); Snd.engines(0, 0); keep(); waiting();
@@ -649,7 +687,7 @@ const togglePause = () => mode === 'pause' ? go() : pause();
 
 const HOW = {
   fast: e => `It came in too fast, at ${e.speed.toFixed(1)} m/s. On ${LEVEL_NAMES[s.plan.level].toLowerCase()}, stay under ${LEVELS[s.plan.level].down} down and ${LEVELS[s.plan.level].side} sideways.`,
-  leaning: e => `It was leaning ${Math.round(e.lean * 57.3)}° and fell over. Keep it under ${Math.round(TIP * 57.3)}°.`,
+  leaning: e => `It was leaning ${Math.round(e.lean * 57.3)}° and fell over. Keep it under ${Math.round(LEVELS[s.plan.level].tip * 57.3)}°.`,
   missed: e => `It came down ${Math.round(e.off)} m from the middle, off the pad.`,
   lost: () => 'It flew too far away to come back.',
 };
@@ -659,10 +697,10 @@ const detail = e => `${e.speed.toFixed(1)} m/s, ${e.off.toFixed(1)} m off centre
 function finish() {
   const e = s.end; mode = 'over'; overAt = performance.now(); Snd.engines(0, 0); $('cue').hidden = true; letGo();
   if (e.points) { Snd.landed(); buzz(40); } else explode();
-  store.del(slot());
+  store.del(slot()); reread();
   if (daily) {
     if (past) { late[day] = Math.max(late[day] || 0, e.points); store.set('late', late); }
-    else { days[day] = e.points; store.set('days', days); store.set('daily_done', { ...s, day }); }
+    else { days[day] ??= e.points; store.set('days', days); if (!(store.get('daily_done', null)?.day >= day)) store.set('daily_done', { ...s, day }); }
   } else {
     e.best = e.points > (stats.bests[s.plan.level] || 0);
     stats.flights++; stats.total += e.points;
@@ -710,7 +748,14 @@ async function share(button) { // the phone's share menu, or where there is none
   button.innerHTML = face('✅', 'Copied'); $('say').textContent = 'Result copied, ready to paste';
   setTimeout(() => { button.innerHTML = face(...ACTS.share); }, 2000);
 }
-function playSolo() { Menu.at('solo'); daily = past = false; fresh(); }
+function play(kind, isNew, picked = Menu.today()) {
+  daily = kind === 'daily'; day = picked; past = daily && day !== Menu.today();
+  const done = daily && !past && doneToday(), run = !isNew && saved(slot());
+  if (done) { set(done); return result(); }
+  if (!run) return fresh();
+  set(run); if (run.t) waiting(); else ready();
+}
+function playSolo() { Menu.at('solo'); play('solo'); }
 $('cover').addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b) return;
   ({ go, solo: playSolo, new: () => fresh(), again: () => fresh(s.plan), share: () => share(b), menu: () => { location.hash = ''; } })[b.dataset.do]();
@@ -725,7 +770,7 @@ function controls() {
   if (drag) {
     const far = Math.hypot(drag.dx, drag.dy);
     if (far < STILL) return { aim: null, burn: 0 };
-    return { aim: clamp(Math.atan2(-drag.dx, drag.dy), -Math.PI / 2, Math.PI / 2), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
+    return { aim: Booster.steer(Math.atan2(-drag.dx, drag.dy), Booster.wedge(s)), burn: far < QUIET ? 0 : mix(MIN, MAX, clamp((far - QUIET) / (reach() - QUIET), 0, 1) ** 1.3) };
   }
   const turn = held.has('right') - held.has('left');
   return { aim: turn ? turn * KEY_LEAN : null, burn: held.has('three') ? MAX : held.has('one') ? 1 : 0 };
@@ -734,21 +779,32 @@ const priming = () => mode === 'play' && !!drag && s.fuel > 0 && s.one < .05 && 
 function letGo() { held.clear(); drag = null; }
 function drawDrag() {
   if (!drag || mode !== 'play') return;
-  const { aim, burn } = controls(), { x, y } = drag, top = reach(), part = clamp((Math.hypot(drag.dx, drag.dy) - QUIET) / (top - QUIET), 0, 1);
-  const ring = (r, colour, width, from = 0, to = 7) => { g.beginPath(); g.arc(x, y, r, from, to); g.strokeStyle = colour; g.lineWidth = width; g.stroke(); };
+  const { aim, burn } = controls(), { x, y } = drag, top = reach(), flat = Math.PI, part = clamp((Math.hypot(drag.dx, drag.dy) - QUIET) / (top - QUIET), 0, 1);
+  const ring = (r, colour, width, from = 0, to = flat) => { from = clamp(from, 0, flat); to = clamp(to, 0, flat); g.beginPath(); g.arc(x, y, r, from, to); g.strokeStyle = colour; g.lineWidth = width; g.stroke(); };
   g.save(); g.lineCap = 'round';
-  g.fillStyle = '#0b16301f'; g.beginPath(); g.arc(x, y, top, 0, 7); g.fill();
-  ring(top, '#ffffff66', 2); ring(QUIET, '#ffffffb0', 2);
+  g.fillStyle = '#0b16301f'; g.beginPath(); g.arc(x, y, top, 0, flat); g.fill();
+  const L = LEVELS[s.plan.level];
+  if (L.wedge) {
+    const { best, lo, hi } = Booster.wedge(s); // it follows the best way to burn, and opens out to the pad's edges
+    g.fillStyle = aim === best ? '#ffffff38' : '#ffffff18'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, top, clamp(Math.PI / 2 + lo, 0, flat), clamp(Math.PI / 2 + hi, 0, flat)); g.fill();
+  }
+  g.strokeStyle = '#ffffff66'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, top, 0, flat); g.closePath(); g.stroke(); ring(QUIET, '#ffffffb0', 2);
+  if (L.line) {
+    const brake = Booster.brake(s), hold = clamp((brake - MIN) / (MAX - MIN), 0, 1) ** (1 / 1.3); // the drag that touches down slowly enough, on the small ring while it is too soon to burn
+    g.setLineDash([7, 8]); ring(mix(QUIET, top, hold), brake > MAX ? '#ff9d92' : '#7fd4ff', 4); g.setLineDash([]);
+  }
   if (aim !== null) {
     const a = aim + Math.PI / 2, long = burn ? mix(QUIET, top, part) : QUIET - 8, tx = x + Math.cos(a) * long, ty = y + Math.sin(a) * long;
     ring(top, '#ff9040', 7, a - .12 - part * .5, a + .12 + part * .5);
     g.strokeStyle = burn ? '#ff9040' : '#fff'; g.lineWidth = burn ? 6 + part * 6 : 4; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(tx, ty, burn ? 11 : 6, 0, 7); g.fill();
   }
-  const text = burn ? `${Math.round(burn / MAX * 100)}%` : 'Ready to light', high = y - QUIET - 20;
+  // Along the flat edge, near the eye: falling speed, thrust, sideways speed.
   g.font = '800 16px "Red Hat Display",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const wide = g.measureText(text).width + 20, cx = clamp(x, wide / 2 + 6, W - wide / 2 - 6);
-  g.fillStyle = '#0b1630cc'; g.beginPath(); g.roundRect(cx - wide / 2, high - 13, wide, 26, 13); g.fill(); g.fillStyle = '#fff'; g.fillText(text, cx, high + 1);
+  const high = Math.max(y - 26, 24), cx = clamp(x, 156, W - 156);
+  const pill = (text, at, wide, back, ink) => { g.fillStyle = back; g.beginPath(); g.roundRect(cx + at - wide / 2, high - 15, wide, 30, 15); g.fill(); g.fillStyle = ink; g.fillText(text, cx + at, high + 1); };
+  pill(burn ? `${Math.round(burn / MAX * 100)}%` : 'Ready', 0, 68, '#0b1630cc', '#fff');
+  for (const [id, icon, at] of [['down', '↕', -93], ['across', '↔', 93]]) { const look = getComputedStyle($(id)); pill(`${icon} ${$(id).textContent}`, at, 110, look.backgroundColor, look.color); }
   g.restore();
 }
 sky.addEventListener('pointerdown', e => {
@@ -773,7 +829,7 @@ function frame(now) {
     if (s.end) finish();
     else {
       Snd.engines(s.one > .1 ? s.one : 0, clamp(Math.hypot(s.vx, s.vy) / 130, 0, 1));
-      const need = LEVELS[s.plan.level].rights && s.vy < -25 && input.burn < 2.5 && toGo() < Booster.stopping(s) * 1.12 + 10;
+      const need = s.fuel > 0 && LEVELS[s.plan.level].rights && s.vy < -25 && input.burn < 2.5 && toGo() < Booster.stopping(s) * 1.12 + 10;
       if (need && !cued) { Snd.cue(); buzz(30); } cued = need; $('cue').hidden = !need;
       if (now - keptAt > 500) { keptAt = now; keep(); }
     }
@@ -784,13 +840,16 @@ function frame(now) {
 
 /* ---- help ---- */
 function help() {
-  pause();
+  pause(); reread();
+  const shown = s?.plan.level || level, L = LEVELS[shown];
   const played = Object.keys(days).sort(), recent = played.slice(-7).reverse(), short = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }), n = played.filter(d => days[d]).length;
   $('dlgB').innerHTML = `<header><h2 id="dlgT" tabindex="-1" autofocus>How to play</h2><button class="btn" data-close>Close</button></header>
-    <ul><li>Press anywhere and drag the way the flames should go. Down pushes it up, and down and left pushes it right. Drag further for more thrust.</li>
+    <ul><li>Press anywhere and drag the way the flames should go. Drag further for more thrust.</li>
+    ${L.wedge ? '<li>Follow the pale wedge as it moves: burning inside it takes off sideways speed and brings you over the pad. It opens out just above the pad.</li>' : ''}
+    ${L.line ? "<li>Hold your drag on the dashed blue line to touch down slowly enough for the difficulty. While it sits on the small ring, it's too soon to burn. If it turns red, even full thrust is too little.</li>" : ''}
     <li>A tiny drag, inside the small ring, leans without the engines. Let go to turn them off.</li>
     <li>Follow the dotted path to the pad. Fall fast, then burn late: on the map, the dashed line is where a full burn must begin, and the white mark on the ground is where you would hit now.</li>
-    <li>Touch down nearly upright and slowly. The limit is ${LEVELS[s?.plan.level || level].down} m/s down and ${LEVELS[s?.plan.level || level].side} sideways on ${LEVEL_NAMES[s?.plan.level || level].toLowerCase()}. ↕️ and ↔️ turn green when they are slow enough.</li>
+    <li>Touch down nearly upright and slowly. The limit is ${L.down} m/s down and ${L.side} sideways on ${LEVEL_NAMES[shown].toLowerCase()}. ↕️ and ↔️ turn green when they are slow enough.</li>
     <li>Being gentle and being central are each worth 40% of the score, and spare fuel 20%.</li></ul>
     <div class="kb"><h3>Keyboard shortcuts</h3><dl class="keys"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Lean (or A and D)</dd><dt><kbd>↑</kbd></dt><dd>Three engines (or W)</dd><dt><kbd>Space</kbd></dt><dd>One engine (or ↓ or S)</dd><dt><kbd>R</kbd></dt><dd>Abort and try again</dd><dt><kbd>P</kbd></dt><dd>Pause</dd><dt><kbd>M</kbd></dt><dd>Sound</dd><dt><kbd>L</kbd></dt><dd>Light or dark</dd><dt><kbd>?</kbd></dt><dd>Help</dd></dl></div>
     ${played.length ? `<div><h3>Your dailies</h3>${Results.nums([[played.length, 'played'], [Results.percent(n, played.length), 'landed'], [streak(), 'streak'], [bestStreak(), 'best streak']])}</div>
@@ -830,12 +889,17 @@ addEventListener('keyup', e => { const act = KEYS[e.key.length === 1 ? e.key.toL
 addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('pagehide', pause);
+addEventListener('storage', e => { // the daily is being flown in another tab, so this one stops, without saving over it
+  if (e.key !== 'games_booster_run_daily' || mode !== 'play' || !daily || past) return;
+  letGo(); Snd.engines(0, 0); waiting();
+});
 new ResizeObserver(() => { if (s && !Menu.open()) size(); }).observe($('play'));
 
 chrome();
 Menu.page({
   calendar: { first: '2026-12-01', key: [['won', 'Landed on the day'], ['late', 'Played later'], ['lost', 'Crashed']], streak, mark: d => days[d] ? 'won' : d in late ? 'late' : d in days ? 'lost' : '', at: () => daily ? day : null },
   view() {
+    reread();
     const old = store.get('run', null), waits = known(old) && !old.end, done = doneToday(), best = stats.bests[level];
     return {
       title: 'Bring it back in one piece', text: 'A booster is coming back in, fast and hot. Swing it upright, burn at the last moment and set it down.',
@@ -844,18 +908,12 @@ Menu.page({
       ],
       done: !!done,
       daily: (done ? done.end.points ? `You scored ${percent(done.end.points, 1000)}% today.` : 'You crashed today. There is another tomorrow.' : 'The same landing for everyone. One go each.') + (streak() > 1 ? ` ${streak()} days in a row.` : ''),
-      solo: { easy: 'More fuel and little wind.', normal: 'Some wind, and fuel for one good try.', hard: "Strong wind, little fuel, no help on the map, and it won't right itself." }[level] + (best ? ` Your best is ${percent(best, 1000)}%.` : ''),
+      solo: { easy: 'Plenty of fuel, hardly any wind, and it forgives a lean.', normal: 'Some wind, and fuel for one good try.', hard: "Strong wind, little fuel, no help on the map, and it won't right itself." }[level] + (best ? ` Your best is ${percent(best, 1000)}%.` : ''),
       resume: waits && `Your last solo flight, ${PLACES[old.plan.biome].toLowerCase()}.`,
     };
   },
   choose(_, value) { store.set('level', level = value); },
-  play(kind, isNew, picked = Menu.today()) {
-    daily = kind === 'daily'; day = picked; past = daily && day !== Menu.today();
-    const done = daily && !past && doneToday(), run = !isNew && saved(slot());
-    if (done) { set(done); return result(); }
-    if (!run) return fresh();
-    set(run); if (run.t) waiting(); else ready();
-  },
+  play,
   leave() { pause(); Snd.engines(0, 0); mode = 'menu'; $('cover').hidden = true; },
 });
 requestAnimationFrame(frame);

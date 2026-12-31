@@ -223,7 +223,7 @@ class Game {
       return;
     }
     const every = soft ? Math.min(SOFT_MS, gravityMs(this.level)) : gravityMs(this.level);
-    s.fallT += ms;
+    s.fallT = Math.min(s.fallT, every) + ms;        // the wait so far in a slow fall is one row, however fast the next
     while (s.fallT >= every) {
       if (!this.fall()) { s.fallT = 0; break; }
       s.fallT -= every;

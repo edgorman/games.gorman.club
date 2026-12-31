@@ -629,6 +629,50 @@ Then('both start with the same hands and the same bag', (world) => {
   expect(world.pair[0]).toEqual(world.pair[1])
 })
 
+When(/^the player who is (next|waiting) pokes, having (not poked yet|poked in this turn|poked in an earlier turn)$/, (world, who: string, before: string) => {
+  const seat = who === 'next' ? world.match.turn : 1 - world.match.turn
+  const poked = { 'not poked yet': undefined, 'poked in this turn': 3, 'poked in an earlier turn': 1 }[before]
+  world.poke = world.tiles.mayPoke(world.match, 3, seat, poked)
+})
+
+Then(/^the poke is (sent|refused)$/, (world, result: string) => {
+  expect(world.poke ? 'sent' : 'refused').toBe(result)
+})
+
+const AT_THE_TABLE = ['host', 'ann']
+type World = Parameters<Parameters<typeof When>[1]>[0]
+const send = (world: World, id: string, text: string) => {
+  const table = (world.players ??= [{ id: 'host' }, { id: 'ann' }, { id: 'watcher' }])
+  const chat = world.tiles.say(table, AT_THE_TABLE, id, text)
+  if (chat) table.find((p: { id: string }) => p.id === id).data = { chat }
+}
+const heardAtTheTable = (world: World): string[] => world.tiles.talk(world.players, AT_THE_TABLE).map((m: { text: string }) => m.text)
+
+When(/^(a player|a watcher) sends a message$/, (world, who: string) => {
+  send(world, who === 'a player' ? 'ann' : 'watcher', 'hello')
+})
+
+Then(/^the players (see|don't see) it$/, (world, result: string) => {
+  expect(heardAtTheTable(world)).toEqual(result === 'see' ? ['hello'] : [])
+})
+
+When('a player sends a message of {int} letters', (world, letters: number) => {
+  send(world, 'ann', 'a'.repeat(letters))
+})
+
+Then('the players see its first {int}', (world, letters: number) => {
+  expect(heardAtTheTable(world)).toEqual(['a'.repeat(letters)])
+})
+
+When('a player sends {int} messages', (world, count: number) => {
+  world.sent = count
+  for (let i = 1; i <= count; i++) send(world, 'ann', `message ${i}`)
+})
+
+Then('the players see the last {int} of them, oldest first', (world, kept: number) => {
+  expect(heardAtTheTable(world)).toEqual(Array.from({ length: kept }, (_, i) => `message ${world.sent - kept + i + 1}`))
+})
+
 const loadHertz = () => {
   for (const file of ['menu', 'it-hertz/rules']) window.eval(readFileSync(`public/${file}.js`, 'utf8'))
   return window.eval('Hertz')
@@ -665,6 +709,24 @@ When(/^two players open the daily pitches of (\S+)$/, (world, day: string) => {
 Then('they get the same {int} pitches, with the slider in the same places', (world, pitches: number) => {
   expect(world.rounds[0]).toHaveLength(pitches)
   expect(world.rounds[1]).toEqual(world.rounds[0])
+})
+
+When('a round with friends that started {int} seconds ago', (world, ago: number) => {
+  const page = readFileSync('public/know-it-all/index.html', 'utf8')
+  world.Quiz = window.eval(`${/<script>\s*(\/\* ENGINE[\s\S]*?)<\/script>/.exec(page)![1]};Quiz`)
+  world.engine = world.Quiz.createEngine(JSON.parse(/id="content-bank">([\s\S]*?)<\/script>/.exec(page)![1]))
+  world.now = 1_000_000
+  world.shared = Math.max(0, 150 - ago) * 1000
+})
+
+When('a friend comes back to it', (world) => {
+  const { create, reduce } = world.engine
+  const ready = reduce(create({ names: ['Bob'], cfg: { sp: 150 } }), { type: 'begin' }, world.now)
+  world.round = reduce(ready, { type: 'start' }, world.Quiz.startsAt(world.now, world.shared, 150_000))
+})
+
+Then('they have {int} seconds to answer', (world, seconds: number) => {
+  expect(world.engine.left(world.round, world.now)).toBe(seconds * 1000)
 })
 
 Given(/^a visitor who (?:is signed in as "([^"]*)"|isn't signed in)$/, (_, username?: string) => {

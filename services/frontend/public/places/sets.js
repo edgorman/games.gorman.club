@@ -8,6 +8,7 @@
    capitals in place of names: the capital of each country, by code. The country is the shape on the map, and the capital is its spot
    river    the names are rivers, so 'River Nile' and 'Nile River' count too, and the shapes are lines
    around   in place of names: a round about one country, chosen from this table of its neighbours. Its map is maps/<id>/<code>.json
+   others   real names near enough to an answer to pass for a slip of it. They never count
    note     what counts, where somebody could disagree */
 window.PlaceSets = (() => {
 const COUNTRIES = {
@@ -133,7 +134,7 @@ const SETS = [
     Texas; Utah; Vermont; Virginia; Washington; West Virginia; Wisconsin; Wyoming` },
   { id: 'europe', title: 'Europe', what: 'European countries', each: 6.5, codes: 'ALB AND AUT BLR BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA KOS LVA LIE LTU LUX MLT MDA MCO MNE NLD MKD NOR POL PRT ROU RUS SMR SRB SVK SVN ESP SWE CHE UKR GBR VAT',
     note: 'Turkey, Georgia, Armenia and Azerbaijan are left out. Cyprus, Kosovo and Vatican City are in.' },
-  { id: 'english-counties', title: 'English counties', what: 'English counties', each: 7.5, note: 'These are the 48 ceremonial counties.', names: `
+  { id: 'english-counties', title: 'English counties', what: 'English counties', each: 7.5, others: 'Yorkshire; West Riding; Berwickshire', note: 'These are the 48 ceremonial counties.', names: `
     Bedfordshire=Beds; Berkshire=Berks; Bristol=City of Bristol; Buckinghamshire=Bucks; Cambridgeshire=Cambs; Cheshire;
     City of London=The City|Square Mile; Cornwall; Cumbria; Derbyshire; Devon=Devonshire; Dorset=Dorsetshire; Durham=County Durham|Co Durham;
     East Riding of Yorkshire=East Riding|East Yorkshire; East Sussex; Essex; Gloucestershire=Glos; Greater London=London; Greater Manchester=Manchester;
@@ -147,8 +148,8 @@ const SETS = [
     Juan de Fuca=Juan de Fuca Plate; Nazca=Nazca Plate; North American=North America|North American Plate; Pacific=Pacific Plate;
     Philippine Sea=Philippine|Philippines|Philippine Plate|Philippine Sea Plate; Scotia=Scotia Plate; Somali=Somalia|Somalian|Somali Plate;
     South American=South America|South American Plate` },
-  { id: 'capitals', title: 'Capital cities', what: 'capital cities', each: 5, capitals: CAPITALS, note: 'Every country on the map lights up with its capital. Where a country has more than one, any of them counts.' },
-  { id: 'rivers', title: 'Major rivers', what: 'major rivers', each: 7.5, river: true, note: 'Some of the longest and best-known rivers.', names: `
+  { id: 'capitals', title: 'Capital cities', what: 'capital cities', each: 5, capitals: CAPITALS, others: 'Port Said', note: 'Every country on the map lights up with its capital. Where a country has more than one, any of them counts.' },
+  { id: 'rivers', title: 'Major rivers', what: 'major rivers', each: 7.5, river: true, others: 'Volta', note: 'Some of the longest and best-known rivers.', names: `
     Amazon=Amazonas; Amu Darya=Oxus; Amur=Heilong Jiang; Brahmaputra; Colorado; Columbia; Congo=Zaire; Danube=Donau; Darling; Dnieper=Dnipro; Don; Elbe=Labe;
     Euphrates; Ganges=Ganga; Indus; Irrawaddy=Ayeyarwady; Irtysh; Lena; Limpopo; Loire; Mackenzie; Magdalena; Mekong; Mississippi; Missouri; Murray; Niger; Nile;
     Ob; Ohio; Orange; Orinoco; Paraguay; Paraná; Rhine=Rhein; Rhône; Rio Grande=Rio Bravo; Salween=Nu; São Francisco; Seine; St Lawrence; Syr Darya=Jaxartes; Tigris; Ural;

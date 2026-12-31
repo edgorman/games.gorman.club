@@ -80,6 +80,18 @@ test('a finished daily golf round reopens at its scorecard, and leaving that goe
   await expect(page.getByRole('button', { name: 'Solo', exact: true })).toBeVisible()
 })
 
+test('leaving a golf shot while it flies does not take it back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // no fly-over before the first shot
+  await page.goto('/fairway-finder/#daily')
+  await expect(page.locator('#cNextC')).toBeEnabled()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Space')
+  await expect(page.locator('#toast')).toBeVisible() // it has been struck
+  await page.getByRole('link', { name: 'Back to the menu' }).click()
+  const { strokes, x, z } = await page.evaluate(() => JSON.parse(localStorage.getItem('games_golf_round')!))
+  expect(strokes === 2 || Math.hypot(x, z) > 5).toBe(true) // a lost ball costs a second stroke and goes back to the tee
+})
+
 test('a daily round of five pitches can be played once', async ({ page }) => {
   await page.clock.install()
   await page.goto('/it-hertz/#daily')
@@ -104,6 +116,20 @@ test('a daily round of five pitches can be played once', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('list', { name: 'Each pitch' }).getByRole('listitem')).toHaveCount(5)
   await expect(page.getByRole('button', { name: 'Play the pitch' })).toHaveCount(0)
+})
+
+test('a daily booster landing is one go, whichever tab flies it', async ({ page, context }) => {
+  const other = await context.newPage()
+  for (const tab of [page, other]) await tab.goto('/booster-catch/#daily')
+  const start = (tab: Page) => tab.getByRole('button', { name: 'Start' }).click()
+  await page.bringToFront()
+  await start(page)
+  await page.evaluate('Object.assign(s, { x: 0, y: TALL / 2 + 1, vx: 0, vy: -60, a: 0 })')
+  await expect(page.getByRole('heading', { name: 'Crashed' })).toBeVisible()
+  await other.bringToFront()
+  await start(other)
+  await expect(other.getByRole('heading', { name: 'Crashed' })).toBeVisible()
+  await expect(other.getByRole('button', { name: 'Start' })).toBeHidden()
 })
 
 test('a room carries the host and a player to the big screen', async ({ page, browser }) => {

@@ -1,5 +1,52 @@
 # Changelog
 
+## [1.9.0](https://github.com/edgorman/games.gorman.club/compare/v1.8.0...v1.9.0) (2026-12-31)
+
+
+### Features
+
+* **frontend:** add a chat to Word Tiles rooms ([#99](https://github.com/edgorman/games.gorman.club/issues/99)) ([6a9db2f](https://github.com/edgorman/games.gorman.club/commit/6a9db2f38eebc280459e03c2e2c90c2280f8e95d))
+* **frontend:** ease Booster Catch's easy level and take guides off the harder ones ([#97](https://github.com/edgorman/games.gorman.club/issues/97)) ([dc71af2](https://github.com/edgorman/games.gorman.club/commit/dc71af2bd8c155c465d51c05a0e203ea79990ed6))
+
+## [1.8.0](https://github.com/edgorman/games.gorman.club/compare/v1.7.0...v1.8.0) (2026-12-30)
+
+
+### Features
+
+* **frontend:** add pokes, turn alerts and a host menu to Word Tiles, and drop tiles under the finger ([#95](https://github.com/edgorman/games.gorman.club/issues/95)) ([ea77240](https://github.com/edgorman/games.gorman.club/commit/ea77240031aa3ffa2cd1ffd9630701f59ea26bee))
+
+## [1.7.0](https://github.com/edgorman/games.gorman.club/compare/v1.6.0...v1.7.0) (2026-12-29)
+
+
+### Features
+
+* **frontend:** always show dailies and favourites on the hub, and reverse its sorts ([#73](https://github.com/edgorman/games.gorman.club/issues/73)) ([0e5ea67](https://github.com/edgorman/games.gorman.club/commit/0e5ea6766da9c4e44ac9d95ebe4f267b1ef01d3e))
+* **frontend:** guide Booster Catch landings with a moving wedge, a landing line and a closer camera ([#94](https://github.com/edgorman/games.gorman.club/issues/94)) ([352a361](https://github.com/edgorman/games.gorman.club/commit/352a36151552e26cefc526cb7fbb95382da09559))
+* **frontend:** show only starred games under Favourites and turn the hub's sort labels ([#93](https://github.com/edgorman/games.gorman.club/issues/93)) ([b7d9e42](https://github.com/edgorman/games.gorman.club/commit/b7d9e425a2207e913b8916aa2cb23b963d4a4f61))
+* **places:** add capitals and rivers, and make the daily always a country's neighbours ([#72](https://github.com/edgorman/games.gorman.club/issues/72)) ([1c35506](https://github.com/edgorman/games.gorman.club/commit/1c355062bd5c78b9d32a3434a77e712c78ea38a2))
+
+
+### Bug Fixes
+
+* **crossword:** close clock and guessing cheats, and fix pause, undo and two-tab bugs ([#76](https://github.com/edgorman/games.gorman.club/issues/76)) ([33faaa6](https://github.com/edgorman/games.gorman.club/commit/33faaa64f26712f1f8aff936cfa3e9ac462afffe))
+* **frontend:** close cheats and layout gaps in Slightly Richer-aire ([#80](https://github.com/edgorman/games.gorman.club/issues/80)) ([3bcc9d2](https://github.com/edgorman/games.gorman.club/commit/3bcc9d2168695337da31ecdd96d22ccdc72608ee))
+* **frontend:** close free checks and clock tricks in Number Nook, and keep wins safe across tabs ([#75](https://github.com/edgorman/games.gorman.club/issues/75)) ([41eb751](https://github.com/edgorman/games.gorman.club/commit/41eb751280b20d22a326b86e4097e9dcc069054c))
+* **frontend:** close second goes, clock tricks and unfair near matches in State the Obvious ([#90](https://github.com/edgorman/games.gorman.club/issues/90)) ([e7add58](https://github.com/edgorman/games.gorman.club/commit/e7add587bbb19797dfa765f0a2fea03c52bbd129))
+* **frontend:** count wins once, close clock tricks and keep tabs in step in Ace in the Browser ([#84](https://github.com/edgorman/games.gorman.club/issues/84)) ([3271abe](https://github.com/edgorman/games.gorman.club/commit/3271abe7c74ab7f13929f3835be45a63791392da))
+* **frontend:** keep placed pieces, undo and easy ones right in Jigsaw Piece Finder ([#78](https://github.com/edgorman/games.gorman.club/issues/78)) ([ed2ed56](https://github.com/edgorman/games.gorman.club/commit/ed2ed56749c81c10fd451e5290ebc0f10cdd50f7))
+* **frontend:** stop double letters, lost results and repeat tries in Letter Rip ([#77](https://github.com/edgorman/games.gorman.club/issues/77)) ([bb77259](https://github.com/edgorman/games.gorman.club/commit/bb77259f33b932c2edc39fb5e6f263b7581416e1))
+* **frontend:** stop pitch replays, skipped waits and two-tab cheats in It Hertz ([#86](https://github.com/edgorman/games.gorman.club/issues/86)) ([79364f7](https://github.com/edgorman/games.gorman.club/commit/79364f743fe1c278c3a9b5872f738662435e841c))
+* **frontend:** stop second goes at the daily and pausing a race in Block and Roll ([#83](https://github.com/edgorman/games.gorman.club/issues/83)) ([93354ac](https://github.com/edgorman/games.gorman.club/commit/93354acdbcc6d116dff7c476c519e37ef7f7f392))
+* **frontend:** stop second goes, rewritten turns and lost dailies in Word Tiles ([#88](https://github.com/edgorman/games.gorman.club/issues/88)) ([d9e45bc](https://github.com/edgorman/games.gorman.club/commit/d9e45bc54f1de135a4d1c4c6ba5ce0beccd7bedc))
+* **frontend:** stop second goes, under-deck landings and lost flights in Booster Catch ([#91](https://github.com/edgorman/games.gorman.club/issues/91)) ([041484e](https://github.com/edgorman/games.gorman.club/commit/041484e500af21caae354457cb3fb5dec9f101d9))
+* **frontend:** stop undone shots, clock tricks and second goes in Fairway Finder ([#85](https://github.com/edgorman/games.gorman.club/issues/85)) ([2fe5d7e](https://github.com/edgorman/games.gorman.club/commit/2fe5d7eb05e22005bdc78e470b86000a34b8d871))
+* **frontend:** stop wrong marks, lost turns and cheats in Know It All ([#79](https://github.com/edgorman/games.gorman.club/issues/79)) ([4594110](https://github.com/edgorman/games.gorman.club/commit/4594110090f741d9f39255a5314d202e081804fd))
+
+
+### Continuous Integration
+
+* scan only a pull request's own commits for secrets ([#92](https://github.com/edgorman/games.gorman.club/issues/92)) ([0a9ec2a](https://github.com/edgorman/games.gorman.club/commit/0a9ec2a54df6083c332f14c8051eb18268649976))
+
 ## [1.6.0](https://github.com/edgorman/games.gorman.club/compare/v1.5.0...v1.6.0) (2026-12-29)
 
 

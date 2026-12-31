@@ -128,6 +128,9 @@ main{flex:1;min-height:0;position:relative;overflow:hidden;background:radial-gra
 .list{overflow:auto;min-height:0;display:grid;gap:var(--s-3);align-content:start}
 .list h3{font-size:16px;margin-bottom:var(--s-2)}
 @media(min-width:900px){#panel.done{left:auto;right:var(--s-5);margin:0;top:var(--s-3);bottom:auto;width:340px;max-height:calc(100% - 24px)}}
+/* A short page: the whole panel scrolls, so its buttons and names can all be reached. On a phone held sideways it goes at the side. */
+@media(max-height:600px){#panel{max-height:min(70%,calc(100% - 24px));overflow:auto}#panel .list{flex:none;overflow:visible}}
+@media(max-height:500px) and (min-width:641px){#panel{z-index:4;left:auto;right:var(--s-3);margin:0;top:var(--s-3);bottom:auto;width:46%;max-height:calc(100% - 24px)}}
 @media(max-width:640px){#hud{padding:10px 12px}#panel{padding:var(--s-4)}.line h1{font-size:16px}#count,#clock{font-size:21px}.line{gap:var(--s-3)}}
 /* A keyboard is up: the game needs the height more than the title bar does. */
 .typing .top{display:none}.typing #hud{top:6px;gap:6px;padding-block:8px}.typing #answer,.typing #stop{height:44px;min-height:44px}
@@ -206,14 +209,16 @@ const COUNT_IN = 3000, SETTLE = 1500;                // ms at the start of a rac
 /* ---- the round being played ----
    run   { key, pace, done: [id], left, over, day, seed }   left is in ms. day is the date of a daily, late is set after that day, and seed belongs to a race */
 let run = null, round = null, mode = 'menu'; // menu, ready, play, over
-let map = null, setId = store.get('set', ''), pace = store.get('pace', 'Normal'), waitT = 0, rest = null, sure = 0, tickAt = 0, ticked = 0;
+let map = null, setId = store.get('set', ''), pace = store.get('pace', 'Normal'), waitT = 0, rest = null, sure = 0, tickAt = 0, ticked = 0, keptAt = 0;
 if (!SETS.some(s => s.id === setId)) setId = SETS[0].id;
 if (!PACES.includes(pace)) pace = 'Normal';
-const days = store.get('days', {});                                     // { '2026-12-28': { key, n, of, left, done } }
-const late = store.get('late', {});                                     // the same, for old dailies played after their day
-const stats = { rounds: 0, share: 0, all: 0, bars: [0, 0, 0, 0, 0], best: {}, ...store.get('stats', {}) }; // best: { 'us-states:Normal': { n, left } }
+let days = store.get('days', {});                                     // { '2026-12-28': { key, n, of, left, done } }
+let late = store.get('late', {});                                     // the same, for old dailies played after their day
+const tally = () => ({ rounds: 0, share: 0, all: 0, bars: [0, 0, 0, 0, 0], best: {}, ...store.get('stats', {}) }); // best: { 'us-states:Normal': { n, left } }
+let stats = tally();
+const reread = () => { days = store.get('days', days); late = store.get('late', late); stats = tally(); }; // another tab may have added to them
 const slot = r => r.seed ? 'run_race' : r.day ? r.late ? 'run_late' : 'run_daily' : 'run_solo';
-const saved = (name, day) => { const r = store.get(name, null); return r && !r.over && Array.isArray(r.done) && PACES.includes(r.pace) && Places.round(r.key) && r.day === day ? r : null; };
+const saved = (name, day) => { const r = store.get(name, null); return r && !r.over && Array.isArray(r.done) && PACES.includes(r.pace) && Number.isFinite(r.left) && r.day === day && Places.round(r.key)?.answers.filter(p => r.done.includes(p.id)).length === r.done.length ? r : null; };
 const save = () => { if (run && !run.over) store.set(slot(run), run); };
 const fresh = (key, atPace, more) => ({ key, pace: atPace, done: [], left: Places.seconds(Places.round(key), atPace) * 1000, over: false, ...more });
 const dayBefore = day => { const d = new Date(day + 'T12:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
@@ -281,8 +286,8 @@ const hidden = () => {
 };
 function layout() { // the globe keeps to the space that nothing covers
   const main = $('play'), box = main.getBoundingClientRect(); if (!box.height) return;
-  const kb = hidden(), side = innerWidth >= 900 && !$('panel').hidden && $('panel').classList.contains('done');
-  document.documentElement.classList.toggle('typing', mode === 'play' && innerHeight - kb < 520 && innerWidth < 700);
+  const kb = hidden(), side = !$('panel').hidden && (innerWidth >= 900 && $('panel').classList.contains('done') || innerHeight <= 500 && innerWidth > 640);
+  document.documentElement.classList.toggle('typing', mode === 'play' && (innerHeight - kb < 520 && innerWidth < 700 || innerHeight - kb < 400));
   const under = $('hud').classList.contains('away') ? 0 : $('hud').offsetTop + $('hud').offsetHeight, foot = side ? 0 : !$('panel').hidden ? box.height - $('panel').offsetTop : kb;
   main.style.setProperty('--under', under + 'px'); main.style.setProperty('--over', foot + 'px');
   globe.room({ top: under + 14, bottom: foot + 14, left: 12, right: side ? innerWidth - $('panel').getBoundingClientRect().left + 12 : 12 });
@@ -318,18 +323,35 @@ async function ready() {
   draw(); if (document.activeElement === document.body && !document.querySelector('dialog[open]')) $('panel').querySelector('button').focus({ preventScroll: true });
 }
 function begin() {
-  mode = 'play'; tickAt = Date.now(); ticked = 0; panel(''); $('answer').disabled = $('stop').disabled = false; $('ask').hidden = false;
+  if (run.day) {
+    const held = saved(slot(run), run.day); if (held) run = held; // another tab may have moved it on
+    if (played()) return showDaily();
+    if (!run.late && run.day !== Menu.today()) { store.del('run_daily'); run.late = true; } // left until another day
+  }
+  mode = 'play'; tickAt = performance.now(); save(); ticked = 0; panel(''); $('answer').disabled = $('stop').disabled = false; $('ask').hidden = false;
   if (map) dive(); $('answer').focus({ preventScroll: true }); Snd.wake(); Snd.go(); draw();
 }
+const played = () => { reread(); return !!run?.day && !run.late && run.day in days; };
+function showDaily(day = run.day) { // how a finished daily went
+  const done = days[day]; clearTimeout(waitT); unsure();
+  run = { key: done.key, pace: 'Normal', done: done.done, left: done.left, over: true, day }; round = Places.round(run.key); mode = 'over'; hold(); loadMap().then(ok => { if (ok) ended(); }); ended();
+}
+/* A daily open in two tabs is one round, so the answers shown at its end can't be typed into the other. */
+addEventListener('storage', e => {
+  if (!run?.day || run.over) return;
+  if (played()) { if (e.key === 'games_places_days') showDaily(); return; }
+  const held = mode === 'play' && e.newValue && e.key === 'games_places_' + slot(run) && saved(slot(run), run.day); if (held) { run = held; ready(); }
+});
 function pause() { if (mode !== 'play' || run.seed) return; tick(); if (mode !== 'play') return; save(); ready(); }
 function tick() {
   if (run?.seed) return raceTick();
   if (mode !== 'play') return;
-  const now = Date.now(); run.left -= now - tickAt; tickAt = now; clock();
+  const now = performance.now(); run.left -= now - tickAt; tickAt = now; clock();
 }
 function clock() {
   if (run.left <= 0) { run.left = 0; settle(); if (mode === 'play') finish(); return; }
-  const s = Math.ceil(run.left / 1000); if (s <= 10 && s !== ticked) { ticked = s; Snd.tick(); }
+  const s = Math.ceil(run.left / 1000); if (run.day && s !== keptAt) { keptAt = s; save(); }
+  if (s <= 10 && s !== ticked) { ticked = s; Snd.tick(); }
   head();
 }
 function add(p) { run.done.push(p.id); if (run.seed) run.at = whole(run) - run.left; }
@@ -342,14 +364,17 @@ function accept(p, slip) {
 function onType() {
   clearTimeout(waitT); waitT = 0; if (mode !== 'play') return;
   const value = $('answer').value;
-  // Somebody still typing "and Herzegovina" after "Bosnia" counted
-  if (rest?.includes(Places.plain(value)) && value.trim()) { $('answer').value = ''; return; }
-  const now = Places.typed(round, value, run.done);
-  if (now.found) { accept(now.found); rest = now.rest; } else if (now.wait) waitT = setTimeout(() => accept(now.wait), PAUSE);
+  // Somebody still typing "and Herzegovina" after "Bosnia" counted. The n of "African" stays, because it could be the start of "Nazca", and is passed over later.
+  const key = Places.plain(value); if (rest?.includes(key) && !Places.begins(round, key, run.done)) { $('answer').value = ''; return; }
+  let now = Places.typed(round, value, run.done);
+  for (const end of rest || []) if (!now.found && !now.wait && key.startsWith(end)) now = Places.typed(round, key.slice(end.length), run.done);
+  if (now.found) { accept(now.found); rest = now.rest; } else if (now.wait) waitT = setTimeout(() => { rest = null; accept(now.wait); }, PAUSE);
 }
 function onEnter() {
   clearTimeout(waitT); waitT = 0; if (mode !== 'play') return;
-  const value = $('answer').value, now = Places.entered(round, value, run.done); if (!value.trim()) return;
+  const value = $('answer').value; if (!value.trim()) return;
+  if (rest?.includes(Places.plain(value))) { $('answer').value = ''; return; }
+  const now = Places.entered(round, value, run.done);
   if (now.found) { rest = null; return accept(now.found, now.slip); }
   tell(now.again ? `You already have ${now.again.name}.` : now.other ? `${now.other.name} isn't one of these.` : `“${value.trim()}” isn't one of these.`);
   if (now.again || now.other) $('answer').value = '';
@@ -365,6 +390,7 @@ function giveUp() {
   finish();
 }
 function finish() {
+  if (played()) return showDaily();
   clearTimeout(waitT); unsure(); run.over = true; mode = 'over'; if (run.seed) store.set('run_race', run); else store.del(slot(run));
   const n = run.done.length, of = round.answers.length, all = n === of, best = keep(n, of, all);
   if (run.day) { (run.late ? late : days)[run.day] = { key: run.key, n, of, left: run.left, done: run.done }; store.set(run.late ? 'late' : 'days', run.late ? late : days); }
@@ -403,7 +429,7 @@ const newSolo = not => fresh(Places.pick(setId, not), pace);
 
 const DO = {
   begin, retry: ready, share,
-  again() { start(newSolo(run.key)); },
+  again() { start(fresh(Places.pick(round.set, run.key), run.pace)); },
   solo() { Menu.at('solo'); start(newSolo()); },
 };
 $('play').addEventListener('click', e => {
@@ -521,6 +547,7 @@ function help() {
     <small>Maps, simplified: <a href="https://www.naturalearthdata.com/">Natural Earth</a>; plates from Peter Bird (2003), <a href="https://github.com/fraxen/tectonicplates">converted by Hugo Ahlenius, Nordpil</a>, under <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By</a>.</small>`);
 }
 function showStats() {
+  reread();
   const done = Object.keys(days).length, rows = SETS.filter(s => !s.around).map(s => [s, PACES.map(p => stats.best[`${s.id}:${p}`])]).filter(([, b]) => b.some(Boolean)), of = s => Places.round(s.id).answers.length;
   dialog('Your stats', stats.rounds ? `${Results.nums([[stats.rounds, stats.rounds === 1 ? 'round' : 'rounds'], [Results.percent(stats.share, stats.rounds), 'named'], [stats.all, 'complete'], [streak(), 'daily streak']])}
     <div><h3>How much you named</h3>${Results.bars(['0–19%', '20–39%', '40–59%', '60–79%', '80–100%'].map((l, i) => [l, stats.bars[i]]), -1, 'Rounds by how much you named')}</div>
@@ -579,6 +606,7 @@ addEventListener('hashchange', () => { if (inRoom) party.open(location.hash); })
 Menu.page({
   calendar: { first: '2026-12-01', key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: d => d in days ? 'won' : d in late ? 'late' : '' },
   view() {
+    reread();
     const old = saved('run_solo'), today = Menu.today(), done = days[today], half = saved('run_daily', today), day = Places.round(Places.daily(today)), set = SETS.find(s => s.id === setId), one = Places.round(Places.pick(setId)), best = stats.best[`${setId}:${pace}`];
     return {
       title: 'Name them all', text: 'Type every place you can think of and watch the globe light up, before the time runs out.',
@@ -594,10 +622,10 @@ Menu.page({
     if (kind === 'multiplayer') return enterRoom();
     leaveRoom(); showPlay(true); if (small) globe.from(small.cam);
     if (kind === 'solo') return start(!isFresh && saved('run_solo') || newSolo());
-    if (day !== Menu.today()) return start(saved('run_late', day) || fresh(Places.daily(day), 'Normal', { day, late: true }));
-    const done = days[day];
-    if (!done) return start(saved('run_daily', day) || fresh(Places.daily(day), 'Normal', { day }));
-    run = { key: done.key, pace: 'Normal', done: done.done, left: done.left, over: true, day }; round = Places.round(run.key); mode = 'over'; hold(); loadMap().then(ok => { if (ok) ended(); }); ended();
+    if (day !== Menu.today()) { const held = saved('run_late', day) || saved('run_daily', day); if (saved('run_daily', day)) store.del('run_daily'); return start(held ? { ...held, late: true } : fresh(Places.daily(day), 'Normal', { day, late: true })); }
+    reread();
+    if (!(day in days)) return start(saved('run_daily', day) || fresh(Places.daily(day), 'Normal', { day }));
+    showDaily(day);
   },
   leave() { if (inRoom) return leaveRoom(); pause(); save(); run = null; mode = 'menu'; }
 });

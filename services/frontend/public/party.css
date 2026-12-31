@@ -35,3 +35,6 @@
 .pt-table small{display:block;color:var(--muted);font-size:14px;font-weight:400}
 .pt-table .away{opacity:.6}
 .pt-bar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;width:max-content;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:var(--r-m);background:var(--ink);color:var(--bg);font:700 16px/1.3 var(--font-body)}
+/* A connection being tried. */
+.pt-spin::before{content:"";display:inline-block;width:1em;height:1em;margin-right:8px;vertical-align:-.15em;border:.16em solid currentColor;border-right-color:transparent;border-radius:50%;animation:pt-spin .8s linear infinite}
+@keyframes pt-spin{to{transform:rotate(1turn)}}

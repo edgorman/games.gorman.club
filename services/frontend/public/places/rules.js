@@ -7,6 +7,10 @@ window.Places = (() => {
     .split(' ').filter(word => word && !/^(the|of|and)$/.test(word)).map(word => word === 'st' ? 'saint' : word).join(' ');
   const place = (id, names) => ({ id, name: names[0], keys: [...new Set(names.map(plain))] });
   const country = code => place(code, (COUNTRIES[code] || TERRITORIES[code]).split('|'));
+  const listed = (names, river) => names.split(';').map(entry => { // 'Name=other name|other name; Name; ...'
+    const [name, more] = entry.trim().split('='), all = [name, ...(more ? more.split('|') : [])];
+    return place(name.toLowerCase().replaceAll(' ', '-'), river ? all.flatMap(n => [n, `${n} River`, `River ${n}`]) : all);
+  });
   const find = id => SETS.find(set => set.id === id);
 
   /** The round called `key`: a group's id, or 'borders/FRA' for one about a country. Null when there is no such round. */
@@ -14,13 +18,10 @@ window.Places = (() => {
     const [id, code] = String(key).split('/'), set = find(id);
     if (!set || !!set.around !== !!code || code && !Object.hasOwn(set.around, code)) return null;
     const codes = (code ? set.around[code] : set.codes)?.split(' '), about = code ? country(code).name : '';
-    const answers = codes ? codes.map(country) : set.capitals ? Object.entries(set.capitals).map(([c, names]) => ({ ...place(c, names.split('|')), where: country(c).name })) : set.names.split(';').map(entry => {
-      const [name, more] = entry.trim().split('=');
-      const names = [name, ...(more ? more.split('|') : [])];
-      return place(name.toLowerCase().replaceAll(' ', '-'), set.river ? names.flatMap(n => [n, `${n} River`, `River ${n}`]) : names);
-    });
+    const answers = codes ? codes.map(country) : set.capitals ? Object.entries(set.capitals).map(([c, names]) => ({ ...place(c, names.split('|')), where: country(c).name })) : listed(set.names, set.river);
     const taken = new Set(set.capitals && answers.flatMap(p => p.keys)); // Singapore is a country and a capital, and there it is the capital
-    const others = codes || set.capitals ? Object.keys(COUNTRIES).filter(c => !codes?.includes(c)).map(country).filter(p => !p.keys.some(k => taken.has(k))) : [];
+    const others = set.others ? listed(set.others, set.river) : [];
+    if (codes || set.capitals) others.push(...Object.keys(COUNTRIES).filter(c => !codes?.includes(c)).map(country).filter(p => !p.keys.some(k => taken.has(k))));
     const title = about ? `Countries that border ${/^(Central|DR|Republic) /.test(about) ? 'the ' : ''}${about}` : set.title;
     return { key, set: id, about, title, what: set.what, note: set.note || '', map: `maps/${key}.json`, answers, others, seconds: Math.max(45, Math.ceil(answers.length * set.each / 15) * 15) };
   }
@@ -34,19 +35,24 @@ window.Places = (() => {
     return { found, rest: longer(found).map(k => k.slice(key.length).trim()) };
   }
 
+  /** Could this be the start of a name still to find? */
+  const begins = (round, text, done) => round.answers.some(p => !done.includes(p.id) && p.keys.some(k => k.startsWith(plain(text))));
+
   /** What Enter means: { found, slip }, { again }, { other } for a real place that isn't an answer, or {}. */
   function entered(round, text, done) {
     const key = plain(text), all = [...round.answers, ...round.others], is = p => ({ ...(done.includes(p.id) ? { again: p } : round.answers.includes(p) ? { found: p } : { other: p }) });
     if (!key) return {};
     const exact = all.find(p => p.keys.includes(key));
     if (exact) return is(exact);
-    const allowed = key.length > 8 ? 2 : key.length > 4 ? 1 : 0;
-    let near = [], best = allowed;
-    for (const p of all) {
-      const d = Math.min(...p.keys.filter(k => k.length > 4).map(k => slips(key, k)));
-      if (d < best) { best = d; near = [p]; } else if (d === best && allowed) near.push(p);
-    }
-    return near.length === 1 ? { ...is(near[0]), slip: true } : {}; // as near to two places as to one is no answer
+    const off = all.map(p => Math.min(...p.keys.map(k => wrong(key, k)))), best = Math.min(...off), near = all.filter((_, i) => off[i] === best);
+    return best < 9 && near.length === 1 ? { ...is(near[0]), slip: true } : {}; // as near to two places as to one is no answer
+  }
+
+  const bare = name => name.replace(/^river | (river|plate)$/, '');
+  /** The slips in what was typed for a name, or 9 when there are too many. A word like River is no part of the name: Dee is not Don. */
+  function wrong(typed, name) {
+    const [a, b] = bare(typed) !== typed && bare(name) !== name ? [bare(typed), bare(name)] : [typed, name], d = slips(a, b);
+    return b.length > 4 && d <= (a.length > 8 ? 2 : a.length > 4 ? 1 : 0) ? d : 9;
   }
 
   /** How many letters are wrong, missing, extra or swapped with the next. */
@@ -75,5 +81,5 @@ window.Places = (() => {
     const keys = Object.keys(around).map(code => `${id}/${code}`).filter(key => key !== not);
     return keys[Math.floor(random() * keys.length)];
   }
-  return { PACES, SETS, round, typed, entered, daily, pick, plain, seconds: (round, pace) => Math.round(round.seconds * PACES[pace]) };
+  return { PACES, SETS, round, typed, begins, entered, daily, pick, plain, seconds: (round, pace) => Math.round(round.seconds * PACES[pace]) };
 })();

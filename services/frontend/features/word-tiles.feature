@@ -44,3 +44,39 @@ Feature: Word Tiles
     Scenario: Two people who open the same daily
       Given two games of Word Tiles for the same day
       Then both start with the same hands and the same bag
+
+  Rule: TILES-4 A player can poke whoever's turn it is, once a turn
+
+    Scenario Outline: Poking a friend
+      Given a new game of Word Tiles
+      When <who> pokes, having <before>
+      Then the poke is <result>
+
+      Examples:
+        | who                      | before                 | result  |
+        | the player who is next   | not poked yet          | refused |
+        | the player who is waiting | not poked yet         | sent    |
+        | the player who is waiting | poked in this turn    | refused |
+        | the player who is waiting | poked in an earlier turn | sent |
+
+  Rule: TILES-5 The players at a game can send each other short messages
+
+    Scenario Outline: Who can read and write them
+      Given a new game of Word Tiles
+      When <who> sends a message
+      Then the players <result> it
+
+      Examples:
+        | who       | result    |
+        | a player  | see       |
+        | a watcher | don't see |
+
+    Scenario: A long message is cut short
+      Given a new game of Word Tiles
+      When a player sends a message of 200 letters
+      Then the players see its first 140
+
+    Scenario: Only a player's latest messages are kept
+      Given a new game of Word Tiles
+      When a player sends 25 messages
+      Then the players see the last 20 of them, oldest first
