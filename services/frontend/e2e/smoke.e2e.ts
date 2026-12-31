@@ -325,3 +325,12 @@ test('the deployment is marked noindex outside production', async ({ request }) 
   expect(response.ok()).toBe(true)
   expect(response.headers()['x-robots-tag']).toBe('noindex')
 })
+
+test('the backend answers, and the player page offers to sign in with Google', async ({ page, request }) => {
+  expect((await request.get('/api/health')).ok()).toBe(true)
+  expect((await request.get('/api/users/me')).status()).toBe(401)
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/players\/me$/)
+  await expect(page.locator('iframe[src^="https://accounts.google.com/gsi/"]')).toBeVisible()
+})

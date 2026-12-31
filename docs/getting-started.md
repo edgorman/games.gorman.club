@@ -6,11 +6,13 @@ You need [proto](https://moonrepo.dev/proto).
 
 ```sh
 export MOON_BUILTIN_REGISTRY_NAMESPACE=titon PROTO_BUILTIN_REGISTRY_NAMESPACE=titon
-proto install       # the pinned Node, Terraform and moon
+proto install       # the pinned Node, Go, Terraform and moon
 moon run :dev       # the site on http://localhost:5173
 ```
 
 The `export` is needed until moon looks for its plugins at [their new address](https://moonrepo.dev/blog/titon-github-rename) by default.
+
+`:dev` also runs the backend, on Firestore's emulator, which needs `gcloud` and Java. **Sign in** works there without Google. To try Google's button, set `GOOGLE_CLIENT_ID` for both the site and the backend.
 
 ## 2. Deploy it
 
@@ -62,6 +64,11 @@ To add a group of places to State the Obvious, add it to `public/places/sets.js`
 
 To change which words Word Tiles accepts, run `scripts/word-tiles-words.mjs`, whose top says how.
 
-## 5. Add a backend
+To let friends join a game with a code, load `/party.js` and `/party.css`, whose top says how, and turn on its Multiplayer button by giving the menu a `multiplayer` line. Any other use of several devices loads `/room.js` and uses the relay ([7](decisions/0007-realtime.md)). `/room-demo/` is the smallest example.
 
-Playing across devices needs none: a game loads `/room.js` and uses the relay ([7](decisions/0007-realtime.md)), and `/room-demo/` is the smallest example. A game that friends join with a code also loads `/party.js` and `/party.css`, whose top says how, and turns on its Multiplayer button by giving the menu a `multiplayer` line. Saved data would need one. The template's Go API on Cloud Run brings `services/backend`, `packages/api`, more of `infrastructure/env`, and its decision records on the API contract and the backend. Give those the next free numbers here. Copy them from [webapp-template](https://github.com/edgorman/webapp-template), with the matching parts of `worker/index.js` (it can take any path under `/api` but `/api/rooms`), the workflows and `infrastructure/root`.
+## 5. Turn on accounts
+
+An environment with `backend_enabled = true` in `infrastructure/config/<env>/terraform.tfvars` has the backend ([9](decisions/0009-backend.md)). Staging does. Two things are done by hand, once:
+
+1. **The Google sign-in client**, one for every environment. In the [Google Cloud console](https://console.cloud.google.com/auth/clients?project=games-gorman-club), its type is **Web application**, and its authorised JavaScript origins list the address of each environment that has accounts, such as `https://staging.games.gorman.club`. Its client ID, which isn't a secret, is the default of `google_client_id` in `infrastructure/env/variables.tf`.
+2. **The spend cap.** In [Budgets & alerts](https://console.cloud.google.com/billing/budgets), create a budget with **Spend cap enforcement** for this project and the Cloud Run service, at $5 a month. If it is reached, Cloud Run stops until the next month: accounts stop working, and the games don't.

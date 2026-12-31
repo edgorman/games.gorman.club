@@ -7,6 +7,8 @@
   "preview_urls": false,
   // The relay (services/realtime). The deploy replaces this with <app_name>-realtime-<environment>.
   "services": [{ "binding": "REALTIME", "service": "app-realtime" }],
+  // How often one address may call the backend. Counted per Cloudflare location.
+  "ratelimits": [{ "name": "IP_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
   "assets": {
     "directory": "dist",
     "binding": "ASSETS",

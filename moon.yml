@@ -4,6 +4,11 @@ workspace:
     include: []
 
 tasks:
+  dev:
+    description: 'The Firestore emulator for `moon run :dev`, which also starts the backend and frontend'
+    command: 'gcloud --quiet emulators firestore start --host-port=127.0.0.1:8081'
+    preset: 'server'
+
   projects-covered:
     description: 'Every services/* and packages/* folder is a moon project'
     script: |
@@ -21,6 +26,19 @@ tasks:
       - '/services/**/*'
       - '/packages/**/*'
       - '/.moon/workspace.yml'
+
+  go-version-sync:
+    description: '.prototools go pin matches services/backend/go.mod'
+    script: |
+      prototools_go="$(grep -E '^go = ' .prototools | sed -E 's/^go = "([^"]+)".*/\1/')"
+      gomod_go="$(grep -E '^go ' services/backend/go.mod | awk '{print $2}')"
+      if [ "$prototools_go" != "$gomod_go" ]; then
+        echo "::error file=.prototools::.prototools pins go ${prototools_go} but services/backend/go.mod requires go ${gomod_go} - keep them in sync."
+        exit 1
+      fi
+    inputs:
+      - '/.prototools'
+      - '/services/backend/go.mod'
 
   decision-links:
     description: 'Every decision record linked from a Markdown file exists'

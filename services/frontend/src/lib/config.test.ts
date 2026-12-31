@@ -22,6 +22,7 @@ describe('resolveConfig', () => {
       siteUrl: 'https://staging.example.com',
       siteName: 'Example',
       githubRepo: 'owner/repo',
+      googleClientId: 'client-id',
     }
     mockFetch(() => Promise.resolve({ ok: true, json: () => Promise.resolve(config) }))
 

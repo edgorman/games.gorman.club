@@ -2,11 +2,12 @@
 
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](services/frontend)
 [![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](services/frontend)
+[![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](services/backend)
 [![Terraform](https://img.shields.io/badge/Terraform-1.17-844FBA?logo=terraform&logoColor=white)](infrastructure)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](infrastructure)
 [![moon](https://img.shields.io/badge/moon-2.6-6F53F3)](https://moonrepo.dev)
 
-Browser games to play alone or around a TV, at [games.gorman.club](https://games.gorman.club). The repository follows the layout of [webapp-template](https://github.com/edgorman/webapp-template), without its backend.
+Browser games to play alone or around a TV, at [games.gorman.club](https://games.gorman.club). The repository follows the layout of [webapp-template](https://github.com/edgorman/webapp-template).
 
 ## Architecture
 
@@ -18,11 +19,15 @@ flowchart LR
     relay["Worker (services/realtime)<br/>a Durable Object per room"]
   end
   subgraph gcp["GCP project"]
+    backend["Cloud Run (services/backend)<br/>accounts, staging only"]
+    firestore[("Firestore")]
     storage[("Terraform state, secrets<br/>and built bundles")]
   end
   ci["GitHub Actions"]
   browser -->|"/, /solitaire/, ..."| worker
   worker -->|"/api/rooms"| relay
+  worker -->|"the rest of /api"| backend
+  backend --> firestore
   ci -.->|"wrangler deploy"| cloudflare
   ci -.->|"Workload Identity"| gcp
 ```
@@ -34,7 +39,9 @@ flowchart LR
 | `services/frontend` | Vite/React hub on a Cloudflare Worker, which also serves the games |
 | `services/frontend/public/<game>` | A game: one self-contained page, served at `/<game>/` |
 | `services/realtime` | The relay that lets a game run across devices, such as a phone and a TV |
-| `infrastructure` | Terraform for the Workers and what the deploys need |
+| `services/backend` | The Go API for accounts, on Cloud Run with Firestore |
+| `packages/api` | The contract between the site and that API |
+| `infrastructure` | Terraform for the Workers, the backend and what the deploys need |
 | `.github` | Workflows and composite actions: PR checks, staging deploy on merge, release PR and promotion to prod |
 | `docs/decisions` | Why things are the way they are |
 
@@ -65,7 +72,7 @@ Each game is developed outside this repository for now and [copied in](docs/gett
 
 Rules and local setup are in [`AGENTS.md`](AGENTS.md).
 
-[moon](https://moonrepo.dev) runs every task, and [proto](https://moonrepo.dev/proto) pins the toolchain (`.prototools`: Node, npm, Terraform, moon itself).
+[moon](https://moonrepo.dev) runs every task, and [proto](https://moonrepo.dev/proto) pins the toolchain (`.prototools`: Node, npm, Go, Terraform, moon itself).
 
 ```sh
 proto install                                   # install the pinned toolchain

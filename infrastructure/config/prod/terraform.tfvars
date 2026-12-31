@@ -4,3 +4,6 @@ environment = "prod"
 # Not a secret. The gorman.club zone is in this account.
 cloudflare_account_id = "3d8161599481144eae472c57c1d976f5"
 frontend_hostname     = "games.gorman.club"
+
+gcp_project_id = "games-gorman-club"
+gcp_region     = "europe-west1"

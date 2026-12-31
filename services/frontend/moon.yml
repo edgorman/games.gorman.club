@@ -29,6 +29,8 @@ tasks:
     command: 'npm test'
     deps: ['install']
     inputs: ['@group(sources)', '@group(configs)']
+    options:
+      mutex: 'cores'
   build:
     command: 'npm run build'
     deps: ['install']

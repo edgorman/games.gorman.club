@@ -17,7 +17,10 @@ inputs:
     description: 'The Worker is named <app_name>-<environment>'
     required: true
   gcp_project_id:
-    description: 'GCP project of Secret Manager'
+    description: 'GCP project of the backend and Secret Manager'
+    required: true
+  gcp_region:
+    description: 'GCP region of the backend'
     required: true
   cloudflare_account_id:
     description: 'The Cloudflare account id. Not a secret.'
@@ -36,13 +39,15 @@ runs:
           cloudflare_api_token: projects/${{ inputs.gcp_project_id }}/secrets/cloudflare_api_token/versions/latest
 
     - id: config
-      name: Write Config
+      name: Write Config And Worker Secrets
       shell: bash
       env:
         ENVIRONMENT: ${{ inputs.environment }}
         VERSION: ${{ inputs.version }}
         COMMIT: ${{ inputs.commit }}
         SITE_NAME: ${{ inputs.site_name }}
+        PROJECT: ${{ inputs.gcp_project_id }}
+        REGION: ${{ inputs.gcp_region }}
       run: |
         frontend_hostname() {
           local file="infrastructure/config/$1/terraform.tfvars" value
@@ -54,6 +59,19 @@ runs:
         echo "domain=$domain" >> "$GITHUB_OUTPUT"
         # Production's address on every environment, so staging never competes with it in search results.
         hostname=$(frontend_hostname prod)
+        settings="infrastructure/config/$ENVIRONMENT/terraform.tfvars"
+        backend_url='' client_id=''
+        if grep -qE '^backend_enabled *= *true' "$settings"; then
+          service=$(gcloud run services describe "backend-$ENVIRONMENT" --region="$REGION" --project="$PROJECT" --format=json)
+          backend_url=$(jq -r '.status.url // empty' <<< "$service")
+          test -n "$backend_url" || { echo "::error::backend-$ENVIRONMENT has no URL."; exit 1; }
+          # The client the backend checks tokens against, so the two can't differ.
+          client_id=$(jq -r '.spec.template.spec.containers[0].env[]? | select(.name == "GOOGLE_CLIENT_ID") | .value // empty' <<< "$service")
+          test -n "$client_id" || { echo "::error::backend-$ENVIRONMENT has no GOOGLE_CLIENT_ID."; exit 1; }
+          gcloud secrets versions access latest --secret="worker-invoker-key-$ENVIRONMENT" --project="$PROJECT" \
+            | jq -Rs '{GCP_INVOKER_KEY: .}' > "$RUNNER_TEMP/worker-secrets.json"
+          echo "secrets=--secrets-file $RUNNER_TEMP/worker-secrets.json" >> "$GITHUB_OUTPUT"
+        fi
         version=${VERSION:-${COMMIT::7}}
         jq -n \
           --arg version "$version" \
@@ -61,7 +79,9 @@ runs:
           --arg siteUrl "https://$hostname" \
           --arg siteName "$SITE_NAME" \
           --arg githubRepo "$GITHUB_REPOSITORY" \
-          '{version: $version, environment: $environment, siteUrl: $siteUrl, siteName: $siteName, githubRepo: $githubRepo} | with_entries(select(.value != ""))' \
+          --arg backendUrl "$backend_url" \
+          --arg googleClientId "$client_id" \
+          '{version: $version, environment: $environment, siteUrl: $siteUrl, siteName: $siteName, githubRepo: $githubRepo, backendUrl: $backendUrl, googleClientId: $googleClientId} | with_entries(select(.value != ""))' \
           > services/frontend/dist/config.json
         echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -92,4 +112,9 @@ runs:
         accountId: ${{ inputs.cloudflare_account_id }}
         # renovate: datasource=npm depName=wrangler
         wranglerVersion: '4.176.1'
-        command: deploy --config services/frontend/wrangler.jsonc --name ${{ inputs.app_name }}-${{ inputs.environment }} --assets services/frontend/dist --domains ${{ steps.config.outputs.domain }} --message ${{ inputs.commit }} --tag ${{ steps.config.outputs.version }}
+        command: deploy --config services/frontend/wrangler.jsonc --name ${{ inputs.app_name }}-${{ inputs.environment }} --assets services/frontend/dist --domains ${{ steps.config.outputs.domain }} --message ${{ inputs.commit }} --tag ${{ steps.config.outputs.version }} ${{ steps.config.outputs.secrets }}
+
+    - name: Remove Worker Secrets
+      if: always()
+      shell: bash
+      run: rm -f "$RUNNER_TEMP/worker-secrets.json"

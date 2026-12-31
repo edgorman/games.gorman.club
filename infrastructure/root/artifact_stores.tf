@@ -1,3 +1,30 @@
+resource "google_artifact_registry_repository" "backend" {
+  depends_on = [google_project_service.services]
+
+  project       = google_project.project.project_id
+  location      = var.gcp_region
+  repository_id = "backend"
+  format        = "DOCKER"
+
+  cleanup_policies {
+    id     = "keep-the-newest"
+    action = "KEEP"
+
+    most_recent_versions {
+      keep_count = 10
+    }
+  }
+
+  cleanup_policies {
+    id     = "delete-the-rest"
+    action = "DELETE"
+
+    condition {
+      tag_state = "ANY"
+    }
+  }
+}
+
 resource "google_storage_bucket" "frontend" {
   depends_on = [google_project_service.services]
 

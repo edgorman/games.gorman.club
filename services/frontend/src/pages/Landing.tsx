@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useApp } from '../context/AppContext'
+import { useAccount, wasSignedIn } from '../lib/account'
 import { useToday } from '../lib/dailies'
 import { useFavourites } from '../lib/favourites'
 import { games as allGames, selectGames, type Game, type View } from '../lib/games'
@@ -67,6 +69,16 @@ function DailyCalendar({ date, done }: { date: number; done: boolean }) {
   )
 }
 
+function AccountLink() {
+  const [ask] = useState(wasSignedIn)
+  const { user } = useAccount({ ask })
+  return (
+    <Link className="account-link" to="/players/me">
+      {user ? user.username : user === null ? 'Sign in' : 'Your page'}
+    </Link>
+  )
+}
+
 export function Landing({ games: list = allGames }: { games?: Game[] }) {
   const { config } = useApp()
   const games = list.filter((game) => !game.stagingOnly || config.environment !== 'production')
@@ -82,7 +94,10 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
       <PageMeta path="/" description="Free browser games to play alone or around a TV." />
       <header className="page-header">
         <h1>Games</h1>
-        <ThemeToggle />
+        <div className="header-actions">
+          {config.googleClientId && <AccountLink />}
+          <ThemeToggle />
+        </div>
       </header>
       <div className="controls">
         <input

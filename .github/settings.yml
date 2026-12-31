@@ -27,6 +27,9 @@ labels:
   - name: infrastructure
     color: "1d76db"
     description: Terraform / infrastructure changes
+  - name: backend
+    color: "0e8a16"
+    description: Backend service changes
   - name: frontend
     color: "fbca04"
     description: Frontend changes

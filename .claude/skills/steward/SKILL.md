@@ -28,6 +28,7 @@ Five checks are required (`.github/settings.yml`): `ci` and `infrastructure` fro
 | `ci` → `:validate` | `terraform validate` | Fix the HCL. You can't reproduce it locally, so read the log |
 | `ci` → `root:projects-covered` | A `services/*` or `packages/*` folder has no `moon.yml` | Add one, modelled on a sibling |
 | `ci` → `root:markdown-lint` | A Markdown file breaks a markdownlint rule (`.markdownlint-cli2.jsonc`) | Run `npx markdownlint-cli2 "**/*.md"` and fix what it prints |
+| `ci` → `packages/api:drift` | The generated code doesn't match `openapi.yaml` | `moon run packages/api:generate`, and commit the result |
 | `ci` → `root:decision-links` | A Markdown file links a `docs/decisions/NNNN-*.md` that doesn't exist | Fix the link; the records are listed at the top of `AGENTS.md` |
 | `ci` → `:test` | Vitest | A real failure. Root-cause it. If `games.test.ts` failed, `src/games.json` and the pages in `public/` disagree. If a scenario failed (Vitest's `features` project), the code breaks a business rule: fix the code, not the scenario |
 | `pr-title` | The PR title isn't a Conventional Commit: `type(scope)?!?: description`, type one of `feat`, `fix`, `build`, `chore`, `ci`, `docs`, `perf`, `refactor`, `revert`, `style`, `test` (root `AGENTS.md`) | Edit the title. The check reruns on the edit, no push needed |

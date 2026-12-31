@@ -7,7 +7,7 @@
 ## Decision
 
 - **Build once, promote by SHA.** Merging anything but a release to `main` runs `push-commit.yaml`:
-  1. Builds the frontend and deploys it to staging. The bundle goes to the frontend bucket under `<sha>/` and to the Worker `<app_name>-stag`.
+  1. Builds the backend's image and deploys it to staging, then the frontend. The bundle goes to the frontend bucket under `<sha>/` and to the Worker `<app_name>-stag`.
   2. Runs the Playwright smoke test against staging.
   3. Runs release-please, which opens or updates the release pull request.
 - **The frontend's npm packages never run beside credentials.** Their updates can merge themselves ([1](0001-repository-and-toolchain.md)), and a package's code runs when it is installed and when it builds.
@@ -27,6 +27,7 @@
 - **Promotion** (`promote-release.yaml`) fetches the tagged commit's bundle and deploys it to `<app_name>-prod` with prod's `config.json`.
 - **Rollback** is running Promote Release by hand with an earlier tag, which redeploys that release's bundle.
 - **Retention.** The frontend bucket deletes a SHA folder after 90 days (`frontend_retention_days`), so a rollback reaches only that far back.
+- **The backend isn't promoted**, because only staging has one ([9](0009-backend.md)). Production's deploy finds `backend_enabled` unset and leaves it out of `config.json`.
 - **The relay deploys with the site**, just before it, from the same commit and in the same action ([7](0007-realtime.md)). It has nothing to build and no packages at run time, so there is no artifact to promote.
 
 ## Consequences

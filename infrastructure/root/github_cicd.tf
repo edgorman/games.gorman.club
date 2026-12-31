@@ -25,7 +25,10 @@ locals {
   apply_roles = [
     "roles/editor",
     "roles/resourcemanager.projectIamAdmin",
+    "roles/datastore.owner",
     "roles/iam.serviceAccountAdmin",
+    "roles/iam.serviceAccountKeyAdmin",
+    "roles/run.admin",
     "roles/secretmanager.admin",
     "roles/storage.admin",
   ]
@@ -101,6 +104,7 @@ locals {
     DEPLOY_SERVICE_ACCOUNT     = google_service_account.github_deploy.email
     CLOUDFLARE_ACCOUNT_ID      = var.cloudflare_account_id
     GCP_PROJECT_ID             = var.gcp_project_id
+    GCP_REGION                 = var.gcp_region
     APP_NAME                   = var.app_name
     SITE_NAME                  = var.site_name
   }

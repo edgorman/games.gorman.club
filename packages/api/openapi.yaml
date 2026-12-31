@@ -1,0 +1,123 @@
+openapi: 3.0.3
+info:
+  title: Gorman Club Games API
+  description: |
+    The contract the backend serves and the site calls (docs/decisions/0008-api-contract.md).
+  version: 1.0.0
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness and build information.
+      responses:
+        '200':
+          description: The service is up.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+
+  /session:
+    post:
+      operationId: createSession
+      summary: Sign in, and make the account on the first visit.
+      description: |
+        Exchanges Google's ID token for a session cookie, which is `HttpOnly` and lasts 90 days from the
+        last visit (docs/decisions/0009-backend.md).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SessionRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/CurrentUser' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: deleteSession
+      summary: Sign out on this device.
+      responses:
+        '204': { description: The session is over and its cookie cleared. }
+        default: { $ref: '#/components/responses/Error' }
+
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      summary: The signed-in player's own account.
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/CurrentUser' }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      operationId: putCurrentUser
+      summary: Change the signed-in player's username.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCurrentUserRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/CurrentUser' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: deleteCurrentUser
+      summary: Erase the signed-in player's account and everything it owns.
+      security: [{ cookieAuth: [] }]
+      responses:
+        '204': { description: The account is gone. }
+        default: { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: The cookie `POST /session` sets.
+
+  responses:
+    CurrentUser:
+      description: The signed-in player's own account.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/CurrentUser' }
+    Error:
+      description: Every non-2xx response has this body.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  schemas:
+    CurrentUser:
+      type: object
+      description: Holds nothing from Google, so the email, the real name and the account's id have no field here.
+      required: [username]
+      properties:
+        username: { type: string }
+
+    UpdateCurrentUserRequest:
+      type: object
+      required: [username]
+      properties:
+        username: { type: string }
+
+    SessionRequest:
+      type: object
+      required: [idToken]
+      properties:
+        idToken: { type: string, description: The ID token Google issued. }
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+
+    HealthResponse:
+      type: object
+      required: [status, timestamp, environment, commit]
+      properties:
+        status: { type: string }
+        timestamp: { type: string, format: date-time }
+        environment: { type: string }
+        commit: { type: string }

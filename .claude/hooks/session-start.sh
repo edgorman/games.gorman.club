@@ -66,3 +66,5 @@ echo 'export MOON_TOOLCHAIN_FORCE_GLOBALS=true' >>"$CLAUDE_ENV_FILE"
 
 (cd services/frontend && npm ci)
 (cd services/realtime && npm ci)
+(cd packages/api && npm ci)
+(cd services/backend && go mod download)

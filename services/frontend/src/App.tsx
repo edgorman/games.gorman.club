@@ -5,6 +5,7 @@ import { AppProvider } from './context/AppProvider'
 import type { RuntimeConfig } from './lib/config'
 import { releaseUrl } from './lib/format'
 import { Landing } from './pages/Landing'
+import { Me } from './pages/Me'
 
 function NotFound() {
   return (
@@ -66,6 +67,7 @@ function App({ config }: { config: RuntimeConfig }) {
       <PageErrorBoundary pathname={pathname}>
         <Routes>
           <Route path="/" element={<Landing />} />
+          {config.googleClientId && <Route path="/players/me" element={<Me clientId={config.googleClientId} />} />}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </PageErrorBoundary>

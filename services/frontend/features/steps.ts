@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs'
+import { cleanup, render, screen } from '@testing-library/react'
 import { Then, When } from 'quickpickle'
+import { createElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { Given } from 'quickpickle'
+import App from '../src/App'
 // @ts-expect-error -- plain JS with no declarations
 import worker from '../worker/index.js'
 
@@ -722,4 +727,25 @@ When('a friend comes back to it', (world) => {
 
 Then('they have {int} seconds to answer', (world, seconds: number) => {
   expect(world.engine.left(world.round, world.now)).toBe(seconds * 1000)
+})
+
+Given(/^a visitor who (?:is signed in as "([^"]*)"|isn't signed in)$/, (_, username?: string) => {
+  localStorage.clear()
+  window.eval(readFileSync('public/theme.js', 'utf8'))
+  vi.stubGlobal('fetch', async () => (username ? Response.json({ username }) : Response.json({ error: 'not signed in' }, { status: 401 })))
+})
+
+When(/^they open \/players\/me$/, () => {
+  cleanup()
+  const config = { siteUrl: SITES.production, siteName: 'Example', googleClientId: 'dev' }
+  render(createElement(MemoryRouter, { initialEntries: ['/players/me'] }, createElement(App, { config })))
+})
+
+Then(/^they see the settings of "([^"]*)"$/, async (_, username: string) => {
+  expect(await screen.findByLabelText('Username')).toHaveValue(username)
+})
+
+Then("they see Google's sign-in", async () => {
+  expect(await screen.findByRole('button', { name: /^Sign in/ })).toBeInTheDocument()
+  expect(screen.queryByLabelText('Username')).toBeNull()
 })
