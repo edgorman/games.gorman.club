@@ -7,6 +7,7 @@
 <meta name="description" content="Climb the quiz ladder, with a host and a TV view.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<script src="/header.js"></script>
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js"></script>
 <script src="/results.js"></script>
@@ -1076,9 +1077,9 @@ const Sync = (() => {
   };
   const bar = () => `<header class="bar">${route === 'home' ? '<a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>' : '<button class="btn" id="bhome" data-do="home" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'}<strong>Slightly Richer-aire</strong>
     ${route === 'host' ? '' : '<button class="btn" id="bstats" data-do="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button>'}
-    <button class="btn" id="bsound" data-do="sound" aria-label="Turn sound ${soundOn() ? 'off' : 'on'}" title="Turn sound ${soundOn() ? 'off' : 'on'} (M)">${soundOn() ? ICON.on : ICON.off}</button>
-    <button class="btn" id="blook" data-do="look" aria-label="Use ${root.dataset.look === 'dark' ? 'light' : 'dark'} mode" title="Use ${root.dataset.look === 'dark' ? 'light' : 'dark'} mode (L)">${root.dataset.look === 'dark' ? ICON.sun : ICON.moon}</button>
-    <button class="btn" id="bhelp" data-do="help" aria-label="Help and keyboard shortcuts" title="Help (?)">${ICON.help}</button></header>`;
+    <button data-more class="btn" id="bsound" data-do="sound" aria-label="Turn sound ${soundOn() ? 'off' : 'on'}" title="Turn sound ${soundOn() ? 'off' : 'on'} (M)">${soundOn() ? ICON.on : ICON.off}</button>
+    <button data-more class="btn" id="blook" data-do="look" aria-label="Use ${root.dataset.look === 'dark' ? 'light' : 'dark'} mode" title="Use ${root.dataset.look === 'dark' ? 'light' : 'dark'} mode (L)">${root.dataset.look === 'dark' ? ICON.sun : ICON.moon}</button>
+    <button data-more class="btn" id="bhelp" data-do="help" aria-label="Help and keyboard shortcuts" title="Help (?)">${ICON.help}</button></header>`;
 
   /* ---- stage: used by the TV window and by solo play ---- */
   const STAGE = '<div class="floor"><div class="top"></div><div class="strip"></div><div class="arena"></div><div class="askbox"></div><div class="act" hidden></div></div><ol class="tree" aria-label="Money tree"></ol>';

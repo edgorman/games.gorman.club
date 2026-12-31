@@ -60,6 +60,8 @@ window.Menu = (() => {
       el.innerHTML = `<div class="gm-in"><h1 tabindex="-1">${esc(v.title)}</h1><p>${esc(v.text)}</p>
         ${part(v.daily && mode('daily', 'Daily', v.daily) + (window.Leaderboard?.on?.() ? mode('leaderboard', 'Leaderboard', 'See how your friends did.') : v.leaderboard ? mode('leaderboard', 'Leaderboard', 'Coming soon.', '', 'disabled') : '') + (game.calendar ? mode('days', 'Archive', 'Play a day you missed.') : ''))}${part((v.resume ? mode('resume', 'Carry on', v.resume === true ? 'Your last solo game is waiting.' : v.resume) : '') + mode('solo', v.resume ? 'New solo' : 'Solo', v.solo) + sets.filter(s => !s.common).map(set).join(''))}${part(v.multiplayer !== false && mode('multiplayer', 'Multiplayer', v.multiplayer || 'Coming soon.', v.multiplayer && v.another ? `<button type="button" data-menu-mode="another">${esc(v.another)}</button>` : '', v.multiplayer ? '' : 'disabled'))}${part(sets.filter(s => s.common).map(set).join(''))}${v.more || ''}</div>
         <div class="gm-art" aria-hidden="true">${art ? art.innerHTML : ''}</div>`;
+      const board = el.querySelector('#gm-leaderboard');
+      if (board && window.Leaderboard?.on?.()) window.Leaderboard.lead?.(slugHere()).then(line => { if (line) board.textContent = line; });
       if (held?.menuValue) [...el.querySelectorAll('[data-menu-value]')].find(b => b.dataset.menuSet === held.menuSet && b.dataset.menuValue === held.menuValue)?.focus({ preventScroll: true });
     }
     el.addEventListener('click', e => {

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Face } from '../components/Avatar'
+import { PageHeader } from '../components/PageHeader'
 import { PageMeta } from '../components/PageMeta'
 import { PlayerStats } from '../components/PlayerStats'
-import { ThemeToggle } from '../components/ThemeToggle'
 import { wasSignedIn } from '../lib/account'
 import { api, ApiError, type PlayerPage } from '../lib/api'
 
@@ -37,15 +38,17 @@ export function Player() {
 
   const current = found?.of === username ? found : undefined
   return (
-    <main className="page">
+    <main className="page narrow">
       <PageMeta path={`/players/${username}`} title={current?.page?.username ?? 'Player'} />
-      <header className="page-header">
-        <div>
-          <Link to="/">← All games</Link>
-          <h1>{current?.page?.username ?? 'Player'}</h1>
-        </div>
-        <ThemeToggle />
-      </header>
+      <PageHeader title="Player" />
+      {current?.page && (
+        <section className="card identity-row">
+          <Face name={current.page.username} large />
+          <div>
+            <strong>{current.page.username}</strong>
+          </div>
+        </section>
+      )}
       {!current ? (
         <p className="text-muted">Loading…</p>
       ) : current.page ? (

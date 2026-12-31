@@ -13,10 +13,26 @@ export function wasSignedIn(): boolean {
   }
 }
 
-function remember(signedIn: boolean) {
+// The games show its first letter as the player's avatar (public/header.js).
+const NAME_KEY = 'games_hub_name'
+
+export function rememberedName(): string {
   try {
-    if (signedIn) localStorage.setItem(STORAGE_KEY, '1')
-    else localStorage.removeItem(STORAGE_KEY)
+    return localStorage.getItem(NAME_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function remember(user: CurrentUser | null) {
+  try {
+    if (user) {
+      localStorage.setItem(STORAGE_KEY, '1')
+      localStorage.setItem(NAME_KEY, user.username)
+    } else {
+      localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(NAME_KEY)
+    }
   } catch {
     // Storage is blocked, so the hub shows "Sign in" and the player's own page still works.
   }
@@ -28,7 +44,7 @@ export function useAccount({ ask }: { ask: boolean }) {
   const [failed, setFailed] = useState(false)
 
   const setUser = useCallback((next: CurrentUser | null) => {
-    remember(next !== null)
+    remember(next)
     setFailed(false)
     setUserState(next)
   }, [])

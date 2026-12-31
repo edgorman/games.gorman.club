@@ -6,6 +6,7 @@
 <meta name="description" content="Hear a pitch, hold it in your head, then slide until you match it.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<script src="/header.js"></script>
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
@@ -148,7 +149,7 @@ kbd{display:inline-block;min-width:26px;padding:3px 7px;border-radius:6px;backgr
 <header class="top">
   <a href="/" aria-label="All games" title="All games"><svg class="ico"><use href="#i-back"/></svg></a>
   <div class="brand">It Hertz</div>
-  <button id="stats" aria-label="Your stats" title="Your stats"><svg class="ico"><use href="#i-stats"/></svg></button><button id="snd"></button><button id="look"></button><button id="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
+  <button id="stats" aria-label="Your stats" title="Your stats"><svg class="ico"><use href="#i-stats"/></svg></button><button data-more id="snd"></button><button data-more id="look"></button><button data-more id="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="ico"><use href="#i-help"/></svg></button>
 </header>
 
 <main id="game" data-at="ready">

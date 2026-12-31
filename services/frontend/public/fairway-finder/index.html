@@ -6,6 +6,7 @@
 <meta name="description" content="Nine new 3D holes every day: read the wind, swing, putt.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<script src="/header.js"></script>
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
@@ -198,7 +199,7 @@ tr.sc td{height:38px;color:var(--ink)}
 </style></head><body>
 <template id="menu-art"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="50" rx="29" ry="11" fill="var(--accent)"></ellipse><ellipse cx="37" cy="48" rx="8" ry="3" fill="var(--on-accent)"></ellipse><path d="M37 48V5" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"></path><path d="M37 5 12 14l25 10z" fill="#e0322b" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"></path><circle cx="17" cy="48" r="6" fill="#fff" stroke="var(--on-accent)" stroke-width="1.500"></circle></svg></template>
 <header><a class="btn" href="/" aria-label="All games" title="All games"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Fairway Finder</h1><span class="sp"></span>
-  <button id="bSound"></button><button id="bLook"></button><button id="bHelp" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.200 9.200a2.900 2.900 0 1 1 4 2.700c-.8.4-1.200 1-1.200 2M12 17.200v.1"/></svg></button></header>
+  <button data-more id="bSound"></button><button data-more id="bLook"></button><button data-more id="bHelp" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.200 9.200a2.900 2.900 0 1 1 4 2.700c-.8.4-1.200 1-1.200 2M12 17.200v.1"/></svg></button></header>
 <main id="stage" tabindex="0" role="application" aria-label="Golf hole. Left and right arrows aim, up and down set the power, Q and E change club, S changes the shot, Space swings.">
   <canvas id="gl"></canvas><canvas id="over"></canvas>
   <section id="hud"><button class="panel" id="bCard" title="Scorecard"><span><b class="num" id="hHole"></b><span id="hPar"></span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.500"/><path d="M4 9h16M4 15h16M12 9v12"/></svg><span class="sr">Open the scorecard</span></button>

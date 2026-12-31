@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithApp } from '../testUtils'
 import { Landing } from './Landing'
@@ -30,18 +30,18 @@ it('changes the username, and says why when it is refused', async () => {
   const user = userEvent.setup()
   answers['PUT /api/users/me'] = () => Response.json({ error: 'username already taken' }, { status: 409 })
   openPage()
-  const input = await screen.findByLabelText('Username')
+  await user.click(await screen.findByRole('button', { name: 'Edit name' }))
+  const input = screen.getByLabelText('Username')
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 
   await user.clear(input)
   await user.type(input, 'heron')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('username already taken')).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('otter')
 
   answers['PUT /api/users/me'] = () => Response.json({ username: 'heron' })
   await user.click(screen.getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('heron'))
+  expect(await screen.findByText('heron', { selector: 'strong' })).toBeInTheDocument()
   expect(bodies).toEqual([{ username: 'heron' }, { username: 'heron' }])
 })
 
@@ -102,7 +102,7 @@ describe('the link on the hub', () => {
   it('asks the backend nothing until someone has signed in here', async () => {
     const fetched = vi.spyOn(globalThis, 'fetch')
     renderWithApp(<Landing games={[]} />, { context: { config: { ...config, googleClientId: 'dev' } } })
-    expect(link()).toHaveTextContent('Sign in')
+    expect(link()).toHaveAccessibleName('Sign in')
     expect(fetched).not.toHaveBeenCalled()
   })
 
@@ -110,6 +110,6 @@ describe('the link on the hub', () => {
     openPage()
     await screen.findByLabelText('Username')
     renderWithApp(<Landing games={[]} />, { context: { config: { ...config, googleClientId: 'dev' } } })
-    expect(await screen.findByRole('link', { name: 'otter' })).toHaveAttribute('href', '/players/me')
+    for (const found of await screen.findAllByRole('link', { name: 'otter' })) expect(found).toHaveAttribute('href', '/players/me')
   })
 })

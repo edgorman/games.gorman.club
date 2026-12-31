@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { Face } from '../components/Avatar'
+import { PageHeader, Tabs } from '../components/PageHeader'
 import { PageMeta } from '../components/PageMeta'
 import { PlayerStats } from '../components/PlayerStats'
 import { SignIn } from '../components/SignIn'
-import { ThemeToggle } from '../components/ThemeToggle'
 import { useAccount } from '../lib/account'
 import { api, type CurrentUser, type PlayerPage } from '../lib/api'
 import { forgetResults, sendResults } from '../lib/results'
@@ -14,7 +15,13 @@ interface AccountProps {
   onChange: (user: CurrentUser | null) => void
 }
 
-function Username({ user, onChange }: AccountProps) {
+/** Who the player is, and whether others can see their page. */
+function Identity({ user, onChange, page, onShow }: AccountProps & { page?: PlayerPage; onShow: (shown: boolean) => void }) {
+  const [editing, setEditing] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (editing) input.current?.focus()
+  }, [editing])
   const [username, setUsername] = useState(user.username)
   const signedOut = useCallback(() => onChange(null), [onChange])
   const { busy, error, run } = useRequest(signedOut)
@@ -25,20 +32,54 @@ function Username({ user, onChange }: AccountProps) {
       const renamed = await api.rename(username)
       setUsername(renamed.username)
       onChange(renamed)
+      setEditing(false)
     })
   }
+
   return (
-    <section className="account">
-      <form onSubmit={rename}>
-        <label htmlFor="username">Username</label>
-        <div className="account-row">
-          <input id="username" value={username} maxLength={30} autoComplete="off" spellCheck={false} onChange={(event) => setUsername(event.target.value)} />
-          <button type="submit" className="btn" disabled={busy || username.trim() === user.username}>
-            Save
-          </button>
-        </div>
+    <section className="card account identity">
+      {/* Kept in the page while hidden, so that it always holds the player's own name (PLAYERS-3). */}
+      <form onSubmit={rename} hidden={!editing}>
+          <label htmlFor="username">Username</label>
+          <div className="account-row">
+            <input ref={input} id="username" value={username} maxLength={30} autoComplete="off" spellCheck={false} onChange={(event) => setUsername(event.target.value)} />
+            <button type="submit" className="btn" disabled={busy || username.trim() === user.username}>
+              Save
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => {
+                setUsername(user.username)
+                setEditing(false)
+              }}
+            >
+              Cancel
+            </button>
+          </div>
       </form>
+      {!editing && (
+        <div className="identity-row">
+          <Face name={user.username} large />
+          <div>
+            <strong>{user.username}</strong>
+            <button type="button" className="text-button" onClick={() => setEditing(true)}>
+              Edit name
+            </button>
+            {page?.public && <Link to={`/players/${user.username}`}>/players/{user.username}</Link>}
+          </div>
+        </div>
+      )}
       <p role="alert">{error}</p>
+      {page && (
+        <label className="account-switch">
+          <span>
+            <strong>Public page</strong>
+            <span className="text-muted">{page.public ? 'Anyone with the link can see it' : 'Only you can see it'}</span>
+          </span>
+          <input type="checkbox" role="switch" checked={page.public} onChange={(event) => onShow(event.target.checked)} />
+        </label>
+      )}
     </section>
   )
 }
@@ -62,7 +103,7 @@ function Leaving({ onChange }: AccountProps) {
   }
 
   return (
-    <section className="account">
+    <section className="account leaving">
       <p role="alert">{error}</p>
       <div className="account-row">
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={signOut}>
@@ -76,8 +117,8 @@ function Leaving({ onChange }: AccountProps) {
   )
 }
 
-/** The player's own results, and the switch that lets others see them. */
-function OwnPage({ username }: { username: string }) {
+/** The player's own results, under who they are. */
+function OwnPage({ user, onChange }: AccountProps) {
   const [page, setPage] = useState<PlayerPage>()
   const [error, setError] = useState('')
   useEffect(() => {
@@ -106,22 +147,9 @@ function OwnPage({ username }: { username: string }) {
 
   return (
     <>
+      <Identity user={user} onChange={onChange} page={page} onShow={show} />
       <p role="alert">{error}</p>
-      {page && (
-        <>
-          <section className="account">
-            <label className="account-switch">
-              <input type="checkbox" checked={page.public} onChange={(event) => show(event.target.checked)} />
-              Show my page to anyone with the link
-            </label>
-            <p className="text-muted">
-              It shows your username, favourites and daily results.{' '}
-              {page.public ? <Link to={`/players/${username}`}>/players/{username}</Link> : 'Only you can see it now.'}
-            </p>
-          </section>
-          <PlayerStats page={page} />
-        </>
-      )}
+      {page && <PlayerStats page={page} own />}
     </>
   )
 }
@@ -129,32 +157,23 @@ function OwnPage({ username }: { username: string }) {
 export function Me({ clientId }: { clientId: string }) {
   const { user, setUser, failed } = useAccount({ ask: true })
   return (
-    <main className="page">
+    <main className="page narrow">
       <PageMeta path="/players/me" title="Your page" />
-      <header className="page-header">
-        <div>
-          <Link to="/">← All games</Link>
-          <h1>{user?.username ?? 'Your page'}</h1>
-        </div>
-        <ThemeToggle />
-      </header>
+      <PageHeader title="You" username={user === undefined ? undefined : (user?.username ?? null)} />
+      {user && <Tabs />}
       {failed ? (
         <p role="alert">We couldn&rsquo;t load your page. Reload to try again.</p>
       ) : user === undefined ? (
         <p className="text-muted">Loading…</p>
       ) : user ? (
         <>
-          <p className="board-link">
-            <Link to="/leaderboards">Friends&rsquo; leaderboards</Link>
-          </p>
-          <Username user={user} onChange={setUser} />
-          <OwnPage username={user.username} />
+          <OwnPage user={user} onChange={setUser} />
           <Leaving user={user} onChange={setUser} />
         </>
       ) : (
         <SignIn clientId={clientId} reason="Sign in to have a page of your own, with your daily results." onSignedIn={setUser} />
       )}
-      <p>
+      <p className="page-note">
         <Link to="/privacy">Privacy</Link>
       </p>
     </main>
