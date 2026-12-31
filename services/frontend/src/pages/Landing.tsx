@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { AccountLink } from '../components/Avatar'
 import { GameIcon } from '../components/GameIcon'
 import { PageMeta } from '../components/PageMeta'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -70,18 +70,14 @@ function DailyCalendar({ date, done }: { date: number; done: boolean }) {
   )
 }
 
-function AccountLink() {
+function Account() {
   const [ask] = useState(wasSignedIn)
   const { user } = useAccount({ ask })
   // Anything a game couldn't send goes now.
   useEffect(() => {
     if (ask) sendResults()
   }, [ask])
-  return (
-    <Link className="account-link" to="/players/me">
-      {user ? user.username : user === null ? 'Sign in' : 'Your page'}
-    </Link>
-  )
+  return <AccountLink username={user === undefined ? undefined : (user?.username ?? null)} />
 }
 
 export function Landing({ games: list = allGames }: { games?: Game[] }) {
@@ -100,8 +96,8 @@ export function Landing({ games: list = allGames }: { games?: Game[] }) {
       <header className="page-header">
         <h1>Games</h1>
         <div className="header-actions">
-          {config.googleClientId && <AccountLink />}
           <ThemeToggle />
+          {config.googleClientId && <Account />}
         </div>
       </header>
       <div className="controls">

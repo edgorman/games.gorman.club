@@ -6,6 +6,7 @@
 <meta name="description" content="A specialist subject, then general knowledge.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<script src="/header.js"></script>
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js"></script>
 <script src="/results.js"></script>
@@ -193,26 +194,26 @@ dialog h2:focus{outline:0}
 <template id="menu-art"></template>
 <div id="home" hidden>
   <header class="bar"><a class="btn" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>Know It All</b><span class="sp"></span>
-    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
+    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-more data-do="sound"></button><button data-more data-do="look"></button><button data-more data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main id="menu"></main>
 </div>
 
 <div id="solo" hidden>
   <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Know It All</b><span class="sp"></span>
-    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
+    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-more data-do="sound"></button><button data-more data-do="look"></button><button data-more data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main id="soloMain" class="field"></main>
 </div>
 
 <div id="room" hidden>
   <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Know It All</b><span class="sp"></span>
-    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
+    <button data-do="open" data-v="stats" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></button><button data-more data-do="sound"></button><button data-more data-do="look"></button><button data-more data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main id="roomMain"></main>
 </div>
 
 <div id="host" hidden>
   <div id="rival" class="warn" hidden>Another window is now the host remote. <button data-do="claim">Take control here</button></div>
   <header class="bar"><button data-do="nav" data-v="" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="sm-hide">Host remote</b><span class="sp"></span>
-    <button data-do="undo" id="undo">Undo</button><button data-do="sound"></button><button data-do="look"></button><button data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
+    <button data-do="undo" id="undo">Undo</button><button data-more data-do="sound"></button><button data-more data-do="look"></button><button data-more data-do="open" data-v="help" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg></button></header>
   <main class="cols">
     <div class="stack"><div id="hostClock" class="clock" hidden><b class="num" id="hostNum"></b><span id="hostWho"></span><button data-do="act" data-v='{"type":"toggle"}' id="hostToggle"></button></div>
       <div id="hostMain" class="stack"></div></div>

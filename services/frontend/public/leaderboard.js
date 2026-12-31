@@ -6,7 +6,8 @@
                                            packages/api/openapi.yaml's Score. It is kept, and sent until its day closes
    Leaderboard.start(game, date)           today's daily of that date has begun, so a group can show it as playing
    Leaderboard.flush()                     sends what is waiting
-   Leaderboard.on()                        does this site have leaderboards? A 'leaderboard' event says when it does */
+   Leaderboard.on()                        does this site have leaderboards? A 'leaderboard' event says when it does
+   Leaderboard.lead(game)                  resolves to a line on who leads the player's group today, or '' */
 window.Leaderboard ||= (() => {
   const KEY = 'games_hub_results';
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -46,9 +47,36 @@ window.Leaderboard ||= (() => {
     if (!asked) { asked = true; fetch('/config.json').then(answer => answer.json()).then(config => { if (config.googleClientId) { site = true; dispatchEvent(new Event('leaderboard')); } }).catch(() => {}); }
     return site;
   }
+  const said = (game, r) => {
+    const n = (value, word) => `${value.toLocaleString('en-GB')} ${word}${value === 1 ? '' : 's'}`;
+    const clock = ms => `${Math.floor(Math.round(ms / 1000) / 60)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`;
+    if (game === 'letter-rip') return r.guesses ? `${r.guesses} ${r.guesses === 1 ? 'guess' : 'guesses'}` : '';
+    if (game === 'crossy-mccrossword' || game === 'number-nook') return clock(r.time);
+    if (game === 'fairway-finder') return n(r.strokes.reduce((a, b) => a + b, 0), 'stroke');
+    if (game === 'places') return `${r.points} of ${r.of}`;
+    return game === 'millionaire' ? `£${r.points.toLocaleString('en-GB')}` : n(r.points, 'point');
+  };
+  const leads = {};
+  async function findLead(game) {
+    await flush();
+    const json = async url => { const answer = await fetch(url); if (!answer.ok) throw 0; return answer.json(); };
+    const { groups } = await json('/api/groups');
+    let chosen = null; try { chosen = localStorage.getItem('games_hub_group'); } catch { /* the first */ }
+    const group = groups.find(g => g.id === chosen) || groups[0];
+    if (!group) return '';
+    const { rows } = await json(`/api/groups/${group.id}/boards/${game}?date=${today()}&days=1`);
+    const first = rows.find(row => row.place === 1), score = first?.result && said(game, first.result);
+    return score ? `${first.me ? 'You lead' : `${first.username} leads`} today with ${score}.` : '';
+  }
+  // Kept for a minute, as a menu is drawn often.
+  function lead(game) {
+    if (!signedIn()) return Promise.resolve('');
+    if (!leads[game] || Date.now() - leads[game].at > 60000) leads[game] = { at: Date.now(), line: findLead(game).catch(() => '') };
+    return leads[game].line;
+  }
   addEventListener('online', flush);
   addEventListener('pageshow', flush);
   document.addEventListener('visibilitychange', flush);
   flush();
-  return { daily, start, flush, on };
+  return { daily, start, flush, on, lead };
 })();
