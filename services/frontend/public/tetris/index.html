@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <script src="/room.js"></script>
 <script src="/party.js"></script>
 <script src="/tetris/engine.js"></script>
@@ -696,6 +697,7 @@ function record() {
   if (s.day) {
     if (s.day in days) return false;             // one go each
     days[s.day] = s.score; store.set('days', days);
+    window.Leaderboard?.daily('tetris', s.day, { points: s.score, lines: s.lines });
     if (!(store.get('daily_done', null)?.day > s.day)) store.set('daily_done', s);
     return best;
   }

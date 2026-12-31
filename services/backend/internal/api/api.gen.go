@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/oapi-codegen/runtime"
 )
 
 // CurrentUser Holds nothing from Google, so the email, the real name and the account's id have no field here.
@@ -29,12 +30,86 @@ type ErrorResponse struct {
 	Error string `json:"error"`
 }
 
+// Favourites defines model for Favourites.
+type Favourites struct {
+	Favourites []string `json:"favourites"`
+}
+
+// GameStats defines model for GameStats.
+type GameStats struct {
+	// Average Of the days won: points, guesses, strokes or milliseconds.
+	Average *float32 `json:"average,omitempty"`
+	Best    *Result  `json:"best,omitempty"`
+	Game    string   `json:"game"`
+	Last    Result   `json:"last"`
+	Played  int      `json:"played"`
+
+	// Streak Days in a row, ending on streakEnd.
+	Streak    int    `json:"streak"`
+	StreakEnd string `json:"streakEnd"`
+}
+
 // HealthResponse defines model for HealthResponse.
 type HealthResponse struct {
 	Commit      string    `json:"commit"`
 	Environment string    `json:"environment"`
 	Status      string    `json:"status"`
 	Timestamp   time.Time `json:"timestamp"`
+}
+
+// PageSettings defines model for PageSettings.
+type PageSettings struct {
+	Public bool `json:"public"`
+}
+
+// PlayerPage defines model for PlayerPage.
+type PlayerPage struct {
+	Favourites []string    `json:"favourites"`
+	Games      []GameStats `json:"games"`
+	Public     bool        `json:"public"`
+	Username   string      `json:"username"`
+}
+
+// Result defines model for Result.
+type Result struct {
+	Date string `json:"date"`
+
+	// Guesses 0 when the word wasn't found.
+	Guesses *int `json:"guesses,omitempty"`
+
+	// Help Hints, checks and reveals used.
+	Help  *int `json:"help,omitempty"`
+	Lines *int `json:"lines,omitempty"`
+
+	// Of How many places there were to name.
+	Of *int `json:"of,omitempty"`
+
+	// Points Points, places named, prize won or rating out of 100.
+	Points  *int   `json:"points,omitempty"`
+	Strokes *[]int `json:"strokes,omitempty"`
+
+	// Time Milliseconds taken, or left in State the Obvious.
+	Time *int `json:"time,omitempty"`
+}
+
+// Score What a player did in one daily. Each game uses its own fields.
+type Score struct {
+	// Guesses 0 when the word wasn't found.
+	Guesses *int `json:"guesses,omitempty"`
+
+	// Help Hints, checks and reveals used.
+	Help  *int `json:"help,omitempty"`
+	Lines *int `json:"lines,omitempty"`
+
+	// Of How many places there were to name.
+	Of *int `json:"of,omitempty"`
+
+	// Points Points, places named, prize won or rating out of 100.
+	Points  *int   `json:"points,omitempty"`
+	Strokes *[]int `json:"strokes,omitempty"`
+
+	// Time Milliseconds taken, or left in State the Obvious.
+	Time *int `json:"time,omitempty"`
 }
 
 // SessionRequest defines model for SessionRequest.
@@ -51,17 +126,32 @@ type UpdateCurrentUserRequest struct {
 // Error defines model for Error.
 type Error = ErrorResponse
 
+// PutResultJSONRequestBody defines body for PutResult for application/json ContentType.
+type PutResultJSONRequestBody = Score
+
 // CreateSessionJSONRequestBody defines body for CreateSession for application/json ContentType.
 type CreateSessionJSONRequestBody = SessionRequest
 
 // PutCurrentUserJSONRequestBody defines body for PutCurrentUser for application/json ContentType.
 type PutCurrentUserJSONRequestBody = UpdateCurrentUserRequest
 
+// PutCurrentFavouritesJSONRequestBody defines body for PutCurrentFavourites for application/json ContentType.
+type PutCurrentFavouritesJSONRequestBody = Favourites
+
+// PutCurrentPageJSONRequestBody defines body for PutCurrentPage for application/json ContentType.
+type PutCurrentPageJSONRequestBody = PageSettings
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetHealth Liveness and build information.
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// GetPlayer A player's page, if they have turned it on.
+	// (GET /players/{username})
+	GetPlayer(w http.ResponseWriter, r *http.Request, username string)
+	// PutResult Save the signed-in player's result for a daily. The first one stands.
+	// (PUT /results/{game}/{date})
+	PutResult(w http.ResponseWriter, r *http.Request, game string, date string)
 	// DeleteSession Sign out on this device.
 	// (DELETE /session)
 	DeleteSession(w http.ResponseWriter, r *http.Request)
@@ -77,6 +167,15 @@ type ServerInterface interface {
 	// PutCurrentUser Change the signed-in player's username.
 	// (PUT /users/me)
 	PutCurrentUser(w http.ResponseWriter, r *http.Request)
+	// PutCurrentFavourites Save the games the signed-in player has starred.
+	// (PUT /users/me/favourites)
+	PutCurrentFavourites(w http.ResponseWriter, r *http.Request)
+	// GetCurrentPage The signed-in player's own page, hidden or not.
+	// (GET /users/me/page)
+	GetCurrentPage(w http.ResponseWriter, r *http.Request)
+	// PutCurrentPage Show the signed-in player's page to anyone, or hide it.
+	// (PUT /users/me/page)
+	PutCurrentPage(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -93,6 +192,67 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPlayer operation middleware
+func (siw *ServerInterfaceWrapper) GetPlayer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", r.PathValue("username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPlayer(w, r, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutResult operation middleware
+func (siw *ServerInterfaceWrapper) PutResult(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "game" -------------
+	var game string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "game", r.PathValue("game"), &game, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "game", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "date" -------------
+	var date string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "date", r.PathValue("date"), &date, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "date", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutResult(w, r, game, date)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -163,6 +323,48 @@ func (siw *ServerInterfaceWrapper) PutCurrentUser(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PutCurrentUser(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutCurrentFavourites operation middleware
+func (siw *ServerInterfaceWrapper) PutCurrentFavourites(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutCurrentFavourites(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCurrentPage operation middleware
+func (siw *ServerInterfaceWrapper) GetCurrentPage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCurrentPage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutCurrentPage operation middleware
+func (siw *ServerInterfaceWrapper) PutCurrentPage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutCurrentPage(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -298,6 +500,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/users/me", wrapper.DeleteCurrentUser)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/users/me", wrapper.GetCurrentUser)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/me", wrapper.PutCurrentUser)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/users/me/page", wrapper.GetCurrentPage)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/me/page", wrapper.PutCurrentPage)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/me/favourites", wrapper.PutCurrentFavourites)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/players/{username}", wrapper.GetPlayer)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/results/{game}/{date}", wrapper.PutResult)
 
 	return m
 }
@@ -307,22 +514,35 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

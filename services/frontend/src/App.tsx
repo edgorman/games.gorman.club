@@ -6,6 +6,8 @@ import type { RuntimeConfig } from './lib/config'
 import { releaseUrl } from './lib/format'
 import { Landing } from './pages/Landing'
 import { Me } from './pages/Me'
+import { Player } from './pages/Player'
+import { Privacy } from './pages/Privacy'
 
 function NotFound() {
   return (
@@ -68,6 +70,8 @@ function App({ config }: { config: RuntimeConfig }) {
         <Routes>
           <Route path="/" element={<Landing />} />
           {config.googleClientId && <Route path="/players/me" element={<Me clientId={config.googleClientId} />} />}
+          {config.googleClientId && <Route path="/players/:username" element={<Player />} />}
+          {config.googleClientId && <Route path="/privacy" element={<Privacy />} />}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </PageErrorBoundary>

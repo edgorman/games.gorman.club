@@ -749,3 +749,47 @@ Then("they see Google's sign-in", async () => {
   expect(await screen.findByRole('button', { name: /^Sign in/ })).toBeInTheDocument()
   expect(screen.queryByLabelText('Username')).toBeNull()
 })
+
+const dayAgo = (days: number) => {
+  const date = new Date()
+  date.setDate(date.getDate() - days)
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+}
+
+const loadResults = (world: World, signedIn: boolean) => {
+  localStorage.clear()
+  if (signedIn) localStorage.setItem('games_hub_signed_in', '1')
+  world.sent = []
+  vi.stubGlobal('fetch', async (url: string) => {
+    world.sent.push(url)
+    return Response.json({})
+  })
+  delete window.Leaderboard
+  window.eval(readFileSync('public/leaderboard.js', 'utf8'))
+}
+
+Given(/^a player who (is|isn't) signed in$/, (world, is: string) => {
+  loadResults(world, is === 'is')
+})
+
+When(/^they finish (today's|yesterday's) daily$/, async (_, which: string) => {
+  const date = dayAgo(which === "today's" ? 0 : 1)
+  await window.eval('Leaderboard').daily('letter-rip', date, { guesses: 3 })
+})
+
+When('they sign in', async () => {
+  localStorage.setItem('games_hub_signed_in', '1')
+  await window.eval('Leaderboard').flush()
+})
+
+Then('nothing is sent', (world) => {
+  expect(world.sent).toEqual([])
+})
+
+Then("today's result is sent", (world) => {
+  expect(world.sent).toContain(`/api/results/letter-rip/${dayAgo(0)}`)
+})
+
+Then('nothing else is sent', (world) => {
+  expect(world.sent).toHaveLength(1)
+})

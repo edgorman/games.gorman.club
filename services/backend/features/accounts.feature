@@ -55,6 +55,16 @@ Feature: Accounts
       When bob asks for the username "otter"
       Then the answer is "ok"
 
+    Scenario: Results and the player's page go too
+      Given ann has the username "otter"
+      And it is "12:00" UTC on 5 January
+      And ann sends 3 guesses for the Letter Rip of 5 January
+      And ann turns the page on
+      When ann deletes the account
+      Then nothing of ann's is stored
+      When a visitor opens the page of "otter"
+      Then the answer is "no such player"
+
     Scenario: Coming back is a new start
       Given ann has the username "otter"
       When ann deletes the account

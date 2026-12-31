@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <script src="record.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -678,6 +679,7 @@ const Klondike = (() => {
     clearInterval(busy); busy = 0;
     const best = Record.win(record, s, K.score(s), Menu.today());
     s.recorded = true; saveRecord(); save(); Sound.play('win');
+    if (s.daily && !s.practice && !s.replay && Record.onTime(record, s.daily)) window.Leaderboard?.daily('solitaire', s.daily, { points: K.score(s), time: Math.max(1, Math.round(s.seconds * 1000)) });
     if (!calm()) for (let r = 12; r >= 0; r--) for (let i = 0; i < 4; i++) {
       const c = s.found[i][r], x = colX(3 + i), dx = (Math.random() * 2 - 1.1) * geo.W * .6, fall = innerHeight;
       cards[c].animate([{ transform: `translate(${x}px,0)`, zIndex: 300 + r }, { transform: `translate(${x + dx * .5}px,${fall * .25}px) rotate(${dx / 5}deg)`, zIndex: 300 + r, offset: .4 }, { transform: `translate(${x + dx}px,${fall}px) rotate(${dx / 2}deg)`, zIndex: 300 + r }], { duration: 1300, delay: (12 - r) * 90 + i * 40, easing: 'ease-in' });

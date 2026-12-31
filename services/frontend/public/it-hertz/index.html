@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <script src="/it-hertz/rules.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -309,6 +310,7 @@ function finish() {
   if (g.day) {
     const kept = isPast() ? late : days;
     kept[g.day] = pairs(); store.set(isPast() ? 'late' : 'days', kept);
+    if (!isPast()) window.Leaderboard?.daily('it-hertz', g.day, { points: Hertz.score(pairs()) });
   } else {
     const s = solo[soloKey(g)] ??= { n: 0, total: 0, best: null, bands: BANDS.map(() => 0) }, score = Hertz.score(pairs());
     g.record = s.best !== null && score > s.best;

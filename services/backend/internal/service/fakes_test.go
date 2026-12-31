@@ -2,20 +2,26 @@ package service
 
 import (
 	"context"
+	"slices"
+	"strings"
 
 	"github.com/edgorman/games.gorman.club/services/backend/internal/entity"
 	"github.com/edgorman/games.gorman.club/services/backend/internal/repository"
+	"github.com/edgorman/games.gorman.club/services/backend/internal/repository/firestore"
 )
 
 type fakeUsers struct {
-	users map[string]entity.User
+	players *fakePlayers
+	users   map[string]entity.User
 	// deleteErr fails the next Delete only.
 	deleteErr error
 	// taken makes that many creations find their username taken.
 	taken int
 }
 
-func newFakeUsers() *fakeUsers { return &fakeUsers{users: map[string]entity.User{}} }
+func newFakeUsers() *fakeUsers {
+	return &fakeUsers{users: map[string]entity.User{}, players: newFakePlayers()}
+}
 
 func (f *fakeUsers) Get(_ context.Context, id string) (entity.User, error) {
 	user, ok := f.users[id]
@@ -23,6 +29,15 @@ func (f *fakeUsers) Get(_ context.Context, id string) (entity.User, error) {
 		return entity.User{}, repository.ErrNotFound
 	}
 	return user, nil
+}
+
+func (f *fakeUsers) ByUsername(_ context.Context, username string) (entity.User, error) {
+	for _, user := range f.users {
+		if user.UsernameKey() == strings.ToLower(username) {
+			return user, nil
+		}
+	}
+	return entity.User{}, repository.ErrNotFound
 }
 
 func (f *fakeUsers) Create(_ context.Context, user entity.User) (entity.User, error) {
@@ -117,5 +132,69 @@ func (f *fakeSessions) DeleteOwned(_ context.Context, userID string) error {
 			delete(f.sessions, id)
 		}
 	}
+	return f.err
+}
+
+type fakePlayers struct {
+	players map[string]entity.Player
+	results []entity.Result
+	// err fails every call, and deleteOwnedErr the next DeleteOwned only.
+	err            error
+	deleteOwnedErr error
+}
+
+func newFakePlayers() *fakePlayers { return &fakePlayers{players: map[string]entity.Player{}} }
+
+// playersOf is the store of figures that goes with a store of accounts.
+func playersOf(users repository.UserRepository) repository.PlayerRepository {
+	if fake, ok := users.(*fakeUsers); ok {
+		return fake.players
+	}
+	return firestore.NewPlayerRepository(users.(*firestore.UserRepository).Client())
+}
+
+func (f *fakePlayers) holds(userID string) bool {
+	_, held := f.players[userID]
+	return held || slices.ContainsFunc(f.results, func(r entity.Result) bool { return r.UserID == userID })
+}
+
+func (f *fakePlayers) Get(_ context.Context, userID string) (entity.Player, error) {
+	return f.players[userID], f.err
+}
+
+func (f *fakePlayers) AddResult(_ context.Context, result entity.Result) (entity.Result, error) {
+	for _, saved := range f.results {
+		if saved.UserID == result.UserID && saved.Game == result.Game && saved.Date == result.Date {
+			return saved, f.err
+		}
+	}
+	f.results = append(f.results, result)
+	player := f.players[result.UserID]
+	player.Add(result)
+	f.players[result.UserID] = player
+	return result, f.err
+}
+
+func (f *fakePlayers) SetPublic(_ context.Context, userID string, public bool) error {
+	player := f.players[userID]
+	player.Public = public
+	f.players[userID] = player
+	return f.err
+}
+
+func (f *fakePlayers) SetFavourites(_ context.Context, userID string, favourites []string) error {
+	player := f.players[userID]
+	player.Favourites = favourites
+	f.players[userID] = player
+	return f.err
+}
+
+func (f *fakePlayers) DeleteOwned(_ context.Context, userID string) error {
+	if err := f.deleteOwnedErr; err != nil {
+		f.deleteOwnedErr = nil
+		return err
+	}
+	delete(f.players, userID)
+	f.results = slices.DeleteFunc(f.results, func(r entity.Result) bool { return r.UserID == userID })
 	return f.err
 }

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
@@ -3717,7 +3718,8 @@ function finish(from) {
   if (P.solution.some((s, i) => s && G.fill[i] !== s)) { sfx.wrong(); return toast('Grid full, but something is wrong'); }
   G.done = true; jump = null; closeMenus();
   reread();
-  if (!G.gaveUp && !extra && !starts[slot()]?.up) { if (!wins[slot()]) wins[slot()] = { ms: Math.round(G.ms), help: G.help, on: today() }; store.set('wins', wins); }
+  if (!G.gaveUp && !extra && !starts[slot()]?.up) { if (!wins[slot()]) wins[slot()] = { ms: Math.round(G.ms), help: G.help, on: today() }; store.set('wins', wins);
+    if (slot() === `${today()}-${DAILY}`) window.Leaderboard?.daily('crossy-mccrossword', today(), { time: Math.max(1, wins[slot()].ms), help: wins[slot()].help }); }
   save(); const id = slot(); draw();
   if (G.gaveUp) return showDone();
   const fx = from % P.n, fy = Math.floor(from / P.n);

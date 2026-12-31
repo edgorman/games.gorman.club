@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
@@ -546,6 +547,7 @@ function record() {
   const kind = kindOf(g), isDaily = kind === 'daily', s = getStats(kind);
   if (isDaily) keep(isoOf(g.id), isoOf(g.mode === 'late' ? today() : g.id), won());
   if (g.mode === 'late') return;
+  if (isDaily) window.Leaderboard?.daily('letter-rip', isoOf(g.id), { guesses: won() ? g.rows.length : 0 });
   if (isDaily && s.last !== null && s.last >= g.id) return;
   s.played++;
   if (won()) { s.wins++; s.dist[g.rows.length - 1]++; s.streak = !isDaily || s.last === g.id - 1 ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); } else s.streak = 0;

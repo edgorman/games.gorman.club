@@ -57,6 +57,7 @@ A PR that changes infrastructure holds the `infrastructure / applied` check unti
 2. In the page, set the title to `<name in games.json> · Gorman Club Games`, link back to `/` with the same chevron as the other games, load `/theme.js` and use `siteTheme` in place of the game's own light and dark setting, load `/menu.js` and `/menu.css` and open to the menu (the top of `menu.js` says how, and `public/letter-rip/index.html` is an example), load `/results.js` and `/results.css` in place of its own copy if it shows stats, make its TV link `#stage`, and remove what only claude.ai uses (`claude:` meta tags, `<claude-…>` elements and artifact links).
 3. In `services/frontend/src/games.json`, set the game's `live` to `true`. A new game needs an entry in the list, with `daily: true` if it has a daily, its colours in `src/index.css`, an icon in `src/components/GameIcon.tsx`, and a rule in `public/_headers`.
 4. Update the table in the README.
+5. For a game with a daily, add what it accepts and how it ranks to `dailies` in `services/backend/internal/entity/result.go` (with a row under RESULTS-4), call `window.Leaderboard?.daily(…)` when today's daily ends (the top of `public/leaderboard.js` says how), and describe its result in `src/components/PlayerStats.tsx`.
 
 The tests fail if a page and `games.json` disagree.
 

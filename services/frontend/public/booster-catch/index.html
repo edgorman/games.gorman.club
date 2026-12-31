@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/menu.css">
 <script src="/menu.js" data-page></script>
 <script src="/results.js"></script>
+<script src="/leaderboard.js"></script>
 <script src="/booster-catch/engine.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -700,7 +701,7 @@ function finish() {
   store.del(slot()); reread();
   if (daily) {
     if (past) { late[day] = Math.max(late[day] || 0, e.points); store.set('late', late); }
-    else { days[day] ??= e.points; store.set('days', days); if (!(store.get('daily_done', null)?.day >= day)) store.set('daily_done', { ...s, day }); }
+    else { days[day] ??= e.points; store.set('days', days); window.Leaderboard?.daily('booster-catch', day, { points: days[day] }); if (!(store.get('daily_done', null)?.day >= day)) store.set('daily_done', { ...s, day }); }
   } else {
     e.best = e.points > (stats.bests[s.plan.level] || 0);
     stats.flights++; stats.total += e.points;

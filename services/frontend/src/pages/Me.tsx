@@ -1,10 +1,13 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { GoogleSignIn } from '../components/GoogleSignIn'
 import { PageMeta } from '../components/PageMeta'
+import { PlayerStats } from '../components/PlayerStats'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useAccount } from '../lib/account'
-import { api, ApiError, type CurrentUser } from '../lib/api'
+import { api, ApiError, type CurrentUser, type PlayerPage } from '../lib/api'
+import { readFavourites } from '../lib/favourites'
+import { forgetResults, sendResults } from '../lib/results'
 
 /** Runs one request at a time and keeps what went wrong, in words for the player. */
 function useRequest(onSignedOut: () => void) {
@@ -28,18 +31,36 @@ function useRequest(onSignedOut: () => void) {
   return { busy, error, run }
 }
 
+/** The stars already in this browser go to an account that has none. */
+async function saveFirstFavourites() {
+  const favourites = readFavourites()
+  if (favourites.length === 0) return
+  try {
+    if ((await api.myPage()).favourites.length === 0) await api.saveFavourites(favourites)
+  } catch {
+    // The next star saves them.
+  }
+}
+
 function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn: (user: CurrentUser) => void }) {
   const [error, setError] = useState('')
   const signIn = useCallback(
     (idToken: string) => {
       setError('')
-      api.signIn(idToken).then(onSignedIn, () => setError('We couldn’t sign you in. Try again.'))
+      api.signIn(idToken).then(
+        (user) => {
+          onSignedIn(user)
+          sendResults()
+          void saveFirstFavourites()
+        },
+        () => setError('We couldn’t sign you in. Try again.'),
+      )
     },
     [onSignedIn],
   )
   return (
     <section className="account">
-      <p>Sign in to have a page of your own.</p>
+      <p>Sign in to have a page of your own, with your daily results.</p>
       <GoogleSignIn clientId={clientId} onToken={signIn} />
       <p role="alert">{error}</p>
       <p className="text-muted">You get a random username, which you can change. We don&rsquo;t save your email or your real name, and other players never see them.</p>
@@ -60,10 +81,19 @@ function Settings({ user, onChange }: { user: CurrentUser; onChange: (user: Curr
       onChange(renamed)
     })
   }
-  const signOut = () => run(async () => onChange(await api.signOut().then(() => null)))
+  const signOut = () =>
+    run(async () => {
+      await api.signOut()
+      forgetResults()
+      onChange(null)
+    })
   const deleteAccount = () => {
     if (!window.confirm('Delete your account and everything saved with it? This can’t be undone.')) return
-    void run(async () => onChange(await api.deleteAccount().then(() => null)))
+    void run(async () => {
+      await api.deleteAccount()
+      forgetResults()
+      onChange(null)
+    })
   }
 
   return (
@@ -90,6 +120,56 @@ function Settings({ user, onChange }: { user: CurrentUser; onChange: (user: Curr
   )
 }
 
+/** The player's own results, and the switch that lets others see them. */
+function OwnPage({ username }: { username: string }) {
+  const [page, setPage] = useState<PlayerPage>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let left = false
+    // What is waiting goes first, so that it's on the page.
+    sendResults()
+      .then(api.myPage)
+      .then(
+        (found) => !left && setPage(found),
+        () => !left && setError('We couldn’t load your results. Reload to try again.'),
+      )
+    return () => {
+      left = true
+    }
+  }, [])
+
+  const show = (shown: boolean) => {
+    if (!page) return
+    setError('')
+    setPage({ ...page, public: shown }) // at once, and put back if it fails
+    api.showPage(shown).then(setPage, () => {
+      setPage(page)
+      setError('We couldn’t change that. Try again.')
+    })
+  }
+
+  return (
+    <>
+      <p role="alert">{error}</p>
+      {page && (
+        <>
+          <section className="account">
+            <label className="account-switch">
+              <input type="checkbox" checked={page.public} onChange={(event) => show(event.target.checked)} />
+              Show my page to anyone with the link
+            </label>
+            <p className="text-muted">
+              It shows your username, favourites and daily results.{' '}
+              {page.public ? <Link to={`/players/${username}`}>/players/{username}</Link> : 'Only you can see it now.'}
+            </p>
+          </section>
+          <PlayerStats page={page} />
+        </>
+      )}
+    </>
+  )
+}
+
 export function Me({ clientId }: { clientId: string }) {
   const { user, setUser, failed } = useAccount({ ask: true })
   return (
@@ -107,10 +187,16 @@ export function Me({ clientId }: { clientId: string }) {
       ) : user === undefined ? (
         <p className="text-muted">Loading…</p>
       ) : user ? (
-        <Settings user={user} onChange={setUser} />
+        <>
+          <OwnPage username={user.username} />
+          <Settings user={user} onChange={setUser} />
+        </>
       ) : (
         <SignIn clientId={clientId} onSignedIn={setUser} />
       )}
+      <p>
+        <Link to="/privacy">Privacy</Link>
+      </p>
     </main>
   )
 }
