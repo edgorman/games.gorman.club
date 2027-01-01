@@ -71,3 +71,28 @@ Feature: Golf with others
         | January | some       | snow    |
         | July    | no         | frost   |
         | July    | no         | snow    |
+
+  Rule: GOLF-4 Bots play better at times, and when a player is on a hot streak
+    A hot streak is birdie or better on two of the last three holes.
+
+    Scenario Outline: A player's last holes, all par 4
+      Given a golfer whose holes took <strokes> strokes
+      Then the streak is <streak>
+
+      Examples:
+        | strokes    | streak |
+        | 3, 3       | hot    |
+        | 4, 3, 5, 2 | hot    |
+        | 3, 4, 4    | cold   |
+        | 3, 3, 4, 4 | cold   |
+
+    Scenario Outline: How well a bot plays a hole
+      Given a bot that draws <draw> for the hole and a <streak> player
+      Then it plays <how>
+
+      Examples:
+        | draw | streak | how        |
+        | 0.1  | cold   | ordinarily |
+        | 0.5  | cold   | well       |
+        | 0.9  | cold   | sharply    |
+        | 0.1  | hot    | sharply    |
