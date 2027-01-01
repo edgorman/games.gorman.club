@@ -50,10 +50,3 @@ variable "google_client_id" {
   type        = string
   default     = "812991002452-go34bngk8e3t8916sdgdq0tcp57lenvc.apps.googleusercontent.com"
 }
-
-variable "alert_email" {
-  description = "Address production's alerts are mailed to, from the repository's ALERT_EMAIL secret. Empty mails nobody."
-  type        = string
-  default     = ""
-  sensitive   = true
-}

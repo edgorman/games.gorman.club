@@ -1,50 +1,7 @@
-# Production's monitoring (docs/decisions/0009-backend.md): a health check, alerts and a dashboard.
-
-resource "google_monitoring_notification_channel" "email" {
-  count = var.environment == "prod" && nonsensitive(var.alert_email != "") ? local.backend : 0
-
-  display_name = "Alerts (${var.environment})"
-  type         = "email"
-
-  labels = {
-    email_address = var.alert_email
-  }
-}
+# Production's monitoring (docs/decisions/0009-backend.md): a health check and a dashboard. It mails nobody.
 
 locals {
-  notification_channels = google_monitoring_notification_channel.email[*].id
-
   service_names = { for service in google_cloud_run_v2_service.backend : "backend" => service.name if var.environment == "prod" }
-
-  request_count_alerts = merge([for name, service in local.service_names : {
-    "${name}-5xx" = {
-      service   = service
-      filter    = "metric.label.response_code_class=\"5xx\""
-      threshold = 5
-      title     = "is returning 5xx responses"
-      condition = "5xx responses in a 5 minute window"
-      subject   = "serving 5xx responses"
-      content   = <<-EOT
-        `${service}` returned more than 5 server errors in five
-        minutes. The handlers only answer 5xx when a repository call fails, so the Cloud Run logs for
-        the current revision name the cause directly.
-      EOT
-    }
-    "${name}-4xx" = {
-      service   = service
-      filter    = "metric.label.response_code_class=\"4xx\""
-      threshold = 100
-      title     = "is returning a spike of 4xx responses"
-      condition = "4xx responses in a 5 minute window"
-      subject   = "serving a spike of 4xx responses"
-      content   = <<-EOT
-        `${service}` returned more than 100 client errors in
-        five minutes. Break the request count down by `response_code` in Metrics Explorer first: a
-        wall of `401`s is someone trying tokens, and `404`s on paths the API does not serve are a
-        scanner. Rate limiting happens in the Worker, so its `429`s never reach this count.
-      EOT
-    }
-  }]...)
 }
 
 resource "google_monitoring_uptime_check_config" "health" {
@@ -85,167 +42,11 @@ resource "google_monitoring_uptime_check_config" "health" {
   }
 
   lifecycle {
-    # An alert policy refers to each check, so Google refuses to delete one until the policy has
-    # moved to its replacement.
-    create_before_destroy = true
-
     # Google adds these two labels itself. Without this, every later plan replaces the check.
     ignore_changes = [
       monitored_resource[0].labels["configuration_name"],
       monitored_resource[0].labels["revision_name"],
     ]
-  }
-}
-
-resource "google_monitoring_alert_policy" "uptime" {
-  for_each = google_monitoring_uptime_check_config.health
-
-  display_name = "${local.service_names[each.key]} is failing its health check"
-  combiner     = "OR"
-
-  conditions {
-    display_name = "Uptime check failing"
-
-    condition_threshold {
-      filter = join(" AND ", [
-        "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\"",
-        "resource.type=\"cloud_run_revision\"",
-        "metric.label.check_id=\"${each.value.uptime_check_id}\"",
-      ])
-
-      comparison      = "COMPARISON_GT"
-      threshold_value = 1
-      duration        = "60s"
-
-      aggregations {
-        alignment_period     = "1200s"
-        per_series_aligner   = "ALIGN_NEXT_OLDER"
-        cross_series_reducer = "REDUCE_COUNT_FALSE"
-        group_by_fields      = ["resource.label.service_name"]
-      }
-
-      trigger {
-        count = 1
-      }
-    }
-  }
-
-  notification_channels = local.notification_channels
-
-  documentation {
-    subject   = "${local.service_names[each.key]} health check failing"
-    mime_type = "text/markdown"
-    content   = <<-EOT
-      The uptime check against `${local.service_names[each.key]}`'s `/health` is failing from more
-      than one region. Either the Cloud Run service is down or it is answering with something other
-      than the `{"status":"ok",...}` body in `services/backend`.
-
-      Start with the Cloud Run revision logs for `${local.service_names[each.key]}`: a failing deploy
-      leaves the previous revision serving traffic, so a red check here usually means the running
-      revision itself broke rather than that a deploy was rejected.
-    EOT
-  }
-
-  alert_strategy {
-    auto_close = "3600s"
-  }
-}
-
-resource "google_monitoring_alert_policy" "request_count" {
-  for_each = local.request_count_alerts
-
-  display_name = "${each.value.service} ${each.value.title}"
-  combiner     = "OR"
-
-  conditions {
-    display_name = each.value.condition
-
-    condition_threshold {
-      filter = join(" AND ", [
-        "metric.type=\"run.googleapis.com/request_count\"",
-        "resource.type=\"cloud_run_revision\"",
-        "resource.label.service_name=\"${each.value.service}\"",
-        each.value.filter,
-      ])
-
-      comparison      = "COMPARISON_GT"
-      threshold_value = each.value.threshold
-      duration        = "0s"
-
-      aggregations {
-        alignment_period     = "300s"
-        per_series_aligner   = "ALIGN_DELTA"
-        cross_series_reducer = "REDUCE_SUM"
-        group_by_fields      = ["resource.label.service_name"]
-      }
-
-      trigger {
-        count = 1
-      }
-    }
-  }
-
-  notification_channels = local.notification_channels
-
-  documentation {
-    subject   = "${each.value.service} ${each.value.subject}"
-    mime_type = "text/markdown"
-    content   = each.value.content
-  }
-
-  alert_strategy {
-    auto_close = "3600s"
-  }
-}
-
-resource "google_monitoring_alert_policy" "latency" {
-  for_each = local.service_names
-
-  display_name = "${each.value} is responding slowly"
-  combiner     = "OR"
-
-  conditions {
-    display_name = "95th percentile request latency"
-
-    condition_threshold {
-      filter = join(" AND ", [
-        "metric.type=\"run.googleapis.com/request_latencies\"",
-        "resource.type=\"cloud_run_revision\"",
-        "resource.label.service_name=\"${each.value}\"",
-      ])
-
-      comparison      = "COMPARISON_GT"
-      threshold_value = 5000
-      duration        = "600s"
-
-      aggregations {
-        alignment_period     = "300s"
-        per_series_aligner   = "ALIGN_PERCENTILE_95"
-        cross_series_reducer = "REDUCE_MAX"
-        group_by_fields      = ["resource.label.service_name"]
-      }
-
-      trigger {
-        count = 1
-      }
-    }
-  }
-
-  notification_channels = local.notification_channels
-
-  documentation {
-    subject   = "${each.value} responding slowly"
-    mime_type = "text/markdown"
-    content   = <<-EOT
-      The 95th percentile latency of `${each.value}` has been above
-      5000ms for ten minutes, which is longer than a cold start
-      explains. Firestore queries are the likeliest thing here slow enough to account
-      for it.
-    EOT
-  }
-
-  alert_strategy {
-    auto_close = "3600s"
   }
 }
 
@@ -303,7 +104,6 @@ resource "google_monitoring_dashboard" "service" {
                 }
               }
             }]
-            thresholds = [{ value = 5000 }]
           }
         },
         {

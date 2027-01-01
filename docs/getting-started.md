@@ -69,8 +69,7 @@ To let friends join a game with a code, load `/party.js` and `/party.css`, whose
 
 ## 5. Turn on accounts
 
-An environment with `backend_enabled = true` in `infrastructure/config/<env>/terraform.tfvars` has the backend ([9](decisions/0009-backend.md)). Staging and production do. Three things are done by hand, once:
+An environment with `backend_enabled = true` in `infrastructure/config/<env>/terraform.tfvars` has the backend ([9](decisions/0009-backend.md)). Staging and production do. Two things are done by hand, once:
 
 1. **The Google sign-in client**, one for every environment. In the [Google Cloud console](https://console.cloud.google.com/auth/clients?project=games-gorman-club), its type is **Web application**, and its authorised JavaScript origins list the address of each environment that has accounts, such as `https://staging.games.gorman.club`. Its client ID, which isn't a secret, is the default of `google_client_id` in `infrastructure/env/variables.tf`.
 2. **The spend cap.** In [Budgets & alerts](https://console.cloud.google.com/billing/budgets), create a budget with **Spend cap enforcement** for this project and the Cloud Run service, at $5 a month. It covers both environments. If it is reached, Cloud Run stops until the next month: accounts stop working, and the games don't.
-3. **The alert address.** Add an Actions secret named `ALERT_EMAIL` under the repository's [secrets](https://github.com/edgorman/games.gorman.club/settings/secrets/actions) before production's `/apply`. Without it, production's alerts mail nobody.

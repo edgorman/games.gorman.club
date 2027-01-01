@@ -33,8 +33,7 @@ Leaderboards need accounts and saved results that a browser can't change at will
   - Point-in-time recovery is off, because it is charged for.
   - Only the database called `(default)` gets Firestore's free allowance, so that name is production's. Staging's is `stag`.
 - **Scenarios run twice**, against fakes and against the Firestore emulator, because the adapters enforce rules of their own.
-- **Only production is monitored**, as `infrastructure/env/monitoring.tf` has it: a `/health` check every 15 minutes, alerts on 4xx, 5xx and slow answers, and a dashboard, as in webapp-template.
-  - Alerts are mailed to the repository's `ALERT_EMAIL` secret, because the repository is public. It is marked sensitive, so the plans posted on pull requests leave it out.
+- **Only production is monitored**, as `infrastructure/env/monitoring.tf` has it: a `/health` check every 15 minutes and a dashboard. Nothing is mailed, so someone has to look.
 
 ## Consequences
 
