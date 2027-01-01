@@ -225,6 +225,23 @@ Then(/^the bot (plays|lets the player go next|hurries|waits for the player)$/, (
   expect(world.pace).toBe(paces[does])
 })
 
+When(/^a golfer whose holes took ([\d, ]+) strokes$/, (world, strokes: string) => {
+  const scores = strokes.split(',').map(Number)
+  world.hot = loadBots().onFire([scores], scores.map(() => 4))
+})
+
+Then(/^the streak is (hot|cold)$/, (world, streak: string) => {
+  expect(world.hot).toBe(streak === 'hot')
+})
+
+When(/^a bot that draws ([\d.]+) for the hole and a (hot|cold) player$/, (world, draw: string, streak: string) => {
+  world.form = loadBots().form(Number(draw), streak === 'hot')
+})
+
+Then(/^it plays (ordinarily|well|sharply)$/, (world, how: string) => {
+  expect(world.form).toBe(['ordinarily', 'well', 'sharply'].indexOf(how))
+})
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const weatherOn = (month: string, course: number) => {
   window.eval(readFileSync('public/fairway-finder/weather.js', 'utf8'))

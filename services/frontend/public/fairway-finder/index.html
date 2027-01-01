@@ -277,6 +277,14 @@ const Golf = (() => {
   const rng = seed => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 
+  /* The kinds of course. Parkland is the daily's. sea: 'side' runs a coast along one side, 'all' leaves islands. bare: no rough */
+  const COURSES = {
+    parkland: { name: 'Parkland' },
+    coastal: { name: 'Coastal', sea: 'side', wind: 1.4, trees: 0.35, pine: 0.9 },
+    links: { name: 'Links', wind: 1.7, trees: 0, humps: 0.34, pots: 10, wide: 5, firm: 0.7 },
+    hills: { name: 'Hills', relief: 2.6, trees: 1.5, pine: 0.8 },
+    ocean: { name: 'Ocean', sea: 'all', bare: true, wind: 0.7, trees: 0, wide: 6 } };
+
   /* ---- a course: 18 holes, par 36 out and 36 in ---- */
   function parsFor(seed) {
     const r = rng(seed * 31 + 7), nine = () => { for (;;) { const p = [4, 3, 5, 4, 3, 4, 5, 4, 4]; for (let i = 8; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } if (p[0] !== 3 && p.every((v, i) => !i || v === 4 || v !== p[i - 1])) return p; } };
@@ -284,8 +292,8 @@ const Golf = (() => {
   }
   const holeSeed = (course, i) => (course + 1000) * 40 + i;
 
-  function makeHole(seed, par) {
-    const r = rng(seed), range = (a, b) => a + r() * (b - a), side = () => r() < 0.5 ? -1 : 1;
+  function makeHole(seed, par, type = 'parkland') {
+    const C = COURSES[type] || COURSES.parkland, extra = rng(seed ^ 0x5eed), r = rng(seed), range = (a, b) => a + r() * (b - a), side = () => r() < 0.5 ? -1 : 1;
     const len = par === 3 ? range(105, 178) : par === 4 ? range(270, 375) : range(425, 495);
     // the line of play, bent into a dogleg
     const s1 = side(), way = [[0, 0]];
@@ -303,6 +311,8 @@ const Golf = (() => {
     for (const o of spots) { const a = back + o + range(-0.2, 0.2), d = gr + range(3.5, 5.5), q = range(3.4, 4.8), x = green[0] + Math.sin(a) * d, z = green[1] + Math.cos(a) * d; sand.push([x, z, q], [x + Math.cos(a) * q * 0.8, z - Math.sin(a) * q * 0.8, q * 0.8]); }
     const half = par === 3 ? 9 : range(15, 20), start = par === 3 ? Math.max(40, total - 45) : range(70, 105);
     if (par > 3) for (let k = Math.floor(range(0, 2.7)); k > 0; k--) { const p = at(range(165, total - 70)), s = side(), d = half + range(-1, 4), q = range(4, 6.5); sand.push([p.x + p.rx * s * d, p.z + p.rz * s * d, q], [p.x + p.rx * s * d + range(-2, 2), p.z + p.rz * s * d + q * 1.1, q * 0.8]); }
+    for (let k = C.pots || 0; k > 0; k--) { const p = at(30 + extra() * (total - 60)), d = (extra() < 0.5 ? -1 : 1) * (6 + extra() * 20); sand.push([p.x + p.rx * d, p.z + p.rz * d, 1.6 + extra() * 1.4]); } // pot bunkers
+    if (C.sea === 'all') sand.length = 0;
     const wet = r(); let kind = '';
     if (par === 3 ? wet < 0.5 : wet < 0.42) { // a lake beside the line, or one to carry
       const cross = par === 3 ? wet < 0.28 : wet < 0.14; kind = cross ? 'carry' : 'side';
@@ -310,37 +320,47 @@ const Golf = (() => {
       for (const k of cross ? [-3, -2, -1, 0, 1, 2, 3] : [-1, 0, 1]) { const u = k * (cross ? 13 : q * 0.95), ax = cross ? p.rx : -p.rz, az = cross ? p.rz : p.rx; water.push([p.x + p.rx * s * d + ax * u, p.z + p.rz * s * d + az * u, q * range(0.85, 1.1)]); }
     }
 
+    if (C.sea || C.pots) { water.length = 0; kind = ''; } // the sea is the water there, and a links has none
+
     // fields on a one-metre grid: how far inside each surface a point is (minus = outside)
     const xs = line.map(p => p[0]), x0 = Math.floor(Math.min(...xs) - 88), x1 = Math.ceil(Math.max(...xs) + 88), z0 = -60, z1 = Math.ceil(green[1] + 90), nx = x1 - x0 + 1, nz = z1 - z0 + 1, N = nx * nz;
     const F = { x0, z0, nx, nz, fair: new Float32Array(N), green: new Float32Array(N), sand: new Float32Array(N), water: new Float32Array(N), off: new Float32Array(N), gx: new Float32Array(N), gz: new Float32Array(N), h: new Float32Array(N) };
     const circles = (l, x, z) => { let m = -99; for (const [a, b, q] of l) { const v = q - Math.hypot(x - a, z - b); m = m > v + 6 ? m : v > m + 6 ? v : Math.max(m, v) + (6 - Math.abs(m - v)) ** 2 / 24; } return m; };
     const w1 = range(0, 6.28), w2 = range(0, 6.28), waves = []; for (let k = 0; k < 6; k++) { const a = range(0, 6.28), l = range(70, 210); waves.push([Math.cos(a) / l * 6.28, Math.sin(a) / l * 6.28, range(0, 6.28), l / 210 * range(0.7, 1.6)]); }
-    const land = (x, z) => { let y = 0; for (const [a, b, c, m] of waves) y += Math.sin(a * x + b * z + c) * m; return y; };
-    const tilt = range(0.012, 0.028), ta = back + range(-0.9, 0.9), tx = -Math.sin(ta) * tilt, tz = -Math.cos(ta) * tilt, b1 = range(0, 6.28), b2 = range(0, 6.28), lift = range(0.4, 1.4), hg = land(green[0], green[1]) + lift, ht = land(0, 0) + 3;
-    const level = water.length ? Math.min(...water.map(c => land(c[0], c[1]))) - 0.5 : 0;
+    const relief = C.relief || 1, land = (x, z) => { let y = 0; for (const [a, b, c, m] of waves) y += Math.sin((a * x + b * z) / (relief > 1 ? 1.25 : 1) + c) * m; return C.sea ? 3 + y * 0.35 : y * relief; };
+    const tilt = range(0.012, 0.028), ta = back + range(-0.9, 0.9), tx = -Math.sin(ta) * tilt, tz = -Math.cos(ta) * tilt, b1 = range(0, 6.28), b2 = range(0, 6.28), lift = range(0.4, 1.4), hg = land(green[0], green[1]) + lift * relief, ht = land(0, 0) + 3 * relief;
+    const level = C.sea ? -1 : water.length ? Math.min(...water.map(c => land(c[0], c[1]))) - 0.5 : 0;
+    const half_ = half + (C.wide || 0), coast = C.sea === 'side' ? (extra() < 0.5 ? -1 : 1) : 0, shore = extra() * 6.28;
+    const lineX = z => { let i = 1; while (i < line.length - 1 && line[i][1] < z) i++; const a = line[i - 1], b = line[i]; return mix(a[0], b[0], clamp((z - a[1]) / (b[1] - a[1] || 1), 0, 1)); };
+    const gap = C.sea === 'all' && par === 5 ? total * (0.5 + extra() * 0.15) : 0;
     for (let j = 0, i = 0; j < nz; j++) for (let k = 0; k < nx; k++, i++) {
       const x = x0 + k, z = z0 + j, [d, along] = near(line, x, z), dx = x - green[0], dz = z - green[1], ang = Math.atan2(dx, dz);
       const c = Math.cos(ga), s = Math.sin(ga), u = (dx * c + dz * s) * gs, v = (-dx * s + dz * c) / gs, g = gr * (1 + 0.09 * Math.sin(3 * ang + gw)) - Math.hypot(u, v);
-      const wt = Math.min(circles(water, x, z), -g - 7.5, Math.hypot(x, z) - 14), sd = Math.min(circles(sand, x, z), -g - 0.8, -wt - 2);
-      const wide = half + 2.6 * Math.sin(along / 23 + w1) + 1.8 * Math.sin(along / 11 + w2), fair = Math.min(Math.max(Math.min(wide - d, along - start), g + 7), -wt - 2.5);
-      let y = land(x, z); y = mix(y, ht, smooth(26, 5, Math.hypot(x, z)));
+      const wide = half_ + 2.6 * Math.sin(along / 23 + w1) + 1.8 * Math.sin(along / 11 + w2);
+      let wt = circles(water, x, z);
+      if (coast) wt = coast * (x - lineX(z)) - (wide + 9 + 5 * Math.sin(z / 31 + shore) + 3 * Math.sin(z / 11 + shore * 2));
+      if (C.sea === 'all') { let corridor = Math.min(wide + 2 - d, along - (par === 3 ? total - 34 : Math.min(start, 72))); if (gap) corridor = Math.min(corridor, Math.max(gap - along, along - gap - 26)); wt = -Math.max(corridor, g + 8, 10 - Math.hypot(x, z)); }
+      else wt = Math.min(wt, -g - 7.5, Math.hypot(x, z) - 14);
+      let sd = Math.min(circles(sand, x, z), -g - 0.8, -wt - 2); if (coast) sd = Math.max(sd, Math.min(wt + 5, -g - 6)); // a beach
+      const fair = C.bare ? -wt : Math.min(Math.max(Math.min(wide - d, along - start), g + 7), -wt - 2.5);
+      let y = land(x, z); if (C.humps) y += C.humps * Math.sin(x / 4.7 + w1 + Math.sin(z / 13)) * Math.sin(z / 6.1 + w2); y = mix(y, ht, smooth(26, 5, Math.hypot(x, z)));
       const top = hg + dx * tx + dz * tz + 0.11 * Math.sin(dx / 4.6 + b1) + 0.11 * Math.sin(dz / 5.2 + b2); y = mix(y, top, smooth(-20, -2, g));
-      if (wt > -8) y = mix(y, level, smooth(-7, 0.3, wt)); if (sd > -0.5) y -= 0.85 * smooth(-0.5, 2.6, sd);
+      if (wt > -8) y = mix(y, level, smooth(C.sea === 'all' ? -3.5 : -7, 0.3, wt)); if (sd > -0.5) y -= 0.85 * smooth(-0.5, 2.6, sd);
       const edge = Math.min(k, nx - 1 - k, j, nz - 1 - j); y = mix(-1, y, smooth(0, 26, edge));
       F.fair[i] = fair; F.green[i] = g; F.sand[i] = sd; F.water[i] = wt; F.off[i] = d; F.h[i] = y;
     }
     for (let j = 0; j < nz; j++) for (let k = 0; k < nx; k++) { const i = j * nx + k, a = Math.max(0, k - 1), b = Math.min(nx - 1, k + 1), c = Math.max(0, j - 1), d = Math.min(nz - 1, j + 1); F.gx[i] = (F.h[j * nx + b] - F.h[j * nx + a]) / (b - a); F.gz[i] = (F.h[d * nx + k] - F.h[c * nx + k]) / (d - c); }
 
-    const h = { seed, par, line, F, len: total, kind, level, green: { x: green[0], z: green[1], r: gr }, sandSpots: sand, waterSpots: water, trees: [] };
+    const h = { seed, par, type, firm: C.firm || 1, line, F, len: total, kind, level, green: { x: green[0], z: green[1], r: gr }, sandSpots: sand, waterSpots: water, trees: [] };
     { const a = range(0, 6.28), d = gr * range(0.15, 0.5) / Math.max(gs, 1 / gs); h.cup = [green[0] + Math.sin(a) * d, green[1] + Math.cos(a) * d]; }
-    { const a = range(0, 6.28), w = r() < 0.12 ? 0 : range(0.8, 5.2); h.wind = [Math.sin(a) * w, Math.cos(a) * w]; }
+    { const a = range(0, 6.28), w = (r() < 0.12 ? 0 : range(0.8, 5.2)) * (C.wind || 1); h.wind = [Math.sin(a) * w, Math.cos(a) * w]; }
     // woods: thin near the fairway, thick towards the boundary
-    const taken = new Map(), cell = (x, z) => Math.floor(x / 7) + ',' + Math.floor(z / 7), thick = range(0.05, 0.3);
-    for (let k = 0; k < 2600 && h.trees.length < 460; k++) {
+    const taken = new Map(), cell = (x, z) => Math.floor(x / 7) + ',' + Math.floor(z / 7), thick = range(0.05, 0.3) * (C.trees ?? 1), woods = C.trees === 0 ? 0 : 460;
+    for (let k = 0; k < 2600 && h.trees.length < woods; k++) {
       const x = range(x0 + 4, x1 - 4), z = range(z0 + 4, z1 - 4), f = at_(F, F.fair, x, z), o = at_(F, F.off, x, z);
       if (f > -9 || at_(F, F.green, x, z) > -11 || at_(F, F.sand, x, z) > -4 || at_(F, F.water, x, z) > -2.5 || o < 17 || (z < -4 && Math.abs(x) < 40 && z > -34)) continue;
-      if (r() > (o > OB ? 1 : o > 34 ? 0.4 : thick) || taken.has(cell(x, z))) continue; taken.set(cell(x, z), 1);
-      const s = range(0.8, 1.35), pine = r() < 0.45; h.trees.push({ x, z, y: at_(F, F.h, x, z), s, pine, top: (pine ? 12.5 : 10) * s, rad: (pine ? 2.6 : 3.3) * s, low: (pine ? 1.8 : 2.8) * s, tint: r() });
+      if (r() > (o > OB ? 1 : o > 34 ? 0.4 * Math.min(1, C.trees ?? 1) : thick) || taken.has(cell(x, z))) continue; taken.set(cell(x, z), 1);
+      const s = range(0.8, 1.35), pine = r() < (C.pine ?? 0.45); h.trees.push({ x, z, y: at_(F, F.h, x, z), s, pine, top: (pine ? 12.5 : 10) * s, rad: (pine ? 2.6 : 3.3) * s, low: (pine ? 1.8 : 2.8) * s, tint: r() });
     }
     h.near = new Map(); for (const t of h.trees) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (Math.floor(t.x / 8) + a) + ',' + (Math.floor(t.z / 8) + b); h.near.has(k) ? h.near.get(k).push(t) : h.near.set(k, [t]); }
     return h;
@@ -412,7 +432,7 @@ const Golf = (() => {
     }
     const on = lie(h, b.x, b.z); if (on === 'water') return 'water'; if (isOut(h, b.x, b.z)) return 'out';
     const [gx, gz] = slope(h, b.x, b.z); b.vx -= 0.72 * G * gx * DT; b.vz -= 0.72 * G * gz * DT;
-    const v = Math.hypot(b.vx, b.vz), nv = Math.max(0, v - LIES[on].roll * DT), k = v ? nv / v : 0; b.vx *= k; b.vz *= k;
+    const v = Math.hypot(b.vx, b.vz), nv = Math.max(0, v - LIES[on].roll * (on === 'green' ? 1 : h.firm) * DT), k = v ? nv / v : 0; b.vx *= k; b.vz *= k;
     const cx = h.cup[0] - b.x, cz = h.cup[1] - b.z, cd = Math.hypot(cx, cz);
     if (cd < CUP) { if (nv < 1.75 && cd < CUP * 0.85) return 'cup'; if (cd > 0.01) { b.vx += cx / cd * 9 * DT; b.vz += cz / cd * 9 * DT; if (!b.lip) { b.lip = true; ev('lip', b.x, b.y, b.z, nv); } } } else b.lip = false;
     b.x += b.vx * DT; b.z += b.vz * DT; b.y = height(h, b.x, b.z);
@@ -439,7 +459,7 @@ const Golf = (() => {
     for (const c of usable) for (let q = 0; q < h.line.length; q++) for (const p of [1, 0.88]) { if (h.line.along[q] < along + 30) continue; const [lx, lz] = h.line[q], a = aimAt(lx, lz), e = Math.hypot(lx - b.x, lz - b.z); const x = b.x + Math.sin(a) * (rc(c) * p + 8), z = b.z + Math.cos(a) * (rc(c) * p + 8); if (Math.abs(e - rc(c)) > 40) continue; const [, al] = near(h.line, x, z), F = h.F, s = al + (at_(F, F.fair, x, z) > 5 ? 60 : at_(F, F.fair, x, z) > 0 ? 40 : 0) - (at_(F, F.water, x, z) > -9 ? 200 : 0) - (at_(F, F.sand, x, z) > -4 ? 60 : 0); if (!best || s > best.s) best = { s, club: c, heading: a, power: p }; }
     return best || { club: usable[0], heading: aimAt(...h.cup), power: 1 };
   }
-  return { DT, CUP, YARD, CLUBS, LIES, SHOTS, shotsFor, canShape, canBePerfect, rng, parsFor, holeSeed, makeHole, height, slope, lie, isOut, toCup, ball, hit, step, reach, carryTo, drop, caddie, at: at_, clamp, smooth, mix };
+  return { COURSES, DT, CUP, YARD, CLUBS, LIES, SHOTS, shotsFor, canShape, canBePerfect, rng, parsFor, holeSeed, makeHole, height, slope, lie, isOut, toCup, ball, hit, step, reach, carryTo, drop, caddie, at: at_, clamp, smooth, mix };
 })();
 </script><script>
 /* CART. Pure rules for the golf cart between shots: arcade driving, drifts that charge a boost, hops and bumps. No drawing.
@@ -511,14 +531,20 @@ const Scene = canvas => {
   const GRASS = [DULL, DULL, ['#87904c', 0.22], ['#5fb53a', 0.2], ['#5fb53a', 0.25], ['#5fb53a', 0], ['#b0a252', 0.22], ['#b0a252', 0.3], ['#b0a252', 0.12], ['#8f8f42', 0.2], ['#87904c', 0.32], DULL];
   const LEAVES = [BARE, BARE, ['#7c6a48', '#7f9a4a', 0.85], ['#86c24c', '#f3b6cb', 0.85], ['#6dbb3f', '#7cc648', 0.6], SUMMER, SUMMER, SUMMER, ['#a8a03c', '#5a9a3c', 0.45], ['#d9822b', '#b8472a', 0.9], ['#a8602c', '#7d4f35', 0.9], BARE];
   const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), SNOW = [0.92, 0.95, 1];
-  function dress(look, { kind, month }) { // this look in this weather and month
-    const L = LOOKS[look], K = SKIES[kind], lit = look === 'light', grey = (c, to) => blend(hex(c), hex(to), K.grey), sun = L.sunCol.map(v => v * K.sun), [grass, much] = GRASS[month], c = {};
-    for (const [k, v] of Object.entries(C)) { const turf = { rough: 1, deep: 1, fairA: 0.5, fairB: 0.5, tee: 0.4, fringe: 0.4, greenA: 0.15, greenB: 0.15 }[k] || 0, white = { rough: 1, deep: 0.86, fairA: 0.5, fairB: 0.42, tee: 0.4, fringe: 0.3, greenA: 0.16, greenB: 0.1, sand: 0.5, lip: 0.6 }[k] || 0; c[k] = blend(blend(hex(v), hex(grass), much * turf), SNOW, K.white * white); }
-    return { top: grey(L.top, lit ? '#8e9ca8' : '#4a4560'), low: grey(L.low, lit ? '#d3dadd' : '#a08d9c'), hill: grey(L.hill, lit ? '#93a5a3' : '#5a4f68'), hill2: grey(L.hill2, lit ? '#b6c3c6' : '#7f7088'), disc: hex(L.disc).map(v => v * Math.max(0, K.sun * 1.4 - 0.4)), cloud: L.cloud + (1 - L.cloud) * Math.max(0, K.cover), cover: K.cover, mist: K.mist, white: K.white,
+  // what each kind of course changes: turf and water colours, and how high the far hills stand
+  const TERRAIN = {
+    coastal: { ridge: 0.5, c: { rough: '#8aa552', deep: '#6d8a45', water: '#1b93b5', sand: '#f8e8bc' } },
+    links: { ridge: 0.6, c: { rough: '#c2ac62', deep: '#9a8545', fairA: '#b7c864', fairB: '#a9bb58', fringe: '#9cb352', tee: '#bcce6a' } },
+    hills: { ridge: 2.8, c: { rough: '#4b8a3b', deep: '#2d5f31' } },
+    ocean: { ridge: 0.05, c: { water: '#1468b8' } } };
+  function dress(look, { kind, month }, type) { // this look in this weather and month, on this kind of course
+    const T = TERRAIN[type] || { ridge: 1, c: {} }, L = LOOKS[look], K = SKIES[kind], lit = look === 'light', grey = (c, to) => blend(hex(c), hex(to), K.grey), sun = L.sunCol.map(v => v * K.sun), [grass, much] = GRASS[month], c = {};
+    for (const [k, v] of Object.entries({ ...C, ...T.c })) { const turf = { rough: 1, deep: 1, fairA: 0.5, fairB: 0.5, tee: 0.4, fringe: 0.4, greenA: 0.15, greenB: 0.15 }[k] || 0, white = { rough: 1, deep: 0.86, fairA: 0.5, fairB: 0.42, tee: 0.4, fringe: 0.3, greenA: 0.16, greenB: 0.1, sand: 0.5, lip: 0.6 }[k] || 0; c[k] = blend(blend(hex(v), hex(grass), much * turf), SNOW, K.white * white); }
+    return { ridge: T.ridge, top: grey(L.top, lit ? '#8e9ca8' : '#4a4560'), low: grey(L.low, lit ? '#d3dadd' : '#a08d9c'), hill: grey(L.hill, lit ? '#93a5a3' : '#5a4f68'), hill2: grey(L.hill2, lit ? '#b6c3c6' : '#7f7088'), disc: hex(L.disc).map(v => v * Math.max(0, K.sun * 1.4 - 0.4)), cloud: L.cloud + (1 - L.cloud) * Math.max(0, K.cover), cover: K.cover, mist: K.mist, white: K.white,
       sun: L.sun, sunCol: sun, amb: L.amb.map((v, i) => v + (L.sunCol[i] * 0.4 + 0.16) * (1 - K.sun)), ground: L.ground ? L.ground.map(v => v * K.sun) : sun, turf: c };
   }
 
-  const SKY = 'uniform vec3 uTop,uLow,uSun,uDisc,uHill,uHill2;uniform float uCloud,uCover,uMist;' + `
+  const SKY = 'uniform vec3 uTop,uLow,uSun,uDisc,uHill,uHill2;uniform float uCloud,uCover,uMist,uRidge;' + `
     float h1(vec2 p){uvec2 q=uvec2(ivec2(floor(p+.5)))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;return float(n>>8)/16777216.;} // whole numbers, because phones round fractions differently on each side of a cell and that shows as a seam
     float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
     vec3 skyAt(vec3 d){return mix(uLow,uTop,pow(clamp(d.y*1.7+.02,0.,1.),.62));}
@@ -532,7 +558,7 @@ const Scene = canvas => {
       c+=uDisc*(pow(s,900.)*1.5+pow(s,40.)*.22+pow(s,6.)*.12);
       float az=atan(d.x,d.z);if(d.y>.01){vec2 p=d.xz/(d.y+.16)*1.3+vec2(uT*.008,0);float n=vn(p)*.55+vn(p*2.1+7.)*.28+vn(p*4.3)*.17;c=mix(c,mix(uLow,vec3(1),.62),smoothstep(.5-uCover*.35,.78-uCover*.3,n)*uCloud*smoothstep(.01,.16,d.y));}
       float a=.05+.022*sin(az*5.+1.)+.014*sin(az*11.)+.006*sin(az*27.),b=.028+.012*sin(az*7.+4.)+.01*sin(az*17.+2.);
-      c=mix(c,uHill2,smoothstep(.002,-.002,d.y-a));c=mix(c,uHill,smoothstep(.002,-.002,d.y-b));c=mix(c,far(),clamp((uMist-1.)*.22,0.,1.)*smoothstep(.45,.02,d.y));o=vec4(c,1);}`);
+      a*=uRidge;b*=uRidge;c=mix(c,uHill2,smoothstep(.002,-.002,d.y-a));c=mix(c,uHill,smoothstep(.002,-.002,d.y-b));c=mix(c,far(),clamp((uMist-1.)*.22,0.,1.)*smoothstep(.45,.02,d.y));o=vec4(c,1);}`);
 
   const ground = program('layout(location=0)in vec3 p;uniform mat4 uVP;out vec3 w;void main(){w=p;gl_Position=uVP*vec4(p,1.);}', SKY + `
     in vec3 w;out vec4 o;uniform sampler2D uL,uG;uniform vec4 uBox,uBall,uRing,uCup;uniform vec3 uCam,uSunCol,uAmb,uAimCol;uniform vec4 uAim;uniform vec2 uWho;uniform float uT,uGrid;
@@ -601,7 +627,7 @@ const Scene = canvas => {
   function texture(data, w, h) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
   const meshH = (x, z) => { const { F, mx, mz } = land, u = Math.max(0, Math.min(mx - 1.001, (x - F.x0) / 2)), v = Math.max(0, Math.min(mz - 1.001, (z - F.z0) / 2)), i = u | 0, j = v | 0, a = u - i, b = v - j, H = (p, q) => F.h[(j + q) * 2 * F.nx + (i + p) * 2]; return a + b < 1 ? H(0, 0) + (H(1, 0) - H(0, 0)) * a + (H(0, 1) - H(0, 0)) * b : H(1, 1) + (H(0, 1) - H(1, 1)) * (1 - a) + (H(1, 0) - H(1, 1)) * (1 - b); };
   function load(h, look, weather) {
-    const F = h.F, N = F.nx * F.nz, b8 = v => Math.max(0, Math.min(255, Math.round(v))), A = new Uint8Array(N * 4), B = new Uint8Array(N * 4), L = dress(look, weather), sun = L.sun, [leafA, leafB, turned] = LEAVES[weather.month].map(v => typeof v === 'string' ? hex(v) : v);
+    const F = h.F, N = F.nx * F.nz, b8 = v => Math.max(0, Math.min(255, Math.round(v))), A = new Uint8Array(N * 4), B = new Uint8Array(N * 4), L = dress(look, weather, h.type), sun = L.sun, [leafA, leafB, turned] = LEAVES[weather.month].map(v => typeof v === 'string' ? hex(v) : v);
     if (land) { gl.deleteTexture(land.L); gl.deleteTexture(land.G); gl.deleteBuffer(land.vb); gl.deleteBuffer(land.ib); gl.deleteVertexArray(land.vao); for (const t of land.trees) { gl.deleteBuffer(t.b); } }
     for (let i = 0; i < N; i++) { A[i * 4] = b8(F.fair[i] * 8 + 128); A[i * 4 + 1] = b8(F.green[i] * 8 + 128); A[i * 4 + 2] = b8(F.sand[i] * 8 + 128); A[i * 4 + 3] = b8(F.water[i] * 8 + 128); B[i * 4] = b8(F.gx[i] / 0.6 * 127 + 128); B[i * 4 + 1] = b8(F.gz[i] / 0.6 * 127 + 128); B[i * 4 + 3] = 255; }
     const hl = Math.hypot(sun[0], sun[2]), sx = -sun[0] / hl, sz = -sun[2] / hl, far = Math.min(1.5, hl / sun[1]);
@@ -624,7 +650,7 @@ const Scene = canvas => {
 
   function draw(s) { // s: what to show, see frame() in app.js
     const L = land.sky, W3 = canvas.width, H3 = canvas.height; gl.viewport(0, 0, W3, H3); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
-    const common = P => { gl.useProgram(P.p); const u = P.u, v3 = (k, v) => u[k] && gl.uniform3fv(u[k], v); v3('uTop', L.top); v3('uLow', L.low); v3('uSun', L.sun); v3('uDisc', L.disc); v3('uHill', L.hill); v3('uHill2', L.hill2); v3('uSunCol', L.sunCol); v3('uAmb', L.amb); v3('uCam', cam.pos); if (u.uCloud) gl.uniform1f(u.uCloud, L.cloud); if (u.uCover) gl.uniform1f(u.uCover, L.cover); if (u.uMist) gl.uniform1f(u.uMist, L.mist); if (u.uT) gl.uniform1f(u.uT, s.t); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, cam.VP); return u; };
+    const common = P => { gl.useProgram(P.p); const u = P.u, v3 = (k, v) => u[k] && gl.uniform3fv(u[k], v); v3('uTop', L.top); v3('uLow', L.low); v3('uSun', L.sun); v3('uDisc', L.disc); v3('uHill', L.hill); v3('uHill2', L.hill2); v3('uSunCol', L.sunCol); v3('uAmb', L.amb); v3('uCam', cam.pos); if (u.uRidge) gl.uniform1f(u.uRidge, L.ridge); if (u.uCloud) gl.uniform1f(u.uCloud, L.cloud); if (u.uCover) gl.uniform1f(u.uCover, L.cover); if (u.uMist) gl.uniform1f(u.uMist, L.mist); if (u.uT) gl.uniform1f(u.uT, s.t); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, cam.VP); return u; };
     let u = common(ground); gl.uniform3fv(u.uSunCol, L.ground); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, land.L); gl.uniform1i(u.uL, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land.G); gl.uniform1i(u.uG, 1);
     gl.uniform4f(u.uBox, land.F.x0, land.F.z0, land.F.nx, land.F.nz); for (const [k, v] of Object.entries(L.turf)) { const n = u['c' + k[0].toUpperCase() + k.slice(1)]; if (n) gl.uniform3fv(n, v); }
     if (s.cart) gl.uniform4f(u.uBall, s.cart.x, s.cart.z, 1.9, 0.55); else gl.uniform4f(u.uBall, s.ball.x, s.ball.z, s.shadow, s.ball.hide ? 0 : 0.5); gl.uniform4f(u.uCup, land.h.cup[0], land.h.cup[1], 0.13, 0); gl.uniform4fv(u.uRing, s.ring); gl.uniform4fv(u.uAim, s.aim); gl.uniform3fv(u.uAimCol, s.aimCol); gl.uniform1f(u.uGrid, s.grid); gl.uniform2f(u.uWho, s.clear, 0);
@@ -708,7 +734,7 @@ let club = CLUBS[0], heading = 0, power = 0, pulling = false, keyed = false, nee
 let clock = 0, modeT = 0, acc = 0, freeze = 0, quick = false, kick = 0, turn = 0, through = 0, wait = 0.3, from = null, trail = [], trailA = 0, trailCol = [1, 1, 1], bits = [], flag = 0, aimAt = null, shots = [], lastEnd = '', rough = 0;
 const log = () => pref.get('log', {}), limit = () => hole.par + OVER_MAX;
 
-function round(day, practice, title) { return { day, practice, title, pars: Golf.parsFor(day), sky: skyFor(day), at: 0, scores: [], strokes: 0, t: 0, cart: cartOn, ts: [], cs: [], hs: fresh(), tot: fresh() }; } // hs and tot: figures for this hole and for the round
+function round(day, practice, title, type = 'parkland') { return { day, practice, title, type, pars: Golf.parsFor(day), sky: skyFor(day), at: 0, scores: [], strokes: 0, t: 0, cart: cartOn, ts: [], cs: [], hs: fresh(), tot: fresh() }; } // hs and tot: figures for this hole and for the round
 const standing = () => { // where the player is, for saving and for the others. A struck ball counts as landed, and a finished hole as the next tee
   const a = G.ahead; if (G.scores.length > G.at) return { strokes: 0, at: [0, 0], sunk: false, t: 0, cart: cartOn, hs: fresh() };
   return { strokes: a ? a.strokes : G.strokes, at: a ? a.at : spot, sunk: !!a?.sunk, t: Math.max(G.t, a ? a.t : 0), cart: G.cart && mode !== 'drive', hs: G.hs };
@@ -725,7 +751,7 @@ function startDaily() { stopLive(); stale = false; Menu.at('daily');
   if (over) { G.at = Math.min(17, G.scores.length - 1); loadHole(); $('banner').hidden = true; set('done'); G.reopened = true; openCard(); return; } // only the scorecard is left: nothing is saved to fill the hole's own banner
   loadHole(); if (mine) resume(mine, [mine.x, mine.z]);
 }
-function startPractice(day, title, old = false) { stopLive(); Menu.at(old ? 'daily' : 'solo'); $('card').close(); G = round(day, true, title); G.old = old; loadHole(); focus(); }
+function startPractice(day, title, old = false, type) { stopLive(); Menu.at(old ? 'daily' : 'solo'); $('card').close(); G = round(day, true, title, type); G.old = old; loadHole(); focus(); }
 function save() { if (G?.live) keepLive(); else if (G && !G.practice && !stale) { const { at: [x, z], ...s } = standing(); pref.set('round', { day: G.day, scores: G.scores, ...s, ts: G.ts, cs: G.cs, tot: G.tot, x, z, on: G.at >= 9 }); } }
 const focus = () => $('stage').focus({ preventScroll: true }), set = m => { mode = m; modeT = 0; };
 function loadHole() { if (cart) { motorOff(); cart = null; skids = []; $('stage').classList.remove('driving'); }
@@ -948,7 +974,7 @@ function paintMap(close = false) { // the close-up is turned so that the hole is
   if (close) { const w = Math.round(Math.min(140, h, view.w - 200)), dx = hole.cup[0] - spot[0], dz = hole.cup[1] - spot[1], d = Math.hypot(dx, dz) || 1; M = { close, w, h, D, k: Math.min(h / (d * 1.35 + 6), w / 8), cx: spot[0] + dx / 2, cz: spot[1] + dz / 2, ux: dx / d, uz: dz / d }; }
   else M = { close, w: Math.round((x1 - x0) * full), h, D, k: full, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, ux: 0, uz: 1 };
   const { w, k } = M; for (const c of [mp, mapBase]) { c.width = w * D; c.height = h * D; } mp.style.width = w + 'px'; mp.style.height = h + 'px'; mp.setAttribute('aria-label', close ? 'Close-up of the green, with arrows pointing downhill. Tap to aim there.' : 'Map of the hole. Tap to aim there.');
-  const g = mapBase.getContext('2d'), I = g.createImageData(w * D, h * D), col = { r: [78, 138, 54], f: [140, 206, 84], g: close ? [166, 224, 106] : [190, 243, 128], s: [246, 226, 172], w: [62, 150, 214] };
+  const g = mapBase.getContext('2d'), I = g.createImageData(w * D, h * D), col = { r: [78, 138, 54], f: [140, 206, 84], g: close ? [166, 224, 106] : [190, 243, 128], s: [246, 226, 172], w: [62, 150, 214], ...{ links: { r: [166, 146, 78] }, hills: { r: [54, 108, 46] }, ocean: { w: [36, 110, 180] } }[hole.type] };
   for (let j = 0; j < h * D; j++) for (let i = 0; i < w * D; i++) { const [x, z] = onCourse(i / D, j / D), a = f => Golf.at(F, f, x, z), c = a(F.water) > 0 ? col.w : a(F.sand) > 0 ? col.s : a(F.green) > 0 ? col.g : a(F.fair) > 0 || (Math.abs(x) < 5 && Math.abs(z) < 6) ? col.f : col.r, q = (j * w * D + i) * 4; I.data[q] = c[0]; I.data[q + 1] = c[1]; I.data[q + 2] = c[2]; I.data[q + 3] = 255; }
   $('bEye').style.top = h + 28 + 'px'; $('bCart').style.top = h + 82 + 'px'; g.putImageData(I, 0, 0); g.scale(D, D); g.fillStyle = '#2d6630'; for (const t of hole.trees) { g.beginPath(); g.arc(...onMap(t.x, t.z), Math.max(1.3, t.rad * k), 0, TAU); g.fill(); }
   if (close) for (let y = 11; y < h; y += 22) for (let x = (w % 22) / 2 + 11; x < w; x += 22) slopeArrow(g, x, y);
@@ -1013,13 +1039,14 @@ const mark = (n, p) => n === 1 ? 'ace' : n < p - 1 ? 'under two' : n < p ? 'unde
 function shareText() { const E = { ace: '⭐', under: '🟩', 'under two': '🟩', '': '⬜', over: '🟧', worse: '🟥' }, s = G.scores, t = sum(s), row = s.map((n, i) => E[mark(n, G.pars[i])]), lines = [row.slice(0, 9).join('')], whole = clocked(s.length); if (s.length > 9) lines.push(row.slice(9).join('')); return Results.text([`Fairway Finder ${G.day}`, `${plural(t, 'stroke')} over ${s.length} holes, ${vsWords(t - sum(G.pars.slice(0, s.length)))}`, ...lines, ...(whole ? [`⏱️ ${tenths(sum(G.ts))} ${G.cs.every(q => q) ? 'with cart' : 'no cart'}`] : [])], SHARE_URL); }
 const cell = (n, p, now, i = 0) => n ? `<span class="cell ${mark(n, p)}${now ? ' now' : ''}" style="--i:${i}">${n}</span>` : '<span class="cell none"></span>'; // like a real card: rings for under par, squares for over
 function openCard() { dropSwing();
-  const s = G.scores, k = s.length, nine = k === 9 || k === 18, over = nine && mode === 'done', d = sum(s) - sum(G.pars.slice(0, k)); $('cTitle').textContent = G.live ? 'Multiplayer round' : G.practice ? 'Practice: ' + G.title : `${G.title}, ${dayName(G.day)}`; $('cScore').textContent = k ? sum(s) : 0; $('cVs').textContent = !k ? 'No holes finished yet' : over ? vsWords(d).replace(/^l/, 'L') : `${vsWords(d).replace(/^l/, 'L')} after ${plural(k, 'hole')}`;
+  const s = G.scores, k = s.length, nine = k === 9 || k === 18, over = nine && mode === 'done', d = sum(s) - sum(G.pars.slice(0, k)); $('cTitle').textContent = G.live ? `Multiplayer: ${G.type} course` : G.practice ? 'Practice: ' + G.title : `${G.title}, ${dayName(G.day)}`; $('cScore').textContent = k ? sum(s) : 0; $('cVs').textContent = !k ? 'No holes finished yet' : over ? vsWords(d).replace(/^l/, 'L') : `${vsWords(d).replace(/^l/, 'L')} after ${plural(k, 'hole')}`;
   const mood = !over ? 'par' : s.includes(1) ? 'ace' : d < -4 ? 'eagle' : d < 0 ? 'birdie' : d < 3 ? 'par' : d < 10 ? 'bogey' : 'worse'; $('card').classList.toggle('over', over); $('cFace').innerHTML = face(mood); $('cScore').hidden = !k; dress($('cHero'), mood, over && d < 0); $('cChips').innerHTML = k ? chips(G.tot, true) : ''; const whole = clocked(k); $('cTime').innerHTML = whole ? timeLine(sum(G.ts), G.cs.every(q => q), over && k === 9 && G.fast9) : '';
   $('cTable').innerHTML = (k > 9 || G.at > 8 ? [0, 9] : [0]).map(o => { const i9 = [...Array(9).keys()].map(i => i + o); return `<table aria-label="Hole, strokes and par"><tr><th scope="row">Hole</th>${i9.map(i => `<th scope="col">${i + 1}</th>`).join('')}</tr><tr class="sc"><th scope="row">You</th>${i9.map(i => `<td>${cell(s[i], G.pars[i], false, i - o)}</td>`).join('')}</tr><tr><th scope="row">Par</th>${i9.map(i => `<td class="p">${G.pars[i]}</td>`).join('')}</tr>${G.ts.some((q, i) => q && i >= o && i < o + 9) ? `<tr><th scope="row">Secs</th>${i9.map(i => `<td class="p">${G.ts[i] ? Math.floor(G.ts[i]) : ''}</td>`).join('')}</tr>` : ''}</table>`; }).join('');
   $('cShare').hidden = !(nine && mode === 'done') || G.practice; $('cShareT').textContent = Results.label(); const done = nine && mode === 'done'; $('cBack9').hidden = !(k === 9 && done) || !!G.live; $('cAgain').hidden = !(over && G.live); $('cNew').hidden = !done || !G.practice || !!G.live; $('cKeep').hidden = done; $('cClose').hidden = !done; drawBoard();
   if (!$('card').open) $('card').showModal(); $('card').scrollTop = 0;
 }
-const randomCourse = () => startPractice(100000 + Math.floor(Math.random() * 800000), 'random course'); // random ones are far from any real date, so they give nothing away
+const KINDS = Object.keys(Golf.COURSES), chosen = () => { const c = pref.get('course', 'random'); return KINDS.includes(c) ? c : 'random'; };
+const randomCourse = () => { const c = chosen(), type = c === 'random' ? KINDS[Math.floor(Math.random() * KINDS.length)] : c; startPractice(100000 + Math.floor(Math.random() * 800000), `random ${type} course`, false, type); }; // random ones are far from any real date, so they give nothing away
 $('cShare').onclick = async () => { const r = await Results.send(shareText()); $('cShareT').textContent = { copied: 'Copied', shared: 'Shared' }[r] || Results.label(); };
 $('cBack9').onclick = () => { $('card').close(); G.reopened = false; G.at = 9; loadHole(); save(); focus(); }; $('cNew').onclick = randomCourse; $('cKeep').onclick = () => $('card').close(); $('cClose').onclick = () => { location.hash = ''; };
 $('card').addEventListener('close', () => { if ($('card').open || !G) return; if (!G.reopened && mode === 'done' && G.scores.length === G.at + 1) $('banner').hidden = false; else if (Menu.open() || $('help').open) return; else if (G.reopened) location.hash = ''; else focus(); }); $('help').addEventListener('close', () => { if (Menu.open() || !G) return; if (G.reopened) openCard(); else if ($('banner').hidden) focus(); }); const openHelp = () => { dropSwing(); if ($('card').open) $('card').close(); $('help').showModal(); }; $('helpClose').onclick = () => $('help').close(); for (const id of ['card', 'help']) $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).close(); });
@@ -1078,14 +1105,18 @@ function mindBots() {
   for (let n = Bots.staying(Bots.joining(aloneFor, G.scores.length), others.size + 1); n > 0; n--) { const free = NAMES.map((_, i) => i).filter(clear), who = free[Math.floor(Math.random() * free.length)]; if (who === undefined) break; taken.push(who % TINTS.length); bots.push({ who, scores: [], strokes: 0, at: [0, 0], shot: null }); }
   if (bots.length !== was.length) { news = true; if (!was.length) toast(`${bots.length} bots are joining you`, 2200); }
   const real = [{ hole: G.scores.length, strokes: standing().strokes }, ...company.map(id => others.get(id)).map(d => ({ hole: d.scores.length, strokes: d.strokes }))].filter(p => p.hole < HOLES);
+  const hot = Bots.onFire([G.scores, ...company.map(id => others.get(id).scores)], G.pars);
   bots = bots.map(d => { const due = botDue[d.who] ||= { at: wait(2, 9), since: 0 }, at = d.scores.length; if (at >= HOLES) return d;
     const pace = Bots.pace({ hole: at, strokes: d.strokes }, real); if (pace === 'hurry') due.at = Math.min(due.at, now + 3); if (now < due.at) return d; if (pace === 'wait') { due.at = wait(2, 9); return d; } if (pace === 'linger') { due.since ||= now; if (now - due.since < Bots.PATIENCE) { due.at = wait(1, 5); return d; } }
-    news = true; due.since = 0; const { bot, air } = playBot(d, at), holed = bot.scores.length > at, far = Math.hypot(bot.shot.to[0] - bot.shot.from[0], bot.shot.to[1] - bot.shot.from[1]); due.at = pace === 'hurry' ? wait(1, 3) : wait(3, 9) + air + (holed ? 5 : far > DRIVE_FROM ? 3 + far / 20 : 0); follow(bot, d, true); return bot; });
+    if (pulling || keyed || mode === 'swing') { due.at = now + 1; return d; } // thinking a shot through can drop frames
+    news = true; due.since = 0; const { bot, air } = playBot(d, at, hot), holed = bot.scores.length > at, far = Math.hypot(bot.shot.to[0] - bot.shot.from[0], bot.shot.to[1] - bot.shot.from[1]); due.at = pace === 'hurry' ? wait(1, 3) : wait(3, 9) + air + (holed ? 5 : far > DRIVE_FROM ? 3 + far / 20 : 0); follow(bot, d, true); return bot; });
   if (news) { botsV++; tell(); drawBoard(); }
 }
-const holeAt = at => { const make = () => Golf.makeHole(Golf.holeSeed(G.day, at), G.pars[at]); return G.live ? liveHoles[at] ||= make() : make(); }; // a hole takes long enough to make to drop frames, and a bot may still be on the last one
-function playBot(d, at) { // one swing, flown to its end
-  const h = holeAt(at), q = Golf.ball(h, ...d.at), { club, heading, power, miss } = Bots.swing(Golf, h, q); Golf.hit(h, q, club, heading, power, miss); let e = '', n = 0; while (!e && n++ < 40000) e = Golf.step(h, q);
+const holeAt = at => { const make = () => Golf.makeHole(Golf.holeSeed(G.day, at), G.pars[at], G.type); return G.live ? liveHoles[at] ||= make() : make(); }; // a hole takes long enough to make to drop frames, and a bot may still be on the last one
+function playBot(d, at, hot) { // one swing, flown to its end
+  const h = holeAt(at), q = Golf.ball(h, ...d.at), roll = Golf.rng(Golf.holeSeed(G.day, at) * 41 + d.who)();
+  const level = Math.max(h.type === 'ocean' ? 1 : 0, Bots.form(roll, hot)); // an ordinary golfer only feeds the sea
+  const { club, heading, power, miss } = Bots.swing(Golf, h, q, Math.random, level); Golf.hit(h, q, club, heading, power, miss); let e = '', n = 0; while (!e && n++ < 40000) e = Golf.step(h, q);
   const lost = e === 'water' || e === 'out', to = e === 'water' ? Golf.drop(h, q.x, q.z, { x: d.at[0], z: d.at[1] }) : e === 'out' ? d.at : [q.x, q.z], strokes = Math.min(h.par + OVER_MAX, d.strokes + (lost ? 2 : 1)), over = e === 'cup' || strokes === h.par + OVER_MAX, shot = { n: (d.shot?.n || 0) + 1, hole: at, from: d.at, club: CLUBS.indexOf(club), heading, power, miss, shot: 'straight', perfect: false, shape: 0, to, sunk: e === 'cup' };
   return { air: n * DT / 1.25, bot: { ...d, shot, scores: over ? [...d.scores, strokes] : d.scores, strokes: over ? 0 : strokes, at: over ? [0, 0] : to } };
 }
@@ -1114,10 +1145,10 @@ function joinLive(code, s, tries = 0) { // s: the round as this browser kept it,
   } });
 }
 function playLive(code, s) { // a newcomer to a full round takes a bot's place, and its colour
-  if ($('lobby').open) $('lobby').close(); G = round(courseFor(code), true, 'Multiplayer'); G.live = code; const freeOf = l => NAMES.map((_, i) => i).filter(i => !l.some(d => d.who % TINTS.length === i % TINTS.length)), all = freeOf(everyone()), free = all.length ? all : freeOf([...others.values()]); G.who = s && whole(s.who, 0, NAMES.length - 1) ? s.who : free.length ? free[Math.floor(Math.random() * free.length)] : 0; G.gone = !!s?.gone;
+  if ($('lobby').open) $('lobby').close(); G = round(courseFor(code), true, 'Multiplayer', KINDS[courseFor(code) % KINDS.length]); G.live = code; const freeOf = l => NAMES.map((_, i) => i).filter(i => !l.some(d => d.who % TINTS.length === i % TINTS.length)), all = freeOf(everyone()), free = all.length ? all : freeOf([...others.values()]); G.who = s && whole(s.who, 0, NAMES.length - 1) ? s.who : free.length ? free[Math.floor(Math.random() * free.length)] : 0; G.gone = !!s?.gone;
   if (s) { G.scores = s.scores; G.tot = s.tot || fresh(); G.ts = s.ts || []; G.cs = s.cs || []; G.shot = s.n ? { n: s.n } : null; }
   if (G.scores.length >= HOLES) { G.at = HOLES - 1; loadHole(); set('done'); G.reopened = true; openCard(); return; }
-  G.at = G.scores.length; loadHole(); if (s) resume(s, s.at); save(); focus(); if (!s) toast(`You are ${NAMES[G.who]}`, 2200);
+  G.at = G.scores.length; loadHole(); if (s) resume(s, s.at); save(); focus(); if (!s) toast(`You are ${NAMES[G.who]}, on a ${G.type} course`, 2600);
 }
 function drawBoard() { // the best score so far is first, then whoever is further round
   $('cBoard').hidden = !G?.live; if (!G?.live) return; const all = [{ who: G.who, scores: G.scores, me: true, here: true }, ...[...others].map(([id, d]) => ({ ...d, here: here.includes(id) })), ...bots.map(d => ({ ...d, bot: true, here: true }))].map(d => ({ ...d, k: d.scores.length, d: sum(d.scores) - sum(G.pars.slice(0, d.scores.length)) })).sort((a, z) => !a.k - !z.k || a.d - z.d || z.k - a.k);
@@ -1146,11 +1177,13 @@ const startOld = n => { if (G?.old && G.day === n && halfway()) focus(); else st
 Menu.page({
   calendar: { first: new Date(Date.UTC(...FIRST_DAY)).toISOString().slice(0, 10), key: [['won', 'Played on the day'], ['late', 'Played later']], streak, mark: day => log()[numberOf(day)] ? 'won' : pref.get('late', {})[numberOf(day)] ? 'late' : '' },
   view() { const l = log()[dayNow()], n = l ? l.length : 0;
-    return { title: 'Tee off', text: 'A new course every day, nine holes out and nine back. Read the wind, pick a shot and swing.', resume: halfway(),
+    return { sets: [{ name: 'course', title: 'Course', value: chosen(), choices: [['random', 'Random'], ...KINDS.map(k => [k, Golf.COURSES[k].name])] }],
+      title: 'Tee off', text: 'A new course every day, nine holes out and nine back. Read the wind, pick a shot and swing.', resume: halfway(),
       done: n >= 9,
       daily: n ? `Today's course: ${n} holes in ${sum(l)}, ${vsWords(sum(l) - sum(Golf.parsFor(dayNow()).slice(0, n)))}.` : `Course ${dayNow()}, the same for everyone today. The weather: ${skyFor(dayNow()).words}.`,
-      solo: 'A random course, for as many rounds as you like.',
-      multiplayer: unfinished() ? `Go back to your round, on hole ${kept().scores.length + 1}.` : 'Nine random holes with whoever is playing now.', another: unfinished() ? 'Find another round' : '' }; },
+      solo: 'A new course of your kind, for as many rounds as you like.',
+      multiplayer: unfinished() ? `Go back to your round, on hole ${kept().scores.length + 1}.` : 'Nine holes on a random kind of course with whoever is playing now.', another: unfinished() ? 'Find another round' : '' }; },
+  choose(name, value) { pref.set(name, value); },
   play(kind, again, day = Menu.today()) { if (!scene) return; size(); if (kind === 'multiplayer') startLive(again); else if (kind === 'daily') { if (day === Menu.today()) startDaily(); else startOld(numberOf(day)); } else if (again || !halfway()) randomCourse(); else focus(); },
   leave() { dropSwing(); stopLive(); motorOff(); quiet(); }
 });
