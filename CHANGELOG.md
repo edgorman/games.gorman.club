@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/edgorman/games.gorman.club/compare/v1.10.0...v1.11.0) (2027-01-01)
+
+
+### Features
+
+* turn on accounts and leaderboards in production ([#104](https://github.com/edgorman/games.gorman.club/issues/104)) ([2b101b6](https://github.com/edgorman/games.gorman.club/commit/2b101b6dde797cf12ae098d19a11088a98d3bf44))
+
 ## [1.10.0](https://github.com/edgorman/games.gorman.club/compare/v1.9.0...v1.10.0) (2026-12-31)
 
 
