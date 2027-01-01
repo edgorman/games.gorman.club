@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 jobs:
-  # Files the previous commit's bundle under the release commit's SHA, where promotion and
-  # a later rollback look for it.
+  # Files the previous commit's image and bundle under the release commit's SHA, where promotion
+  # and a later rollback look for them.
   reuse-staged:
     if: vars.WORKLOAD_IDENTITY_PROVIDER != ''
     runs-on: ubuntu-latest
@@ -55,12 +55,15 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
-      - name: Reuse the bundle
+      - name: Reuse the image and the bundle
         shell: bash
         env:
           PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION }}
           STAGED: ${{ steps.staged.outputs.sha }}
         run: |
+          image="$REGION-docker.pkg.dev/$PROJECT/backend/backend"
+          gcloud artifacts docker tags add "$image:$STAGED" "$image:$GITHUB_SHA" --quiet
           gcloud storage rsync --recursive "gs://$PROJECT-frontend/$STAGED" "gs://$PROJECT-frontend/$GITHUB_SHA"
 
   release-please:

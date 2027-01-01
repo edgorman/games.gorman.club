@@ -19,7 +19,7 @@ flowchart LR
     relay["Worker (services/realtime)<br/>a Durable Object per room"]
   end
   subgraph gcp["GCP project"]
-    backend["Cloud Run (services/backend)<br/>accounts, staging only"]
+    backend["Cloud Run (services/backend)<br/>accounts and leaderboards"]
     firestore[("Firestore")]
     storage[("Terraform state, secrets<br/>and built bundles")]
   end

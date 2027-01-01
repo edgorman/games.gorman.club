@@ -6,7 +6,7 @@ Leaderboards need accounts and saved results that a browser can't change at will
 
 ## Decision
 
-- **A Go service on Cloud Run with Firestore**, `services/backend`, which started as a copy of webapp-template's. Only staging has it (`backend_enabled` in `infrastructure/config/<env>`). Production's site shows no sign-in, and its Worker answers 404 for the API.
+- **A Go service on Cloud Run with Firestore**, `services/backend`, which started as a copy of webapp-template's. An environment has it when `backend_enabled` is set in `infrastructure/config/<env>`, as staging and production do. Without it the site shows no sign-in, and its Worker answers 404 for the API.
   - `cmd/backend` reads configuration and wires the adapters. `internal/entity` holds types and rules, `internal/repository` the interfaces and the `firestore`, `google` and `devauth` adapters, and `internal/service` the HTTP layer.
 - **Players sign in with Google**, on the hub's `/players/me` page. The hub's Content-Security-Policy allows Google's button, and the games' policies don't change: they share the hub's cookie.
   - The backend checks Google's token and keeps only its account number (`sub`). The email and the real name are never saved or logged, and no answer holds any of the three (ACCOUNTS-3).
@@ -33,7 +33,7 @@ Leaderboards need accounts and saved results that a browser can't change at will
   - Point-in-time recovery is off, because it is charged for.
   - Only the database called `(default)` gets Firestore's free allowance, so that name is production's. Staging's is `stag`.
 - **Scenarios run twice**, against fakes and against the Firestore emulator, because the adapters enforce rules of their own.
-- **There is no monitoring yet.** It comes with production.
+- **Only production is monitored**, as `infrastructure/env/monitoring.tf` has it: a `/health` check every 15 minutes and a dashboard. Nothing is mailed, so someone has to look.
 
 ## Consequences
 
